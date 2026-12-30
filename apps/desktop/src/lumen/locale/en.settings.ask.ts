@@ -179,7 +179,7 @@ export const settingsAsk = {
   // everyday words for some of the catalogue
   "settings.f.keep_awake": "sleep sleeping awake standby turn off computer laptop lid night",
   "settings.f.notify_finds": "notification notifications notify alert ping tell stop news",
-  "settings.f.notices": "notification notifications notify alert warning warnings stop",
+  "settings.f.notices": "computer device connect notification notifications notify alert warning warnings stop",
   "settings.f.night_from_hour": "night midnight late evening start hour when work",
   "settings.f.portfolio_on": "projects overview read summary roadmap status portfolio plan usage",
   "settings.f.portfolio_quiet_min": "projects read wait quiet pause",
@@ -292,7 +292,7 @@ export const settingsAsk = {
   "settings.s.partner_waiting_hours": "Mentions what waits for your signature after",
   "settings.s.partner_balance_hours": "Says that the day was long after",
   "settings.s.notify_finds": "Tell you when a schedule finds something",
-  "settings.s.notices": "Tell you about limits and budgets",
+  "settings.s.notices": "Tell you about limits, budgets and computers that ask to connect",
   "settings.s.notify_budget_pct": "Tell you once a budget is spent to",
   "settings.s.notify_early_h": "Tell you when a plan ends too early by",
   "settings.s.notify_unused_pct": "Tell you when a week leaves unused at least",

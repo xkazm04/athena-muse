@@ -78,6 +78,8 @@ class Person:
                 tick_s=0.05,
             )
             self.daemon.peers = self.host
+        # Whether she listens is about the people here, not about computers of her own (ADR 0201).
+        self.daemon.usage.params.set("devices_findable", False)
         app = create_app(self.daemon, TOKEN)
         self.by_hand = threading.Lock()  # held: this person's deliverer begins no round
         if (running := delivery.deliverer_of(self.daemon)) is not None:

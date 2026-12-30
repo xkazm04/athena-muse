@@ -348,7 +348,7 @@ import type {
   PageVersion,
   PageView,
 } from "./contract";
-import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
+import type { CheckLine, ConnectView, DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
 
 export interface SpaceDraft {
   name: string;
@@ -901,6 +901,14 @@ export const joinDevice = (address: string, code: string, grants: readonly Grant
     requested_grants: [...grants],
     ...(port !== undefined ? { port } : {}),
   });
+/** Ask another computer of this person to connect, without a code; with no address, the one that is on. */
+export const connectDevice = (address?: string) =>
+  request<{ ok: boolean; connect: ConnectView }>("POST", "/devices/connect", address === undefined ? {} : { address });
+/** Stop asking. What is already shown there is not taken back. */
+export const stopConnecting = () => request<{ ok: boolean; stopped: boolean }>("DELETE", "/devices/connect");
+/** What really works between this computer and a connected one, line by line; one small turn runs there. */
+export const checkDevice = (peerId: string) =>
+  request<{ ok: boolean; lines: CheckLine[] }>("POST", `/devices/${encodeURIComponent(peerId)}/check`);
 
 // A message to another computer, and that computer's turn read back through this one (ADR 0017).
 /** Send a message to a paired computer; its Athena runs it as a turn and answers with a job id. */

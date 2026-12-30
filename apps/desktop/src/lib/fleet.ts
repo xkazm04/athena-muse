@@ -68,7 +68,7 @@ export interface PendingView {
   address: string | null;
   /** The paired device approving this would overwrite (its token dies), else `null`. */
   replaces: { peer_id: string; name: string } | null;
-  /** It asked without a code, as a computer of this person's own account (ADR NEXT-ca). */
+  /** It asked without a code, as a computer of this person's own account (ADR 0201). */
   knock: boolean;
 }
 
@@ -80,6 +80,10 @@ export interface JoinView {
   state: string;
   expires_at: string;
 }
+
+/** What two computers of one person say to each other, as a number: `WIRE` of `peer/registry.py`. A computer that says
+ *  another one, or none, runs a build from another time. */
+export const WIRE = 1;
 
 /** Where the one connection this computer asks for stands; `peer/connect.py` says what each state means. */
 export type ConnectState =
@@ -124,8 +128,9 @@ export type CheckWhat = "hello_out" | "hello_back" | "build" | "memory" | "messa
 export interface CheckLine {
   what: CheckWhat;
   state: "works" | "failed" | "not_ready";
-  /** One plain sentence, with `failed` and `not_ready`. */
+  /** One plain sentence: why, with `failed` and `not_ready`; with `works` a note. `reason_code` says it to be worded here. */
   reason?: string;
+  reason_code?: Phrase | null;
 }
 
 export type OverlayState = "absent" | "logged_out" | "up";

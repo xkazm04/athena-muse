@@ -2310,6 +2310,181 @@
       "n"
     ]
   },
+  "devices.check.another_there": {
+    "en": "Another computer answers in the place of {device}.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.answer_late": {
+    "en": "Athena on {device} has not answered in time.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.apps_not_allowed": {
+    "en": "{device} does not let this computer use its apps.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.broke": {
+    "en": "Something went wrong in Athena here, so this could not be tried.",
+    "slots": []
+  },
+  "devices.check.busy": {
+    "en": "Athena on {device} is busy right now. Check again in a minute.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.memory_not_fetched": {
+    "en": "{device} did not fetch what was remembered here.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.memory_not_gone": {
+    "en": "{device} has not forgotten yet what was forgotten here.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.memory_not_shared": {
+    "en": "This computer does not share its memory with {device}.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.memory_not_shared_there": {
+    "en": "{device} does not share its memory with this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.no_answer": {
+    "en": "{device} did not answer. Open Athena there.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.no_app": {
+    "en": "{device} offers no app yet.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.no_messages": {
+    "en": "{device} does not take messages from this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.no_model": {
+    "en": "Athena on {device} has no model to think with yet.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.no_words": {
+    "en": "Athena on {device} did not finish her answer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.not_finished": {
+    "en": "The connection was not finished. Approve it on {device} too.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.not_lately": {
+    "en": "{device} did not reach this computer lately.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.not_reached_from": {
+    "en": "{device} does not reach this computer. Open Set up with Athena here, so that Windows lets it in.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.not_tried": {
+    "en": "This could not be tried, because {device} did not answer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.older_here": {
+    "en": "Athena on this computer is older than on {device}. Update it here.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.older_there": {
+    "en": "Athena on {device} is older than on this computer. Update it there.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.removed_there": {
+    "en": "{device} no longer knows this computer. Connect the two again.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.too_old": {
+    "en": "Athena on {device} is too old for this. Update it there.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.unclear": {
+    "en": "{device} answered something Athena could not use.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.versions_differ": {
+    "en": "The two versions of Athena differ, and they understand each other.",
+    "slots": []
+  },
+  "devices.check.work_kept_here": {
+    "en": "This computer is set to keep everything on it.",
+    "slots": []
+  },
+  "devices.check.work_not_agreed": {
+    "en": "No project was agreed on yet that {device} works on for this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.work_not_allowed": {
+    "en": "{device} does not let this computer give it work.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.work_not_here": {
+    "en": "The project agreed on {device} is not on this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "devices.check.work_not_now": {
+    "en": "{device} takes no work now: {why}",
+    "slots": [
+      "device",
+      "why"
+    ]
+  },
+  "devices.check.work_ready": {
+    "en": "{device} would take a piece. None was sent.",
+    "slots": [
+      "device"
+    ]
+  },
   "devices.setup.not_installed": {
     "en": {
       "one": "Tailscale was to be installed, and after {n} minute it is not here. Windows may have asked something nobody answered, or the download did not come through. Try that step again.",

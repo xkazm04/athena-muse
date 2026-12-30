@@ -81,11 +81,15 @@ interface Adding {
   failed: Failure | null;
   /** The person does it by hand now. */
   byHand: boolean;
+  /** Another computer is asked to connect (settings/devices/connecting.ts): neither she nor a code is needed for it. */
+  connecting: boolean;
   /** She was asked again while the daemon still told of the step before: that failure is known. */
   knownFailure: boolean;
   /** The devices there were when it began: one more of the kind is the end of it. */
   known: readonly string[];
   begin(kind: DeviceKind): Promise<void>;
+  /** A computer, the short way: this one asks, and it is approved on both. */
+  connect(): void;
   /** Without her from the start: her way came to nothing before. */
   byHandNow(kind: DeviceKind): void;
   say(text: string): Promise<void>;
@@ -102,7 +106,7 @@ interface Adding {
   end(): void;
 }
 
-const NOTHING = { kind: null, said: [], busy: false, step: null, underway: null, failed: null, byHand: false, knownFailure: false, known: [] } as const;
+const NOTHING = { kind: null, said: [], busy: false, step: null, underway: null, failed: null, byHand: false, connecting: false, knownFailure: false, known: [] } as const;
 
 /** Which device was being set up last, kept on this computer: the daemon tells that a step failed, and not for which. */
 const KIND_KEY = "athena.lumen.devices.adding";
@@ -197,6 +201,10 @@ export const useAdding = create<Adding>()((set, get) => {
         return;
       }
       return open(kind, mine);
+    },
+    connect() {
+      fresh();
+      set({ ...NOTHING, left: null, kind: "pc", connecting: true, known: (useDevices.getState().view?.peers ?? []).map((p) => p.peer_id) });
     },
     byHandNow(kind) {
       const failure = get().left?.failure ?? deps.there();

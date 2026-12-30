@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DaemonError } from "../../../lib/daemon";
 import type { DevicesView, PendingView } from "../../../lib/fleet";
-import { PENDING, VIEW } from "./fixtures";
+import { CHECKED, connecting, EMPTY_VIEW, PENDING, VIEW } from "./fixtures";
 import {
   ARM_MS,
   devicesHandler,
@@ -41,6 +41,9 @@ function wire(list: () => DevicesView = () => view(), over: Partial<DevicesClien
     answerPending: note("answer", {}),
     revokeDevice: note("revoke", {}),
     joinDevice: note("join", {}),
+    connectDevice: note("connect", {}),
+    stopConnecting: note("stop", {}),
+    checkDevice: note("check", { lines: [...CHECKED] }),
     ...over,
   };
   setDevicesDeps({ client, now: () => clock });
@@ -207,10 +210,10 @@ describe("the acts", () => {
     expect(useDevices.getState().opened.phone).toBeUndefined();
   });
 
-  it("trims what is typed into a join", async () => {
+  it("asks for everything two computers of one person do, the apps too, and trims what is typed", async () => {
     wire();
     await useDevices.getState().join(" 100.64.0.9 ", " 123456 ");
-    expect(calls[0]).toBe('join ["100.64.0.9","123456",["chat","approve","memory","work"]]');
+    expect(calls[0]).toBe('join ["100.64.0.9","123456",["chat","approve","memory","apps","work"]]');
   });
 
   it("an answer older than a read issued after it is not applied", async () => {
@@ -229,6 +232,89 @@ describe("the acts", () => {
     first(view()); // the stale one lands last
     await Promise.all([slow, revoking]);
     expect(useDevices.getState().view?.pending).toEqual([]);
+  });
+});
+
+describe("connecting the other computer", () => {
+  const refuses = (error: string, body?: object) => ({
+    connectDevice: async () => {
+      throw new DaemonError(409, error as never, "as the daemon says it", undefined, body);
+    },
+  });
+
+  it("asks the one that is on, or the one that was picked, and reads where it stands", async () => {
+    wire(() => view({ connect: connecting("asking") }));
+    await useDevices.getState().connect();
+    await useDevices.getState().connect("100.64.0.12");
+    expect(calls).toEqual(["connect [null]", "devices", 'connect ["100.64.0.12"]', "devices"]);
+    expect(useDevices.getState().view?.connect?.state).toBe("asking");
+  });
+
+  it("keeps a refusal it has words for with whom there is to choose, and takes it back at the next press", async () => {
+    const choices = [{ name: "Laptop", address: "100.64.0.12", online: true }];
+    wire(undefined, refuses("choose_computer", { choices }));
+    await useDevices.getState().connect();
+    expect(useDevices.getState().refusal).toEqual({ error: "choose_computer", choices });
+    expect(useDevices.getState().errors.connect).toBeUndefined();
+    wire();
+    await useDevices.getState().connect("100.64.0.12");
+    expect(useDevices.getState().refusal).toBeNull();
+  });
+
+  it("tells any other refusal as it came", async () => {
+    wire(undefined, refuses("bad_request"));
+    await useDevices.getState().connect();
+    expect(useDevices.getState()).toMatchObject({ refusal: null, errors: { connect: "as the daemon says it" } });
+  });
+
+  it("drops a refusal once the private network changed", async () => {
+    let now: DevicesView = EMPTY_VIEW;
+    wire(() => now, refuses("overlay_absent"));
+    await useDevices.getState().connect();
+    expect(useDevices.getState().refusal?.error).toBe("overlay_absent");
+    now = { ...EMPTY_VIEW, overlay: { state: "up" } };
+    await useDevices.getState().load();
+    expect(useDevices.getState().refusal).toBeNull();
+  });
+
+  it("keeps what a check found by computer, and the one before is gone while it runs", async () => {
+    wire();
+    await useDevices.getState().check("dev_0000000000a2");
+    expect(useDevices.getState().checks).toEqual({ dev_0000000000a2: CHECKED });
+    const again = useDevices.getState().check("dev_0000000000a2");
+    expect(useDevices.getState().checks).toEqual({});
+    await again;
+  });
+
+  it("says that a check is running already", async () => {
+    wire(undefined, {
+      checkDevice: async () => {
+        throw new DaemonError(409, "busy" as never, "busy");
+      },
+    });
+    await useDevices.getState().check("dev_0000000000a2");
+    expect(useDevices.getState().errors).toEqual({ "check.dev_0000000000a2": "A check is running already. Try again once it is through." });
+  });
+});
+
+describe("a request that comes before the person in a new place", () => {
+  it("wakes Approve only ARM_MS later, though it was listed long before", async () => {
+    wire();
+    await useDevices.getState().load();
+    clock += 60_000;
+    useDevices.getState().show(PENDING.pairing_id);
+    await useDevices.getState().answer(PENDING.pairing_id, "approve");
+    expect(calls.filter((c) => c.startsWith("answer"))).toHaveLength(0);
+    clock += ARM_MS;
+    await useDevices.getState().answer(PENDING.pairing_id, "approve");
+    expect(calls.filter((c) => c.startsWith("answer"))).toHaveLength(1);
+  });
+
+  it("stamps nothing for one that is gone", async () => {
+    wire(() => view({ pending: [] }));
+    await useDevices.getState().load();
+    useDevices.getState().show(PENDING.pairing_id);
+    expect(useDevices.getState().seenAt).toEqual({});
   });
 });
 

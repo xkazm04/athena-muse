@@ -63,7 +63,7 @@ GRANTS: tuple[str, ...] = ("chat", "approve", "memory", "apps", "work")
 PC_ONLY = frozenset({"work"})
 KINDS: tuple[str, ...] = ("pc", "phone")
 TOUCH_EVERY_S = 60.0
-#: What two computers of one person say to each other, as a number (ADR NEXT-ca). It goes up when an older
+#: What two computers of one person say to each other, as a number (ADR 0201). It goes up when an older
 #: build could no longer follow; a hello without it is a build from before there was one.
 WIRE = 1
 

@@ -1,7 +1,7 @@
 // Settings · Devices (ADR 0017, portable ADR 0140): this computer and the ones it pairs with. Every device
 // is a full Athena; paired, they share one memory and one set of approvals. The page is a list (this
 // computer first, then the paired devices with their presence and room, then this computer's own asks),
-// each row opening into its details; the requests waiting on the person sit above it, and pairing opens
+// each row opening into its details; connecting the other computer stands above it (Connect.tsx), the requests waiting on the person sit above it, and pairing opens
 // its steps in place below it. Then the apps this computer offers, and "Set up with Athena".
 //
 // Everything is a mirror of `GET /devices` (store.ts), read now and again on every nudge of
@@ -16,6 +16,8 @@ import { useLayers } from "../../shell/state";
 import { Glance, Refused, Section, Switch } from "../parts";
 import type { ItemDef, Standing } from "../types";
 import { OfferedApps } from "./apps";
+import { CheckConnection, ConnectSection } from "./Connect";
+import { buildWords } from "./connecting";
 import { memoryCaption, memoryWords } from "./memory";
 import { MessageBox } from "./MessageBox";
 import { AddDevice, type PairingOpening } from "./pairing";
@@ -72,6 +74,9 @@ function useDevicesModel(tick: boolean): DevicesModel {
         setBeacon: state.setBeacon,
         openPairing: state.openPairing,
         join: state.join,
+        connect: state.connect,
+        stopConnecting: state.stopConnecting,
+        check: state.check,
         toggleGrant: state.toggleGrant,
         answer: state.answer,
         revoke: state.revoke,
@@ -176,13 +181,7 @@ export function DevicesDetail({ model: given, opening = {}, live = false }: { mo
   const alone = peers.length === 0 && view.joining.length === 0;
   return (
     <>
-      <Section title={t("settings.devices.page")} hint={t("settings.devices.page.hint")}>
-        <div className="lm-st-acts">
-          <button type="button" className="lm-btn lm-st-mini" onClick={() => useMain.getState().navigate({ view: "devices" })}>
-            {t("settings.devices.page.open")}
-          </button>
-        </div>
-      </Section>
+      <ConnectSection model={model} />
       {pending.length ? (
         <Section title={t("settings.devices.sec.waiting")} hint={t("settings.devices.sec.waiting.hint")}>
           <ul className="lm-st-list">
@@ -209,6 +208,13 @@ export function DevicesDetail({ model: given, opening = {}, live = false }: { mo
         </ul>
       </Section>
       <AddDevice model={model} spent={spent} onAnswered={answered} opening={opening} />
+      <Section title={t("settings.devices.page")} hint={t("settings.devices.page.hint")}>
+        <div className="lm-st-acts">
+          <button type="button" className="lm-btn lm-st-mini" onClick={() => useMain.getState().navigate({ view: "devices" })}>
+            {t("settings.devices.page.open")}
+          </button>
+        </div>
+      </Section>
       <OfferedApps />
       <SetupSection />
     </>
@@ -342,6 +348,7 @@ function PeerRow({ model, peer, open, onToggle }: { model: DevicesModel; peer: P
   const busy = Boolean(model.state.busy[peer.peer_id]);
   useVitalsReread(open && peer.kind === "pc", model.actions.load);
   const memory = memoryCaption(peer, model.now);
+  const build = buildWords(peer);
   const room = peer.kind === "pc" ? roomWord(peer.vitals) : null;
   return (
     <li className="lm-st-item" data-open={open ? "" : undefined} data-key={peer.peer_id} data-presence={standingOf(peer)}>
@@ -357,6 +364,7 @@ function PeerRow({ model, peer, open, onToggle }: { model: DevicesModel; peer: P
         </b>
         <small>{[t(KIND_WORD[peer.kind]), presenceCaption(peer, model.now)].join(" · ")}</small>
         {memory ? <small>{memory}</small> : null}
+        {build ? <small className="lm-st-warnText">{build}</small> : null}
       </span>
       <span className="lm-st-item__acts">
         <OpenButton open={open} onToggle={onToggle} name={peer.name} />
@@ -419,6 +427,7 @@ function PeerDetails({ model, peer }: { model: DevicesModel; peer: PeerView }) {
         {peer.kind === "pc" ? <VitalsFacts vitals={peer.vitals} presence={peer.presence ?? null} /> : null}
       </Facts>
       {peer.kind === "pc" ? <HeldLine vitals={peer.vitals} /> : null}
+      {peer.kind === "pc" ? <CheckConnection model={model} peer={peer} /> : null}
       {peer.kind === "pc" ? <MessageBox model={model} peer={peer} /> : null}
     </>
   );

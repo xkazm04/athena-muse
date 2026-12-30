@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -218,8 +219,6 @@ def test_stamps_compare_as_this_daemon_writes_them() -> None:
 
 
 def test_the_thread_pulls_at_start_and_on_peer_changed_and_stops_on_close(fleet: Fleet) -> None:
-    import time
-
     put(fleet.server.memory, "mem_0000000000f1", "first", "2026-01-01T00:00:00Z")
     puller = fleet.client.puller
     puller.start()
@@ -237,3 +236,61 @@ def test_the_thread_pulls_at_start_and_on_peer_changed_and_stops_on_close(fleet:
     assert fleet.client.memory.replicable("mem_0000000000f2") is not None
     puller.close()
     assert puller._thread is not None and not puller._thread.is_alive()
+
+
+def test_a_look_asked_for_is_taken_at_once_once_and_never_beside_another(
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Asked many times while a pass runs: one pass follows it, and none runs beside it."""
+    import threading
+
+    puller = fleet.client.puller
+    running, go, most, passes = threading.Event(), threading.Event(), [0, 0], []
+    real = puller.pull
+
+    def slow(*args: str) -> replicate.PassResult:
+        most[0] += 1
+        most[1] = max(most)
+        passes.append(args[0])
+        running.set()
+        go.wait(10)
+        try:
+            return real(*args)
+        finally:
+            most[0] -= 1
+
+    monkeypatch.setattr(puller, "pull", slow)
+    puller.start()
+    assert running.wait(10)  # the look every start takes
+    put(fleet.server.memory, "mem_0000000000f3", "asked for", "2026-01-01T00:02:00Z")
+    for _ in range(50):
+        puller.look(SERVER)
+    puller.look("dev_ffffffffffff")  # one this computer does not pull asks for nothing
+    go.set()
+    end = time.monotonic() + 10
+    while time.monotonic() < end and (len(passes) < 2 or puller._asked or most[0]):
+        time.sleep(0.02)
+    puller.close()
+    assert passes == [SERVER, SERVER] and most[1] == 1 and not puller._asked
+    assert fleet.client.memory.replicable("mem_0000000000f3") is not None
+
+
+def test_a_look_is_asked_for_over_the_wire_with_the_memory_grant(fleet: Fleet) -> None:
+    from athena.peer.client import call
+
+    server = fleet.server.host
+    assert server.bound is not None
+    url = f"http://127.0.0.1:{server.bound[1]}"
+    server.registry.admit(
+        "dev_dddddddddddd", name="N", kind="pc", grants=["chat"], token="tok-chat-only", expires_days=None
+    )
+    server.registry.admit(
+        "dev_eeeeeeeeeeee", name="M", kind="pc", grants=["memory"], token="tok-memory-ok", expires_days=None
+    )
+    assert call(url, "POST", "/peer/brain/look", {}, token="tok-chat-only").status == 403
+    assert fleet.server.puller._asked == set()
+    for _ in range(3):
+        assert call(url, "POST", "/peer/brain/look", {}, token="tok-memory-ok").status == 200
+    assert fleet.server.puller._asked == {"dev_eeeeeeeeeeee"}
+    fleet.server.puller.looks()  # it holds no key for that one: nothing to pull, and nothing waits on
+    assert fleet.server.puller._asked == set()

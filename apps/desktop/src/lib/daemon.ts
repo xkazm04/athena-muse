@@ -16,14 +16,17 @@ export class DaemonError extends Error {
   readonly error: ErrorWord;
   readonly reason: string;
   readonly code?: Phrase;
+  /** The refusal as it came, for the few that carry more than words (the computers to choose from). */
+  readonly body?: object;
 
-  constructor(status: number, error: ErrorWord, reason: string, code?: Phrase) {
+  constructor(status: number, error: ErrorWord, reason: string, code?: Phrase, body?: object) {
     super(reason);
     this.name = "DaemonError";
     this.status = status;
     this.error = error;
     this.reason = reason;
     this.code = code;
+    this.body = body;
   }
 }
 
@@ -124,7 +127,7 @@ async function toError(res: Response): Promise<DaemonError> {
   try {
     const body = (await res.json()) as Partial<ErrorBody>;
     if (body && typeof body.error === "string") {
-      return new DaemonError(res.status, body.error, body.reason ?? res.statusText, body.reason_code);
+      return new DaemonError(res.status, body.error, body.reason ?? res.statusText, body.reason_code, body);
     }
   } catch {
     // not a contract body; fall through

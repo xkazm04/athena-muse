@@ -18,7 +18,11 @@ import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
 import {
   followBus,
+  GRANTS,
   type BusEvent,
+  type CheckLine,
+  type ConnectChoice,
+  type ConnectRefusal,
   type DeviceKind,
   type DevicesView,
   type Grant,
@@ -48,6 +52,9 @@ export interface DevicesClient {
   answerPending: (id: string, choice: "approve" | "decline", grants: readonly Grant[] | null) => Promise<unknown>;
   revokeDevice: (peerId: string) => Promise<unknown>;
   joinDevice: (address: string, code: string, grants: readonly Grant[]) => Promise<unknown>;
+  connectDevice: (address?: string) => Promise<unknown>;
+  stopConnecting: () => Promise<unknown>;
+  checkDevice: (peerId: string) => Promise<{ lines: CheckLine[] }>;
   /** A message to a paired computer, and its turn read back (ADR 0017); absent in a client that has none. */
   sendMessage?: TalkClient["sendMessage"];
   turn?: TalkClient["turn"];
@@ -70,6 +77,9 @@ const LIVE: DevicesDeps = {
     answerPending: (id, choice, grants) => api.answerPending(id, choice, grants),
     revokeDevice: (peerId) => api.revokeDevice(peerId),
     joinDevice: (address, code, grants) => api.joinDevice(address, code, grants),
+    connectDevice: (address) => api.connectDevice(address),
+    stopConnecting: () => api.stopConnecting(),
+    checkDevice: (peerId) => api.checkDevice(peerId),
     sendMessage: (peerId, text) => api.sendMessage(peerId, text),
     turn: (peerId, requestId, from, signal) => api.turn(peerId, requestId, from, signal),
   },
@@ -91,19 +101,39 @@ export function setDevicesDeps(next: DevicesDeps): void {
   deps = next;
 }
 
+/** Why nobody was asked to connect, and whom there is to choose from. */
+export interface Refusal {
+  error: ConnectRefusal;
+  choices: readonly ConnectChoice[];
+}
+const REFUSALS: readonly string[] = ["overlay_absent", "overlay_logged_out", "no_other_computer", "choose_computer", "already_connected"] satisfies ConnectRefusal[];
+
+/** A refusal this page has words of its own for; null for any other, which is told as it came. */
+export function refusalOf(error: unknown): Refusal | null {
+  if (!(error instanceof DaemonError) || !REFUSALS.includes(error.error)) return null;
+  const { choices } = (error.body ?? {}) as { choices?: ConnectChoice[] };
+  return { error: error.error as string as ConnectRefusal, choices: choices ?? [] };
+}
+
 export interface DevicesState {
   view: DevicesView | null;
   /** True once `/devices` has answered once: not the same fact as "nothing is paired". */
   loaded: boolean;
   /** Why the list could not be read; `null` when it was. */
   problem: string | null;
-  /** What is in flight: `rename`, `beacon`, `pairing.<kind>`, `join`, `<pairing_id>`, `<peer_id>`. */
+  /** This Athena was started without devices: there is no list, and nothing to follow. */
+  off: boolean;
+  /** What is in flight: `rename`, `beacon`, `pairing.<kind>`, `join`, `connect`, `stop`, `check.<peer_id>`, `<pairing_id>`, `<peer_id>`. */
   busy: Readonly<Record<string, true>>;
   /** The last refusal per act, in the daemon's words. */
   errors: Readonly<Record<string, string>>;
   /** The window this device opened, per kind: a phone's QR url, or the code another PC types. */
   opened: Readonly<Partial<Record<DeviceKind, PairingWindow>>>;
-  /** When each pending request was first shown, by pairing id (ms). */
+  /** Why the last press on Connect asked nobody. */
+  refusal: Refusal | null;
+  /** What the last check of each connected computer found, by peer id. */
+  checks: Readonly<Record<string, readonly CheckLine[]>>;
+  /** When each pending request was first shown, by pairing id (ms), or shown anew where the person did not look before. */
   seenAt: Readonly<Record<string, number>>;
   /** The grants a person unticked on a pending card, by pairing id. */
   unticked: Readonly<Record<string, readonly Grant[]>>;
@@ -117,6 +147,13 @@ export interface DevicesState {
   setBeacon: (on: boolean) => Promise<void>;
   openPairing: (kind: DeviceKind) => Promise<void>;
   join: (address: string, code: string) => Promise<void>;
+  /** Ask another computer of this person to connect: the one named, else the one that is on. */
+  connect: (address?: string) => Promise<void>;
+  stopConnecting: () => Promise<void>;
+  /** Try what works between this computer and a connected one. */
+  check: (peerId: string) => Promise<void>;
+  /** A pending card came before the person in a new place: Approve wakes ARM_MS from now. */
+  show: (pairingId: string) => void;
   /** Tick or untick a grant on a pending card. Only what was asked can be unticked; nothing added. */
   toggleGrant: (pairingId: string, grant: Grant) => void;
   answer: (pairingId: string, choice: "approve" | "decline") => Promise<void>;
@@ -133,6 +170,9 @@ export const EMPTY_DEVICES = {
   view: null as DevicesView | null,
   loaded: false,
   problem: null as string | null,
+  off: false,
+  refusal: null as Refusal | null,
+  checks: {} as Record<string, readonly CheckLine[]>,
   busy: {} as Record<string, true>,
   errors: {} as Record<string, string>,
   opened: {} as Partial<Record<DeviceKind, PairingWindow>>,
@@ -195,9 +235,11 @@ const reader = createMirror<DevicesView>({
       const view = keptView(s.view, read);
       // it says what it said: nothing is drawn again
       if (view === s.view && s.loaded && s.problem === null) return s;
-      return { view, loaded: true, problem: null, seenAt: stampSeen(s.seenAt, view.pending, deps.now()) };
+      // what was refused for the private network is over once that changed
+      const refusal = s.view && s.view.overlay.state !== view.overlay.state ? null : s.refusal;
+      return { view, loaded: true, problem: null, off: false, refusal, seenAt: stampSeen(s.seenAt, view.pending, deps.now()) };
     }),
-  onFail: (error) => useDevices.setState({ problem: sentenceOf(error) }),
+  onFail: (error) => useDevices.setState({ problem: sentenceOf(error), off: error instanceof DaemonError && error.status === 404 }),
   now: () => deps.now(),
   rereadMinMs: REREAD_MIN_MS,
   follow: () => deps.follow,
@@ -253,7 +295,43 @@ export const useDevices = create<DevicesState>((set, get) => {
     },
 
     async join(address, code) {
-      await act("join", (client) => client.joinDevice(address.trim(), code.trim(), ["chat", "approve", "memory", "work"]));
+      await act("join", (client) => client.joinDevice(address.trim(), code.trim(), [...GRANTS]));
+    },
+
+    async connect(address) {
+      if (get().busy.connect) return;
+      set({ refusal: null });
+      await act("connect", async (client) => {
+        try {
+          await client.connectDevice(address);
+        } catch (error) {
+          const refusal = refusalOf(error);
+          if (!refusal) throw error;
+          set({ refusal });
+        }
+      });
+    },
+
+    async stopConnecting() {
+      await act("stop", (client) => client.stopConnecting());
+    },
+
+    async check(peerId) {
+      const key = `check.${peerId}`;
+      if (get().busy[key]) return;
+      set((s) => ({ checks: without(s.checks, peerId) }));
+      await act(key, async (client) => {
+        const { lines } = await client.checkDevice(peerId).catch((error: unknown) => {
+          // one at a time: this window did not start the one that runs
+          throw error instanceof DaemonError && (error.error as string) === "busy" ? new Error(t("settings.devices.check.busy")) : error;
+        });
+        set((s) => ({ checks: { ...s.checks, [peerId]: lines } }));
+      });
+    },
+
+    show(pairingId) {
+      if (!get().view?.pending.some((p) => p.pairing_id === pairingId)) return;
+      set((s) => ({ seenAt: { ...s.seenAt, [pairingId]: deps.now() } }));
     },
 
     toggleGrant(pairingId, grant) {

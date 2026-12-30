@@ -15,6 +15,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena.app import Daemon
+from athena.peer import account
 from athena.peer import apps as peer_apps
 from athena.peer import check as peer_check
 from athena.peer import devices as peer_devices
@@ -24,6 +25,7 @@ from athena.peer import replicate as peer_replicate
 from athena.peer import setup as peer_setup
 from athena.peer import work as peer_work
 from athena.peer.listener import PeerHost
+from athena.peer.presence import build_here
 from athena.people import delivery as people_delivery
 from athena.vitals.service import VitalsService
 
@@ -36,11 +38,26 @@ def check_of(host: PeerHost, daemon: Daemon) -> Callable[[Request], Awaitable[Re
     return post_check
 
 
+def _clear_check(daemon: Daemon) -> None:
+    peer_check.clear(daemon)  # the marked line of a check that was cut off
+
+
 def install(daemon: Daemon) -> list[BaseRoute]:
     host = daemon.peers
     if host is None:
         return []
     host.look = daemon.settings.look  # the hello carries the look, and only that
+    params = daemon.usage.params
+    host.same_account = account.same_account
+    host.knock_wait_s = lambda: params.number("knock_wait_min") * 60
+    host.knock_again_s = lambda: params.number("knock_again_min") * 60
+
+    def be_found() -> None:
+        host.findable = lambda: params.on("devices_findable")
+        build_here()  # once, before a hello waits for it
+
+    host.on_start.append(lambda: _clear_check(daemon))
+    host.on_start.append(be_found)  # a daemon that is only built listens for nobody; the tick binds
     daemon.usage.across.join(host, daemon)  # ADR 0118: to a computer, what each can think with
     daemon.friends.join(host, daemon)  # ADR 0118: to a computer, which person's key is theirs
     host.add_routes(peer_replicate.peer_routes(host, daemon.memory))

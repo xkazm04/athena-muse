@@ -4,14 +4,16 @@
 // the code a phone scans looks as it does in Settings: dark on light, whatever the palette
 import "../../settings/devices/devices.css";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GRANTS, type DeviceKind, type DevicesView } from "../../../lib/fleet";
+import { GRANTS, type DeviceKind, type DevicesView, type PeerView } from "../../../lib/fleet";
 import { useMain } from "../../../main/store";
 import { useNow } from "../../home/now";
-import { t, useLocale } from "../../locale/t";
+import { t, useLocale, wordsDir } from "../../locale/t";
 import { readBehind } from "../../motion/turns";
+import { buildWords, CHECK_STATE, checkedWords, connectingOf, reasonWords, type Next } from "../../settings/devices/connecting";
 import { groupCode, isLive, joinPicks, msLeft, WINDOW_MS } from "../../settings/devices/pairing";
 import { QrSvg, qrPicture } from "../../settings/devices/QrSvg";
 import { isArmed, startDevices, useDevices } from "../../settings/devices/store";
+import { useShownHere } from "../../settings/devices/asks";
 import { joinWords } from "../../settings/devices/words";
 import { WorksFor } from "../../settings/devices/work";
 import { useAskHandler, useBackHandler, useStageHead } from "../../shell/api";
@@ -19,7 +21,7 @@ import { inLetters, onLetters } from "../../theme/letters";
 import { focusPanel, openSheet, unfocus, useLayers } from "../../shell/state";
 import { failedThere, farOf, MILES, useAdding, LOOKS_MS } from "./adding";
 import { type Device, devicesOf, mayOf, stays } from "./model";
-import { addressHere, needsWords, roomWords, shareWords, sinceWords, stepWords } from "./words";
+import { addressHere, askWords, needsWords, roomWords, shareWords, sinceWords, stepWords } from "./words";
 
 /** The shell's layer a whole view stands on: Escape closes it as it closes every other. */
 const LAYER = "devices-page";
@@ -43,8 +45,9 @@ export interface Page {
   at: At | null;
   /** The device that is open. */
   open: Device | null;
-  /** `how`: of one that came to nothing before, she tries again, or the person does it by hand. */
-  show(at: At, how?: "again" | "hand"): void;
+  /** `how`: she tries again with one that came to nothing before, the person does it by hand, or the other computer is
+   *  asked at once. */
+  show(at: At, how?: "again" | "hand" | "ask"): void;
   close(): void;
 }
 
@@ -87,7 +90,7 @@ export function usePage(): Page {
   }, []);
   useStageHead(useMemo(() => ({ kicker: [t("brand.name"), t("devices.title")], title: t("devices.title") }), []));
 
-  const show = useCallback((next: At, how?: "again" | "hand") => {
+  const show = useCallback((next: At, how?: "again" | "hand" | "ask") => {
     const el = document.activeElement;
     if (!useLayers.getState().focused) from.current = el instanceof HTMLElement && el !== document.body ? el : null;
     setAt(next);
@@ -95,6 +98,10 @@ export function usePage(): Page {
     if (next.what !== "add") return;
     const adding = useAdding.getState();
     if (how === "hand") adding.byHandNow(next.kind);
+    else if (next.kind === "pc" && how !== "again") {
+      adding.connect();
+      if (how === "ask") void useDevices.getState().connect();
+    }
     else void adding.begin(next.kind).then(() => (how === "again" && useAdding.getState().failed?.by === "her" ? useAdding.getState().again() : undefined));
   }, []);
   const close = useCallback(() => unfocus(), []);
@@ -187,6 +194,7 @@ export function Nothing({ page }: { page: Page }) {
 export function Answer({ of }: { of: Device }) {
   const row = of.pending!;
   const id = row.pairing_id;
+  useShownHere(id);
   const seen = useDevices((s) => s.seenAt[id]);
   const off = useDevices((s) => s.unticked[id]) ?? [];
   const busy = useDevices((s) => !!s.busy[id]);
@@ -220,6 +228,7 @@ export function Answer({ of }: { of: Device }) {
           </button>
         ))}
       </div>
+      {row.address ? <p className="lm-dl-note">{t("settings.devices.pending.from", { address: row.address })}</p> : null}
       {row.replaces ? <p className="lm-dl-note">{t("settings.devices.pending.replaces", { name: row.replaces.name })}</p> : null}
       <div className="lm-dl-deeds">
         <button type="button" className="lm-dl-deed" data-main="" disabled={busy || !armed || none} onClick={() => void answer(id, "approve")}>
@@ -257,6 +266,7 @@ function Wrong({ words }: { words: string | null | undefined }) {
 /** What it may do, its room, what is shared, and since when: each a heading and a sentence. */
 export function Facts({ of, now }: { of: Device; now: number }) {
   const may = mayOf(of);
+  const build = of.peer ? buildWords(of.peer) : null;
   if (of.standing === "asking")
     return (
       <section className="lm-dl-fact">
@@ -267,6 +277,7 @@ export function Facts({ of, now }: { of: Device; now: number }) {
   return (
     <>
       {of.standing === "needs" ? <p className="lm-dl-fact lm-dl-yours">{needsWords(of)}</p> : null}
+      {build ? <p className="lm-dl-fact lm-dl-yours">{build}</p> : null}
       {may ? (
         <section className="lm-dl-fact">
           <h3>{t("devices.may")}</h3>
@@ -296,6 +307,35 @@ export function Facts({ of, now }: { of: Device; now: number }) {
   );
 }
 
+/** What the last check found, line by line. */
+export function Checked({ peer }: { peer: PeerView }) {
+  const lines = useDevices((s) => s.checks[peer.peer_id]);
+  const busy = useDevices((s) => !!s.busy[`check.${peer.peer_id}`]);
+  const error = useDevices((s) => s.errors[`check.${peer.peer_id}`]);
+  return (
+    <>
+      <p className="lm-dl-note" role="status">
+        {busy ? t("settings.devices.checking") : lines ? t("settings.devices.checked", { n: lines.filter((l) => l.state === "works").length, all: lines.length }) : null}
+      </p>
+      {lines ? (
+        <ul className="lm-dl-checks" aria-label={t("settings.devices.check.of", { name: peer.name })}>
+          {lines.map((line) => (
+            <li key={line.what}>
+              <Mark on={line.state === "works"} />
+              <span>
+                {checkedWords(line.what, peer.name)}
+                {line.state === "works" ? <span className="lm-dl-hear">: {t(CHECK_STATE.works.word)}</span> : <em> · {t(CHECK_STATE[line.state].word)}</em>}
+                {line.reason ? <small dir={wordsDir(reasonWords(line))}>{reasonWords(line)}</small> : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Wrong words={error} />
+    </>
+  );
+}
+
 /** Whether phones reach her on this computer: only this computer has a say in it. */
 function Reach() {
   const on = useDevices((s) => s.view?.beacon.on ?? false);
@@ -314,11 +354,12 @@ function Reach() {
 }
 
 /** Its name and what can be done with it: renamed here when it is this computer, removed when it is another. */
-export function Acts({ of }: { of: Device }) {
+export function Acts({ of, onCheck }: { of: Device; onCheck?(): void }) {
   const [doing, setDoing] = useState<"rename" | "remove" | null>(null);
   const [name, setName] = useState(of.name);
   const busy = useDevices((s) => !!s.busy[of.standing === "self" ? "rename" : of.key]);
   const error = useDevices((s) => s.errors[of.standing === "self" ? "rename" : of.key]);
+  const checking = useDevices((s) => !!s.busy[`check.${of.key}`]);
   const go = useMain((s) => s.navigate);
   // Escape gives up the question before it leaves the device, and the keyboard goes back to what asked it
   const ask = useRef<HTMLButtonElement>(null);
@@ -397,6 +438,11 @@ export function Acts({ of }: { of: Device }) {
               {t("devices.remove")}
             </button>
           )}
+          {onCheck && of.peer?.kind === "pc" ? (
+            <button type="button" className="lm-dl-deed" disabled={checking} title={t("settings.devices.check.hint")} onClick={onCheck}>
+              {t("settings.devices.check")}
+            </button>
+          ) : null}
           <button type="button" className="lm-dl-quiet" onClick={() => go({ view: "settings", item: "devices" })}>
             {t("devices.more")}
           </button>
@@ -419,17 +465,23 @@ export interface Way {
   done: Device | null;
 }
 
+/** How far the light has come to a computer that is asked, before it asks back. */
+const ASKED: Readonly<Record<string, number>> = { asking: 0.5, waiting_there: 0.7, waiting_here: 0.86 };
+
 /** How far the device being added is, read from what she filed, what was signed and what the daemon lists. */
 export function useWay(page: Page): Way | null {
-  const { kind, step, known } = useAdding();
+  const { kind, step, known, connecting } = useAdding();
   const opened = useDevices((s) => (kind ? s.opened[kind] : undefined));
   const signed = useMain((s) => !!step && s.resolved.some((c) => c.id === step.id && c.state === "approved"));
   const second = useSecond(!!opened);
   if (!kind) return null;
-  const done = page.all.find((d) => d.peer?.kind === kind && !known.includes(d.key)) ?? null;
+  const connect = connecting ? page.view?.connect : undefined;
+  const done = page.all.find((d) => d.peer?.kind === kind && (!known.includes(d.key) || (connect?.state === "connected" && connect.peer_id === d.key))) ?? null;
   // the one that came through the door that was opened here, or one that this computer asked first
-  const asks = page.all.find((d) => d.pending?.kind === kind && (d.pending.pairing_id === opened?.pairing_id || d.pending.pair_back)) ?? null;
+  const asks = page.all.find((d) => d.pending?.kind === kind && (d.pending.pairing_id === opened?.pairing_id || d.pending.pair_back || d.pending.knock)) ?? null;
   const door = !!opened && msLeft(opened, second) > 0;
+  const asked = connecting ? ASKED[connect?.state ?? ""] : undefined;
+  if (asked && !asks && !done) return { kind, far: asked, asks, done };
   const { far } = farOf({ step, signed, road: page.view?.overlay.state === "up", door, asks: !!asks, done: !!done });
   return { kind, far, asks, done };
 }
@@ -451,7 +503,7 @@ function Now({ children }: { children: ReactNode }) {
 
 /** Her words, her step, the code, the device that asks: whatever is next, and nothing beside it. */
 export function Adding({ page, way }: { page: Page; way: Way }) {
-  const { kind, said, busy, step, underway, failed, byHand } = useAdding();
+  const { kind, said, busy, step, underway, failed, byHand, connecting } = useAdding();
   const cards = useMain((s) => s.resolved);
   const card = step ? cards.find((c) => c.id === step.id) : undefined;
   const opened = useDevices((s) => s.opened[way.kind]);
@@ -469,12 +521,12 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
   const why = there?.words;
   const done = !!way.done;
   useEffect(() => {
-    if (!done) void told(why === undefined ? null : { by: "her", words: why });
-  }, [why, done, told]);
+    if (!done && !connecting) void told(why === undefined ? null : { by: "her", words: why });
+  }, [why, done, told, connecting]);
   // the newest of her words stay in sight
   useEffect(() => void words.current?.scrollTo({ top: words.current.scrollHeight }), [said, step, failed]);
 
-  const talks = !failed && !way.done && !way.asks;
+  const talks = !connecting && !failed && !way.done && !way.asks;
   useAskHandler(
     talks
       ? (text) => {
@@ -487,6 +539,8 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
   );
 
   if (!kind) return null;
+  // the short way goes on to the check, so it says itself that the other one is here
+  if (connecting && !way.asks) return <Connecting page={page} />;
   if (way.done)
     return (
       <Now>
@@ -501,8 +555,9 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
   if (way.asks)
     return (
       <Now>
-        <p className="lm-dl-says">{t(way.asks.pending?.pair_back ? "devices.say.asksBack" : "devices.say.asks", { name: way.asks.name })}</p>
+        <p className="lm-dl-says">{askWords(way.asks, page.view?.connect)}</p>
         <Answer key={way.asks.key} of={way.asks} />
+        {connecting && page.view?.connect?.state === "waiting_here" ? <StopAsking /> : null}
       </Now>
     );
   if (byHand) return <ByHand page={page} kind={kind} />;
@@ -565,6 +620,74 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
           {t("devices.add.stuck")}
         </button>
       </footer>
+    </Now>
+  );
+}
+
+export function StopAsking() {
+  const busy = useDevices((s) => !!s.busy.stop);
+  const error = useDevices((s) => s.errors.stop);
+  return (
+    <>
+      <button type="button" className="lm-dl-quiet" disabled={busy} onClick={() => void useDevices.getState().stopConnecting()}>
+        {t("settings.devices.connect.stop")}
+      </button>
+      <Wrong words={error} />
+    </>
+  );
+}
+
+/** The other computer is asked: where that stands, and the next step. A code is under it for when it cannot be asked. */
+function Connecting({ page }: { page: Page }) {
+  const refusal = useDevices((s) => s.refusal);
+  const checks = useDevices((s) => s.checks);
+  const busy = useDevices((s) => !!s.busy.connect);
+  const error = useDevices((s) => s.errors.connect);
+  const stands = connectingOf({ view: page.view, refusal, checks });
+  const peer = page.view?.peers.find((p) => p.peer_id === stands.peerId);
+  const checking = useDevices((s) => !!s.busy[`check.${stands.peerId}`]);
+  const { connect, check } = useDevices.getState();
+  const act: Record<Next, () => void> = {
+    connect: () => void connect(),
+    again: () => void connect(stands.address),
+    // she does it here, in place
+    setup: () => void useAdding.getState().begin("pc"),
+    check: () => void check(stands.peerId!),
+  };
+  return (
+    <Now>
+      <div role="status">
+        <p className="lm-dl-says">{stands.title}</p>
+        <p className="lm-dl-note">{stands.hint}</p>
+      </div>
+      {stands.choices.length ? (
+        <div className="lm-dl-deeds" role="group" aria-label={stands.title}>
+          {stands.choices.map((c) => (
+            <button key={c.address} type="button" className="lm-dl-deed" disabled={busy} onClick={() => void connect(c.address)}>
+              <bdi>{c.name}</bdi>
+              {c.online ? null : ` (${t("settings.devices.connect.off")})`}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {peer ? <Checked peer={peer} /> : null}
+      {stands.next ? (
+        <div className="lm-dl-deeds">
+          <button type="button" className="lm-dl-deed" data-main="" disabled={busy || checking} onClick={act[stands.next.act]}>
+            {busy ? t("settings.devices.connect.looking") : stands.next.label}
+          </button>
+        </div>
+      ) : null}
+      <Wrong words={error} />
+      {stands.live ? (
+        <StopAsking />
+      ) : peer ? null : (
+        <footer>
+          <button type="button" className="lm-dl-quiet" onClick={() => useAdding.getState().byHandNow("pc")}>
+            {t("devices.connect.code")}
+          </button>
+        </footer>
+      )}
     </Now>
   );
 }

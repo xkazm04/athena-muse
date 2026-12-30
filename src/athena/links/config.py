@@ -16,6 +16,7 @@ settings are pasted once more.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -31,6 +32,11 @@ def _toml(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def _powershell(value: str) -> str:
+    """One argument, as it is, for PowerShell, which takes the curly quotes for plain ones too."""
+    return "'" + re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", value) + "'"
+
+
 def build(link_id: str, data_dir: Path, *, program: str | None = None) -> LinkConfig:
     command = program or sys.executable
     args = ["-I", "-m", "athena.link_bridge", "--link", link_id, "--data", str(data_dir.resolve())]
@@ -41,8 +47,11 @@ def build(link_id: str, data_dir: Path, *, program: str | None = None) -> LinkCo
         f"args = [{', '.join(_toml(a) for a in args)}]",
         f"tool_timeout_sec = {CODEX_TOOL_TIMEOUT_S}",
     ]
+    # `--` in quotes: where `claude` is the script npm puts there, PowerShell keeps a bare one to itself
+    # (tried 2026-12-30), and the program's own options would be read as Claude Code's.
+    code = ["claude mcp add --scope user athena '--'", *(_powershell(a) for a in (command, *args))]
     return {
         "claude_desktop": json.dumps(desktop, indent=2, ensure_ascii=False),
         "chatgpt": "\n".join(codex) + "\n",
-        "claude_code": "",  # WP2
+        "claude_code": " ".join(code),
     }

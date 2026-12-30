@@ -32,6 +32,9 @@ function client(over: Partial<DevicesClient> = {}): DevicesClient {
     answerPending: async () => ({}),
     revokeDevice: async () => ({}),
     joinDevice: async () => ({}),
+    connectDevice: async () => ({}),
+    stopConnecting: async () => ({}),
+    checkDevice: async () => ({ lines: [] }),
     ...over,
   };
 }

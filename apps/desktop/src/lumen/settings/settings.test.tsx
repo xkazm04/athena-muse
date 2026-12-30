@@ -355,6 +355,24 @@ describe("voice, accounts and apps", () => {
   });
 });
 
+describe("connected apps", () => {
+  it("offers the tools for the person's computers unticked", async () => {
+    await open("#settings/links");
+    for (const name of [/See your computers/, /Ask to connect a computer/, /Follow connecting/, /Message your other computer/, /Check a connection/])
+      expect(screen.getByRole("checkbox", { name }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("shows the command for Claude Code beside the other two, with Copy", async () => {
+    const link: Link = { id: "lnk_1", label: "Claude", state: "active", tools: ["projects_list"], created: "2026-12-22T09:00:00Z" };
+    vi.mocked(api.links).mockResolvedValue([link]);
+    vi.mocked(api.linkConfig).mockResolvedValue({ claude_desktop: "{}", chatgpt: "[mcp]", claude_code: "claude mcp add athena" });
+    await open("#settings/links");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "How to connect" })));
+    expect(screen.getByText("claude mcp add athena")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Copy for/ }).map((b) => b.textContent)).toEqual(["Copy for Claude Desktop", "Copy for ChatGPT", "Copy for Claude Code"]);
+  });
+});
+
 describe("data", () => {
   it("saves an export and says what it left out", async () => {
     vi.mocked(api.exportAll).mockResolvedValue({ manifest: { format: "athena-export", schema: 1, version: "0", exported: "2026-12-22T09:00:00Z", sections: { spaces: 1, memory: 7 }, left_out: [{ what: "Keys", why: "A key never leaves this computer." }] }, settings: {} as never, data: {} });

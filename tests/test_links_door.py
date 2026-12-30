@@ -257,10 +257,24 @@ def test_a_routine_runs_when_it_is_on_and_free(
 
 
 def test_every_tool_says_its_words_in_the_structured_part_too(
-    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    from athena.peer import check
+    from peer_kit import host
     from report_kit import channel
 
+    # another computer that is connected, in the shapes it answers in
+    daemon.peers = peers = host(tmp_path / "peer")
+    peers.registry.admit(
+        "dev_bbbbbbbbbbbb", name="Laptop", kind="pc", grants=["chat"], token="x" * 30, expires_days=None
+    )
+    view = {"state": "waiting_there", "name": "Laptop", "expires_at": "2026-12-30T10:30:00+00:00"}
+    monkeypatch.setattr(peers.connecting, "start", lambda _a=None: (200, {"ok": True, "connect": view}))
+    monkeypatch.setattr(peers.connecting, "view", lambda: view)
+    monkeypatch.setattr(check, "ask_there", lambda *_a, **_k: check.Told("All quiet there."))
+    monkeypatch.setattr(peers.presence, "said", lambda _id: {"wire": 1})
+    lines = [{"what": "hello_out", "state": "works"}]
+    monkeypatch.setattr(check, "run", lambda *_a: (200, {"ok": True, "lines": lines}))
     kind(monkeypatch, lambda _ctx: None)
     use(monkeypatch, Engine("Nine songs so far."))
     space = channel(daemon)
@@ -275,6 +289,11 @@ def test_every_tool_says_its_words_in_the_structured_part_too(
         "ask_athena": {"space_id": space, "text": "How far?"},
         "routine_run": {"routine_id": routine_id},
         "card_status": {"card_id": data(asked)["card_id"]},
+        "devices_list": {},
+        "device_connect": {},
+        "device_connect_status": {},
+        "device_message": {"computer": "Laptop", "text": "How are you?"},
+        "device_check": {"computer": "Laptop"},
     }
     assert {*calls, "project_propose"} == set(ALL)
     said = {name: tool(client, token, name, **args) for name, args in calls.items()}
@@ -288,6 +307,11 @@ def test_every_tool_says_its_words_in_the_structured_part_too(
         "routine_run": "ran.",
         "project_propose": "only once the person signs",
         "card_status": "still waits for the person's signature",
+        "devices_list": "Laptop",
+        "device_connect": "Approve it there",
+        "device_connect_status": "Approve it there",
+        "device_message": "All quiet there.",
+        "device_check": "This computer reaches Laptop: works",
     }
     for name, words in expect.items():
         assert not said[name]["isError"], text(said[name])

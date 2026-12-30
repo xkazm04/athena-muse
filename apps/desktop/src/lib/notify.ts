@@ -5,6 +5,7 @@
 
 import { said } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
+import { usageSettings } from "./api";
 import type { AppEvent } from "./contract";
 import { isTauri } from "./windows";
 
@@ -68,6 +69,17 @@ export async function notifyFinds(e: AppEvent): Promise<void> {
 export async function notifyNudge(e: AppEvent): Promise<void> {
   if (e.type !== "partner" || !e.nudge || focused()) return;
   await toast(said(e.nudge.line, e.nudge.line_code));
+}
+
+/** A device asks to be let in, told while the person is away from the window; with focus the card is there. Its name
+ *  and nothing else of it leaves the window, and nothing at all where notices are off or the choice cannot be read. */
+export async function notifyAsks(name: string): Promise<void> {
+  if (!isTauri() || focused()) return;
+  const on = await usageSettings().then(
+    (all) => all.find((s) => s.key === "notices")?.value !== false,
+    () => false,
+  );
+  if (on) await toast(t("settings.devices.notice", { name }));
 }
 
 /** The paper of a talk they went away from is written and waits for the signature. `seen`: it is open before them. */

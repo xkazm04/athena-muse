@@ -367,6 +367,8 @@ export const settings = {
   // the menu names are Claude Desktop's own, as its English menus show them
   "settings.links.claude": "Claude Desktop: يُضاف هذا إلى ملف إعداداته (Settings، ثم Developer، ثم Edit Config)، ثم يُعاد تشغيله.",
   "settings.links.chatgpt": "ChatGPT وCodex: يُضاف هذا إلى ملف إعدادات codex.",
+  "settings.links.claudeCode": "Claude Code: يُشغَّل هذا الأمر مرة واحدة في نافذة الأوامر.",
+  "settings.links.copyClaudeCode": "النسخ لـ Claude Code",
   "settings.links.copyClaude": "النسخ لـ Claude Desktop",
   "settings.links.copyChatgpt": "النسخ لـ ChatGPT",
   "settings.links.new": "ربط تطبيق",
@@ -400,7 +402,7 @@ export const settings = {
   "settings.links.tool.device_connect_status": "متابعة الاتصال",
   "settings.links.tool.device_connect_status.hint": "إلى أين وصل اتصال طلبه.",
   "settings.links.tool.device_message": "مراسلة حاسوبك الآخر",
-  "settings.links.tool.device_message.hint": "تجيب Athena هناك؛ ويُحتسب ذلك كأسئلتك.",
+  "settings.links.tool.device_message.hint": "تجيب Athena هناك دون أن تعرف عنك شيئًا، ولا تخبر التطبيق بشيء مما تتذكره. ويُحتسب ذلك كأسئلتك.",
   "settings.links.tool.device_check": "فحص اتصال",
   "settings.links.tool.device_check.hint": "يجرّب ما يعمل بين اثنين من حواسيبك.",
   "settings.links.about.lead": "يمكن لتطبيق سطح مكتب على هذا الحاسوب الوصول إلى Athena، إلى أن تلغي أنت وصوله.",

@@ -12,12 +12,15 @@ Every refusal is ``{ok: false, error, reason, detail}``: ``error`` is the word a
     (``{last_pull_at, pulled, conflicts, deferred, state}``, ``null`` until the first pull),
     ``presence`` (``online`` / ``asleep`` / ``unreachable``) with
     ``presence_at``, ``vitals`` (the peer's room off its last hello, ``null`` when stale) and
-    ``link`` ``{state, since, evidence}``],
+    ``link`` ``{state, since, evidence}``, and ``wire`` and ``build`` where its last hello said them (an
+    older build does not, and the key is absent)],
     pending: [{pairing_id, name, kind, requested_grants, expires_at, pair_back, address,
-    replaces}], beacon: {on, url}, overlay: {state}, listener: {up, address, port, error},
+    replaces, knock}], beacon: {on, url}, overlay: {state}, listener: {up, address, port, error},
     joining: [{join_id, address, name, state, expires_at}],
-    setup: {phase, why, why_code}}``. Absent values are ``null``. ``setup`` is ``null`` until the setup
-    conversation was opened here; its ``phase`` is the hello's word, or ``failed``, and then ``why`` says
+    setup: {phase, why, why_code},
+    connect?: ConnectView}`` (:mod:`athena.peer.connect`; absent while nothing is asked for).
+    Other absent values are ``null``. ``setup`` is ``null`` until the setup conversation was opened
+    here; its ``phase`` is the hello's word, or ``failed``, and then ``why`` says
     in plain words what did not come about.
 ``PUT /devices/self`` ``{name}``
     Rename this device.
@@ -34,6 +37,10 @@ Every refusal is ``{ok: false, error, reason, detail}``: ``error`` is the word a
 ``POST /devices/join`` ``{address, port, code, requested_grants}``
     This PC asks the PC at ``address`` (an overlay address) to let it in, with the code that PC's
     person read out; the tick then polls the claim and files the pair-back request here.
+``POST /devices/connect`` ``{address?}``, ``DELETE /devices/connect``
+    Ask another computer of this person's account to connect, without a code, and stop asking
+    (:mod:`athena.peer.connect`, ADR 0201). Where it stands is ``connect`` above. Neither approves
+    anything: that is ``POST /devices/pending/<pairing_id>``, on each of the two.
 ``GET /devices/overlay``
     The other devices on the private network, to pick the join form's address from.
 ``GET /devices/events``

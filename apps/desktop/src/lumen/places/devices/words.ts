@@ -1,21 +1,23 @@
 // What Devices says (ADR 0197): the one sentence that matters now, the line under a device, and the facts of one.
 
-import type { DevicesView } from "../../../lib/fleet";
+import type { ConnectView, DevicesView } from "../../../lib/fleet";
 import { parseStamp } from "../../../lib/time";
 import { dateFormat } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 import { memoryWords } from "../../settings/devices/memory";
-import { ago, standingOf } from "../../settings/devices/words";
+import { ago, asksOf, standingOf } from "../../settings/devices/words";
 import { type Device, isLit, roomOf, waitsForYou } from "./model";
 
 /** One sentence about all of them. `yours`: it is about something the person has to do. */
-export function headOf(all: readonly Device[]): { text: string; yours: boolean } {
+export function headOf(all: readonly Device[], connect?: ConnectView): { text: string; yours: boolean } {
   const first = all[0];
-  if (first?.standing === "asking") return { text: t(first.pending?.pair_back ? "devices.say.asksBack" : "devices.say.asks", { name: first.name }), yours: true };
+  if (first?.standing === "asking") return { text: askWords(first, connect), yours: true };
   if (first?.standing === "needs") return { text: t("devices.say.needs", { name: first.name }), yours: true };
   if (all.length < 2) return { text: t("devices.say.alone"), yours: false };
   return { text: t("devices.say.here", { n: all.filter(isLit).length, all: all.length }), yours: false };
 }
+
+export const askWords = (of: Device, connect: ConnectView | undefined): string => t(`devices.say.${of.pending ? asksOf(of.pending, connect) : "asks"}`, { name: of.name });
 
 /** So many more wait for the person after the first. */
 export const othersWait = (all: readonly Device[]): number => Math.max(0, all.filter(waitsForYou).length - 1);

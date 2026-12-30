@@ -37,6 +37,7 @@ import { type Phase, type PlaceKey, type StageKey, type StageProps } from "./typ
 import { useTalking } from "../interview/here";
 import { Bubble } from "./Voice";
 import { Files, FilesChip } from "../pages/Files";
+import { Waiting } from "../settings/devices/Waiting";
 import { Making } from "../pages/Making";
 import { usePaged } from "../pages/here";
 import { LookChip } from "./Look";
@@ -400,6 +401,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           blueprint={owner?.blueprint ?? "none"}
           onBlueprintKey={pressBlueprint}
         />
+        <Waiting key={`waiting:${locale}`} />
         <ServiceLine />
         <main ref={stageRef} key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined} data-own={paged ? "" : undefined} data-entrance={whoBringsIn(owner, at)}>
           {whole ? null : <Head stepper={stepper} fallback={fallback} look={project ? <ProjectChips project={project} /> : null} />}

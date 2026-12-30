@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 52,
-    "files": 2728
+    "files": 2735
   },
   "groups": [
     {
@@ -2123,6 +2123,7 @@
       "file_paths": [
         "scripts/agents_seam.py",
         "scripts/links_seam.py",
+        "scripts/connect.py",
         "src/athena/agents/__init__.py",
         "src/athena/agents/ceiling.py",
         "src/athena/agents/notes.py",
@@ -2152,6 +2153,7 @@
         "tests/test_contract_voice_links.py",
         "tests/test_links_ask.py",
         "tests/test_links_bridge.py",
+        "tests/test_links_devices.py",
         "tests/test_links_door.py",
         "tests/test_links_store.py",
         "tests/test_mcp_refusals.py",
@@ -2183,7 +2185,9 @@
         "src/athena/peer/__init__.py",
         "src/athena/peer/apps.py",
         "src/athena/peer/audit.py",
+        "src/athena/peer/check.py",
         "src/athena/peer/classify.py",
+        "src/athena/peer/cli.py",
         "src/athena/peer/client.py",
         "src/athena/peer/devices.py",
         "src/athena/peer/events.py",
@@ -2199,6 +2203,7 @@
         "src/athena/peer/overlay.py",
         "src/athena/peer/pairing.py",
         "src/athena/peer/phone.py",
+        "src/athena/peer/plain.py",
         "src/athena/peer/presence.py",
         "src/athena/peer/registry.py",
         "src/athena/peer/remote.py",
@@ -2239,9 +2244,11 @@
         "tests/people_kit.py",
         "tests/people_net_kit.py",
         "tests/rig_kit.py",
+        "tests/test_devices_cli.py",
         "tests/test_contract_people.py",
         "tests/test_peer.py",
         "tests/test_peer_apps.py",
+        "tests/test_peer_check.py",
         "tests/test_peer_forget.py",
         "tests/test_peer_phone.py",
         "tests/test_peer_remote.py",

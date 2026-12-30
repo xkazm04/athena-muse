@@ -292,7 +292,7 @@ export const settingsAsk = {
   "settings.s.partner_waiting_hours": "تذكر ما ينتظر توقيعك بعد",
   "settings.s.partner_balance_hours": "تقول إن اليوم كان طويلًا بعد",
   "settings.s.notify_finds": "إخبارك حين يجد جدول زمني شيئًا",
-  "settings.s.notices": "إخبارك بالحدود والميزانيات",
+  "settings.s.notices": "إخبارك بالحدود والميزانيات والحواسيب التي تطلب الاتصال",
   "settings.s.notify_budget_pct": "إخبارك حين يُنفق من الميزانية",
   "settings.s.notify_early_h": "إخبارك حين ينتهي الاشتراك قبل موعده بمقدار",
   "settings.s.notify_unused_pct": "إخبارك حين يبقى من الأسبوع دون استخدام ما لا يقل عن",

@@ -37,6 +37,14 @@ record of its own (:meth:`PairingBook.file_pair_back`) which *its* person approv
 The host then delivers that token to the asking PC over the overlay (``POST /peer/pair/back``,
 authenticated with the token it just claimed) instead of waiting to be asked for it.
 
+**A knock.** A computer of this person's own account asks without a code (ADR 0201), with a nonce of its
+own: :meth:`PairingBook.knock` files the same pending record a window would hold, so the approval and the
+claim are the ones above. The same nonce again is the same record, whatever became of it, and changes
+nothing. One request waits per computer and :data:`KNOCKS_MAX` in all. A computer that lost its nonce (it
+was started again) takes its waiting request over, and the card stays as the person sees it. One that is
+itself asked to let the other in answers both with that one card: :meth:`PairingBook.knock` finds the
+pair-back that waits, and :meth:`PairingBook.file_pair_back` the knock.
+
 States: ``open`` (a window with no request yet), ``pending``, ``approved``, ``declined``,
 ``expired``, ``claimed``. A resolved record is remembered for :data:`RETAIN_S` so a late claim is
 told ``claim_spent`` or ``expired`` rather than "never heard of it".
@@ -45,6 +53,8 @@ told ``claim_spent`` or ``expired`` rather than "never heard of it".
 from __future__ import annotations
 
 import hashlib
+import hmac
+import re
 import secrets
 import threading
 from collections.abc import Callable, Sequence
@@ -60,6 +70,7 @@ from athena.peer.registry import KINDS, grants_for, mint_token, ordered_grants
 __all__ = [
     "CODE_ALPHABET",
     "CODE_LENGTH",
+    "KNOCKS_MAX",
     "NONCE_BYTES",
     "PAIR_BACK_TTL_S",
     "RETAIN_S",
@@ -81,6 +92,12 @@ WINDOW_TTL_S = 300
 PAIR_BACK_TTL_S = 900
 WRONG_LIMIT = 5
 RETAIN_S = 900
+#: Knocks that wait for the person at once, over all computers; of one computer there is one.
+KNOCKS_MAX = 3
+#: What a knock may bring as its nonce: 128 bits and more, URL-safe.
+KNOCK_NONCE = re.compile(r"[A-Za-z0-9_-]{22,64}")
+#: The longest ``knock_again_min`` may ask for: a decline is forgotten after it.
+DECLINED_KEPT_S = 1440 * 60
 
 OPEN, PENDING, APPROVED, DECLINED, EXPIRED, CLAIMED = (
     "open",
@@ -137,7 +154,8 @@ class PairingRecord:
     token: str = field(default="", repr=False)
     #: The id the approved peer is filed under.
     peer_id: str | None = None
-    #: For ``pair_back``: where the asking PC's peer listener is, to deliver the token to.
+    #: Where the asking PC's peer listener is, to deliver the token to: of a ``pair_back``, and of a knock
+    #: by a computer that let this one in meanwhile.
     deliver_to: str | None = None
     #: Where the request came from, as the socket said (never the body); ``""`` when unknown.
     address: str = ""
@@ -145,7 +163,7 @@ class PairingRecord:
     #: Codes typed while this window was open that matched no window (:data:`WRONG_LIMIT` closes).
     code_misses: int = 0
     resolved_at: datetime | None = None
-    #: It asked without a code, as a computer of this person's own account (ADR NEXT-ca).
+    #: It asked without a code, as a computer of this person's own account (ADR 0201).
     knock: bool = False
 
     def pending_view(self, replaces: dict[str, str] | None = None) -> dict[str, Any]:
@@ -172,6 +190,9 @@ class PairingBook:
         self._now = now or (lambda: datetime.now(UTC))
         self._lock = threading.RLock()
         self._records: dict[str, PairingRecord] = {}
+        self._lapsed: list[PairingRecord] = []  # expired after approval, for the host to take back
+        self._declined: dict[str, datetime] = {}  # address -> when its request was declined
+        self._key = secrets.token_bytes(32)
 
     # -- reading -------------------------------------------------------------------------------
 
@@ -195,13 +216,9 @@ class PairingBook:
             return any(r.state in LIVE_STATES and r.direction == "inbound" for r in self._records.values())
 
     def undelivered(self) -> list[PairingRecord]:
-        """Approved pair-backs whose token has not reached the asking PC yet."""
+        """Approved requests whose token this device brings to the asking PC, and has not yet."""
         with self._lock:
-            return [
-                r
-                for r in self._records.values()
-                if r.direction == "pair_back" and r.state == APPROVED and r.token
-            ]
+            return [r for r in self._records.values() if r.deliver_to and r.state == APPROVED and r.token]
 
     # -- the ceremony --------------------------------------------------------------------------
 
@@ -244,7 +261,7 @@ class PairingBook:
         if device_id is not None and not ids.is_id("device", device_id):
             raise PairingRefused(400, "bad_request", "device_id is not a device id")
         with self._lock:
-            self.sweep()
+            self._sweep()
             record, by_nonce = self._find(pairing_id, nonce, code)
             if record.state not in (OPEN, PENDING):
                 raise PairingRefused(409, "pairing_resolved", "already resolved", record.state)
@@ -268,11 +285,73 @@ class PairingBook:
             record.address = address
             return record, secret
 
+    def knock(
+        self,
+        *,
+        nonce: str,
+        name: object,
+        device_id: str,
+        requested_grants: Sequence[object],
+        address: str,
+        wait_s: float,
+        again_s: float,
+    ) -> tuple[PairingRecord, str, bool]:
+        """A computer of this person's account asks, without a code: the record, its claim secret, and
+        whether it is a new card. Whose computer it is was settled before (:mod:`athena.peer.account`)."""
+        if not KNOCK_NONCE.fullmatch(nonce):
+            raise PairingRefused(400, "bad_request", "nonce is 22 to 64 URL-safe characters")
+        if not ids.is_id("device", device_id):
+            raise PairingRefused(400, "bad_request", "device_id is not a device id")
+        grants = ordered_grants(requested_grants)
+        # The same for the same nonce, so an answer that was lost is given again and nothing is reset.
+        secret = hmac.new(self._key, nonce.encode("ascii"), hashlib.sha256).hexdigest()
+        now = self._now()
+        with self._lock:
+            self._sweep()
+            asked = [r for r in self._records.values() if r.knock or r.direction == "pair_back"]
+            for record in asked:
+                if secrets.compare_digest(record.nonce, nonce):
+                    return record, secret, False
+            declined = self._declined.get(address)
+            if declined is not None and (now - declined).total_seconds() < again_s:
+                raise PairingRefused(429, "declined_lately", "the request was declined a short time ago")
+            waiting = [r for r in asked if r.state == PENDING]
+            for record in waiting:
+                if record.device_id == device_id and record.address == address:
+                    record.nonce, record.claim_secret_sha = nonce, _digest(secret)
+                    if record.knock:
+                        record.expires_at = now + timedelta(seconds=wait_s)
+                    return record, secret, False
+            knocks = [r for r in waiting if r.knock]
+            if len(knocks) >= KNOCKS_MAX or any(r.address == address for r in knocks):
+                raise PairingRefused(429, "knock_full", "other requests wait for an answer first")
+            record = PairingRecord(
+                pairing_id=ids.mint("pairing"),
+                kind="pc",
+                opened_at=now,
+                expires_at=now + timedelta(seconds=wait_s),
+                nonce=nonce,
+                state=PENDING,
+                name=clean_name(name, "A computer"),
+                device_id=device_id,
+                requested_grants=grants,
+                claim_secret_sha=_digest(secret),
+                address=address,
+                knock=True,
+            )
+            self._records[record.pairing_id] = record
+            return record, secret, True
+
+    def forgive(self, address: str) -> None:
+        """This device's own person asks for that computer: an earlier decline no longer holds."""
+        with self._lock:
+            self._declined.pop(address, None)
+
     def approve(self, pairing_id: str, grants: Sequence[object], expires_days: int | None) -> PairingRecord:
         """Mint the token for one pending record. Grants may only narrow what was asked."""
         chosen = ordered_grants(grants)
         with self._lock:
-            self.sweep()
+            self._sweep()
             record = self._pending(pairing_id)
             wider = [g for g in chosen if g not in record.requested_grants]
             if wider:
@@ -286,15 +365,25 @@ class PairingBook:
             record.token = mint_token()
             record.peer_id = record.device_id or ids.mint("device")
             record.resolved_at = now
+            # an earlier approval's token died with this one, and its lapse must not take the new row away
+            self._lapsed = [r for r in self._lapsed if r.peer_id != record.peer_id]
+            for other in self._records.values():
+                if other is not record and other.state == APPROVED and other.peer_id == record.peer_id:
+                    self._expire(other)
             record.expires_at = now + timedelta(seconds=WINDOW_TTL_S)
             return record
 
     def decline(self, pairing_id: str) -> PairingRecord:
         with self._lock:
-            self.sweep()
+            self._sweep()
             record = self._pending(pairing_id)
+            now = self._now()
             record.state = DECLINED
-            record.resolved_at = self._now()
+            record.resolved_at = now
+            if record.kind == "pc" and record.address:
+                kept = self._declined.items()
+                self._declined = {k: v for k, v in kept if (now - v).total_seconds() < DECLINED_KEPT_S}
+                self._declined[record.address] = now
             return record
 
     def claim(
@@ -306,7 +395,7 @@ class PairingBook:
         ``claimed`` (410 ``claim_spent``).
         """
         with self._lock:
-            self.sweep()
+            self._sweep()
             record, by_nonce = self._find(pairing_id, nonce, code)
             if (not by_nonce or claim_secret) and not _secret_ok(record, claim_secret):
                 self._wrong(record)
@@ -320,20 +409,37 @@ class PairingBook:
             if record.state == CLAIMED:
                 raise PairingRefused(410, "claim_spent", "this pairing was claimed", CLAIMED)
             claimed = replace(record)
-            record.state = CLAIMED
-            record.token = ""
-            record.resolved_at = self._now()
+            self._handed_over(record)
             return claimed
 
     def file_pair_back(
-        self, *, device_id: str, name: object, requested_grants: Sequence[object], deliver_to: str
+        self,
+        *,
+        device_id: str,
+        name: object,
+        requested_grants: Sequence[object],
+        deliver_to: str,
+        settling_s: float = 0.0,
     ) -> PairingRecord:
-        """The other PC asks to be let in here in return; this device's person decides."""
+        """The other PC asks to be let in here in return; this device's person decides. Where it knocked
+        here by itself and waits, that is the request, and one answer does for both. So is one it claimed
+        within ``settling_s``: it may still be putting its key away."""
         if not ids.is_id("device", device_id):
             raise ValueError(f"not a device id: {device_id!r}")
         grants = ordered_grants(requested_grants)
         now = self._now()
+        address = urlsplit(deliver_to).hostname or ""
         with self._lock:
+            self._sweep()
+            for record in self._records.values():
+                if not record.knock or record.device_id != device_id or record.address != address:
+                    continue
+                if record.state in (PENDING, APPROVED):
+                    record.deliver_to = deliver_to
+                    return record
+                done = record.resolved_at
+                if record.state == CLAIMED and done and (now - done).total_seconds() < settling_s:
+                    return record
             for record in self._records.values():
                 same = record.direction == "pair_back" and record.device_id == device_id
                 if same and record.state == PENDING:
@@ -350,7 +456,7 @@ class PairingBook:
                 device_id=device_id,
                 requested_grants=grants,
                 deliver_to=deliver_to,
-                address=urlsplit(deliver_to).hostname or "",
+                address=address,
             )
             self._records[record.pairing_id] = record
             return record
@@ -360,32 +466,48 @@ class PairingBook:
         with self._lock:
             record = self._records.get(pairing_id)
             if record is not None and record.state == APPROVED:
-                record.state = CLAIMED
-                record.token = ""
-                record.resolved_at = self._now()
+                self._handed_over(record)
 
     def sweep(self) -> list[PairingRecord]:
         """Expire what has passed its stamp and drop what has been resolved long enough.
 
         Returns the records that expired *after approval*, whose rows the host removes.
         """
+        with self._lock:
+            self._sweep()
+            lapsed, self._lapsed = self._lapsed, []
+        return lapsed
+
+    # -- internals -----------------------------------------------------------------------------
+
+    def _sweep(self) -> None:
+        """:meth:`sweep` for the steps of the ceremony: what lapsed waits for the host to ask."""
         now = self._now()
-        lapsed: list[PairingRecord] = []
         with self._lock:
             for record in list(self._records.values()):
                 if record.state in LIVE_STATES and record.expires_at <= now:
                     if record.state == APPROVED:
-                        lapsed.append(record)
-                    record.state = EXPIRED
-                    record.token = ""
-                    record.resolved_at = now
+                        self._lapsed.append(record)
+                    self._expire(record)
                 done = record.resolved_at
                 settled = record.state not in LIVE_STATES and done is not None
                 if settled and done is not None and (now - done).total_seconds() > RETAIN_S:
                     del self._records[record.pairing_id]
-        return lapsed
 
-    # -- internals -----------------------------------------------------------------------------
+    def _expire(self, record: PairingRecord) -> None:
+        record.state = EXPIRED
+        record.token = ""
+        record.resolved_at = self._now()
+
+    def _handed_over(self, record: PairingRecord) -> None:
+        """The token reached that computer: another request of its that still waits has nothing to ask."""
+        record.state = CLAIMED
+        record.token = ""
+        record.resolved_at = self._now()
+        for other in self._records.values():
+            same = other.device_id == record.device_id and other.address == record.address
+            if other is not record and other.knock and other.state == PENDING and same:
+                self._expire(other)
 
     def _pending(self, pairing_id: str) -> PairingRecord:
         record = self._records.get(pairing_id)
@@ -399,9 +521,9 @@ class PairingBook:
         """The record a requester means, and whether it proved itself with the nonce."""
         if pairing_id:
             record = self._records.get(pairing_id)
-            if record is None or record.direction != "inbound":
+            if record is None or not record.nonce:
                 raise PairingRefused(404, "pairing_unknown", "no such pairing")
-            if not nonce or not secrets.compare_digest(nonce, record.nonce):
+            if not nonce or not secrets.compare_digest(nonce.encode(), record.nonce.encode()):
                 self._wrong(record)
                 raise PairingRefused(403, "wrong_nonce", "the nonce does not match")
             return record, True

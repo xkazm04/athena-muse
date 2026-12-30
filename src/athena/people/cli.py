@@ -48,7 +48,11 @@ TIMEOUT_S = 120.0  # a large bundle is read through the door envelope by envelop
 
 
 class Refused(Exception):
-    """The daemon answered no; the text is its reason, fit to show."""
+    """The daemon answered no; the text is its reason, fit to show, and ``said`` its whole answer."""
+
+    def __init__(self, reason: str, said: dict[str, Any] | None = None) -> None:
+        super().__init__(reason)
+        self.said = said or {}
 
 
 class Unreachable(Exception):
@@ -82,8 +86,8 @@ def ask(client: httpx.Client, method: str, path: str, body: dict[str, Any] | Non
     except ValueError:
         data = {}
     if answer.status_code >= 400:
-        reason = data.get("reason") if isinstance(data, dict) else None
-        raise Refused(str(reason or f"The app said no ({answer.status_code})."))
+        said = data if isinstance(data, dict) else {}
+        raise Refused(str(said.get("reason") or f"The app said no ({answer.status_code})."), said)
     return cast(dict[str, Any], data)
 
 

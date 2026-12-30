@@ -147,11 +147,11 @@ describe("the question", () => {
   it("says a refusal beside the control, in the daemon's words, and what stands is shown again", async () => {
     vi.mocked(api.setUsageSetting).mockRejectedValue(new DaemonError(400, "bad_request", "Not while a night is running."));
     await open();
-    await type(field(), "limits and budgets");
-    const flag = await screen.findByRole("switch", { name: "Tell you about limits and budgets" });
+    await type(field(), "limits, budgets");
+    const flag = await screen.findByRole("switch", { name: "Tell you about limits, budgets and computers that ask to connect" });
     await press(flag);
     expect(await screen.findByText("Not while a night is running.")).toBeTruthy();
-    expect(screen.getByRole("switch", { name: "Tell you about limits and budgets" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("switch", { name: "Tell you about limits, budgets and computers that ask to connect" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("keeps the map for the first letter of a word, which names nothing yet", async () => {
@@ -284,8 +284,8 @@ describe("pointing at something for the question to her", () => {
     await press(within(map()).getByRole("button", { name: /^Nights/ }));
     expect(await pointAt(within(row("night_max_runs")).getByRole("button", { name: /^More/ }))).toContain("Runs of agents in one night, at most");
     await press(screen.getByRole("button", { name: "Back" }));
-    await type(field(), "limits and budgets");
-    expect(await pointAt(await screen.findByRole("switch", { name: "Tell you about limits and budgets" }))).toContain("Tell you about limits and budgets");
+    await type(field(), "limits, budgets");
+    expect(await pointAt(await screen.findByRole("switch", { name: "Tell you about limits, budgets and computers that ask to connect" }))).toContain("Tell you about limits, budgets and computers that ask to connect");
     expect(api.setUsageSetting).not.toHaveBeenCalled();
     cleanup();
     await open("#settings/links");

@@ -19,7 +19,8 @@ export interface SetupDoors {
   hand?: () => Promise<boolean>;
 }
 
-export function SetupSection({ open = openSetup, hand = startSetupInAthena }: SetupDoors) {
+/** The press, and what came of it: the connection needs the same door when there is no private network yet. */
+export function useSetup({ open = openSetup, hand = startSetupInAthena }: SetupDoors = {}) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -35,6 +36,11 @@ export function SetupSection({ open = openSetup, hand = startSetupInAthena }: Se
       setBusy(false);
     }
   };
+  return { busy, problem, press };
+}
+
+export function SetupSection(doors: SetupDoors) {
+  const { busy, problem, press } = useSetup(doors);
 
   return (
     <Section title={t("settings.devices.setup.title")} hint={t("settings.devices.setup.hint")}>

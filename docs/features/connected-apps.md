@@ -16,13 +16,69 @@ The person connects an app on this computer, such as Claude Desktop or ChatGPT, 
 | `routine_run` | runs a routine that is on, and says how it went |
 | `project_propose` | asks for a new project: a card the person signs |
 | `card_status` | whether a card this app caused was signed |
+| `devices_list` | the person's other computers: connected ones, and those on their private network that are not |
+| `device_connect` | asks another computer to connect; the person approves on each of the two |
+| `device_connect_status` | how far that has come, and what the person does next |
+| `device_message` | an answer from Athena on a connected computer |
+| `device_check` | what works between two connected computers, line by line |
 
 Signing never leaves Athena's window. Revoking refuses the next call and stops what the app is asking.
+
+## The person's other computers
+
+An app may ask to connect another computer, and never approve one (ADR 0202). The five tools are ticked and signed
+like the rest; a link signed before them does not gain them. No tool, and no command of `athena-devices`, leads to a
+yes (`tests/test_devices_cli.py`, `tests/test_links_devices.py`).
+
+- **A message is the app's there too** (ADR 0068). It travels with the link's name (`app` on `POST /peer/message`), and the
+  other computer runs it as a turn a connected app asked for: stored under role `app` as `Claude on Desk`, tainted from its
+  start, in no memory, its cards counted against the same limits. She answers without her memory and without the person's
+  conversation, and can only ask to keep a fact, which waits for the person there. An Athena too old for that is sent
+  nothing. The window's own message box sends no name: those are the person's words.
+- **`device_message` needs a link for every project**, because that turn is outside any project. The other four show no more
+  than names and states.
+- `device_message` and `device_check` count as questions.
+
+### From Claude Code
+
+`/connect` (`.claude/skills/connect/SKILL.md`) connects two computers from one request: it starts Athena when she is closed,
+names what is missing, asks, waits, checks, and tells the person what to approve and where. `scripts/connect.py` finds the
+running Athena for it. The rest is the command line, for the data folder of a running Athena:
+
+```bash
+uv run athena-devices --data <folder> status
+uv run athena-devices --data <folder> connect --to <name or address>   # --to only with several computers
+uv run athena-devices --data <folder> wait --seconds 60
+uv run athena-devices --data <folder> check <name>
+uv run athena-devices --data <folder> stop
+```
+
+Each takes `--json`. Exit 0 done, 1 refused, ended without a connection or a line that does not work, 2 Athena not reached,
+3 waiting for a person or for the other computer.
+
+### The check
+
+`POST /devices/{peer_id}/check` (`src/athena/peer/check.py`) tries seven things and says of each `works`, `failed` or
+`not_ready`. What was never allowed is `not_ready`.
+
+| Line | How it is tried |
+| --- | --- |
+| `hello_out`, `hello_back` | the other computer answers this one; it reached this one in the last 3 minutes, or does within 40 s |
+| `build` | both speak the same `wire`; two versions that differ and understand each other still work, with a note |
+| `memory` | a marked line is remembered here, read back from there, forgotten here, and gone there |
+| `message` | the other Athena answers one question. It costs a small turn there, and stays in her conversation as the check's own question, in no memory |
+| `apps` | the other computer lists an app it offers |
+| `work` | it would take work on a project both have. Nothing is started |
+
+For the `memory` line the other computer is asked to look at once (`POST /peer/brain/look`: one look waits per computer, and
+passes never overlap). A reason has its `reason_code` beside it (`devices.check.*` in `src/athena/codes/devices.py`). However the
+check ends, the line is forgotten here, and the other computer forgets it at its next look; one left by an Athena that was
+ended goes at the next check. Like everything forgotten, it lies in the trash of both for a day.
 
 ## How it works
 
 - **Routes** (behind the daemon's token): `GET` and `POST /links`, `DELETE /links/{id}`, `GET /links/{id}/config`. The `links` event says the list changed.
-- **The settings.** `config` answers the JSON for Claude Desktop and the TOML for the Codex settings ChatGPT's desktop app shares. Both start the bridge by its full path and hold no secret. An upgrade of an installed Athena keeps that path; Athena installed into another folder has another, and the settings are pasted once more ([the installers](packaging.md)). The Codex one allows 600 s for a call, because Codex ends one after 60 s by default (docs, read 2026-12-21).
+- **The settings.** `config` answers the JSON for Claude Desktop and the TOML for the Codex settings ChatGPT's desktop app shares. For Claude Code it answers one `claude mcp add` command for PowerShell, for every folder of the person's (`--scope user`). All start the bridge by its full path and hold no secret. An upgrade of an installed Athena keeps that path; Athena installed into another folder has another, and the settings are pasted once more ([the installers](packaging.md)). The Codex one allows 600 s for a call, because Codex ends one after 60 s by default (docs, read 2026-12-21).
 - **The bridge** (`athena-link --link <id>`, `src/athena/link_bridge.py`) speaks MCP over stdio. It reads the link's token from the operating system's seal and the port from `daemon.json`. With Athena closed it still lists its tools, and a call answers "Athena is not open". It carries on when Athena opens again on another port.
 - **The door** (`POST /links/mcp`) checks the link's own token and reads the link again on every call.
 - **A question** is a turn like any other: the project's engine, its spending limits, her tools. It is kept in the conversation under the app's name, not as the person's words. It is tainted from its start, writes no exchange to memory, and holds none of core's facts. No later turn of the person's, no draft and no other app's question reads it.
@@ -41,11 +97,16 @@ Signing never leaves Athena's window. Revoking refuses the next call and stops w
 - `tests/test_links_store.py`: the card's words, bodies that do not read, declining by three ways, revoking, a restart, where the token is not, the limits, erasing.
 - `tests/test_links_door.py`: which token opens what, only the ticked tools, what each read holds back, refusals that tell nothing, words in both halves of every answer.
 - `tests/test_links_ask.py`: whose words, taint, core left out, the loop guard, eight at once on one project, revoking in the middle, an engine that calls her tools itself, spending limits.
+- `tests/test_links_devices.py`: asking for a computer, older links and links for certain projects, whose words a message
+  is there and what it cannot read, and that no tool approves.
+- `tests/test_devices_cli.py`, `tests/test_peer_check.py`: the command line, and the check between two whole Athenas on one
+  computer, broken off in the middle too.
 - `tests/test_links_bridge.py`: the real program over real pipes while Athena closes, opens on another port and revokes it.
 - **The seam** (`scripts/links_seam.py`, 2026-12-21, 14/14): real `claude -p` (2.1.354, haiku) and `codex exec` (0.177.4), one model run each. It is not a gate.
 
 ## Open
 
+- Connecting, the check and `/connect` have not run on two real computers.
 - Settings' Connected apps page in Lumen adds, signs (in the trusted frame), shows the settings of and revokes a link ([lumen-settings.md](lumen-settings.md)). The conversation page shows an app's question under the app's name, and nothing more.
 - Claude Desktop and ChatGPT themselves have not been connected (unverified). The seam runs the command-line programs with the same settings.
 - How long Claude Desktop waits for a long answer is unverified.

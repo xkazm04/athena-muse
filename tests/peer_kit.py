@@ -1,10 +1,12 @@
-"""Another computer of the person: its host on loopback and a seal held in memory; and two whole Athenas,
-paired both ways."""
+"""Another computer of the person: its host on loopback and a seal held in memory, also one that may be
+knocked on; and two whole Athenas, paired both ways."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import socket
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -39,9 +41,37 @@ class MemorySeal:
         self.held.pop(name, None)
 
 
-def host(root: Path) -> PeerHost:
+def host(root: Path, *, port: int = 0, now: Callable[[], datetime] | None = None) -> PeerHost:
     up = Overlay("up", "127.0.0.1")
-    return PeerHost(root, port=0, probe=lambda: up, seal=MemorySeal(), admit_loopback=True)  # type: ignore[arg-type]
+    made = PeerHost(
+        root,
+        port=port,
+        probe=lambda: up,
+        seal=MemorySeal(),
+        admit_loopback=True,
+        now=now,
+    )
+    made.connecting.computers = lambda: ()  # no test asks this computer's own private network
+    return made
+
+
+def free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+def knockable(
+    root: Path, name: str, *, port: int | None = None, now: Callable[[], datetime] | None = None
+) -> PeerHost:
+    """A computer that is found by the person's others, all of one account, on a port that outlives it: closed
+    and made again over the same folder it is that computer started again. It listens after ``reconcile`` or
+    ``tick``; whom it asks is said by ``connecting.port``, the port of the other one."""
+    made = host(root, port=port or free_port(), now=now)
+    made.identity.rename(name)
+    made.findable = lambda: True
+    made.same_account = lambda _address: True
+    return made
 
 
 @dataclass

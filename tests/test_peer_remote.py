@@ -18,7 +18,7 @@ from starlette.testclient import TestClient
 
 from athena import engine as engine_mod
 from athena.app import Daemon
-from athena.contracts import ActionName
+from athena.contracts import LINK_LABEL_MAX, ActionName
 from athena.keys import KeyStore
 from athena.peer import remote
 from athena.peer.listener import build_peer_handler
@@ -189,6 +189,24 @@ def test_a_message_is_checked_before_a_turn_starts(rig: Rig) -> None:
     assert too_long[0] == 400 and "8000" in too_long[1]["reason"]
     assert rig.a.conversation.list("") == []
     assert rig.post("/peer/message", {"text": "x" * remote.MAX_TEXT_CHARS})[0] == 200
+
+
+def test_an_app_that_asks_is_named_and_the_persons_own_box_names_none(rig: Rig) -> None:
+    for wrong in ("", " \u200b ", 7, "x" * (LINK_LABEL_MAX + 1), ["Claude"], False):
+        status, body = rig.post("/peer/message", {"text": MESSAGE, "app": wrong})
+        assert status == 400 and "app names who asks" in body["reason"], wrong
+    assert rig.a.conversation.list("") == []
+    status, body = rig.post("/peer/message", {"text": MESSAGE, "app": " Cla\u202eude\n"})
+    assert status == 200
+    rig.get(f"/peer/turns/{body['request_id']}")
+    assert [(t["role"], t["app"]) for t in rig.a.conversation.list("")] == [
+        ("app", "Claude on Peer b"),
+        ("athena", "Claude on Peer b"),
+    ]
+    # the window's box is the person's, whatever stands beside its text
+    sent = rig.client_b.post(f"/devices/{rig.a_id}/message", json={"text": MESSAGE, "app": "Claude"})
+    rig.get(f"/peer/turns/{sent.json()['request_id']}")
+    assert [t["role"] for t in rig.a.conversation.list("")][2:] == ["person", "athena"]
 
 
 def test_no_engine_is_a_503_and_leaves_nothing_behind(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:

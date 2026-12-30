@@ -9,9 +9,10 @@ card's own label: a label can quote a fact, a command or a message.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 from athena import mcp_views
 from athena.contracts import Card, LinkTool, SpaceSummary
@@ -21,15 +22,21 @@ from athena.errors import ApiError
 from athena.links import offer
 from athena.links.asked import Asked
 from athena.links.store import Held, plain
+from athena.peer import check
+from athena.peer import plain as plain_words
+from athena.peer.connect import NOT_COMPUTERS
 from athena.rulebook import SIGNED
 
 if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.engine import Engine
+    from athena.peer.listener import PeerHost
     from athena.routines.host import Host
 
 NO_PROJECT = "There is no such project for this app. projects_list names the ones it can reach"
 NO_ROUTINE = "There is no such routine for this app. routines_list names the ones it can reach"
+#: How long a message to another computer is waited for: under the 600 s its settings give a Codex call.
+DEVICE_ANSWER_S = 540.0
 REVOKED = "The person disconnected this app from Athena, so nothing was answered"
 
 
@@ -49,7 +56,8 @@ def call(desk: Desk, link: Held, name: LinkTool, args: dict[str, Any]) -> dict[s
 
 
 def _checked(name: LinkTool, args: dict[str, Any]) -> dict[str, str]:
-    """The arguments the tool lists, each a text with something in it and within its cap; nothing else."""
+    """The arguments the tool lists, each a text with something in it and within its cap; nothing else. One
+    that may be left out counts as left out when there is nothing in it."""
     schema = offer.TOOLS[name]["inputSchema"]
     fields = schema["properties"]
     if set(args) - set(fields):
@@ -57,6 +65,10 @@ def _checked(name: LinkTool, args: dict[str, Any]) -> dict[str, str]:
     out: dict[str, str] = {}
     for key, spec in fields.items():
         value = args.get(key)
+        if key not in schema["required"] and (
+            value is None or (isinstance(value, str) and not value.strip())
+        ):
+            continue
         if not isinstance(value, str) or not value.strip():
             raise ApiError("bad_request", f"Send {key} as text")
         if len(value) > spec["maxLength"]:
@@ -281,8 +293,176 @@ def _project_propose(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, 
     )
 
 
-def _soon(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:
-    raise ApiError("bad_request", "Not here yet")  # WP2
+# --- the person's other computers (ADR 0202) -----------------------------------------------------
+#
+# An app may see them, ask to connect one, and use a connection that stands. Nothing here approves one, and
+# nothing here reaches what does.
+
+
+def _peers(daemon: Daemon) -> PeerHost:
+    if daemon.peers is None:
+        raise ApiError("bad_request", "Athena does not reach other computers from here")
+    return daemon.peers
+
+
+def _computers(host: PeerHost) -> list[dict[str, Any]]:
+    """The connected computers, as ``GET /devices`` names them, with where each is reached."""
+    return [
+        {
+            "peer_id": row.peer_id,
+            "name": row.name,
+            "kind": row.kind,
+            "address": urlsplit(host.keys.url(row.peer_id) or "").hostname,
+            "presence": host.presence.view(row.peer_id)["presence"],
+        }
+        for row in host.registry.rows()
+        if row.kind == "pc"
+    ]
+
+
+def _around(host: PeerHost) -> list[dict[str, Any]]:
+    """The computers of the person's own account on their private network, and nobody else's."""
+    return [
+        {"name": plain_words.shown(p.name), "address": p.ip, "online": p.online}
+        for p in host.connecting.computers()
+        if p.ip and p.os.lower() not in NOT_COMPUTERS
+    ]
+
+
+def _computer(host: PeerHost, said: str) -> tuple[str, str]:
+    """The id and the name of the connected computer an app names."""
+    try:
+        found = plain_words.computer_of(said, _computers(host))
+    except plain_words.Unclear as e:
+        raise ApiError("unknown_ref", str(e)) from e
+    return found["peer_id"], plain_words.shown(found["name"])
+
+
+def _devices_list(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:
+    host = _peers(desk.daemon)
+    paired = _computers(host)
+    seen = {
+        "online": "answers now",
+        "asleep": "is on, with Athena closed",
+        "unreachable": "does not answer",
+        None: "not seen yet",
+    }
+    known = {c["address"] for c in paired}
+    around = [c for c in _around(host) if c["address"] not in known]
+    connected = [
+        {
+            "id": c["peer_id"],
+            "name": plain_words.shown(c["name"]),
+            "state": seen[c["presence"]],
+        }
+        for c in paired
+    ]
+    text = _lines(
+        [
+            *(f"{c['name']} ({c['id']}), connected, {c['state']}" for c in connected),
+            *(f"{c['name']}, not connected, {'on' if c['online'] else 'off'}" for c in around),
+        ],
+        "There is no other computer of the person's here or on their private network.",
+    )
+    return offer.said(text, {"connected": connected, "not_connected": around})
+
+
+def _connecting(connect: Mapping[str, Any]) -> dict[str, Any]:
+    keys = ("state", "expires_at", "older")
+    data = {
+        "computer": plain_words.shown(connect.get("name")),
+        **{k: connect[k] for k in keys if k in connect},
+    }
+    if "peer_id" in connect:
+        data["id"] = connect["peer_id"]
+    return offer.said(plain_words.standing(connect), data)
+
+
+def _device_connect(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+    host = _peers(desk.daemon)
+    address = None
+    if "computer" in args:
+        around = _around(host)
+        try:
+            address = plain_words.address_of(args["computer"], around)
+        except plain_words.Unclear as e:
+            raise ApiError("unknown_ref", str(e)) from e
+    status, answer = host.connecting.start(address)
+    if status == 200:
+        return _connecting(answer["connect"])
+    if answer.get("error") == "choose_computer":
+        found = ", ".join(
+            f"{plain_words.shown(c['name'])} ({c['address']}, {'on' if c.get('online') else 'off'})"
+            for c in answer.get("choices", [])
+        )
+        raise ApiError("bad_request", f"Ask the person which computer they mean: {found}")
+    raise ApiError("bad_request", str(answer.get("reason") or "That computer could not be asked"))
+
+
+def _device_connect_status(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:
+    connect = _peers(desk.daemon).connecting.view()
+    if connect is None:
+        return offer.said("This computer is not asking for a connection.", {"state": "none"})
+    return _connecting(connect)
+
+
+def _device_message(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+    """A question to the other Athena, which she takes as this app's, never as the person's (ADR 0068): it
+    goes with the link's name, and one too old to keep it so gets none. It is a turn outside any project, so
+    a link signed for certain projects is refused: that is more than was signed."""
+    daemon = desk.daemon
+    host = _peers(daemon)
+    if link.space_ids is not None:
+        raise ApiError(
+            "bad_request",
+            "The person connected this app for certain projects, and Athena on another computer answers from "
+            "outside them. Only an app connected for every project can send her a message",
+        )
+    peer_id, name = _computer(host, args["computer"])
+    if "wire" not in host.presence.said(peer_id):
+        raise ApiError(
+            "bad_request",
+            f"Athena on {name} is too old to take a message from an app, or has not answered yet. "
+            "Nothing was sent. The person can update Athena there",
+        )
+    # held like a question to her here, so that no message can come round to an app through her
+    with daemon.links.asking(daemon, link, "") as asked, daemon.busy.ask():
+        if asked.ended.is_set():
+            raise ApiError("unauthorized", REVOKED)
+        daemon.links.spend(link, "ask", "")
+        told = check.ask_there(
+            host, peer_id, args["text"], DEVICE_ANSWER_S, asked.ended.is_set, app=link.label
+        )
+        if asked.ended.is_set():
+            raise ApiError("unauthorized", REVOKED)
+    waits = f"{len(told.cards)} thing(s) wait for the person's signature on {name}." if told.cards else ""
+    label = f"(Simulated: Athena on {name} has no model to think with yet.)" if told.simulated else ""
+    stopped = f"{name} gave no whole answer: {told.reason}" if told.error else ""
+    return offer.said(
+        "\n\n".join(p for p in (stopped, label, told.text, waits) if p) or "She answered without a word.",
+        {"computer": name, "finished": not told.error, "simulated": told.simulated},
+        error=bool(told.error),
+    )
+
+
+def _device_check(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+    daemon = desk.daemon
+    host = _peers(daemon)
+    peer_id, name = _computer(host, args["computer"])
+    with daemon.links.asking(daemon, link, "") as asked:
+        if asked.ended.is_set():
+            raise ApiError("unauthorized", REVOKED)
+        daemon.links.spend(link, "ask", "")  # one of its lines is a small question to the other Athena
+        status, answer = check.run(host, daemon, peer_id)
+        if asked.ended.is_set():
+            raise ApiError("unauthorized", REVOKED)
+    if status != 200:
+        raise ApiError("bad_request", str(answer["reason"]))
+    lines = answer["lines"]
+    return offer.said(
+        _lines([plain_words.check_line(line, name) for line in lines], ""),
+        {"computer": name, "lines": [dict(line) for line in lines]},
+    )
 
 
 _DO: dict[LinkTool, Callable[[Desk, Held, dict[str, str]], dict[str, Any]]] = {
@@ -294,9 +474,9 @@ _DO: dict[LinkTool, Callable[[Desk, Held, dict[str, str]], dict[str, Any]]] = {
     "routine_run": _routine_run,
     "project_propose": _project_propose,
     "card_status": _card_status,
-    "devices_list": _soon,
-    "device_connect": _soon,
-    "device_connect_status": _soon,
-    "device_message": _soon,
-    "device_check": _soon,
+    "devices_list": _devices_list,
+    "device_connect": _device_connect,
+    "device_connect_status": _device_connect_status,
+    "device_message": _device_message,
+    "device_check": _device_check,
 }

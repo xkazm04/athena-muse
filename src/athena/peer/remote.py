@@ -12,6 +12,10 @@ The life of one remote message, by ``request_id`` (a ``job_`` id: a job one devi
    make - no engine, a busy project - answer now, as 503 and 409), files a :class:`RemoteTurn`
    and hands the rest of the turn to a worker thread. A peer with :data:`MAX_WAITING_PER_PEER`
    turns still running gets 429 ``busy``.
+   With ``app``, a connected app of that computer's asks, not the person (ADR 0068): the turn runs as one
+   such an app asked for here (``run_turn(by_app=...)``), its words stored under role ``app`` as ``<app> on
+   <that computer>``, tainted from its start, with none of core's memory, its cards counted against the limits
+   of a connected app, one question at a time and none while she is in a chat turn.
 2. **Buffered.** Each event of the turn is stored as the peer's JSON (:func:`shape`): the same
    ``kind`` vocabulary the phone page reads (``turn.started``, ``text.delta``, ``tool.result``,
    ``decision.requested``, ``turn.finished``, ``turn.error``). At most :data:`MAX_DELTAS`
@@ -48,7 +52,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import suppress
+from contextlib import ExitStack, nullcontext, suppress
 from dataclasses import dataclass, field
 from functools import partial
 from http.client import HTTPConnection, HTTPResponse
@@ -60,6 +64,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
 from athena.clock import mint
+from athena.contracts import LINK_LABEL_MAX
 from athena.errors import ApiError
 from athena.peer.client import CALL_TIMEOUT_S, MAX_ANSWER_BYTES, call
 from athena.peer.events import RETRY_MS, event_frame
@@ -69,6 +74,7 @@ from athena.runs.line import in_turn
 if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.contracts import Card, Verdict
+    from athena.links.asked import Asked
     from athena.peer.listener import PeerHost, Reply
     from athena.peer.registry import PeerRow
 
@@ -306,9 +312,25 @@ def _engine(daemon: Daemon) -> Any:
 
 
 def _drain(
-    turns: RemoteTurns, turn: RemoteTurn, first: dict[str, Any], rest: Iterator[dict[str, Any]]
+    turns: RemoteTurns,
+    turn: RemoteTurn,
+    first: dict[str, Any],
+    rest: Iterator[dict[str, Any]],
+    by_app: Asked | None = None,
+    held: ExitStack | None = None,
 ) -> None:
-    """Worker thread: copy the daemon's turn into the buffer, then close it."""
+    """Worker thread: copy the daemon's turn into the buffer, let go of what it `held`, then close it."""
+    with by_app.acting() if by_app is not None else nullcontext():
+        why = _copied(turns, turn, first, rest)
+    if held is not None:  # before the end is told: who hears it may ask again at once
+        held.close()
+    turns.close(turn, why)
+
+
+def _copied(
+    turns: RemoteTurns, turn: RemoteTurn, first: dict[str, Any], rest: Iterator[dict[str, Any]]
+) -> str:
+    """Every event into the buffer; answers how the turn ended."""
     why = "finished"
     reply: list[str] = []
     said = 0
@@ -336,7 +358,7 @@ def _drain(
         if callable(close):
             with suppress(Exception):
                 close()
-        turns.close(turn, why)
+    return why
 
 
 def _chain(first: dict[str, Any], rest: Iterator[dict[str, Any]]) -> Iterator[dict[str, Any]]:
@@ -352,6 +374,21 @@ def _refused(exc: ApiError) -> Reply:
 # --- the peer routes -----------------------------------------------------------------------------
 
 
+def _asking(daemon: Daemon, row: PeerRow, app: object) -> Asked | None:
+    """The app of that computer's that asks, by the name it has here; None when the person does. Raises
+    ApiError for a name that is none: words of an app are never taken for the person's."""
+    from athena.links.asked import Asked
+    from athena.links.store import plain
+
+    if app is None:
+        return None
+    label = plain(app) if isinstance(app, str) else ""
+    if not 1 <= len(label) <= LINK_LABEL_MAX:
+        raise ApiError("bad_request", f"app names who asks, in 1 to {LINK_LABEL_MAX} characters")
+    # the device's id stands where a link's does, so its cards are counted against the same limits
+    return Asked(daemon.links, daemon.receipts, row.peer_id, f"{label} on {plain(row.name)}", "")
+
+
 def peer_message(host: PeerHost, daemon: Daemon, turns: RemoteTurns, request: PeerRequest) -> Reply:
     from athena.turn import run_turn
 
@@ -362,14 +399,24 @@ def peer_message(host: PeerHost, daemon: Daemon, turns: RemoteTurns, request: Pe
     if len(text) > MAX_TEXT_CHARS:
         return peer_error(400, "bad_request", f"text is longer than {MAX_TEXT_CHARS} characters")
     try:
+        by_app = _asking(daemon, row, request.body.get("app"))
+    except ApiError as exc:
+        return _refused(exc)
+    try:
         turn = turns.file(row)
     except TooMany:
         return peer_error(429, "busy", f"{MAX_TURNS} messages are already held here")
     except PeerBusy:
         return peer_error(429, "busy", "Athena is still answering your earlier messages")
+    held = ExitStack()
     try:
-        events = run_turn(daemon, _engine(daemon), text, CORE)
-        first = next(events)  # takes the turn's slot now, so a refusal answers now
+        with held:
+            engine = _engine(daemon)
+            if by_app is not None:
+                held.enter_context(daemon.busy.ask())  # the loop guard, as for an app of this computer
+            events = run_turn(daemon, engine, text, CORE, by_app=by_app)
+            first = next(events)  # takes the turn's slot now, so a refusal answers now
+            held = held.pop_all()
     except ApiError as exc:
         turns.drop(turn)
         return _refused(exc)
@@ -377,7 +424,7 @@ def peer_message(host: PeerHost, daemon: Daemon, turns: RemoteTurns, request: Pe
         turns.drop(turn)
         return peer_error(502, "unknown", "the turn produced nothing")
     threading.Thread(
-        target=_drain, args=(turns, turn, first, events), name="peer-remote", daemon=True
+        target=_drain, args=(turns, turn, first, events, by_app, held), name="peer-remote", daemon=True
     ).start()
     return 200, {"ok": True, "request_id": turn.request_id, "name": host.identity.identity.name}
 
@@ -450,7 +497,11 @@ def _keyed(host: PeerHost, peer_id: str) -> tuple[str, str] | None:
     return None if url is None or token is None else (url, token)
 
 
-def send_message(host: PeerHost, body: dict[str, Any] | None, peer_id: str) -> Reply:
+def send_message(
+    host: PeerHost, body: dict[str, Any] | None, peer_id: str, *, app: str | None = None
+) -> Reply:
+    """``app``: whose words these are when they are not the person's. It is never read from ``body``: the
+    window's message box sends the person's own."""
     text = (body or {}).get("text")
     if not isinstance(text, str) or not text.strip():
         return peer_error(400, "bad_request", "text is required")
@@ -460,7 +511,8 @@ def send_message(host: PeerHost, body: dict[str, Any] | None, peer_id: str) -> R
     if keyed is None:
         return peer_error(404, "unknown_ref", NO_KEY)
     url, token = keyed
-    answer = call(url, "POST", "/peer/message", {"text": text}, token=token, timeout=2 * CALL_TIMEOUT_S)
+    sent = {"text": text} if app is None else {"text": text, "app": app}
+    answer = call(url, "POST", "/peer/message", sent, token=token, timeout=2 * CALL_TIMEOUT_S)
     if not answer.reached:
         return peer_error(502, "peer_unreachable", "that device did not answer")
     if answer.status != 200:

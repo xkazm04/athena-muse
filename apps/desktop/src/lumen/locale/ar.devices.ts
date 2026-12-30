@@ -9,6 +9,10 @@ export const devices = {
 
   "devices.say.asks": "يطلب {name} الدخول.",
   "devices.say.asksBack": "يطلب {name}، الذي انضم إليه هذا الحاسوب، الدخول هنا أيضًا.",
+  "devices.say.knocks": "يريد {name} الاتصال.",
+  "devices.say.knocksBack": "وافق {name}. وافق عليه هنا أيضًا.",
+  "devices.connection.all": "العودة إلى ما يُسمح له به",
+  "devices.connect.code": "استعمل رمزًا بدلًا من ذلك",
   "devices.say.asksMore": { zero: "لا شيء آخر ينتظرك هنا", one: "شيء آخر ينتظرك هنا", two: "شيئان آخران ينتظرانك هنا", few: "{n} أشياء أخرى تنتظرك هنا", many: "{n} شيئًا آخر ينتظرك هنا", other: "{n} شيء آخر ينتظرك هنا" },
   "devices.say.needs": "انقطع الطريق بينك وبين {name}.",
   "devices.say.alone": "هذا الحاسوب وحده حتى الآن. أضف هاتفك لتكون Athena معك هناك أيضًا.",

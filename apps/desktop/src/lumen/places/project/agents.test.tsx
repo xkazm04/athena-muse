@@ -109,7 +109,7 @@ beforeEach(() => {
   vi.mocked(api.spaceRoutines).mockResolvedValue([]);
   vi.mocked(api.spaceSites).mockResolvedValue([]);
   vi.mocked(api.spaceApps).mockResolvedValue(APPS);
-  vi.mocked(api.devices).mockResolvedValue({ peers: [] } as never);
+  vi.mocked(api.devices).mockResolvedValue({ peers: [], pending: [], joining: [] } as never);
 });
 
 tidy();

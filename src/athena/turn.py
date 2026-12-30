@@ -391,7 +391,8 @@ def _frame(
 ) -> tuple[str, list[RecalledItem]]:
     """Her instructions for one turn, and the memories they hold (ADR 0048). A memory in `hidden` is
     not in them; the next one takes its place (`memory_frame`). A turn a connected app asked for holds the
-    project's own memory only: the app reaches projects by name, and core is none of them. `aloud` is the
+    project's own memory only: the app reaches projects by name, and core is none of them. Asked outside any
+    project (an app on another computer of the person's, `peer.remote`), it holds none. `aloud` is the
     section asking for her spoken line (`spoken.section`), given while speaking is on."""
     parts = [LAW, manner.instructions(daemon.settings.manner(), talk=talk is not None)]
     # ADR 0110: whom she talks with; an app that asks is not that person
@@ -420,6 +421,8 @@ def _frame(
             said = {"signed_in": "signed in", "signed_out": "not signed in", "unknown": "not checked yet"}
             listed = [f"{urlsplit(s['origin']).netloc} ({said[s['access']]})" for s in sites]
             parts.append("Sites your browser opens on its own here: " + ", ".join(listed))
+    if _outside(space_id, by_app):
+        return "\n\n".join(parts), []
     held = memory_frame.held(
         daemon.memory,
         space_id,
@@ -430,6 +433,12 @@ def _frame(
         core=by_app is None,
     )
     return "\n\n".join([*parts, *held.sections]), held.items
+
+
+def _outside(space_id: str, by_app: Asked | None) -> bool:
+    """A connected app asks outside any project: nothing there is the app's to read, so the turn holds no
+    memory and none of the person's conversation, and can only ask to keep a fact."""
+    return by_app is not None and space_id == ""
 
 
 #: How a turn a connected app asked for is told whose words it answers.
@@ -506,6 +515,8 @@ def _framed(
     # words, and only that app's.
     who = by_app.label if by_app is not None else None
     history = _history(daemon, space_id, who, talk is not None)
+    if _outside(space_id, by_app):
+        history = [t for t in history if t.get("app") == who]
     system, items = _frame(daemon, space_id, text, history, hidden, by_app, aloud, talk)
     if talk is not None:
         system += "\n\n" + partner.frame(daemon, talk, text)
@@ -1220,6 +1231,8 @@ def _stream(
             tools = need_turn.tools(daemon, space_id)
             messages[0]["content"] += "\n\n" + need_turn.frame(daemon, space_id, answers or {})
             drawn.carry(need_turn.unanswered(daemon, space_id, answers or {}))
+        elif _outside(space_id, by_app):
+            tools = [TOOLS["remember"]]  # its words are from outside, so it files a card (ADR 0064)
         else:
             tools = memory_tools(space_id)
             if space_id != "":

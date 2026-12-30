@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as plugin from "@tauri-apps/plugin-notification";
-import type { AppEvent } from "./contract";
-import { notifyNudge, notifyPaper, notifyUsage, resetNotifyForTests } from "./notify";
+import { usageSettings } from "./api";
+import type { AppEvent, UsageSetting } from "./contract";
+import { notifyAsks, notifyNudge, notifyPaper, notifyUsage, resetNotifyForTests } from "./notify";
 import { isTauri } from "./windows";
 
 vi.mock("./windows");
+vi.mock("./api");
 vi.mock("@tauri-apps/plugin-notification", () => ({
   isPermissionGranted: vi.fn(),
   requestPermission: vi.fn(),
@@ -75,6 +77,32 @@ describe("a line she says first", () => {
   it("is nothing when the conversation changed without one, and for another event", async () => {
     await notifyNudge({ type: "partner" });
     await notifyNudge({ type: "space_changed", space_id: "spc_a" });
+    expect(plugin.sendNotification).not.toHaveBeenCalled();
+  });
+});
+
+describe("a device that asks to be let in", () => {
+  const notices = (value: boolean) => vi.mocked(usageSettings).mockResolvedValue([{ key: "notices", value } as UsageSetting]);
+
+  it("is told while the window is away, by its name and nothing else", async () => {
+    notices(true);
+    await notifyAsks("Laptop");
+    expect(plugin.sendNotification).toHaveBeenCalledExactlyOnceWith({ title: "Athena", body: "Laptop wants to connect." });
+  });
+
+  it("is not told with focus: the card is there", async () => {
+    notices(true);
+    focus = true;
+    await notifyAsks("Laptop");
+    expect(plugin.sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("is not told where notices are off, nor when that cannot be read", async () => {
+    notices(false);
+    await notifyAsks("Laptop");
+    vi.mocked(usageSettings).mockRejectedValue(new Error("gone"));
+    await notifyAsks("Laptop");
+    expect(plugin.requestPermission).not.toHaveBeenCalled();
     expect(plugin.sendNotification).not.toHaveBeenCalled();
   });
 });

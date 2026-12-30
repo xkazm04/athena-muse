@@ -441,6 +441,41 @@
   gap: 18px;
 }
 
+[data-lumen] .lm-dl-checks {
+  display: grid;
+  gap: 8px;
+  max-block-size: 42vh;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-line2) transparent;
+  list-style: none;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-dl-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7em;
+}
+
+[data-lumen] .lm-dl-checks em {
+  font-style: normal;
+  white-space: nowrap;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-dl-checks small {
+  display: block;
+  font-size: inherit;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-devices [role="status"]:empty {
+  display: none;
+}
+
 [data-lumen] .lm-dl-ticks {
   display: grid;
   gap: 4px;
@@ -1025,10 +1060,11 @@
   inset-inline-start: 6%;
 }
 
-/* in a low window what it may do stands in one row, so the devices keep their height */
+/* in a low window what it may do stands in as few rows as it can, so the devices keep their height */
 @media (max-height: 800px) {
   [data-lumen] .lm-dl-head .lm-dl-ticks {
-    grid-auto-flow: column;
+    display: flex;
+    flex-wrap: wrap;
     gap: 4px 20px;
   }
 }

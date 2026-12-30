@@ -92,6 +92,7 @@
   border: 1px solid var(--lm-line2);
   background: var(--lm-wash);
   font-size: var(--lm-fs-meta);
+  text-align: start;
   color: var(--lm-ink3);
   text-decoration: line-through;
   transition:
@@ -516,6 +517,80 @@
   stroke: var(--lm-good);
 }
 
+/* ---------- connecting the other computer, and the check ---------- */
+
+[data-lumen] .lm-dv-connect {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+[data-lumen] .lm-dv-connect:focus {
+  outline: none;
+}
+
+[data-lumen] .lm-dv-connect [role="status"]:empty {
+  display: none;
+}
+
+[data-lumen] .lm-dv-connect [role="status"] > p {
+  margin: 0;
+}
+
+[data-lumen] .lm-dv-checks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-dv-checks li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* ---------- a request, over whatever page is open ---------- */
+
+[data-lumen] .lm-dv-float {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bar) + 10px);
+  inset-inline-end: 20px;
+  z-index: var(--lm-z-pop);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  inline-size: min(420px, calc(100% - 40px));
+  max-block-size: calc(100% - var(--lm-bar) - 20px);
+  padding: 16px 18px;
+  overflow-y: auto;
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-pop);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+  animation: lm-materialize 0.4s var(--lm-ease);
+}
+
+[data-lumen] .lm-dv-float .lm-dv-card + p {
+  margin-block: 10px 0;
+}
+
+[data-lumen] .lm-dv-float__said {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---------- the apps this computer offers ---------- */
 
 [data-lumen] .lm-dv-app {
@@ -530,6 +605,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-dv-float,
   [data-lumen] .lm-dv-asks,
   [data-lumen] .lm-dv-pending > .lm-st-mark,
   [data-lumen] .lm-dv-asked i {

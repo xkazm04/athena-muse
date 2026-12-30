@@ -43,6 +43,7 @@ __all__ = [
     "overlay_peers",
     "parse_status",
     "read_status",
+    "user_id",
 ]
 
 OverlayState = Literal["absent", "logged_out", "up"]
@@ -131,6 +132,10 @@ class OverlayPeer:
     ip: str | None
     os: str
     online: bool
+    #: The account it is signed in with, as the network numbers it; ``None`` when it did not say.
+    user: int | None = None
+    #: It belongs to no account: a server the network's owner tagged.
+    tagged: bool = False
 
 
 @dataclass(frozen=True)
@@ -141,6 +146,8 @@ class Status:
     logged_in: bool = False
     ip: str | None = None
     peers: tuple[OverlayPeer, ...] = ()
+    #: The account this device is signed in with.
+    user: int | None = None
 
 
 def _v4(addresses: object) -> str | None:
@@ -150,6 +157,11 @@ def _v4(addresses: object) -> str | None:
         if isinstance(item, str) and "." in item and peer_class(item) == "overlay":
             return item
     return None
+
+
+def user_id(value: object) -> int | None:
+    """An account's number; ``None`` for anything that is none."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
 
 
 def parse_status(text: str) -> Status:
@@ -173,6 +185,8 @@ def parse_status(text: str) -> Status:
                     ip=_v4(row.get("TailscaleIPs")),
                     os=str(row.get("OS") or "")[:24],
                     online=row.get("Online") is True,
+                    user=user_id(row.get("UserID")),
+                    tagged=bool(row.get("Tags")),
                 )
             )
     peers.sort(key=lambda p: (not p.online, p.name.lower()))
@@ -181,6 +195,7 @@ def parse_status(text: str) -> Status:
         logged_in=data.get("BackendState") == "Running",
         ip=_v4(me.get("TailscaleIPs")) if isinstance(me, dict) else None,
         peers=tuple(peers),
+        user=user_id(me.get("UserID")) if isinstance(me, dict) else None,
     )
 
 

@@ -531,7 +531,7 @@ CATALOGUE: tuple[Param, ...] = (
         1440,
         "minutes",
     ),
-    Param("notices", "Tell you about limits and budgets", "flag", True),
+    Param("notices", "Tell you about limits, budgets and computers that ask to connect", "flag", True),
     Param(
         "notify_budget_pct",
         "Tell you once this much of a budget is spent",

@@ -29,6 +29,10 @@ later copy brings the row back, and serves it on.
     deletion markers this device holds, paged like the manifest by ``(noted, id)``. A device without
     the route (an older one) answers 404, read as no markers.
 
+``POST /peer/brain/look`` ``{}``
+    ``{ok}``: asks this device to pull the asking one now, not at its next look. One look waits per device,
+    and it is a pass like any other, so no two overlap. Nothing in it says what to pull.
+
 **Pulling** (:class:`Puller`). A peer is pulled when *this* device granted it ``memory`` and holds a
 sealed key for it. A ``403`` from the peer is recorded as ``not_shared``, a ``401`` (it no longer
 knows this device's token) as ``removed_there``, silence as ``unreachable``. A pass reads the
@@ -54,7 +58,8 @@ saw, held back to the oldest item it could not finish, minus :data:`SKEW` (ten m
 clocks disagree). Re-reading that margin costs nothing: an id already here is skipped.
 
 **When.** A thread subscribed to the host's bus pulls at start, on every ``peer.changed``, and every
-:data:`PULL_EVERY_S`; it is started by ``host.on_start`` and stopped by ``host.on_close``. Passes
+:data:`PULL_EVERY_S`, and one peer when that one asks (:meth:`Puller.look`); it is started by
+``host.on_start`` and stopped by ``host.on_close``. Passes
 never overlap and read at most :data:`MAX_PAGES` pages of :data:`MANIFEST_PAGE` per peer.
 :func:`memory_view` is the status ``GET /devices`` shows under ``memory``.
 
@@ -70,6 +75,7 @@ import threading
 import time
 import weakref
 from collections.abc import Callable, Collection
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -83,7 +89,7 @@ from athena.contracts import CONFLICTS_LISTED, MemoryConflict, MemoryConflicts
 from athena.memory import LOCAL, MARK_WHY, REPLICATED_KINDS, Memory, line, memory_sha
 from athena.peer.client import CALL_TIMEOUT_S, call
 from athena.peer.identity import now_iso, write_whole
-from athena.peer.listener import PeerRequest, PeerRoute, log, peer_error
+from athena.peer.listener import PeerRequest, PeerRoute, log, peer_error, peer_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -219,11 +225,18 @@ def file_route(memory: Memory, request: PeerRequest) -> Reply:
 
 
 def peer_routes(host: PeerHost, memory: Memory) -> list[PeerRoute]:
-    """The two serving routes (grant ``memory``); this host's :class:`Puller` starts and stops with it."""
+    """The serving routes, and the one that asks for a pull (grant ``memory``). This host's
+    :class:`Puller` starts and stops with it."""
     puller = Puller(host, memory)
     host.on_start.append(puller.start)
     host.on_close.append(puller.close)
+
+    def look(request: PeerRequest) -> Reply:
+        puller.look(peer_of(request).peer_id)
+        return 200, {"ok": True}
+
     return [
+        PeerRoute("POST", "/peer/brain/look", look, grant="memory"),
         PeerRoute("GET", "/peer/brain/manifest", lambda r: manifest_route(memory, r), grant="memory"),
         PeerRoute("GET", "/peer/brain/file", lambda r: file_route(memory, r), grant="memory"),
         PeerRoute("GET", "/peer/brain/marks", lambda r: marks_route(memory, r), grant="memory"),
@@ -364,6 +377,7 @@ class Puller:
         self._thread: threading.Thread | None = None
         self._inbox: queue.Queue[dict[str, Any]] | None = None
         self._again = False
+        self._asked: set[str] = set()  # the peers that asked to be pulled now, each once
         self._closed = threading.Event()
         _PULLERS[host] = self
 
@@ -383,6 +397,28 @@ class Puller:
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=timeout)
 
+    def look(self, peer_id: str) -> None:
+        """Pull this peer as soon as no pass runs. Asked again while it waits, it is still one pass."""
+        with self._lock:
+            waits = peer_id in self._asked
+            self._asked.add(peer_id)
+        inbox = self._inbox
+        if inbox is not None and not waits:
+            with suppress(queue.Full):  # then the thread has something to wake for already
+                inbox.put_nowait({"kind": "__look__"})
+
+    def looks(self) -> None:
+        """The passes that were asked for. One asked for during its own pass is another."""
+        with self._lock:
+            asked = set(self._asked)
+        for peer_id, url, token in self.candidates() if asked else ():
+            if peer_id in asked and not self._stopping():
+                with self._lock:
+                    self._asked.discard(peer_id)
+                self.pull(peer_id, url, token)
+        with self._lock:  # one this device does not pull asked for nothing
+            self._asked -= asked - {peer_id for peer_id, _, _ in self.candidates()}
+
     def _run(self, inbox: queue.Queue[dict[str, Any]]) -> None:
         due = 0.0
         try:
@@ -395,6 +431,10 @@ class Puller:
                 kind = None if payload is None else payload.get("kind")
                 if kind == "__closed__":
                     return
+                try:
+                    self.looks()
+                except Exception as exc:
+                    log(f"replication pass raised {type(exc).__name__}")
                 if payload is None and time.monotonic() < due:
                     continue  # woke to look at the stop flag, not because a pass is due
                 if payload is not None and kind != "peer.changed":

@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Profiler } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { DevicesView, PeerView } from "../../../lib/fleet";
 import type { Vitals } from "../../../lib/vitals";
-import { DEVICES_NOW, EMPTY_VIEW, PENDING, VIEW } from "../../settings/devices/fixtures";
+import { CHECKED, connecting, DEVICES_NOW, EMPTY_VIEW, KNOCK, PENDING, VIEW } from "../../settings/devices/fixtures";
 import { resetDevicesForTests, useDevices } from "../../settings/devices/store";
 import { aProject } from "../../../testing/made";
 import { resetMain, useMain } from "../../../main/store";
@@ -133,6 +133,97 @@ it("asks who else is near only where one of them can be picked, a step before th
   await waitFor(() => expect(api.overlayPeers).toHaveBeenCalledTimes(1));
   fireEvent.click(screen.getByRole("button", { name: "The other one" }));
   expect(screen.getByRole("button", { name: "attic" })).toBeTruthy();
+});
+
+describe("another computer, the short way", () => {
+  const alone: DevicesView = { ...EMPTY_VIEW, overlay: { state: "up" } };
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  it("asks it at one press on the first view, without her and without a code", () => {
+    const [connect, begins] = [vi.fn(async () => undefined), vi.fn(async () => ({}))];
+    setAddingDeps({ open: begins });
+    useDevices.setState({ connect });
+    open(alone);
+    press("Connect your other computer");
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(useAdding.getState()).toMatchObject({ kind: "pc", connecting: true, byHand: false });
+    expect(begins).not.toHaveBeenCalled();
+  });
+
+  it("has her set the private network up where there is none, in place", async () => {
+    const [connect, begins] = [vi.fn(async () => undefined), vi.fn(async () => ({}))];
+    setAddingDeps({ open: begins, stream: async () => undefined });
+    useDevices.setState({ connect });
+    open(EMPTY_VIEW);
+    press("Connect your other computer");
+    expect(connect).not.toHaveBeenCalled();
+    await act(async () => press("Set up with Athena"));
+    expect(begins).toHaveBeenCalledTimes(1);
+  });
+
+  it("leads to the code, which is folded until then", () => {
+    open(alone);
+    fireEvent.click(line().find((b) => b.dataset.key === "add.pc")!);
+    expect(screen.queryByText("Which of the two shows the code?")).toBeNull();
+    press("Do it with a code instead");
+    expect(screen.getByText("Which of the two shows the code?")).toBeTruthy();
+  });
+
+  it("can be told to stop, on the first view as well as beside the computer", () => {
+    const stopConnecting = vi.fn(async () => undefined);
+    useDevices.setState({ stopConnecting });
+    open({ ...alone, connect: connecting("asking") });
+    expect(screen.getByText("Asking Laptop…")).toBeTruthy();
+    press("Stop asking");
+    fireEvent.click(line().find((b) => b.dataset.key === "add.pc")!);
+    press("Stop asking");
+    expect(stopConnecting).toHaveBeenCalledTimes(2);
+  });
+
+  it("is approved here in the same place once the other one said yes, and may still be stopped", () => {
+    open({ ...alone, connect: connecting("waiting_there") });
+    fireEvent.click(line().find((b) => b.dataset.key === "add.pc")!);
+    act(() => useDevices.setState({ view: { ...alone, connect: connecting("waiting_here"), pending: [{ ...KNOCK, pair_back: true }] } }));
+    expect(screen.getByText("Laptop said yes. Approve it here too.")).toBeTruthy();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Stop asking" })).toBeTruthy();
+  });
+
+  it("goes on to the check once it is connected, and shows what works", () => {
+    const check = vi.fn(async () => undefined);
+    useDevices.setState({ check });
+    open(alone);
+    fireEvent.click(line().find((b) => b.dataset.key === "add.pc")!);
+    const laptop = VIEW.peers[0]!;
+    act(() => useDevices.setState({ view: { ...alone, peers: [laptop], connect: connecting("connected", { peer_id: laptop.peer_id }) } }));
+    expect(screen.getByText("Connected to Laptop")).toBeTruthy();
+    press("Check the connection");
+    expect(check).toHaveBeenCalledWith(laptop.peer_id);
+    act(() => useDevices.setState({ checks: { [laptop.peer_id]: CHECKED } }));
+    expect(within(screen.getByRole("list", { name: "What works with Laptop" })).getAllByRole("listitem")).toHaveLength(7);
+  });
+});
+
+it("tries a connected computer from its own view: what was found stands in the place of the facts, and gives way again", () => {
+  const check = vi.fn(async () => undefined);
+  const laptop = VIEW.peers[0]!;
+  useDevices.setState({ check, checks: { [laptop.peer_id]: CHECKED } });
+  open(VIEW);
+  fireEvent.click(line().find((b) => b.dataset.key === laptop.peer_id)!);
+  expect(screen.getByRole("heading", { name: "Room for work" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Check the connection" }));
+  expect(check).toHaveBeenCalledWith(laptop.peer_id);
+  expect(screen.getByRole("list", { name: "What works with Laptop" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Room for work" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back to what it may do" }));
+  expect(screen.getByRole("heading", { name: "Room for work" })).toBeTruthy();
+});
+
+it("says beside a connected computer that it runs an older Athena", () => {
+  const old = { ...VIEW.peers[0]!, wire: undefined };
+  open({ ...VIEW, peers: [old] });
+  fireEvent.click(line().find((b) => b.dataset.key === old.peer_id)!);
+  expect(screen.getByText(/^Laptop runs an older Athena/)).toBeTruthy();
 });
 
 it("is drawn again when it would say something else, not for every reading of the processor or hello", () => {

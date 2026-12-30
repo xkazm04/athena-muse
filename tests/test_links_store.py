@@ -4,6 +4,7 @@ restart, erased with the projects they name, and where the token is and is not."
 from __future__ import annotations
 
 import json
+import re
 import threading
 from datetime import timedelta
 from pathlib import Path
@@ -201,6 +202,12 @@ def test_the_settings_to_paste_start_the_bridge_and_hold_no_secret(tmp_path: Pat
             assert Path(entry["command"]).is_file()
             assert entry["args"][:5] == ["-I", "-m", "athena.link_bridge", "--link", link_id]
             assert Path(entry["args"][6]) == (tmp_path / "data é 'x'").resolve()
+        # Claude Code's is one line for PowerShell: the quote in the folder's name is doubled, and the
+        # dashes are quoted, for a bare pair is lost where `claude` is a script
+        code = got["claude_code"]
+        assert code.startswith("claude mcp add --scope user athena '--' '") and "\n" not in code
+        read = [a.replace("''", "'") for a in re.findall(r"'((?:[^']|'')*)'", code)]
+        assert read == ["--", desktop["command"], *desktop["args"]]
         assert token.partition(".")[2] not in json.dumps(got) and '"t"' not in json.dumps(got)
     finally:
         daemon.store.close()

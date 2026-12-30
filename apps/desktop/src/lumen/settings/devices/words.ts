@@ -2,7 +2,7 @@
 // long ago it was seen, and the private network's state. Every sentence through t(); the wire's own
 // values (a name, an address) pass as they came.
 
-import type { DeviceKind, Grant, LinkState, OverlayState, PeerView, Presence } from "../../../lib/fleet";
+import type { ConnectView, DeviceKind, Grant, LinkState, OverlayState, PeerView, PendingView, Presence } from "../../../lib/fleet";
 import { parseStamp } from "../../../lib/time";
 import { comma, dateFormat } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
@@ -20,6 +20,13 @@ export const GRANT_WORD: Readonly<Record<Grant, MessageKey>> = {
   apps: "settings.devices.grant.apps",
   work: "settings.devices.grant.work",
 };
+
+/** A request that came without a code, or answers one that did, is told as connecting two computers. */
+export function asksOf(row: PendingView, connect: ConnectView | undefined): "asks" | "asksBack" | "knocks" | "knocksBack" {
+  if (!row.pair_back) return row.knock ? "knocks" : "asks";
+  return row.knock || (connect?.state === "waiting_here" && connect.address === row.address) ? "knocksBack" : "asksBack";
+}
+export const asksWords = (row: PendingView, connect: ConnectView | undefined): string => t(`settings.devices.pending.${asksOf(row, connect)}`, { name: row.name });
 
 const JOIN_WORD: Readonly<Record<string, MessageKey>> = {
   pending: "settings.devices.join.pending",

@@ -13,10 +13,12 @@ import { frameOf } from "../../home/poses";
 import { t } from "../../locale/t";
 import { OVAL } from "../../meeting/stage/camera";
 import { Later } from "../../motion/turns";
-import { type Stopped, useStopped } from "./adding";
+import { type Stopped, useAdding, useStopped } from "./adding";
 import { Drawing, Knocks, type Look, lookOf, seedOf } from "./Drawing";
 import { type Device, type Form, isLit, isLongAway, type Placed, SIZE, standAll, waitsForYou } from "./model";
-import { Acts, Adding, Answer, Back, Facts, Miles, Nothing, type Page, Stale, thingOf, usePage, useWay, type Way } from "./parts";
+import { connectingOf } from "../../settings/devices/connecting";
+import { useDevices } from "../../settings/devices/store";
+import { Acts, Adding, Answer, Back, Checked, Facts, Miles, Nothing, type Page, Stale, StopAsking, thingOf, usePage, useWay, type Way } from "./parts";
 import { headOf, lineOf, needsWords, othersWait } from "./words";
 
 /** Px between the line and the question box: the words of a device. The most of the window a device is high; the room a
@@ -354,7 +356,9 @@ function Thread({ of, small, far, from: [x1, y1], to: [x2, y2], under }: { of: L
 function Head({ page, stopped }: { page: Page; stopped: Stopped | null }) {
   const { all } = page;
   const first = all[0];
-  const { text, yours } = stopped && !(first && waitsForYou(first)) ? { text: t(titleOf(stopped.kind)), yours: true } : headOf(all);
+  const stands = connectingOf({ view: page.view, refusal: null, checks: {} });
+  const asking = stands.live && !stopped && !(first && waitsForYou(first)) ? stands : null;
+  const { text, yours } = asking ? { text: asking.title, yours: false } : stopped && !(first && waitsForYou(first)) ? { text: t(titleOf(stopped.kind)), yours: true } : headOf(all, page.view?.connect);
   const more = othersWait(all);
   const second = all.filter(waitsForYou)[1];
   return (
@@ -362,6 +366,8 @@ function Head({ page, stopped }: { page: Page; stopped: Stopped | null }) {
       <h2 dir="auto">{text}</h2>
       {first?.standing === "asking" ? <Answer key={first.key} of={first} /> : null}
       {first?.standing === "needs" ? <p>{needsWords(first)}</p> : null}
+      {asking ? <p role="status">{asking.hint}</p> : null}
+      {stands.live ? <StopAsking /> : stopped || (first && waitsForYou(first)) ? null : <ConnectIt page={page} />}
       {more && second ? (
         <button type="button" className="lm-dl-quiet" onClick={() => page.show({ what: "device", key: second.key })}>
           {t("devices.say.asksMore", { n: more })}
@@ -372,7 +378,22 @@ function Head({ page, stopped }: { page: Page; stopped: Stopped | null }) {
   );
 }
 
+/** The other computer is not asked yet, and one press asks it. Where there is one already another is added from the line. */
+function ConnectIt({ page }: { page: Page }) {
+  if (page.all.some((d) => d.peer?.kind === "pc")) return null;
+  return (
+    <div className="lm-dl-deeds">
+      <button type="button" className="lm-dl-deed" data-main="" onClick={() => page.show({ what: "add", kind: "pc" }, page.view?.overlay.state === "up" ? "ask" : undefined)}>
+        {t("settings.devices.connect.first")}
+      </button>
+    </div>
+  );
+}
+
 function Whole({ page, of }: { page: Page; of: Device }) {
+  // what a check finds stands in the place of the facts: both do not fit beside a device
+  const [tried, setTried] = useState<string | null>(null);
+  const trying = of.peer && tried === of.key ? of.peer : null;
   return (
     <section className="lm-dl-whole" aria-label={of.name}>
       <Back onClick={page.close} />
@@ -380,22 +401,37 @@ function Whole({ page, of }: { page: Page; of: Device }) {
       <p className="lm-dl-is" data-yours={waitsForYou(of) || undefined}>
         {lineOf(of, page.now)}
       </p>
-      <Facts of={of} now={page.now} />
+      {trying ? (
+        <>
+          <Checked peer={trying} />
+          <button type="button" className="lm-dl-quiet" onClick={() => setTried(null)}>
+            {t("devices.connection.all")}
+          </button>
+        </>
+      ) : (
+        <Facts of={of} now={page.now} />
+      )}
       <div className="lm-dl-under">
-        <Acts key={of.key} of={of} />
+        <Acts
+          key={of.key}
+          of={of}
+          onCheck={() => {
+            setTried(of.key);
+            void useDevices.getState().check(of.key);
+          }}
+        />
       </div>
     </section>
   );
 }
 
 function Comes({ page, way }: { page: Page; way: Way }) {
+  const connecting = useAdding((s) => s.connecting);
   return (
     <section className="lm-dl-whole" aria-label={t(way.kind === "phone" ? "devices.add.phone.title" : "devices.add.pc.title")}>
       <Back onClick={page.close} />
       <Adding page={page} way={way} />
-      <div className="lm-dl-under">
-        <Miles way={way} />
-      </div>
+      <div className="lm-dl-under">{connecting ? null : <Miles way={way} />}</div>
     </section>
   );
 }

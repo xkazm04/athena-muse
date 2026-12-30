@@ -9,6 +9,7 @@ import { standOf } from "../../athenas/known";
 import { applyLocale, getLocale, setLocale, t } from "../../locale/t";
 import { resolvePrefs, useLocalPrefs } from "../../prefs";
 import { firstPicture } from "../../service/first";
+import { Waiting } from "../../settings/devices/Waiting";
 import { engineInForce } from "../../setup/daemon";
 import { WindowControls } from "../../shell/WindowControls";
 import "../../theme/palette";
@@ -218,6 +219,7 @@ export function MeetingPage() {
       <Top view={view} meeting={meeting} live={made?.live ?? null} onLeave={() => (meeting ? meeting.leave() : useMain.getState().navigate({ view: "setup", step: "engine" }))} />
       <Foot view={view} meeting={meeting} live={made?.live ?? null} field={field} />
       <Hint view={view} />
+      <Waiting />
       <WindowControls />
     </main>
   );

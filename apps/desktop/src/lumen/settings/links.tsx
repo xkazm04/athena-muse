@@ -183,6 +183,17 @@ function LinkRow({ link }: { link: Link }) {
               <div className="lm-st-acts">
                 <CopyButton text={config.chatgpt} label={t("settings.links.copyChatgpt")} />
               </div>
+              {config.claude_code ? (
+                <>
+                  <p className="lm-st-hint">{t("settings.links.claudeCode")}</p>
+                  <pre className="lm-st-code" dir="ltr">
+                    {config.claude_code}
+                  </pre>
+                  <div className="lm-st-acts">
+                    <CopyButton text={config.claude_code} label={t("settings.links.copyClaudeCode")} />
+                  </div>
+                </>
+              ) : null}
             </>
           ) : writes.refused.config ? null : (
             <p className="lm-st-hint" role="status">

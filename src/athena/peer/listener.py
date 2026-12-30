@@ -21,8 +21,9 @@ peer), and before any body is read. A route marked ``open`` - the two pairing st
 a token; it was still address-gated.
 
 **Bound only while it is needed.** :meth:`PeerHost.reconcile` binds the listener while at least
-one live peer row exists, a pairing window or an unclaimed approval is open, the beacon is on, or
-this computer waits on another person's envelopes (``listen_for_people``, ADR 0066), and closes it
+one live peer row exists, a pairing window or an unclaimed approval is open, the beacon is on,
+this computer waits on another person's envelopes (``listen_for_people``, ADR 0066), or a running
+daemon may be found by this person's other computers (``findable``, ADR 0201), and closes it
 when none holds. The lifecycle tick (every :data:`TICK_S`) reaps expired rows and
 windows, then reconciles; the calls out (retrying a pair-back delivery, polling an outgoing join)
 run beside it on their own thread, so an unreachable computer cannot hold the tick back. With no
@@ -33,6 +34,7 @@ is wanted.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import socket
 import sys
@@ -58,7 +60,7 @@ from athena.peer.events import EventBus
 from athena.peer.identity import IdentityStore, now_iso
 from athena.peer.overlay import Overlay, OverlayProbe, TailscaleProbe
 from athena.peer.pairing import WINDOW_TTL_S, PairingBook, PairingRecord
-from athena.peer.registry import PeerRegistry, PeerRow
+from athena.peer.registry import GRANTS, PeerRegistry, PeerRow
 
 __all__ = [
     "DEFAULT_PEER_PORT",
@@ -177,6 +179,9 @@ class PeerRoute:
     #: The body is no JSON and is not read here: the route reads ``PeerRequest.stream`` as far as it
     #: wants (work for a paired computer), and holds it to a bound of its own.
     streamed: bool = False
+    #: Who may use it at all, by the socket's address; asked before the body is judged. Anyone else reads
+    #: what a refused address does: :data:`REFUSAL`.
+    gate: Callable[[str], bool] | None = None
 
 
 @dataclass(frozen=True)
@@ -212,7 +217,9 @@ class PeerServer(ThreadingHTTPServer):
     """A threaded server with the address check in front of every connection."""
 
     daemon_threads = True
-    allow_reuse_address = True
+    #: On Windows the option would let a second Athena on this computer listen on the same port beside the
+    #: first; there the second one waits until the port is free.
+    allow_reuse_address = os.name != "nt"
     admit_loopback = False
 
     def verify_request(self, request: Any, client_address: Any) -> bool:
@@ -402,6 +409,12 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
                 if route.grant is not None and route.grant not in row.grants:
                     self._send(*peer_error(403, "grant_missing", f"needs {route.grant}", grant=route.grant))
                     return
+            if route.gate is not None and not route.gate(str(self.client_address[0])):
+                self._discard()
+                self.wfile.write(REFUSAL)
+                self.close_connection = True
+                self._linger()
+                return
             stream: BodyStream | None = None
             if route.streamed:
                 self.body_read = True
@@ -530,11 +543,16 @@ class PeerHost:
         #: Threads a feature runs beside the host: called by :meth:`start`, and by :meth:`close`.
         self.on_start: list[Callable[[], None]] = []
         self.on_close: list[Callable[[], None]] = []
-        #: Whose computer an address is, for a knock (ADR NEXT-ca); :func:`athena.peer.wiring.install` sets
+        #: Whose computer an address is, for a knock (ADR 0201); :func:`athena.peer.wiring.install` sets
         #: the real one, and a host nothing was wired to admits none.
         self.same_account: SameAccount = nobody
-        #: Whether this computer listens for a knock while nothing is paired (``devices_findable``).
+        #: Whether this computer listens for a knock while nothing is paired (``devices_findable``). Set as
+        #: the daemon starts: one that was only built, by a test say, listens for nobody.
         self.findable: Callable[[], bool] = lambda: False
+        #: How long a knock waits, and how long a computer that was declined is not shown again
+        #: (``knock_wait_min``, ``knock_again_min``), in seconds.
+        self.knock_wait_s: Callable[[], float] = lambda: 1800.0
+        self.knock_again_s: Callable[[], float] = lambda: 600.0
         self.connecting = Connecting(self)
         self.joins: dict[str, Join] = {}
         self.bind_error: str | None = None
@@ -657,7 +675,7 @@ class PeerHost:
 
     def wanted(self) -> bool:
         held = self.pairings.active() or self.beacon or self.listen_for_setup() or self.listen_for_people()
-        return self.registry.live_count() > 0 or held
+        return self.registry.live_count() > 0 or held or self.findable()
 
     def reconcile(self, *, told: bool = False) -> None:
         """Bind the listener if it is wanted and the overlay is up; close it if not wanted. ``told``: as in
@@ -744,13 +762,15 @@ class PeerHost:
         self._settle(changed)
 
     def _reach(self) -> bool:
-        """Deliver approved pair-backs and poll outgoing joins. ``True`` if anything changed."""
+        """Deliver approved pair-backs, poll outgoing joins and take the connection asked for one step
+        further. ``True`` if anything changed."""
         changed = False
         for record in self.pairings.undelivered():
             if self.deliver(record):
                 changed = True
         if self._poll_joins():
             changed = True
+        self.connecting.beat()  # tells its own moves
         return changed
 
     def _housekeeping(self) -> None:
@@ -925,7 +945,8 @@ class PeerHost:
                 changed = True
         return changed
 
-    def _joined(self, joined: Join, body: Mapping[str, Any]) -> None:
+    def keep_claimed(self, joined: Join, body: Mapping[str, Any]) -> str | None:
+        """Put away the key a claim answered with: whose it is, or ``None`` when the answer was no good."""
         device_id = str(body.get("device_id") or joined.device_id or "")
         token = str(body.get("token") or "")
         # The key is filed under the device id, so that id must be one, and the one the request
@@ -935,18 +956,24 @@ class PeerHost:
         if not ids.is_id("device", device_id) or (named is not None and device_id != named):
             joined.state = "expired"
             log("a join's claim answer named no device id, or not the one it named first")
-            return
+            return None
         if not token:
             joined.state = "expired"
-            return
+            return None
         self.keys.keep(device_id, joined.url, token)
         joined.state = "claimed"
+        return device_id
+
+    def _joined(self, joined: Join, body: Mapping[str, Any]) -> None:
+        device_id = self.keep_claimed(joined, body)
+        if device_id is None:
+            return
         back = body.get("pair_back")
         if isinstance(back, dict):
             record = self.pairings.file_pair_back(
                 device_id=device_id,
                 name=back.get("name") or joined.name,
-                requested_grants=list(back.get("requested_grants") or []),
+                requested_grants=[g for g in GRANTS if g in list(back.get("requested_grants") or [])],
                 deliver_to=joined.url,
             )
             self.publish("pair.requested", pending=self.pending_view(record))

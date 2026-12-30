@@ -29,29 +29,70 @@ import threading
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Literal
+from functools import lru_cache
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict
 from urllib.parse import urlsplit
 
+from athena.contracts import VERSION
 from athena.peer.client import call
 from athena.peer.identity import now_iso
 from athena.peer.link import HelloSeen, derive, state_of
-from athena.peer.overlay import read_status
+from athena.peer.overlay import _run, read_status
 from athena.vitals import VITALS_STALE_S, VitalsView
 from athena.vitals.wire import clean_view
 
 if TYPE_CHECKING:
     from athena.peer.listener import PeerHost
 
-__all__ = ["HELLO_TIMEOUT_S", "PRESENCE_EVERY_S", "PresenceProbe", "authorized_hello", "overlay_online"]
+__all__ = [
+    "HELLO_TIMEOUT_S",
+    "PRESENCE_EVERY_S",
+    "PresenceProbe",
+    "Said",
+    "authorized_hello",
+    "build_here",
+    "overlay_online",
+]
 
 PRESENCE_EVERY_S = 30.0
 HELLO_TIMEOUT_S = 3.0
 MAX_PARALLEL = 8
+#: The most of a peer's build that is kept.
+MAX_BUILD_CHARS = 40
 
 Presence = Literal["online", "asleep", "unreachable"]
 HelloAnswer = tuple[int, Mapping[str, Any] | None]
 Hello = Callable[[str, str], HelloAnswer]
 OverlayOnline = Callable[[], frozenset[str] | None]
+
+
+class Said(TypedDict):
+    """What a peer's last hello said of its build; an older build leaves both out."""
+
+    wire: NotRequired[int]
+    build: NotRequired[str]
+
+
+@lru_cache(maxsize=1)
+def build_here() -> str:
+    """This build in words: the version, and in a source checkout the short commit it was started on."""
+    root = Path(__file__).resolve().parents[3]
+    if not (root / ".git").exists():
+        return VERSION
+    commit = (_run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"]) or "").strip()
+    return f"{VERSION}+{commit}" if commit else VERSION
+
+
+def _said(body: Mapping[str, Any]) -> Said:
+    """The peer's word, typed again."""
+    said: Said = {}
+    wire, build = body.get("wire"), body.get("build")
+    if isinstance(wire, int) and not isinstance(wire, bool) and wire > 0:
+        said["wire"] = wire
+    if isinstance(build, str) and build.isascii() and build.isprintable() and build.strip():
+        said["build"] = build.strip()[:MAX_BUILD_CHARS]
+    return said
 
 
 def authorized_hello(base_url: str, token: str) -> HelloAnswer:
@@ -93,6 +134,7 @@ class PresenceProbe:
         self._seen: dict[str, tuple[Presence, str]] = {}
         self._hellos: dict[str, HelloSeen] = {}
         self._unkeyed: set[str] = set()
+        self._builds: dict[str, Said] = {}
         #: ``peer_id -> (its vitals off the last hello that answered, when that was)``.
         self._vitals: dict[str, tuple[VitalsView | None, datetime]] = {}
         #: This PC's own snapshot, for its hello and ``GET /devices`` (the vitals service sets it).
@@ -101,19 +143,29 @@ class PresenceProbe:
         #: when it answered. What is in it is the peer's word: the reader types it again.
         self.readers: list[Callable[[str, int, Mapping[str, Any] | None], None]] = []
         self._stop = threading.Event()
+        self._wake = threading.Event()  # look now, not at the next turn
         self._thread: threading.Thread | None = None
 
     # -- what GET /devices shows ---------------------------------------------------------------
 
     def view(self, peer_id: str) -> dict[str, Any]:
-        """``{presence, presence_at, link}`` for one peer; ``None`` before its first verdict."""
+        """``{presence, presence_at, link}`` for one peer; ``None`` before its first verdict. With it
+        ``wire`` and ``build``, as far as it :meth:`said` them."""
         with self._lock:
-            seen = self._seen.get(peer_id)
+            seen: tuple[Presence | None, str | None] | None = self._seen.get(peer_id)
         link = self.link(peer_id)
         vitals = self.vitals(peer_id)
         if seen is None:
-            return {"presence": None, "presence_at": None, "vitals": vitals, "link": link}
-        return {"presence": seen[0], "presence_at": seen[1], "vitals": vitals, "link": link}
+            seen = (None, None)
+        said = self.said(peer_id)
+        return {"presence": seen[0], "presence_at": seen[1], "vitals": vitals, "link": link, **said}
+
+    def said(self, peer_id: str) -> Said:
+        """The ``wire`` and ``build`` of the peer's last hello that answered; a key it left out is absent,
+        and both are before the first one."""
+        with self._lock:
+            kept = self._builds.get(peer_id)
+        return kept.copy() if kept is not None else {}
 
     def own(self) -> VitalsView | None:
         """This PC's snapshot; a vitals service that raised says ``None``, never a 500."""
@@ -170,20 +222,27 @@ class PresenceProbe:
 
     def close(self, timeout: float = 5.0) -> None:
         self._stop.set()
+        self._wake.set()
         thread = self._thread
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=timeout)
+
+    def soon(self) -> None:
+        """Look again now: a key came, and that computer is there this moment."""
+        self._wake.set()
 
     def _run(self) -> None:
         from athena.peer.listener import log
 
         while not self._stop.is_set():
+            self._wake.clear()  # before the look, so one asked for during it is another
+            if self._stop.is_set():  # closed between the two: its wake was the one just cleared
+                return
             try:
                 self.probe_all()
             except Exception as exc:  # a pass's bug must not end the loop
                 log(f"presence pass raised {type(exc).__name__}")
-            if self._stop.wait(self.every_s):
-                return
+            self._wake.wait(self.every_s)
 
     # -- one pass ------------------------------------------------------------------------------
 
@@ -196,6 +255,7 @@ class PresenceProbe:
                 self._seen = {k: v for k, v in self._seen.items() if k in live}
                 self._hellos = {k: v for k, v in self._hellos.items() if k in live}
                 self._vitals = {k: v for k, v in self._vitals.items() if k in live}
+                self._builds = {k: v for k, v in self._builds.items() if k in live}
                 self._unkeyed &= live
             targets: list[tuple[str, str, str]] = []
             for row in rows:
@@ -232,6 +292,10 @@ class PresenceProbe:
                 moved = self._observe(peer_id, status, listed) or moved
                 if body is not None:
                     moved = self._keep_vitals(peer_id, clean_view(body.get("vitals"))) or moved
+                    said = _said(body)
+                    with self._lock:
+                        moved = self._builds.get(peer_id) != said or moved
+                        self._builds[peer_id] = said
                 if moved:
                     changed.append(peer_id)
         for peer_id in changed:

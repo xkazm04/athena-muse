@@ -1,10 +1,21 @@
 """The routes another device calls on the peer listener (ADR 0017, "Data & API").
 
 ``GET /peer/hello`` (token)
-    ``{device_id, name, beacon, window_open, vitals, look}`` - who this is and what it is doing.
+    ``{device_id, name, beacon, window_open, vitals, look, wire, build}`` - who this is and what it is doing.
+    ``wire`` is :data:`~athena.peer.registry.WIRE` and ``build`` its build in words; an answer without them
+    is an older build's. To a computer also ``holds``: the fingerprint of the key this device holds for it,
+    or ``null``, by which the two see that each let the other in.
     ``vitals`` is this PC's snapshot (``VitalsView``) or ``null`` before its first reading; ``look``
     is Settings' look (nothing else of Settings) or ``null``, which the
     phone page paints on itself.
+
+``POST /peer/knock`` (open, account-gated; ADR 0201)
+    ``{nonce, name, device_id, requested_grants, wire, build}`` from another computer of this person's
+    account. Files a pending request without a code and answers ``{pairing_id, claim_secret, state,
+    expires_at, wire}``, which names neither this device nor its id; the claim is ``/peer/pair/claim`` with
+    ``{pairing_id, nonce, claim_secret}``. A computer of another account, and any while
+    ``devices_findable`` is off, reads the bodiless 403 of a refused address. ``409 wire_mismatch`` with
+    ``wire``; ``429 knock_full`` and ``429 declined_lately``. The same nonce again is the same request.
 
 ``POST /peer/pair/request`` (open, address-gated)
     ``{pairing_id, nonce}`` from a phone's QR, or ``{code}`` typed on a PC, plus ``name``,
@@ -30,8 +41,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from athena.peer.identity import now_iso
 from athena.peer.listener import PeerRequest, PeerRoute, log, peer_error, peer_of
 from athena.peer.pairing import PairingRefused
+from athena.peer.presence import build_here
+from athena.peer.registry import GRANTS, WIRE, fingerprint
 
 if TYPE_CHECKING:
     from athena.peer.listener import PeerHost, Reply
@@ -51,6 +65,9 @@ def hello(host: PeerHost, request: PeerRequest) -> Reply:
             more |= part()
         except Exception as exc:  # one part's trouble never makes this computer look asleep
             log(f"a part of the hello raised {type(exc).__name__}")
+    if asks is not None and asks.kind == "pc":
+        held = host.keys.token(asks.peer_id)
+        more["holds"] = fingerprint(held) if held else None
     return 200, {
         **more,
         "ok": True,
@@ -61,6 +78,8 @@ def hello(host: PeerHost, request: PeerRequest) -> Reply:
         "vitals": host.presence.own(),
         "setup_phase": host.setup_phase(),
         "look": host.look(),
+        "wire": WIRE,
+        "build": build_here(),
     }
 
 
@@ -80,6 +99,57 @@ def _refused(host: PeerHost, request: PeerRequest, refusal: PairingRefused) -> R
     if refusal.error in PRE_TRUST_REFUSALS:
         host.audit.refusal(refusal.error, address=address, pairing_id=_text(request.body, "pairing_id"))
     return peer_error(refusal.status, refusal.error, refusal.detail, state=refusal.state)
+
+
+def may_knock(host: PeerHost, address: str) -> bool:
+    if not host.findable():
+        return False
+    if host.same_account(address):
+        return True
+    host.audit.refusal("not_your_account", address=address, path="/peer/knock")
+    return False
+
+
+def knock(host: PeerHost, request: PeerRequest) -> Reply:
+    body, address = request.body, request.client
+    wire = body.get("wire", 0)
+    if isinstance(wire, bool) or not isinstance(wire, int):
+        return peer_error(400, "bad_request", "wire must be a number")
+    if wire != WIRE:  # first: another build may say the rest in another way
+        host.audit.refusal("wire_mismatch", address=address)
+        return peer_error(409, "wire_mismatch", "The two run different versions of Athena.", wire=WIRE)
+    device_id, asked = body.get("device_id"), body.get("requested_grants")
+    # what only a newer build knows is left out, and the person sees what is asked
+    grants = [g for g in GRANTS if g in asked] if isinstance(asked, list) else []
+    if not isinstance(device_id, str) or device_id == host.identity.identity.device_id:
+        return peer_error(400, "bad_request", "device_id must be the asking computer's own")
+    if not grants or not isinstance(body.get("name"), str):
+        return peer_error(400, "bad_request", "a name and requested_grants are needed")
+    try:
+        record, secret, new = host.pairings.knock(
+            nonce=_text(body, "nonce"),
+            name=body["name"],
+            device_id=device_id,
+            requested_grants=grants,
+            address=address,
+            wait_s=host.knock_wait_s(),
+            again_s=host.knock_again_s(),
+        )
+    except PairingRefused as refusal:
+        if refusal.status == 429:
+            host.audit.refusal(refusal.error, address=address)
+        return peer_error(refusal.status, refusal.error, refusal.detail)
+    if new:
+        host.audit.record("knock", pairing_id=record.pairing_id, name=record.name, address=address)
+        host.publish("pair.requested", pending=host.pending_view(record))
+    return 200, {
+        "ok": True,
+        "pairing_id": record.pairing_id,
+        "claim_secret": secret,
+        "state": record.state,
+        "expires_at": now_iso(record.expires_at),
+        "wire": WIRE,
+    }
 
 
 def pair_request(host: PeerHost, request: PeerRequest) -> Reply:
@@ -182,6 +252,7 @@ def pair_back(host: PeerHost, request: PeerRequest) -> Reply:
     client = request.client
     url = f"http://{f'[{client}]' if ':' in client else client}:{port}"
     host.keys.keep(row.peer_id, url, token)
+    host.presence.soon()
     host.publish("peer.changed", peer_id=row.peer_id)
     return 200, {"ok": True}
 
@@ -189,6 +260,13 @@ def pair_back(host: PeerHost, request: PeerRequest) -> Reply:
 def peer_routes(host: PeerHost) -> list[PeerRoute]:
     return [
         PeerRoute("GET", "/peer/hello", lambda request: hello(host, request)),
+        PeerRoute(
+            "POST",
+            "/peer/knock",
+            lambda request: knock(host, request),
+            open=True,
+            gate=lambda address: may_knock(host, address),
+        ),
         PeerRoute("POST", "/peer/pair/request", lambda request: pair_request(host, request), open=True),
         PeerRoute("POST", "/peer/pair/claim", lambda request: pair_claim(host, request), open=True),
         PeerRoute("POST", "/peer/pair/back", lambda request: pair_back(host, request)),

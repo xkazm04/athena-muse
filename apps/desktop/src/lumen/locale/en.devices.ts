@@ -6,6 +6,10 @@ export const devices = {
   // what matters now, in one sentence
   "devices.say.asks": "{name} asks to be let in.",
   "devices.say.asksBack": "{name}, which this computer joined, asks to be let in here too.",
+  "devices.say.knocks": "{name} wants to connect.",
+  "devices.say.knocksBack": "{name} said yes. Approve it here too.",
+  "devices.connection.all": "Back to what it may do",
+  "devices.connect.code": "Do it with a code instead",
   "devices.say.asksMore": { one: "{n} more thing waits for you here", other: "{n} more things wait for you here" },
   "devices.say.needs": "{name} lost its way to you.",
   "devices.say.alone": "Only this computer so far. Add your phone, and Athena is with you there too.",
