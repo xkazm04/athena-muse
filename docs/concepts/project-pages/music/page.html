@@ -1,0 +1,648 @@
+<style>
+/* A record shop's wall: printed sleeves, one string of punched discs for each genre. Every colour, face and corner is a name. */
+:root {
+  --dark: var(--ground); --pale: var(--ink);
+  --hot: var(--accent); --second: var(--violet); --live: var(--mint);
+  --pad-x: clamp(26px, 3vw, 64px); --gutter: clamp(32px, 3.8vw, 82px); --gap: clamp(12px, 1.3vw, 28px);
+  --rack: clamp(132px, 24.5vh, 262px); --disc: clamp(11px, min(1.04vw, 1.95vh), 20px); --genre: clamp(197px, 15.6vw, 300px); --tally: clamp(66px, 5vw, 90px);
+  --appbar: clamp(46px, 7vh, 72px); --pad: var(--pad-x);
+}
+:root[data-look="light"] { --dark: var(--ink); --pale: var(--ground); }
+body { font-variant-numeric: tabular-nums; line-height: 1.35; }
+h1, h2, h3 { letter-spacing: -.04em; line-height: 1.08; }
+svg.i { display: block; flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg.i.star { fill: currentColor; stroke: none; }
+.b { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: clamp(32px, 4.9vh, 45px); padding: 0 15px; font-size: var(--t-note); font-weight: 600; line-height: 1.18; background: none; box-shadow: none; white-space: nowrap; }
+.b:hover { color: var(--hot); background: none; }
+.solid { background: var(--tone, var(--hot)); color: var(--ground); }
+.solid:hover, .solid[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+.line { box-shadow: inset 0 0 0 1px var(--rule-3); }
+.line:hover { background: var(--raise); color: var(--ink); }
+.link { color: var(--hot); padding: 0; }
+.link:hover { color: var(--ink); }
+.soft { color: var(--ink-2); font-weight: 400; padding: 0 6px; }
+.b[aria-pressed="true"] { background: var(--hot); color: var(--ground); }
+.fold { white-space: normal; }
+.row { display: flex; align-items: center; gap: var(--gap); flex-wrap: wrap; }
+.apart { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
+.muted { color: var(--ink-2); }
+.eyebrow { display: flex; align-items: center; gap: 7px; font-size: var(--t-note); line-height: 1.15; font-weight: 700; letter-spacing: .075em; text-transform: uppercase; color: var(--tone, var(--hot)); }
+.dot { display: inline-block; flex: none; position: relative; width: var(--disc); height: var(--disc); border-radius: 50%; background: var(--c, var(--faint)); }
+.dot::after { content: ""; display: block; position: absolute; inset: 35%; border-radius: 50%; background: var(--ground); }
+.u { --c: var(--hot); } .o { --c: var(--second); } .c { --c: var(--live); }
+.dot.x { background: none; box-shadow: inset 0 0 0 2px var(--faint) !important; } .dot.x::after { display: none; }
+.take { font: 600 var(--t-note) var(--face-figure); letter-spacing: 0; color: var(--ink-2); white-space: nowrap; }
+.sleeve { display: block; position: relative; flex: none; aspect-ratio: 1; width: var(--size, 40px); isolation: isolate; }
+.sleeve canvas { display: block; position: relative; width: 100%; height: 100%; border-radius: var(--r-xs); }
+.record { margin-inline-end: calc(var(--size) * .405); }
+.record canvas { box-shadow: 2px 3px 8px color-mix(in oklab, var(--dark) 45%, transparent); }
+.record::before { content: ""; position: absolute; inset: 2% -40.5% 2% 44.5%; border-radius: 50%; transition: transform .28s var(--ease);
+  --rim: color-mix(in oklab, var(--dark) 94%, var(--pale)); --groove: color-mix(in oklab, var(--dark) 86%, var(--pale));
+  background: radial-gradient(closest-side, var(--rim) 0% 3%, var(--label) 4% 35%, var(--rim) 36% 38%, transparent 36% 95%, var(--rim) 97%),
+    repeating-conic-gradient(from 6deg, transparent 0deg 20deg, color-mix(in oklab, var(--pale) 24%, transparent) 55deg, transparent 78deg 122deg, color-mix(in oklab, var(--pale) 9%, transparent) 154deg, transparent 180deg),
+    repeating-radial-gradient(closest-side, var(--groove), var(--rim) 1px, var(--groove) 2px);
+  box-shadow: 1px 3px 6px color-mix(in oklab, var(--dark) 45%, transparent), inset 0 0 0 1px color-mix(in oklab, var(--pale) 20%, transparent); }
+button:hover > .record::before { transform: translateX(7%) rotate(9deg); }
+.art { min-height: 0; padding: 0; background: none; box-shadow: none; border-radius: var(--r-xs); }
+.art:hover { background: none; }
+
+/* the map: the first view, and it never scrolls */
+.map { position: relative; height: 100%; display: grid; grid-template-rows: minmax(var(--rack), auto) auto auto minmax(206px, 1fr) auto; }
+.rack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gutter); align-items: center; padding: 0 var(--pad-x); background: var(--panel); border-block: 1px solid var(--rule-2); }
+.pick { display: flex; align-items: center; gap: clamp(18px, 2vw, 46px); min-width: 0; --size: min(clamp(100px, 19.5vh, 210px), 11.8vw); }
+.pick + .pick { position: relative; }
+.pick + .pick::before { content: ""; position: absolute; inset: 0 auto 0 calc(var(--gutter) * -.5); width: 1px; background: var(--rule-2); }
+.copy { flex: 1; min-width: 0; }
+.copy h2 { font-size: clamp(22px, 2.05vw, 43px); line-height: 1.05; margin: clamp(4px, 1.1vh, 12px) 0 .2em; overflow-wrap: anywhere; }
+.copy h2.long { font-size: clamp(20px, 1.6vw, 32px); }
+.copy h2 button, .name { min-height: 0; padding: 0; background: none; box-shadow: none; text-align: start; font: inherit; letter-spacing: inherit; line-height: inherit; white-space: normal; }
+.copy h2 button:hover, .name:hover { background: none; color: var(--tone, var(--hot)); }
+.copy p { font-size: clamp(15px, 1.18vw, 22px); color: var(--ink-2); }
+.copy .row { margin-top: clamp(7px, 1.8vh, 22px); gap: 8px clamp(8px, .9vw, 20px); }
+.head { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--gap); min-height: clamp(42px, 8vh, 84px); padding: 0 var(--pad-x); }
+.head h1 { font-size: clamp(25px, 2.06vw, 42px); }
+.legend { display: flex; align-items: center; gap: 0 clamp(8px, 1vw, 24px); margin-inline-start: auto; }
+.legend .b { font-weight: 400; gap: 9px; padding: 0 6px; }
+.legend b { font-weight: 700; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gutter); margin: 0 var(--pad-x); }
+.caps, .string { display: grid; grid-template-columns: var(--genre) minmax(0, 1fr) var(--tally); align-items: center; gap: 6px; }
+.caps { min-height: clamp(26px, 4.4vh, 44px); font-size: var(--t-note); color: var(--ink-2); }
+.pair.capline { border-top: 1px solid var(--rule-2); }
+.caps > :last-child { justify-self: end; white-space: nowrap; }
+.caps .b { min-height: 26px; justify-self: start; padding: 0; }
+.caps select { width: auto; min-height: 26px; padding: 0 4px 0 0; background: none; box-shadow: none; font-size: var(--t-note); color: var(--ink-2); justify-self: start; }
+.bed { position: relative; min-height: 0; }
+.bank { display: grid; grid-template-rows: repeat(12, minmax(0, 1fr)); min-height: 0; }
+.string { min-height: 0; font-size: clamp(15px, 1.125vw, 21px); }
+.genre { display: flex; align-items: center; gap: 9px; min-height: 0; height: 100%; padding: 0; background: none; box-shadow: none; font-size: inherit; font-weight: 600; letter-spacing: -.015em; line-height: 1.1; text-align: start; --size: clamp(17px, 2.78vh, 29px); }
+.genre:hover { background: none; color: var(--hot); }
+.wire { display: flex; flex-wrap: wrap; align-items: center; height: 100%; min-width: 0; background: linear-gradient(transparent calc(50% + 1.5px), var(--rule-3) calc(50% + 1.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)); }
+.bead { position: relative; z-index: 1; display: flex; align-items: center; width: 5.25%; min-width: 0; min-height: 0; height: 100%; padding: 4px 0 0; background: none; box-shadow: none; border-radius: var(--r-xs); }
+.bead:hover { background: none; z-index: 2; }
+.bead .dot { box-shadow: 0 0 0 2px var(--ground); transition: transform .12s; }
+.bead .dot.q::after { background: var(--ink); box-shadow: 0 0 0 2px var(--ground); }
+.bead:hover .dot { transform: scale(1.33); }
+.bead.off .dot { opacity: .2; }
+.tally { min-height: 0; height: 100%; padding: 0; justify-self: end; background: none; box-shadow: none; font: 400 clamp(15px, 1.08vw, 20px) var(--face-figure); color: var(--ink-2); white-space: nowrap; }
+.tally { word-spacing: -.42em; } .tally b { color: var(--ink); font-weight: 700; }
+.tally:hover { background: none; color: var(--hot); }
+canvas.links { position: absolute; inset: -9px 0 0; width: 100%; height: calc(100% + 9px); pointer-events: none; }
+.lenses { display: flex; align-items: center; gap: clamp(5px, .6vw, 14px); min-height: clamp(44px, 7.6vh, 76px); padding: 0 var(--pad-x); margin-top: 4px; background: var(--panel); border-top: 1px solid var(--rule-2); font-size: var(--t-note); }
+.lenses .b { min-height: clamp(30px, 4.6vh, 42px); padding: 0 11px; }
+.lenses .b > span { font-weight: 400; }
+.tip { position: absolute; z-index: 9; display: flex; align-items: center; gap: 14px; max-width: 400px; padding: 12px; pointer-events: none; background: var(--raised); border-radius: var(--r); box-shadow: 0 8px 26px color-mix(in oklab, var(--dark) 45%, transparent); --size: 64px; }
+.tip[hidden] { display: none; }
+.tip small { display: block; }
+
+/* the views behind it */
+.sheet { padding: 0 0 28px; } .sheet:has(.a-table) { padding: 0; }
+.sheet > .top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px var(--gap); min-height: clamp(62px, 11vh, 118px); }
+.sheet h1 { font-size: clamp(30px, 2.8vw, 54px); }
+.sheet h2 { font-size: clamp(24px, 2vw, 42px); }
+.sheet h3 { font-size: clamp(20px, 1.5vw, 28px); }
+.a-table { --size: clamp(34px, 5vh, 48px); }
+/* the words stand on the line of the row, the sleeve beside them */
+.a-table .name { display: flex; align-items: baseline; gap: 13px; min-width: min(17vw, 330px); font-weight: 600; }
+.a-table .name .sleeve { align-self: center; }
+.a-table small { display: block; margin-top: 2px; line-height: 1.25; }
+.a-table .a-cell .b { min-height: 34px; padding: 0 8px; margin-inline: -8px; }
+.state { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+.heart { color: var(--hot); }
+.numbers { min-width: 4.6em; white-space: nowrap; display: flex; align-items: baseline; justify-content: flex-end; gap: 14px; }
+.bars { flex: none; display: flex; align-items: end; gap: 2px; width: clamp(58px, 5vw, 96px); height: 30px; }
+.bars i { width: 9%; min-height: 3%; background: var(--second); border-radius: 1px; }
+.empty { padding: 7vh 0; display: grid; justify-items: center; gap: 14px; text-align: center; }
+
+.hero { display: flex; align-items: center; gap: clamp(22px, 3vw, 62px); padding: 1vh 0 3vh; --size: clamp(146px, 25vh, 230px); }
+.hero > .main { flex: 1; min-width: 0; }
+.hero h1 { font-size: clamp(32px, 3.2vw, 66px); margin: .2em 0; overflow-wrap: anywhere; }
+.hero .row { margin-top: 1.8vh; }
+.side { width: clamp(268px, 22vw, 380px); padding-inline-start: var(--gap); border-inline-start: 1px solid var(--rule-2); display: grid; gap: 8px; }
+.stage { display: grid; gap: 4px; }
+.stage .b { justify-content: flex-start; min-height: 36px; padding: 0 10px; font-weight: 400; }
+.stage .b[aria-pressed="true"] { background: var(--raised); color: var(--ink); font-weight: 700; }
+.side label, .field { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); align-items: center; gap: 10px; font-size: var(--t-note); color: var(--ink-2); }
+.side input, .field input { min-height: 38px; padding: 4px 10px; color: var(--ink); }
+.split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--gutter); padding-top: clamp(14px, 2.6vh, 34px); border-top: 1px solid var(--rule-2); }
+.split.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.split.lab { grid-template-columns: minmax(0, .82fr) minmax(0, 1.35fr); }
+.split > * + * { position: relative; }
+.split > * + *::before { content: ""; position: absolute; inset: 0 auto 0 calc(var(--gutter) * -.5); width: 1px; background: var(--rule-2); }
+.prompt { font-size: clamp(17px, 1.28vw, 22px); line-height: 1.5; margin-top: 12px; overflow-wrap: anywhere; }
+ins { text-decoration: none; color: var(--live); font-weight: 600; }
+.note { margin-top: 12px; color: var(--ink-2); }
+.tree { margin: 12px 0; }
+.leaf { display: flex; align-items: center; gap: 13px; width: calc(100% - var(--deep) * 34px); margin-inline-start: calc(var(--deep) * 34px); min-height: 62px; padding: 7px 10px; background: none; box-shadow: none; text-align: start; position: relative; --size: clamp(42px, 6.4vh, 68px); }
+.leaf:hover { background: var(--raise); }
+.leaf.here { background: var(--raised); color: var(--ink); } .leaf.here small { color: var(--ink-2); } .leaf.here b { color: var(--hot); }
+.leaf small { display: block; margin-top: 2px; }
+.leaf svg { margin-inline-start: auto; }
+.leaf.child::before { content: ""; position: absolute; inset: -31px auto 50% -17px; width: 17px; border: solid var(--rule-3); border-width: 0 0 2px 2px; border-end-start-radius: 6px; }
+.rule { margin: 1.6vh 0; border-top: 1px solid var(--rule-2); }
+.histogram { margin-top: 8px; display: grid; }
+.histogram button { display: grid; grid-template-columns: 7.6em minmax(0, 1fr) 2.4em; align-items: center; gap: var(--gap); min-height: clamp(26px, 4.1vh, 45px); padding: 0; background: none; box-shadow: none; font-size: var(--t-read); font-weight: 600; text-align: start; }
+.histogram button:hover, .histogram button[aria-pressed="true"] { background: none; color: var(--hot); }
+.histogram i { display: block; height: 9px; background: var(--rule-3); }
+.histogram i i { background: var(--second); }
+.histogram [aria-pressed="true"] i i { background: var(--hot); }
+.histogram span:last-child { font: 400 var(--t-note) var(--face-figure); text-align: end; }
+.words { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.words .b { min-height: 33px; padding: 0 10px; }
+.reading { margin: 1.8vh 0; padding: 1.8vh var(--gap); background: var(--panel); border-radius: var(--r); --tone: var(--second); }
+.reading p { margin-top: 8px; font-size: clamp(17px, 1.28vw, 22px); line-height: 1.48; }
+.sample { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--rule-2); --size: 46px; }
+.sample .name { display: flex; align-items: center; gap: 13px; font-weight: 600; }
+.sample small { display: block; margin-top: 3px; font-weight: 400; }
+.bits { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.bits .b { min-height: 32px; padding: 5px 10px; text-align: start; font-weight: 400; font-size: var(--t-read); line-height: 1.3; background: var(--well); color: var(--ink-2); }
+.bits .b[aria-pressed="true"] { background: color-mix(in oklab, var(--live) 13%, var(--ground)); color: var(--live); font-weight: 400; }
+textarea { margin-top: 12px; padding: 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--rule-3); }
+.field { margin-top: 14px; }
+.words-of { max-width: 74ch; margin-top: 4px; font-weight: 400; color: var(--ink-2); }
+
+@media (max-height: 680px) {
+  .copy h2 { font-size: 23px; } .copy h2.long { font-size: 19px; }
+  .copy .b { min-height: 30px; }
+  .bead { padding-top: 5px; }
+}
+@media (max-height: 590px) {
+  :root { --rack: 116px; --disc: 11px; }
+  .pick { --size: 94px; } .copy .row { margin-top: 5px; } .copy h2 { margin: 2px 0 0; } .copy h2, .copy h2.long { font-size: 20px; } .copy .b { min-height: 28px; }
+  .head { min-height: 36px; } .caps { min-height: 23px; } .lenses { min-height: 40px; margin-top: 0; }
+}
+@media (max-width: 1350px) { .a-table .bars { display: none; } .lenses .b { padding: 0 9px; } .legend .b { padding: 0 3px; } }
+@media (max-width: 1200px) { .pick { gap: 14px; } .copy .row { gap: 6px; } .copy .b { padding: 0 9px; } .copy .soft { padding: 0 3px; } }
+@media (max-width: 900px) {
+  .map { height: auto; display: block; } .rack, .pair, .split, .split.even, .split.lab { grid-template-columns: minmax(0, 1fr); }
+  .rack { padding-block: 18px; } .bank { grid-template-rows: none; grid-auto-rows: 34px; } .lenses, .legend, .hero { flex-wrap: wrap; }
+  .pick + .pick::before { display: none; }
+}
+</style>
+<script>
+const { el } = athena;
+
+// ---- small things used everywhere --------------------------------------------------------------------------------
+const PATHS = {
+  plus: "M5 12h14M12 5v14", check: "m4 12 5 5L20 6", close: "M6 6l12 12M18 6 6 18", next: "m9 6 6 6-6 6", up: "M12 20V4m-7 7 7-7 7 7", right: "M5 12h14m-7-7 7 7-7 7",
+  arrow: "M5 19 19 5M6 5h13v13", copy: "M9 8h11v13H9zM5 16H3V3h11v2", chart: "M4 20v-6m5 6V7m5 13V3m5 17V9", lens: "M3 5h18M6 12h12m-9 7h6",
+  again: "M4 10V4m0 6h6M4 9a8 8 0 0 1 16 1m0 4v6m0-6h-6m6 1A8 8 0 0 1 4 14", file: "M3 9v6m4-8v10m5-14v18m5-14v10m4-8v6", star: "m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z",
+  hook: "M4 8c8 0 14 3 15 10", arc: "M2 17c0-15 20-15 20 0", list: "M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11",
+};
+const icon = (name) => el("svg", { class: ["i", name === "star" && "star"], viewBox: "0 0 24 24", "aria-hidden": "true" }, el("path", { d: PATHS[name] }));
+const TAG = athena.language === "en" ? "en-GB" : athena.language; // the frame writes its own days so
+const day = (d, year) => (d ? new Intl.DateTimeFormat(TAG, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" }).format(new Date(d + "T00:00Z")) : "");
+const dots = (...parts) => parts.filter(Boolean).flatMap((p, i) => (i ? [" · ", p] : [p]));
+const number = (n) => new Intl.NumberFormat(athena.language).format(n);
+/** A signed figure as it stands: its number, or the word for not knowing it. Never a 0 for what nobody has said. */
+const figure = (id, tag = "span") => {
+  const [name, of] = id.split(":"), f = athena.figure(name, of);
+  return el(tag, { "data-figure": id }, f.value === undefined ? f.in_words ?? "unknown" : number(f.value));
+};
+const said = (id) => { const [name, of] = id.split(":"), f = athena.figure(name, of); return el("span", { "data-figure": id }, f.in_words ?? "unknown"); };
+const known = (name, of) => athena.figure(name, of).value !== undefined;
+const press = (words, look, attrs) => el("button", { type: "button", class: ["b", look], ...attrs }, words);
+
+// ---- how a song stands: what the person said goes before the example, and without either nobody knows -------------
+const U = "unreleased", O = "out, no clip", C = "with clip", LOOKS = { [U]: "u", [O]: "o", [C]: "c" }, SAYS = { [U]: "Unreleased", [O]: "Out, no clip", [C]: "With clip" };
+const stood = (s) => {
+  const e = s.example ? athena.get("example", s.example) : null, mine = !!s.state, from = mine ? s : e ?? {}, kept = s.kept ?? e?.kept;
+  return { state: from.state, out: from.out_on, clip: from.clip_on, views: s.views ?? (mine ? undefined : e?.views), weeks: mine || s.views !== undefined ? [] : e?.weeks ?? [], kept: kept === true, invented: !mine && !!e };
+};
+const dot = (state, queued) => el("i", { class: ["dot", LOOKS[state] ?? "x", queued && "q"] });
+const pill = (state) => el("span", { class: "state" }, dot(state), SAYS[state] ?? "Unknown");
+const named = (s) => [s.title, s.take ? [" ", el("span", { class: "take" }, `T${s.take}`)] : null];
+
+const song = (key) => athena.get("song", key);
+const waits = (s) => s.turn !== undefined && s.turn !== null;
+const enqueue = (all, words) => athena.act(words, () => {
+  let turn = athena.shown("queue").at(-1)?.turn ?? 0;
+  athena.put(all.map((s) => ["song", s.key, { turn: ++turn }]));
+});
+const unqueue = (s) => athena.act(`“${s.title}” leaves the queue`, () => athena.put("song", s.key, { turn: null }));
+/** What the person says of a song takes the place of the example, whole: an invented day never stands beside a real one. */
+const stage = (all, state, words) => athena.act(words, () => athena.put(all.map((s) => {
+  const mine = !!s.state;
+  return ["song", s.key, { state, turn: null, out_on: state === U || !mine ? null : s.out_on ?? null, clip_on: state !== C || !mine ? null : s.clip_on ?? null, ...(state === U ? { views: null } : {}) }];
+})));
+const finish = (s) => { const { state } = stood(s); return athena.act(state === U ? `“${s.title}” is out` : `“${s.title}” has a clip`, () => athena.put("song", s.key, state === U ? { state: O, out_on: athena.today, turn: null } : { state: C, clip_on: athena.today, turn: null, ...(s.state ? {} : { out_on: null }) })); };
+const keep = (all, yes, words) => athena.act(words, () => athena.put(all.map((s) => ["song", s.key, { kept: yes }])));
+const queueButton = (s, look = "line", words) => {
+  const { state } = stood(s);
+  if (waits(s)) return press([icon("check"), "Queued"], look, { onclick: () => unqueue(song(s.key)), "aria-pressed": "true", "aria-label": `Take ${s.title} out of the queue` });
+  if (state === U || state === O) return press([icon("plus"), words ?? (state === U ? "Queue release" : "Queue clip")], look, { "aria-label": words ? `Queue ${s.title} for ${state === U ? "its release" : "a clip"}` : null, onclick: () => enqueue([song(s.key)], `“${s.title}” is queued for ${state === U ? "its release" : "a clip"}`) });
+  return null;
+};
+
+// ---- the printed sleeves: one run of screen prints, drawn out of the names of this look ----------------------------
+const INKS = ["accent", "violet", "rose", "amber", "sky", "mint"], prints = new Map(), probe = el("i", { hidden: true });
+document.body.append(probe);
+const colour = (css) => { probe.style.color = css; return getComputedStyle(probe).color; };
+const hash = (words) => { let n = 7; for (const c of words) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; };
+const seconds = (s) => { const [m, rest] = String(s.length ?? "3:00").split(":").map(Number); return m * 60 + rest; };
+const plateOf = (s, g) => {
+  const style = s.prompt ?? "", id = s.key;
+  if (/vinyl|dusty|crackle/i.test(style)) return 1;
+  if (/industrial|cyberpunk|machine/i.test(style)) return 0;
+  if (/shimmer|drift|room ambience|dream|nocturnal/i.test(style)) return 3;
+  if (/synth|analog|electronic/i.test(style)) return hash(id) % 2 ? 2 : 4;
+  return ((g?.plate ?? 0) + (hash(style) % 5)) % 5;
+};
+function pressing(s, size) {
+  const name = `${s.key} ${size}`;
+  if (prints.has(name)) return prints.get(name);
+  const c = el("canvas", { width: size, height: size }), g = c.getContext("2d", { willReadFrequently: true }), genre = athena.get("genre", s.genre), large = size > 200;
+  const hue = `var(--${INKS[genre?.ink ?? 0]})`, ink = colour(`color-mix(in oklab, var(--dark) 91%, ${hue})`), warm = genre?.ink === 0 || genre?.ink === 2 || genre?.ink === 3, sun = warm ? "oklch(from var(--amber) .9 .1 h)" : hue, deep = `oklch(from ${hue} .64 calc(c * 1.2) h)`,
+    sky = colour(deep), light = colour(`oklch(from ${hue} .79 calc(c * .8) h)`), clear = colour(`oklch(from ${hue} .79 calc(c * .8) h / 0)`), white = colour(`color-mix(in oklab, var(--pale) ${warm ? 40 : 86}%, ${sun})`);
+  g.scale(size / 500, size / 500);
+  let seed = hash(s.key + (s.prompt ?? "") + seconds(s));
+  const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const poly = (points, tone, weight = 0) => { g.beginPath(); for (const [x, y] of points) g.lineTo(x, y); if (weight) { g.lineWidth = weight; g.strokeStyle = tone; g.stroke(); } else { g.fillStyle = tone; g.fill(); } };
+  const box = (x, y, w, h, tone) => { g.fillStyle = tone; g.fillRect(x, y, w, h); };
+  const fog = (from, to, a, b) => { const m = g.createLinearGradient(0, from, 0, to); m.addColorStop(0, a); m.addColorStop(1, b); return m; };
+  const plate = plateOf(s, genre), sign = rand() > 0.5 ? 1 : -1, sx = 250 + sign * (38 + rand() * 74), sy = 160 + rand() * 78, radius = Math.min(188, 63 + seconds(s) / 2.5);
+  box(0, 0, 500, 500, fog(0, 390, sky, light));
+  if (plate === 3) box(0, 0, 500, 500, fog(0, 370, ink, sky));
+  g.fillStyle = plate === 2 ? ink : white; g.beginPath(); g.arc(sx, sy, radius, 0, Math.PI * 2); g.fill();
+  if (plate === 2 || plate === 4) for (let i = 0; i < 22; i++) { const dy = i * 6, dx = Math.sqrt(Math.max(0, radius ** 2 - dy ** 2)); box(sx - dx - 1, sy + dy, dx * 2 + 2, 1 + i * 0.24, light); }
+  for (let i = 0; i < 85; i++) { const x = rand() * 560 - 80, y = rand() * 340; g.globalAlpha = rand() * 0.32; box(x, y, rand() ** 3 * 160, rand() * 3, i % 4 ? white : ink); }
+  g.globalAlpha = 1;
+  const ridge = (y, amp, drift, trees = false) => {
+    const a = Array(513).fill(0); a[0] = y - drift; a[512] = y + drift;
+    for (let w = 256; w >= 1; w /= 2) { for (let x = w; x < 512; x += 2 * w) a[x] = (a[x - w] + a[x + w]) * 0.5 + amp * (rand() - 0.5); amp *= 0.65; }
+    const p = [[0, 520]];
+    a.forEach((v, i) => {
+      p.push([i, v]);
+      if (!trees) return;
+      const h = 3 + rand() ** 4 * 62; p.push([i + 1, v - h], [i + 1.4, v]);
+      if (h > 12) for (let j = 0; j < 5; j++) poly([[i + 1, v - h + h * 0.14 * j], [i - h * 0.057, v - h * 0.65 + h * 0.14 * j], [i + h * 0.085, v - h * 0.64 + h * 0.14 * j]], ink);
+    });
+    poly([...p, [512, 520]], ink);
+  };
+  const tower = (x, y, h) => {
+    g.save(); g.translate(x, y); g.scale(h / 300, h / 300);
+    const w = (dy) => 6 + dy * 0.018 + Math.max(0, dy - 126) * 0.155;
+    for (const side of [-1, 1]) {
+      poly([[0, -300], [side * 6, -273], [side * w(126), -174], [side * w(300), 0]], ink, 3.8);
+      for (let dy = 27; dy < 300; dy += 16 + Math.max(0, dy - 126) * 0.14) { const end = dy + 16 + Math.max(0, dy - 126) * 0.14; poly([[side * w(dy), dy - 300], [-side * w(end), end - 300]], ink, 2.4); poly([[side * w(dy), dy - 300], [-side * w(dy), dy - 300]], ink, 1.3); }
+      for (let j = 0; j < 3; j++) {
+        const dx = side * (40 + 8 * j), dy = -256 + j * 34; poly([[0, dy - 14], [dx, dy], [0, dy + 5], [0, dy - 14]], ink, 3.5);
+        for (let u = 0; u <= 5; u++) box(dx - 2, dy + u * 2.7, 5, 1.9, ink);
+        g.lineWidth = 1.6; g.strokeStyle = ink;
+        g.beginPath(); g.moveTo(dx, dy + 14); g.quadraticCurveTo(dx - sign * 190, dy + 130 + j * 7, dx - sign * 530, dy + 102); g.stroke();
+        g.beginPath(); g.moveTo(dx, dy + 14); g.quadraticCurveTo(dx + sign * 290, dy + 112, dx + sign * 470, dy + 36); g.stroke();
+      }
+    }
+    g.restore();
+  };
+  const skyline = (base, k) => { for (let i = 0; i < 47; i++) { const x = rand() * 500, y = base - rand() ** 2 * 155 * k, w = 7 + rand() * 24; box(x, y, w, 500 - y, ink); if (rand() < 0.4) box(x + 6, y - rand() * 29, 1.8, 45, ink); for (let j = 0; j < 18; j++) if (rand() < 0.47) box(x + 3, y + 4 + j * 6, rand() * w * 0.7, 1.4, sky); } };
+  for (let i = 0; i < 4; i++) { g.globalAlpha = 0.16 + i * 0.1; ridge(260 + i * 48, (plate === 1 ? 204 : 87) + rand() * 50, sign * (i % 2 ? -1 : 1) * rand() * 86); g.globalAlpha = 1; box(0, 225 + i * 46, 500, 240, fog(225 + i * 46, 442 + i * 35, clear, sky)); }
+  if (plate === 0 || plate === 2) {
+    g.globalAlpha = 0.6; skyline(415, 0.6); g.globalAlpha = 1;
+    if (plate === 2) skyline(456, 1.4); else { tower(250 + sign * 170, 475, 185); tower(250 - sign * 124, 485, 398); }
+    ridge(452, 69, -32);
+  } else if (plate === 1) { ridge(456, 140, sign * 80, true); ridge(472, 160, -sign * 60, true); }
+  else {
+    box(0, 337, 500, 163, fog(337, 500, sky, ink));
+    for (let i = 0; i < 1150; i++) { const y = 337 + rand() * 164; box(sx + (rand() - 0.5) * (y - 304) * 1.25, y, rand() * 42, rand() * 2.2, rand() > 0.4 ? white : light); box(rand() * 500, y, rand() * 74, rand() * 2.1, ink); }
+    if (plate === 4) tower(250 - sign * 150, 482, 376);
+    ridge(493, 58, sign * 38);
+  }
+  for (let i = 0; i < 3 + (s.sung ? 8 : 1); i++) { const x = sx + rand() * 162 - 84, y = sy + rand() * 76 - 46, w = 2 + rand() * 9; poly([[x - w, y - w * 0.39], [x, y], [x + w * 0.89, y - w * 0.57], [x, y + w * 0.3]], plate === 2 ? light : ink); }
+  // the screen, the scuffs and a hand that was not quite steady
+  const im = g.getImageData(0, 0, size, size), a = im.data;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = (y * size + x) * 4; let d = (rand() + rand() - 1) * (large ? 57 : 30);
+    if (large) { d += Math.sin(x * 1.41 + y * 0.51) * Math.cos(y * 1.41 - x * 0.51) * 14; if (rand() < 0.011) d += rand() > 0.5 ? 114 : -120; if (Math.min(x, y, size - x, size - y) < 3 && rand() < 0.42) d += 105; }
+    a[i] += d; a[i + 1] += d; a[i + 2] += d;
+  }
+  g.putImageData(im, 0, 0);
+  if (prints.size > 220) prints.delete(prints.keys().next().value);
+  prints.set(name, c);
+  return c;
+}
+const sleeve = (s, big = false, dots = big ? 512 : 96) => el("span", { class: ["sleeve", big && "record"], style: { "--label": `var(--${INKS[athena.get("genre", s.genre)?.ink ?? 0]})` } }, el("canvas", { "data-sleeve": `${s.key} ${dots}`, "aria-hidden": "true" }));
+// a sleeve is printed when it comes into sight: a list of all songs opens at once
+const inSight = new IntersectionObserver((all) => { for (const { isIntersecting, target } of all) if (isIntersecting) show(target); });
+const show = (c) => {
+  const what = c.dataset.sleeve; if (!what || c.__shows === what) return;
+  const [key, size] = what.split(" "), s = song(key); if (!s) return;
+  const from = pressing(s, Number(size)); c.width = c.height = from.width; c.getContext("2d").drawImage(from, 0, 0); c.__shows = what;
+};
+const sleeves = () => { for (const c of document.querySelectorAll("canvas[data-sleeve]")) { if (c.__shows !== c.dataset.sleeve) { inSight.unobserve(c); inSight.observe(c); } } };
+new MutationObserver(sleeves).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-sleeve"] });
+athena.onLook(() => { prints.clear(); for (const c of document.querySelectorAll("canvas[data-sleeve]")) c.__shows = ""; sleeves(); strings(); });
+
+// ---- the map ---------------------------------------------------------------------------------------------------------
+const ui = { release: 0, clip: 0, lens: "", sort: "size", hot: "", sample: 0, study: "pattern/restrained", takes: {} };
+const again = (id, parts) => { const box = document.getElementById(id); if (box) athena.draw(box, parts()); };
+
+function pick(which) {
+  const all = athena.shown(which), s = all.length ? all[ui[which] % all.length] : null, clip = which === "clip", tone = { "--tone": clip ? "var(--second)" : "var(--hot)" };
+  if (!s) return el("section", { class: "pick", style: tone }, el("div", { class: "copy" },
+    el("div", { class: "eyebrow" }, icon("star"), clip ? "Clip pick" : "Release pick"),
+    el("h2", known("unreleased") ? athena.shown(which).in_words : "Unknown"),
+    el("p", known("unreleased") ? "Everything known is out or queued." : clip ? "Nobody has said yet which songs are out without a clip." : "Nobody has said yet which songs are out."),
+    el("div", { class: "row" }, press(["Say it in the pipeline", icon("right")], "solid", { "data-opens": "pipeline" }))));
+  const at = stood(s);
+  return el("section", { class: "pick", style: tone },
+    el("button", { type: "button", class: "art", "data-opens": `record:song:${s.key}`, "aria-label": `Open ${s.title}` }, sleeve(s, true)),
+    el("div", { class: "copy", "data-record": `song:${s.key}` },
+      el("div", { class: "eyebrow", title: clip ? "Out without a clip, the most views first; then the newest." : "Not out yet: keepers first, then those with a file here, then the newest." }, icon("star"), clip ? "Athena’s clip pick" : "Athena’s release pick"),
+      el("h2", { class: s.title.length > 30 && "long" }, el("button", { type: "button", "data-opens": `record:song:${s.key}` }, named(s))),
+      el("p", dots(athena.get("genre", s.genre)?.name, at.kept ? "Keeper" : null, s.here ? "Local file" : null, clip ? (at.views === undefined ? "views unknown" : `${number(at.views)} views`) : null)),
+      el("div", { class: "row" },
+        press([icon("plus"), clip ? "Queue clip" : "Queue release"], "solid", { "aria-label": `Queue ${clip ? "clip" : "release"}: ${s.title}`, onclick: () => enqueue([s], `“${s.title}” is queued for ${clip ? "a clip" : "its release"}`) }),
+        press("Next take", "line", { "data-opens": `next:${s.key}` }),
+        all.length > 1 ? press([icon("again"), "Another"], "soft", { onclick: () => { ui[which]++; drawMap(); }, "aria-label": clip ? "Another clip pick" : "Another release pick" }) : null)));
+}
+const withTrait = (s, lens) => { const [kind, key] = lens.split("/"); return (kind === "word" ? s.said : s.traits)?.includes(key) ?? false; };
+/** What a pattern or a word comes to, in signed figures only. */
+const fact = (lens) => {
+  const [kind, key] = lens.split("/");
+  if (kind === "word") return [figure(`in_word:${key}`), " of ", figure("prompts"), ` prompts hold the word ${athena.get("word", key).name}.`];
+  const p = athena.get("pattern", key), also = athena.figures[`also_${key}`] ? [" ", said(`also_${key}`)] : null;
+  return [figure(`in_pattern:${key}`), " of ", figure(p.among === "songs" ? "songs" : "prompts"), ` ${p.says}`, key === "tempo" ? [", from ", figure("slowest"), " to ", figure("fastest")] : null, ".", also];
+};
+const headOf = (lens) => { const [kind, key] = lens.split("/"); return kind === "word" ? { name: athena.get("word", key).name, head: `Where ${athena.get("word", key).name} stands`, reading: "Try replacing this word in one take while leaving the other cues as they are. Compare by ear." } : athena.get("pattern", key); };
+function lensRack(lens) {
+  const p = headOf(lens), all = athena.shown("songs").filter((s) => withTrait(s, lens)), s = all.length ? all[ui.sample % all.length] : null;
+  return [
+    el("section", { class: "pick", "data-record": lens.replace("/", ":") }, el("div", { class: "copy" }, el("div", { class: "eyebrow" }, icon("lens"), p.name), el("h2", p.head), el("p", fact(lens)),
+      el("div", { class: "row" }, press(["These songs", icon("right")], "solid", { "data-opens": `songs:${lens}` }), press([icon("close"), "Close lens"], "soft", { onclick: () => { ui.lens = ""; drawMap(); } })))),
+    s ? el("section", { class: "pick", style: { "--tone": "var(--second)" } }, el("button", { type: "button", class: "art", "data-opens": `record:song:${s.key}`, "aria-label": `Open ${s.title}` }, sleeve(s, true)),
+      el("div", { class: "copy", "data-record": `song:${s.key}` }, el("div", { class: "eyebrow" }, "One of them"), el("h2", { class: s.title.length > 30 && "long" }, el("button", { type: "button", "data-opens": `record:song:${s.key}` }, named(s))), el("p", dots(athena.get("genre", s.genre)?.name, s.model, s.length)),
+        el("div", { class: "row" }, press("Next take", "solid", { "data-opens": `next:${s.key}` }), press([icon("again"), "Another"], "soft", { onclick: () => { ui.sample++; drawMap(); }, "aria-label": "Another song with it" })))) : null];
+}
+const legend = (state, id, words) => press([dot(state), known(id) ? el("b", figure(id)) : null, words, known(id) ? null : el("span", { "data-figure": id, class: "muted" }, "unknown")], "", { "data-opens": `songs:state/${LOOKS[state]}` });
+function mapParts() {
+  const lens = ui.lens, strips = new Map(), unknown = athena.figure("unknown").value > 0, size = (g, name = "in_genre") => athena.figure(name, g.key).value ?? 0;
+  for (const s of athena.shown("strips")) strips.set(s.genre, [...(strips.get(s.genre) ?? []), s]);
+  const genres = athena.list("genre"), hits = (g) => (strips.get(g.key) ?? []).filter((s) => withTrait(s, lens)).length;
+  const order = { size: (a, b) => size(b) - size(a), name: (a, b) => a.name.localeCompare(b.name), waits: (a, b) => size(b, "unreleased_in") - size(a, "unreleased_in"), lens: (a, b) => hits(b) - hits(a) }[ui.sort];
+  genres.sort(order);
+  const latest = athena.shown("songs")[0], standing = known("unreleased");
+  const string = (g) => {
+    const all = strips.get(g.key) ?? [], face = all.find((s) => s.here) ?? all[0];
+    return el("div", { class: "string", "data-key": g.key, "data-record": `genre:${g.key}` },
+      el("button", { type: "button", class: "genre", "data-opens": `songs:genre/${g.key}` }, face ? sleeve(face) : null, el("span", g.name)),
+      el("div", { class: "wire" }, all.map((s) => { const at = stood(s); return el("button", { type: "button", class: ["bead", lens && !withTrait(s, lens) && "off"], "data-key": s.key, "data-opens": `record:song:${s.key}`, "aria-label": `${s.title}${s.take ? `, take ${s.take}` : ""}, ${SAYS[at.state] ?? "unknown"}` }, dot(at.state, waits(s))); })),
+      el("button", { type: "button", class: "tally", "data-opens": `songs:genre/${g.key}${standing && !lens ? "/u" : ""}`, "aria-label": `${g.name}: ${standing ? "unreleased and all" : "all songs"}` }, known("unreleased_in", g.key) ? [figure(`unreleased_in:${g.key}`, "b"), " / "] : null, figure(`in_genre:${g.key}`)));
+  };
+  const caps = (first) => el("div", { class: "caps" }, first
+    ? el("select", { id: "sort", "aria-label": "Order of the genres", value: ui.sort, onchange: (e) => { ui.sort = e.target.value; drawMap(); } }, [["size", "Most songs"], ["name", "Genre A–Z"], ["waits", "Most unreleased"], ...(lens ? [["lens", "Most of the lens"]] : [])].map(([value, words]) => el("option", { value }, words)))
+    : latest ? press([icon("list"), `Latest · ${day(latest.made, true)}`], "soft", { "data-opens": `songs:day/${latest.made}` }) : el("span"),
+    el("span", { class: "state" }, icon(first ? "arc" : "hook"), first ? "Parent and take" : "From another genre"), el("span", standing ? "Unrel. / All" : "All"));
+  const lensButton = (p) => press([p.name, el("span", figure(`in_pattern:${p.key}`))], "line", { "data-record": `pattern:${p.key}`, "aria-pressed": String(lens === `pattern/${p.key}`), onclick: () => { ui.lens = lens === `pattern/${p.key}` ? "" : `pattern/${p.key}`; ui.sample = 0; if (!ui.lens && ui.sort === "lens") ui.sort = "size"; drawMap(); } });
+  const first = ["local", "remake", "tempo", "key", "voice"], shown = first.map((k) => athena.get("pattern", k)).filter(Boolean), extra = lens && !shown.some((p) => lens === `pattern/${p.key}`) ? headOf(lens) : null;
+  return [
+    el("div", { class: "rack" }, lens ? lensRack(lens) : [pick("release"), pick("clip")]),
+    el("div", { class: "head" }, el("h1", "Track map"), el("span", { class: "muted" }, said("songs"), " · ", said("genres")),
+      el("div", { class: "legend" }, legend(U, "unreleased", "Unreleased"), legend(O, "no_clip", "Out, no clip"), legend(C, "with_clip", "With clip"),
+        unknown && standing ? press([dot(), el("b", figure("unknown")), "Unknown"], "", { "data-opens": "songs:state/x" }) : null,
+        athena.shown("queue").length ? press([icon("list"), said("queued")], "", { "data-opens": "songs:state/q" }) : null,
+        press([icon("chart"), known("views") ? [el("b", figure("views")), "YouTube views"] : ["YouTube views ", el("span", { "data-figure": "views", class: "muted" }, "unknown")]], "", { "data-opens": "songs:views/most" }))),
+    el("div", { class: "pair capline" }, caps(true), caps(false)),
+    el("div", { class: "pair bed", id: "bed", onpointerover: hover, onpointerout: hover, onfocusin: hover, onfocusout: hover }, el("div", { class: "bank" }, genres.filter((_, i) => i % 2 === 0).map(string)), el("div", { class: "bank" }, genres.filter((_, i) => i % 2).map(string)), el("canvas", { class: "links", id: "links", "aria-hidden": "true" })),
+    el("div", { class: "lenses" }, el("span", { class: "state muted" }, icon("lens"), "Lenses"), shown.map(lensButton),
+      extra ? press([extra.name, icon("close")], "line", { "aria-pressed": "true", onclick: () => { ui.lens = ""; drawMap(); } }) : null,
+      press(["More", icon("right")], "line", { "data-opens": "prompts" })),
+    el("div", { class: "tip", id: "tip", hidden: true })];
+}
+/** The invented figures say so, and go with one press. */
+const examples = () => (athena.shown("examples").length ? [el("span", "Releases, clips and views are examples"), el("button", { type: "button", style: { color: "var(--hot)" }, onclick: () => athena.act("The example figures are taken out", () => { for (const e of athena.shown("examples")) athena.remove("example", e.key); }) }, "Take them out")] : null);
+const drawMap = () => { again("map", mapParts); strings(); };
+
+const hover = (e) => {
+  const on = /over|in$/.test(e.type) ? e.target.closest?.(".bead") : null, tip = document.getElementById("tip"), map = document.getElementById("map");
+  if (!tip || (ui.hot === (on?.dataset.key ?? "") && !tip.hidden === !!on)) return;
+  ui.hot = on?.dataset.key ?? ""; strings();
+  tip.hidden = !on; if (!on) return;
+  const s = song(ui.hot), at = stood(s), r = on.getBoundingClientRect(), m = map.getBoundingClientRect();
+  athena.draw(tip, [sleeve(s), el("div", el("b", named(s)), el("small", dots(day(s.made), s.length, SAYS[at.state] ?? "Unknown")), at.views === undefined ? null : el("small", `${number(at.views)} views`))]);
+  const w = tip.offsetWidth, h = tip.offsetHeight, x = Math.min(Math.max(12, r.left - m.left - w / 3), m.width - w - 12), over = r.top - m.top - h - 6;
+  Object.assign(tip.style, { left: `${x}px`, top: `${over > 6 ? over : r.bottom - m.top + 6}px` });
+};
+/** The arcs from a song to what was made of it. In one genre they stand over the string; the one that is looked at shows its ties to others too. */
+function strings() {
+  const c = document.getElementById("links"), bed = document.getElementById("bed"); if (!c || !bed) return;
+  const area = c.getBoundingClientRect(), k = devicePixelRatio || 1; if (!area.width || !area.height) return;
+  if (c.width !== Math.round(area.width * k) || c.height !== Math.round(area.height * k)) { c.width = Math.round(area.width * k); c.height = Math.round(area.height * k); }
+  const g = c.getContext("2d"), at = new Map();
+  g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, area.width, area.height);
+  for (const b of bed.querySelectorAll(".bead")) { const r = b.querySelector(".dot").getBoundingClientRect(); at.set(b.dataset.key, [r.left + r.width / 2 - area.left, r.top + r.height / 2 - area.top, r.height / 2]); }
+  const plain = colour("var(--ink-2)"), lit = colour("var(--ink)");
+  for (const s of athena.shown("strips")) {
+    if (!s.parent || !at.has(s.key) || !at.has(s.parent)) continue;
+    const [x, y, r] = at.get(s.key), [a, b] = at.get(s.parent), hot = ui.hot === s.key || ui.hot === s.parent, one = Math.abs(y - b) < 2, same = song(s.parent)?.genre === s.genre;
+    if (!same && !hot) { // it comes from another genre: a hook over the disc says so
+      g.beginPath(); g.moveTo(x, y - r - 2); g.quadraticCurveTo(x, y - r - 7, x - r * 1.5, y - r - 7);
+    } else {
+      const bend = Math.min(area.height * 0.052, area.height * 0.04 + Math.abs(a - x) * 0.05, y - 1); g.beginPath(); g.moveTo(x, y - r - 1);
+      if (one) g.bezierCurveTo(x, y - r - bend * 0.62, a, b - r - bend * 0.62, a, b - r - 1); else g.bezierCurveTo(x, y + (b - y) * 0.57, a, b + (y - b) * 0.57, a, b);
+    }
+    g.lineWidth = hot ? 2.5 : 1.5; g.strokeStyle = hot ? lit : plain; g.globalAlpha = hot || !ui.lens || withTrait(s, ui.lens) ? 1 : 0.25; g.stroke();
+  }
+}
+const sized = new ResizeObserver(strings);
+const home = () => { const map = el("main", { class: "map", id: "map" }, mapParts()); sized.disconnect(); sized.observe(map); requestAnimationFrame(strings); return map; };
+
+// ---- the pipeline: every song in one table, found and marked in its headings -------------------------------------------
+const bars = (weeks) => { const most = Math.max(...weeks); return el("span", { class: "bars", "aria-label": "Views week by week, the first week first" }, weeks.map((n) => el("i", { style: { height: `${Math.max(4, (100 * n) / most)}%` } }))); };
+/** What the table is narrowed to when it opens: "genre/<its key>", "state/u", "pattern/tempo", "day/2026-11-20", "views/most". */
+const begins = (key) => {
+  const [what, of, more] = key.split("/"), OF = { u: [SAYS[U]], o: [SAYS[O]], c: [SAYS[C]], x: ["Unknown"] };
+  if (what === "genre") return { only: { genre: [athena.get("genre", of)?.name], ...(more ? { standing: OF[more] } : {}) } };
+  if (what === "state") return { only: { standing: OF[of] } };
+  if (what === "day") return { only: { made: { from: of, to: of } } };
+  if (what === "views") return { only: { standing: [...OF.o, ...OF.c] }, order: ["views", "largest"] };
+  return of ? { only: { prompt: [headOf(key).name] } } : {};
+};
+function songsView(key) {
+  const queue = key === "state/q", seen = new WeakMap(), at = (s) => { if (!seen.has(s)) seen.set(s, stood(s)); return seen.get(s); };
+  const all = (words, act) => press(words, "line", { onclick: act }), now = (rows) => rows.map((s) => song(s.key)), empty = queue && !athena.shown("queue").length;
+  const title = { key: "title", name: "Song", keep: true, of: (s) => (s.take ? `${s.title} T${s.take}` : s.title), show: (s) => el("span", { class: "name" }, sleeve(s), el("span", named(s), at(s).kept ? el("span", { class: "heart", "aria-label": "keeper" }, " ♥") : null)) };
+  const genre = { key: "genre", name: "Genre" }, standing = { key: "standing", name: "Status", keep: true, of: (s) => [SAYS[at(s).state] ?? "Unknown", ...(at(s).kept ? ["Keeper"] : []), ...(waits(s) && !queue ? ["Queued"] : [])], show: (s) => [pill(at(s).state), at(s).out ? el("small", dots(day(at(s).out), at(s).clip ? `clip ${day(at(s).clip)}` : null)) : null] };
+  const made = { key: "made", name: "Made", show: (s) => el("span", { style: { whiteSpace: "nowrap" } }, day(s.made), el("small", dots(s.length, s.model))) };
+  return el("section", { class: "sheet" },
+    el("div", { class: "top" }, el("h1", queue ? "Queue" : "Pipeline"), el("span", { class: "row" },
+      queue ? press(["All songs", icon("right")], "link", { "data-opens": "pipeline" }) : athena.shown("queue").length ? press([icon("list"), said("queued")], "link", { "data-opens": "songs:state/q" }) : null,
+      el("span", { class: "state" }, icon("chart"), known("views") ? [el("b", figure("views")), " YouTube views · ", said("tracked")] : ["YouTube views ", el("span", { "data-figure": "views" }, "unknown")]))),
+    empty ? el("div", { class: "empty" }, el("h2", said("queued")), el("p", "Queue an unreleased song, or a release without a clip."), press("All songs", "line", { "data-opens": "pipeline" }))
+      : queue ? athena.table("queue", "queue", { columns: [title, genre, standing, made,
+        { key: "next", name: "Up next", filter: false, keep: true, show: (s) => el("span", { class: "row", style: { gap: "6px 22px" } },
+          [U, O].includes(at(s).state) ? press(at(s).state === U ? "It is out" : "Clip is up", "link", { onclick: () => finish(song(s.key)) }) : null,
+          press([icon("up"), "First"], "soft", { "aria-label": `Move ${s.title} to the front`, onclick: () => athena.act(`“${s.title}” goes first`, () => athena.put("song", s.key, { turn: (athena.shown("queue")[0]?.turn ?? 1) - 1 })) }),
+          press(icon("close"), "soft", { "aria-label": `Take ${s.title} out of the queue`, onclick: () => unqueue(song(s.key)) })) }] })
+      : athena.table(`songs ${key}`, "songs", {
+        columns: [title, genre,
+          // the patterns are what is read there; a word that is looked for is looked for in the whole prompt
+          { key: "prompt", name: "Prompt", of: (s) => [...(s.traits ?? []).map((t) => athena.get("pattern", t)?.name), ...(s.said ?? []).map((w) => athena.get("word", w)?.name), s.prompt].filter(Boolean), show: (s) => el("small", (s.traits ?? []).filter((t) => t !== "limit").map((t) => athena.get("pattern", t)?.name).join(", ")) },
+          made, standing,
+          { key: "views", name: "Views", of: (s) => at(s).views, show: (s) => el("span", { class: "numbers" }, at(s).weeks.length ? bars(at(s).weeks) : null, el("span", at(s).views !== undefined ? number(at(s).views) : at(s).state === U ? "—" : "unknown")) },
+          { key: "next", name: "Next step", filter: false, show: (s) => queueButton(s, waits(s) ? "" : "link", "Queue") ?? press(at(s).state ? "Details" : "Set status", "soft", { "data-opens": `record:song:${s.key}` }) }],
+        ...begins(key),
+        choose: (rows) => [all("Unreleased", () => stage(now(rows), U, "Chosen songs are not out")), all("Out, no clip", () => stage(now(rows), O, "Chosen songs are out")), all("With clip", () => stage(now(rows), C, "Chosen songs have a clip")), all("Keep", () => keep(now(rows), true, "Chosen songs are keepers"))],
+      }));
+}
+
+// ---- one song ----------------------------------------------------------------------------------------------------------
+const tokens = (s) => (s ?? "").split(/([\p{L}\d]+(?:['’-][\p{L}\d]+)*)/gu);
+/** The words of `text` that are not in `other`, each as often as it is new. */
+const against = (text, other) => {
+  const bag = new Map(); tokens(other).forEach((w, i) => i % 2 && bag.set(w.toLowerCase(), (bag.get(w.toLowerCase()) ?? 0) + 1));
+  return tokens(text).map((w, i) => { if (i % 2 === 0) return { w, fresh: false }; const k = w.toLowerCase(), left = bag.get(k) ?? 0; if (left) bag.set(k, left - 1); return { w, fresh: !left }; });
+};
+/** Neighbouring new words stand in one piece. */
+const marked = (parts) => { const out = []; let run = ""; for (const { w, fresh } of parts) { if (fresh || (run && /^\s+$/.test(w))) run += w; else { if (run) out.push(el("ins", run.trimEnd()), /\s$/.test(run) ? " " : ""); run = ""; out.push(w); } } if (run) out.push(el("ins", run)); return out; };
+const familyOf = (s) => {
+  if (!s.first) return [[s, 0]];
+  const all = athena.list("song", (x) => x.first === s.first), walk = (x, deep) => [[x, deep], ...all.filter((y) => y.parent === x.key).flatMap((y) => walk(y, deep + 1))], root = all.find((x) => x.key === s.first);
+  return root ? walk(root, 0) : [[s, 0]];
+};
+const cut = (s) => s.traits?.includes("limit");
+const copyPrompt = (name, body) => athena.out({ name, as: "text", body });
+function songView(s) {
+  const at = stood(s), family = familyOf(s), parent = s.parent ? song(s.parent) : null, genre = athena.get("genre", s.genre), drafts = athena.shown("drafts").filter((d) => d.song === s.key);
+  const dropped = parent ? against(parent.prompt, s.prompt).filter((p) => p.fresh).map((p) => p.w) : [], fresh = parent ? against(s.prompt, parent.prompt) : null;
+  const stageButton = (state) => press(pill(state), "", { "aria-pressed": String(at.state === state), onclick: () => { if (s.state !== state) stage([song(s.key)], state, `“${s.title}”: ${SAYS[state].toLowerCase()}`); } });
+  const views = (e) => {
+    const said_ = e.target.value.trim() ? athena.read("number", e.target.value) : { value: null }, note = document.getElementById("views-note");
+    if (said_.ask) { note.textContent = said_.ask; return; }
+    if (said_.value !== null && said_.value < 0) { note.textContent = "Views begin at nothing: which number is meant?"; return; }
+    athena.act(`Views of “${s.title}”`, () => athena.put("song", s.key, { views: said_.value }));
+  };
+  return el("section", { class: "sheet" },
+    el("div", { class: "hero", "data-opened": "" }, sleeve(s, true),
+      el("div", { class: "main" }, el("div", { class: "eyebrow" }, dots(`Suno ${s.model}`, s.take ? ["Take ", String(s.take)] : null, s.length)), el("h1", s.title),
+        el("p", { class: "muted" }, dots(el("button", { type: "button", class: "name", "data-opens": `songs:genre/${s.genre}` }, genre?.name), day(s.made, true), s.sung ? "Filed as vocal" : "Filed as instrumental", s.bpm ? `${s.bpm} BPM asked` : null, s.here ? "File on this computer" : "No file here")),
+        el("div", { class: "row" }, press([icon("plus"), "Propose next take"], "solid", { "data-opens": `next:${s.key}` }), press(at.kept ? "♥ Keeper" : "♡ Keep", "line", { "aria-label": at.kept ? "Keeper: take the mark away" : "Mark as a keeper", onclick: () => keep([song(s.key)], !at.kept, at.kept ? `“${s.title}” is no keeper` : `“${s.title}” is a keeper`) }), queueButton(s))),
+      el("div", { class: "side" }, el("div", { class: "stage", role: "group", "aria-label": "Where it stands" }, stageButton(U), stageButton(O), stageButton(C)),
+        at.invented ? el("small", at.out ? dots(`Example: out ${day(at.out)}`, at.clip ? `clip ${day(at.clip)}` : null) : "An example, until you say how it stands") : at.state ? null : el("small", "Unknown: nobody has said how it stands"),
+        s.state && s.state !== U ? el("label", "Out since", athena.field("day", { id: "out-on", label: "Out since", value: s.out_on, onchange: (d) => athena.act(`“${s.title}” came out`, () => athena.put("song", s.key, { out_on: d })) })) : null,
+        s.state === C ? el("label", "Clip since", athena.field("day", { id: "clip-on", label: "Clip since", value: s.clip_on, onchange: (d) => athena.act(`The clip of “${s.title}”`, () => athena.put("song", s.key, { clip_on: d })) })) : null,
+        at.state && at.state !== U ? [el("label", "Views", el("input", { id: "views", inputmode: "numeric", placeholder: "unknown", value: at.views ?? "", onchange: views })), el("small", { id: "views-note", role: "status" }), at.weeks.length ? bars(at.weeks) : null] : null)),
+    el("div", { class: "split" },
+      el("article", el("div", { class: "apart" }, el("h2", "Style prompt"), s.prompt ? press([icon("copy"), "Copy the prompt"], "link", { onclick: () => copyPrompt(s.title, s.prompt) }) : null),
+        parent ? el("p", { class: "note" }, dots(parent.genre !== s.genre ? el("b", `${athena.get("genre", parent.genre)?.name} → ${genre?.name}`) : null, parent.model !== s.model ? el("b", `${parent.model} → ${s.model}`) : null, s.prompt === parent.prompt ? "The same words as its parent" : [el("ins", "New words"), ` against take ${parent.take}`])) : null,
+        el("p", { class: "prompt" }, s.prompt ? [fresh ? marked(fresh) : s.prompt, cut(s) ? "…" : ""] : "No style prompt in the list."),
+        cut(s) ? el("p", { class: "note" }, "The list stops at 420 characters. The ending may be missing.") : null,
+        dropped.length ? el("p", { class: "note" }, el("b", "Dropped: "), [...new Set(dropped.map((w) => w.toLowerCase()))].join(", ")) : null,
+        s.without ? el("p", { class: "note" }, el("b", "Left out: "), s.without) : null,
+        s.traits?.includes("voice") ? el("p", { class: "note" }, "The prompt asks for no voice and the song is filed as vocal. It may mean one passage. Check by ear.") : null),
+      el("article", el("div", { class: "apart" }, el("h2", "Generation tree"), s.first ? el("span", { class: "muted" }, said(`takes:${s.first}`)) : el("span", { class: "muted" }, "The only take")),
+        el("div", { class: "tree" }, family.map(([t, deep]) => el("button", { type: "button", class: ["leaf", t.key === s.key && "here", deep && "child"], style: { "--deep": String(deep) }, "aria-current": t.key === s.key ? "true" : null, "data-opens": t.key === s.key ? null : `record:song:${t.key}`, onclick: t.key === s.key ? () => scrollUp() : null },
+          sleeve(t), el("span", el("b", t.take ? `Take ${t.take}` : "The first", t.key === s.key ? " · here" : ""), " ", el("span", { class: "muted" }, athena.get("genre", t.genre)?.name), el("small", dots(day(t.made), t.model, t.length, t.parent ? `From take ${song(t.parent)?.take}` : "The root"))), t.key === s.key ? icon("file") : icon("next")))),
+        drafts.map((d) => el("div", { class: "sample", "data-record": `draft:${d.key}` }, el("button", { type: "button", class: "name", "data-opens": `record:draft:${d.key}` }, el("span", d.name, el("small", dots("Draft", day(d.made))))), icon("arrow"))),
+        el("div", { class: "rule" }), press([icon("star"), "Discuss this prompt"], "link", { onclick: () => athena.ask(`Look at the style prompt of “${s.title}” with me: what is strong in it, and what would you change in the next take?`, `song:${s.key}`) }))));
+}
+const scrollUp = () => document.querySelector(".sheet")?.scrollIntoView({ block: "start" });
+
+// ---- the next take -----------------------------------------------------------------------------------------------------
+/** The parent's prompt in its phrases, and which of them stay: the opening cues, the tempo and the key; later detail goes. */
+function phrases(s) {
+  const chunks = (s.prompt ?? "").split(/([,;.\n]+)/), bits = [];
+  for (let i = 0; i < chunks.length; i += 2) if (chunks[i].trim()) bits.push({ words: chunks[i].trim(), after: chunks[i + 1] ?? "" });
+  const ends = cut(s) && !/[.!?]\s*$/.test(s.prompt ?? ""); let long = 0, stop = false;
+  const stay = bits.map(({ words, after }, i) => {
+    const anchor = i === 0 || /(\d+\s*bpm|\b[a-g][#b]?\s+(minor|major)\b)/i.test(words);
+    if (ends && i === bits.length - 1) return false;
+    if (long + words.length > 208 || i >= 7) stop = true;
+    const yes = anchor || !stop; if (yes) long += words.length;
+    if (/[.;\n]/.test(after) && long > 56) stop = true;
+    return yes;
+  });
+  for (let i = 1; i < bits.length - 1; i++) if (stay[i] && !stay[i + 1] && bits[i].after === "," && /^(then |and |with |chopped$|clipped$|tight$|dry$|warm$)/i.test(bits[i].words)) stay[i] = false;
+  return { bits, stay, ends };
+}
+const WAYS = ["Recut", "Space", "Build"];
+function ways(s) {
+  const g = athena.get("genre", s.genre), lead = s.prompt?.match(/\b(cello|piano|guitar|violin|organ|rhodes|harp|synth|bass|kick|snare|drums|percussion|accordion)\b/i)?.[0].toLowerCase() ?? "lead motif";
+  return {
+    Recut: { words: g?.try ?? `Leave one beat empty before the return. Bring the ${lead} back alone, then let the full groove hit on the next downbeat.`, why: g ? [`${g.name} prompts that say “${g.turns_on}”: ${g.turns_in}. `, g.why] : "Isolate the return of the lead sound." },
+    Space: { words: `Keep the ${lead} close and dry. Let just the last accent in each phrase spill into a long tape echo. Cut the tail at the next entrance.`, why: "Test one delayed accent in place of another layer." },
+    Build: { words: `Start with a narrow, mono ${lead} figure. Double its rhythm at the midpoint and open the stereo field only on the final pass.`, why: "Give the build a clear destination." },
+  };
+}
+const finished = (s, m) => {
+  const kept = m.bits.map((b, i) => (m.stay[i] ? `${b.words}${b.after} ` : "")).join("").trim(), begin = (kept || athena.get("genre", s.genre)?.name || "").replace(/[\s,;:.]+$/, "");
+  return [begin, m.words.trim()].filter(Boolean).join(". ");
+};
+function takeView(key) {
+  const s = song(key); if (!s) return el("section", { class: "sheet" }, el("div", { class: "empty" }, el("h2", "This song is not in the list any more")));
+  const id = `take-${key}`, m = (ui.takes[key] ??= { ...phrases(s), way: "Recut", words: ways(s).Recut.words, name: `${s.title} / Recut` }), redo = () => again(id, parts);
+  const parts = () => {
+    const all = ways(s), prompt = finished(s, m), there = athena.shown("drafts").find((d) => d.song === s.key && d.prompt === prompt && d.name === m.name);
+    const save = () => athena.act(`Draft “${m.name}”`, () => athena.put("draft", null, { name: m.name.trim() || `${s.title} / Recut`, song: s.key, way: m.way, words: m.words, prompt, made: athena.today }));
+    return [
+      el("div", { class: "top" }, el("div", { class: "row" }, el("h1", "Next take"), el("span", { class: "eyebrow" }, icon("star"), "Proposal")),
+        el("div", { class: "row" }, el("span", { class: "muted" }, there ? "Saved. It stands among the drafts." : "Words only, no sound is made"), there ? press(["Open the draft", icon("right")], "line", { "data-opens": `record:draft:${there.key}` }) : press("Save draft", "solid", { onclick: save }))),
+      el("div", { class: "split even" },
+        el("article",
+          el("div", { class: "sample", style: { borderTop: "0", paddingTop: "0" } }, el("button", { type: "button", class: "name", "data-opens": `record:song:${s.key}` }, sleeve(s), el("span", named(s), el("small", dots("Parent", athena.get("genre", s.genre)?.name, s.model, s.length)))), press("Another parent", "line", { "data-opens": `songs:genre/${s.genre}` })),
+          el("div", { class: "rule", style: { marginTop: "0" } }), el("h3", "Keep or drop"), el("p", { class: "note" }, "Keep the opening cues, the tempo and the key. Drop later detail to test one change."),
+          el("div", { class: "bits" }, m.bits.length ? m.bits.map((b, i) => press([icon(m.stay[i] ? "check" : "close"), `${b.words}${m.ends && i === m.bits.length - 1 ? "…" : ""}`], "fold", { "aria-pressed": String(m.stay[i]), "data-key": `bit-${i}`, onclick: () => { m.stay[i] = !m.stay[i]; redo(); } })) : el("p", "No words in the list. The genre is where it begins.")),
+          m.ends ? el("p", { class: "note" }, "The last piece ends where the list stops. It begins dropped.") : null,
+          s.without ? el("p", { class: "note" }, el("b", "Its parent leaves out: "), s.without) : null),
+        el("article",
+          el("div", { class: "apart" }, el("h3", "New words"), el("div", { class: "row", style: { gap: "4px" } }, WAYS.map((way) => press(way, "", { "aria-pressed": String(m.way === way), onclick: () => { if (m.name === `${s.title} / ${m.way}`) m.name = `${s.title} / ${way}`; Object.assign(m, { way, words: all[way].words }); redo(); } })))),
+          el("p", { class: "note" }, all[m.way]?.why ?? "Your own direction."),
+          el("textarea", { id: `${id}-words`, rows: 3, "aria-label": "New words", value: m.words, oninput: (e) => { m.words = e.target.value; m.way = WAYS.find((x) => all[x].words === m.words) ?? "My words"; redo(); } }),
+          el("div", { class: "rule" }),
+          el("div", { class: "apart" }, el("h3", "Finished prompt"), press([icon("copy"), "Copy the prompt"], "line", { onclick: () => copyPrompt(m.name, prompt) })),
+          el("p", { class: "prompt" }, prompt),
+          el("label", { class: "field" }, "Draft title", el("input", { id: `${id}-name`, maxlength: 96, value: m.name, oninput: (e) => { m.name = e.target.value; redo(); } }))))];
+  };
+  return el("section", { class: "sheet", id }, parts());
+}
+const removeDraft = (d) => athena.act(`Draft “${d.name}” is taken out`, () => athena.remove("draft", d.key));
+function draftsView() {
+  const from = (d) => song(d.song);
+  return el("section", { class: "sheet" }, el("div", { class: "top" }, el("h1", "Drafts"), el("span", { class: "muted" }, "Words only, no songs are made")),
+    athena.shown("drafts").length ? athena.table("drafts", "drafts", { columns: [
+      { key: "name", name: "Draft", keep: true, of: (d) => `${d.name}: ${d.prompt}`, show: (d) => el("span", { class: "name" }, from(d) ? sleeve(from(d)) : null, el("span", d.name, el("span", { class: "words-of", style: { display: "block" } }, d.prompt))) },
+      { key: "song", name: "Made from" }, { key: "way", name: "Way" }, { key: "made", name: "Written" },
+      { key: "next", name: "Take it along", filter: false, show: (d) => el("span", { class: "row", style: { gap: "4px 22px" } }, press([icon("copy"), "Copy"], "link", { "aria-label": `Copy the prompt of ${d.name}`, onclick: () => copyPrompt(d.name, d.prompt) }), press("Take out", "soft", { "aria-label": `Take ${d.name} out`, onclick: () => removeDraft(d) })) }] })
+      : el("div", { class: "empty" }, el("h2", "No drafts yet"), el("p", "Choose a song and propose its next take. The words you save stand here."), press(["Choose a song", icon("right")], "solid", { "data-opens": "pipeline" })));
+}
+function draftView(d) {
+  const s = song(d.song);
+  const write = (field) => (e) => { const v = e.target.value.trim(), note = document.getElementById("draft-note"); if (!v) { note.textContent = field === "name" ? "A draft needs a name; the old one stays." : "A draft without words would be empty; the old ones stay."; e.target.value = d[field]; return; } athena.act(`Draft “${field === "name" ? v : d.name}”`, () => athena.put("draft", d.key, { [field]: v, ...(field === "prompt" ? { way: "My words" } : {}) })); };
+  return el("section", { class: "sheet" }, el("div", { class: "top" }, el("h1", d.name), el("div", { class: "row" }, press([icon("copy"), "Copy the prompt"], "solid", { onclick: () => copyPrompt(d.name, d.prompt) }), press("Take out", "soft", { onclick: () => { removeDraft(d); athena.back(); } }))),
+    el("div", { class: "split" }, el("article", el("h3", "Finished prompt"), el("textarea", { id: "draft-prompt", rows: 9, "aria-label": "Finished prompt", value: d.prompt, onchange: write("prompt") }), el("label", { class: "field" }, "Draft title", el("input", { id: "draft-name", maxlength: 96, value: d.name, onchange: write("name") })), el("p", { id: "draft-note", class: "note", role: "status" })),
+      el("article", el("h3", "Made from"), s ? el("div", { class: "sample", style: { marginTop: "12px" } }, el("button", { type: "button", class: "name", "data-opens": `record:song:${s.key}` }, sleeve(s), el("span", named(s), el("small", dots(athena.get("genre", s.genre)?.name, s.model, s.length))))) : null, el("p", { class: "note" }, dots(d.way, `Written on ${day(d.made, true)}`)))));
+}
+
+// ---- how the prompts are written -----------------------------------------------------------------------------------------
+const TERMS = { restrained: /restrained/i, build: /\b(build|builds|building|lift|lifts|rise|rising|widen|widens|escalate|escalating|crescendo|apex)\b/i, tempo: /\d+\s*bpm/i, key: /\b[A-G](?:[#♯♭b]|[- ]flat|[- ]sharp)?[ -](?:minor|major)\b/i, voice: /instrumental/i };
+const excerpt = (s, lens) => {
+  const [kind, key] = lens.split("/"), hit = kind === "word" ? new RegExp(`(?<![\\p{L}\\d])${key}(?![\\p{L}\\d])`, "iu").exec(s.prompt ?? "") : TERMS[key]?.exec(s.prompt ?? "");
+  if (!hit) return dots(athena.get("genre", s.genre)?.name, s.model, day(s.made));
+  const from = Math.max(0, hit.index - 22), end = hit.index + hit[0].length;
+  return [from ? "…" : "", s.prompt.slice(from, hit.index), el("ins", hit[0]), s.prompt.slice(end, end + 30), s.prompt.length > end + 30 ? "…" : ""];
+};
+const promptParts = () => {
+  const lens = ui.study, p = headOf(lens), all = athena.shown("songs").filter((s) => withTrait(s, lens)), whole = athena.figure("songs").value || 1, study = (to) => () => { ui.study = to; again("prompts", promptParts); };
+  return [
+    el("div", { class: "top" }, el("h1", "Prompt notes"), el("span", { class: "muted" }, dots(said("prompts"), said("songs"), "no sound judged"))),
+    el("div", { class: "split lab" },
+      el("article", el("div", { class: "apart" }, el("h3", "Patterns"), el("span", { class: "muted" }, "Songs")),
+        el("div", { class: "histogram" }, athena.list("pattern").map((x) => el("button", { type: "button", "data-record": `pattern:${x.key}`, "aria-pressed": String(lens === `pattern/${x.key}`), onclick: study(`pattern/${x.key}`) }, el("span", x.name), el("i", el("i", { style: { width: `${(100 * (athena.figure("in_pattern", x.key).value ?? 0)) / whole}%` } })), figure(`in_pattern:${x.key}`)))),
+        el("div", { class: "rule" }), el("h3", "Frequent words"),
+        el("div", { class: "words" }, athena.list("word").map((x) => press([x.name, figure(`in_word:${x.key}`)], "line", { "data-record": `word:${x.key}`, "aria-pressed": String(lens === `word/${x.key}`), onclick: study(`word/${x.key}`) })))),
+      el("article", { "data-record": lens.replace("/", ":") }, el("div", { class: "eyebrow" }, icon("chart"), "Counted in the list"), el("h2", { style: { marginTop: "10px" } }, p.head), el("p", { style: { marginTop: "8px", fontSize: "clamp(17px, 1.28vw, 22px)" } }, fact(lens)),
+        lens.startsWith("pattern/") && known("kept_in", p.key) ? el("p", { class: "note", style: { marginTop: "6px" } }, said(`kept_in:${p.key}`)) : null,
+        el("div", { class: "reading" }, el("div", { class: "eyebrow" }, icon("star"), "Athena’s reading"), el("p", p.reading)),
+        el("div", { class: "apart", style: { marginBottom: "10px" } }, el("h3", "The newest of them"), el("div", { class: "row" }, press("Light up the map", "line", { "data-opens": "home", onclick: () => { ui.lens = lens; ui.sample = 0; } }), press(["See all", icon("right")], "link", { "data-opens": `songs:${lens}` }))),
+        all.slice(0, 3).map((s) => el("div", { class: "sample", "data-record": `song:${s.key}` }, el("button", { type: "button", class: "name", "data-opens": `record:song:${s.key}` }, sleeve(s), el("span", named(s), el("small", excerpt(s, lens)))), press(["Next take", icon("arrow")], "soft", { "data-opens": `next:${s.key}`, "aria-label": `Next take of ${s.title}` })))))];
+};
+
+athena.views({
+  home,
+  pipeline: () => songsView(""),
+  prompts: () => el("section", { class: "sheet", id: "prompts" }, promptParts()),
+  drafts: draftsView,
+  songs: songsView,
+  next: takeView,
+  record: (kind, key) => { const r = athena.get(kind, key); return !r ? null : kind === "song" ? songView(r) : kind === "draft" ? draftView(r) : null; },
+}, { home: "Track map", pipeline: "Pipeline", prompts: "Prompts", drafts: "Drafts", songs: "Songs", next: "Next take", record: "Song" }, { places: ["pipeline", "prompts", "drafts"], foot: examples });
+</script>

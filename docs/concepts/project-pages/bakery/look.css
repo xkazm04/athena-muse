@@ -1,0 +1,113 @@
+/* Bäckerei Rauhnagel: the whole look, as named values. Change it here and it changes everywhere.
+   The world: the glazed tiles of the shop on the Marktplatz, a glass counter, enamel price signs, a butter-paper slip for what is only proposed,
+   and rosehip red, the colour of the jam, for one thing alone: this waits for you. By night it is the same tiles, in the bakehouse at two. */
+@import "fonts.css";
+
+:root {
+  /* size: 1 is right for a desk, 1.12 for reading while standing */
+  --size: 1;
+
+  /* type: Barlow comes from road signs and number plates, as enamel signs do */
+  --type: "Barlow", system-ui, sans-serif;
+  --type-sign: "Barlow Condensed", "Barlow", sans-serif;   /* figures and price signs only */
+  --t-small: .9375rem;   /* 15 */
+  --t-text: 1.0625rem;   /* 17 */
+  --t-lead: 1.1875rem;   /* 19 */
+  --t-head: 1.375rem;    /* 22 */
+  --t-title: 1.875rem;   /* 30 */
+  --t-sign: 1.5rem;      /* 24 */
+  --t-price: 3.25rem;    /* 52 */
+
+  /* the glaze of the tiles: one hue and how strong it is. Everything green takes its colour from here */
+  --glaze: 143;
+  --glaze-strength: 24%;
+  --trim-strength: 44%;
+
+  /* corners: enamel is pressed from sheet, its corners are small */
+  --corner: 5px;
+  --corner-small: 3px;
+
+  /* room */
+  --edge: clamp(20px, 2.8vw, 56px);
+  --gap: 16px;
+  --row: 3.25rem;
+  --tile: 46px;
+
+  /* motion: a sign is stuck into a loaf, a tray slides out of the rack */
+  --quick: 120ms;
+  --slide: 200ms;
+  --drop: 420ms;
+  --ease: cubic-bezier(.2, .8, .3, 1);
+
+  /* day: the shop */
+  color-scheme: light;
+  --wall: hsl(var(--glaze) var(--glaze-strength) 78%);
+  --wall-high: hsl(var(--glaze) var(--glaze-strength) 83%);
+  --grout: hsl(var(--glaze) var(--glaze-strength) 71%);
+  --ground: hsl(var(--glaze) calc(var(--glaze-strength) * 1.05) 93.5%);
+  --sheet: #ffffff;
+  --sheet-low: hsl(var(--glaze) calc(var(--glaze-strength) * 1.1) 96.5%);
+  --ink: hsl(var(--glaze) 26% 10%);
+  --soft: hsl(var(--glaze) 13% 29%);
+  --on-wall: hsl(var(--glaze) 22% 18%);
+  --line: hsl(var(--glaze) 18% 82%);
+  --line-strong: hsl(var(--glaze) 16% 62%);
+  --trim: hsl(var(--glaze) var(--trim-strength) 19%);
+  --on-trim: #ffffff;
+  --glass: hsl(168 38% 90%);
+  --glass-edge: hsl(170 30% 58%);
+  --enamel: #ffffff;
+  --wait: hsl(8 80% 39%);
+  --wait-ink: hsl(8 84% 34%);
+  --wait-low: hsl(12 82% 95%);
+  --on-wait: #ffffff;
+  --slip: hsl(47 92% 82%);
+  --slip-line: hsl(44 62% 55%);
+  --on-slip: hsl(36 60% 14%);
+  --crust: hsl(26 66% 48%);
+  --crust-ink: hsl(26 66% 31%);
+  --bar: hsl(var(--glaze) calc(var(--trim-strength) * 1.14) 29%);
+  --bar-low: hsl(var(--glaze) 20% 74%);
+  --shade: hsl(var(--glaze) 30% 18% / .20);
+  --lift: 0 1px 2px hsl(var(--glaze) 30% 18% / .16), 0 6px 18px hsl(var(--glaze) 30% 18% / .10);
+}
+
+/* night: the bakehouse at two. The glaze goes dark, the signs stay enamel */
+:root[data-light="night"] {
+  color-scheme: dark;
+  --wall: hsl(var(--glaze) 26% 17%);
+  --wall-high: hsl(var(--glaze) 25% 20%);
+  --grout: hsl(var(--glaze) 28% 12.5%);
+  --ground: hsl(var(--glaze) 24% 11.5%);
+  --sheet: hsl(var(--glaze) 20% 17%);
+  --sheet-low: hsl(var(--glaze) 21% 14.5%);
+  --ink: hsl(var(--glaze) 22% 94%);
+  --soft: hsl(var(--glaze) 13% 74%);
+  --on-wall: hsl(var(--glaze) 14% 84%);
+  --line: hsl(var(--glaze) 16% 27%);
+  --line-strong: hsl(var(--glaze) 13% 44%);
+  --trim: hsl(var(--glaze) 34% 80%);
+  --on-trim: hsl(var(--glaze) 40% 9%);
+  --glass: hsl(168 22% 30%);
+  --glass-edge: hsl(170 22% 46%);
+  --enamel: hsl(var(--glaze) 18% 22%);
+  --wait: hsl(9 74% 45%);
+  --wait-ink: hsl(12 92% 74%);
+  --wait-low: hsl(10 34% 18%);
+  --slip: hsl(44 58% 27%);
+  --slip-line: hsl(45 56% 50%);
+  --on-slip: hsl(48 90% 90%);
+  --crust: hsl(24 72% 52%);
+  --crust-ink: hsl(30 84% 74%);
+  --bar: hsl(var(--glaze) 30% 62%);
+  --bar-low: hsl(var(--glaze) 14% 36%);
+  --shade: hsl(0 0% 0% / .45);
+  --lift: 0 1px 2px hsl(0 0% 0% / .4), 0 6px 18px hsl(0 0% 0% / .3);
+}
+
+/* three glazes from the same oven: this is all it takes to change the shop */
+:root[data-glaze="butter"] { --glaze: 45; --glaze-strength: 66%; --trim-strength: 52%; --slip: hsl(26 92% 84%); --slip-line: hsl(24 62% 55%); }
+:root[data-glaze="apron"]  { --glaze: 212; --glaze-strength: 36%; --trim-strength: 58%; }
+:root[data-glaze="apron"]:not([data-light="night"]) { --wait-ink: hsl(8 84% 31%); }
+:root[data-glaze="butter"][data-light="night"] { --bar: hsl(45 34% 74%); --slip: hsl(24 52% 28%); --slip-line: hsl(28 56% 52%); }
+:root[data-size="large"] { --size: 1.12; }
