@@ -25,6 +25,7 @@ from athena.contracts import (
 )
 from athena.openwork import store as openwork
 from athena.openwork.facts import cut, is_test
+from athena.openwork.reader import redact
 from athena.swarm import areas, judge, plan, replan
 from athena.swarm.hands import Order, Outcome
 from athena.swarm.store import GOES, Kept
@@ -37,6 +38,8 @@ TIDIES_MAX = 2
 NAMES_EACH, FAILS = 5, "This fails on everything together:"
 #: The end of what a failed command printed, as the next agent gets it.
 TAIL_CHARS = 1500
+#: How much of what an agent says that changed nothing.
+WORDS_MAX = 900
 #: What an agent that writes tests is told beside its own words: a file that does not load tests nothing.
 YARDSTICK = (
     "The tests run on the code as it is now: each has to start there, and at least one has to fail, because "
@@ -109,6 +112,8 @@ def hear(kept: Kept, try_id: str, what: TryStatus | Outcome, started: bool) -> N
             facts["outcome"]["answer"] = what.answer
         if what.why is not None:
             facts["outcome"] |= {"reason": what.why.text, "reason_code": what.why.code}
+            if what.why.code["code"] == "runs.nothing_changed" and (its := _in_short(what.words)):
+                facts["outcome"]["words"] = its
         one["status"] = "checking"
         one["ended"] = clock.now_iso()
         one.pop("reason", None)
@@ -117,6 +122,12 @@ def hear(kept: Kept, try_id: str, what: TryStatus | Outcome, started: bool) -> N
         facts["outcome"] = {"status": what.status, "late": True}  # its tokens count, its work does not
     if is_open(kept, piece) and piece["status"] in ("working", "waiting", "asking"):
         round_over(kept, piece)
+
+
+def _in_short(words: str) -> str:
+    """Why an agent says it changed nothing. There is no work of its own that these words could speak for, and
+    without them the next one, and the person, begin where it began."""
+    return cut(" ".join(redact(words).split()), WORDS_MAX)
 
 
 def is_open(kept: Kept, piece: SwarmPiece) -> bool:
@@ -698,6 +709,7 @@ def order(kept: Kept, try_id: str) -> Order:
         minutes=told["minutes"],
         begun=(told["begun"][0], told["begun"][1]) if told.get("begun") else None,
         writes_tests=told.get("writes_tests", True),
+        mends=told.get("mends", False),
     )
 
 

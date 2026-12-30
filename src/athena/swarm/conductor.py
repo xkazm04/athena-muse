@@ -756,6 +756,8 @@ class Conductor:
                 }
                 if row.tidies(kept, piece):
                     told["writes_tests"] = False
+                if about.get("mends"):
+                    told["mends"] = True
                 if device == HERE and len(move.devices) == 1 and (work := row.begun(kept, piece)):
                     told["begun"] = list(work)
                 kept.held[try_id] = {
@@ -1052,6 +1054,8 @@ class Conductor:
         outcome = facts["outcome"]
         if not outcome.get("head"):
             seen.why = row.said_of(outcome) or said("swarms.try.nothing")
+            if words := outcome.get("words"):
+                seen.why = said("swarms.try.nothing_for", words=words)
             return seen
         mine = piece["id"] if piece["kind"] == "yardstick" else None
         others = {p["id"] for p in kept.pieces if p["kind"] == "yardstick" and p["id"] != mine}
@@ -1101,6 +1105,7 @@ class Conductor:
                 own=row.writes_own(kept, piece) or row.tidies(kept, piece),
                 last=kept.used()["tries"] >= kept.body["limits"]["tries_max"],
                 beside=row.beside(kept, piece),
+                mends=bool(kept.about(piece["id"]).get("mends")),
             )
             if isinstance(found, Said):
                 seen.why = found
@@ -1156,7 +1161,9 @@ class Conductor:
             checks += more
             broke = next((c for c in more if self._breaks(kept, sight, c)), None) if why is None else None
             if broke is not None:
-                why = said("swarms.try.tests_fail", command=broke["command"])
+                anew = broke.get("anew")
+                why = said("swarms.try.still_fails", tests=row.some(anew, 3)) if anew else None
+                why = why or said("swarms.try.tests_fail", command=broke["command"])
         return checks, why
 
     def _joined(self, kept: Kept, piece: SwarmPiece, one: row.Seen, sight: judge.Sight) -> str | None:

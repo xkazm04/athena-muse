@@ -34,11 +34,24 @@ def _listed(paths: Sequence[str]) -> list[str]:
 
 
 def _build(order: Order, commands: Sequence[str]) -> list[str]:
-    out = [
-        "",
-        "Change only these files and folders. A change anywhere else is not taken:",
-        *_listed(order.area),
-    ]
+    if order.mends:
+        out = [
+            "",
+            "Everything the plan asked for is in, and together it fails these checks. What went in changed "
+            "these files and folders, so look for the cause there first:",
+            *_listed(order.area),
+            "",
+            "When the cause lies in another file, change that one, and as little of it as will do. A test "
+            "that stands for something the plan changed on purpose is brought up to date and goes on testing "
+            "as much as it did. Never take out, skip or loosen a test to make it pass. Say in your summary "
+            "which file it was and why.",
+        ]
+    else:
+        out = [
+            "",
+            "Change only these files and folders. A change anywhere else is not taken:",
+            *_listed(order.area),
+        ]
     if order.tests:
         out += [
             "",

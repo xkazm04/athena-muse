@@ -22,12 +22,28 @@ from athena.runs import reading
 from athena.runs.service import PlanUse
 from athena.standing import awake
 from athena.swarm import ahead, conductor, judge, replan, row
+from athena.swarm import brief as words
 from athena.swarm.conductor import Conductor
 from athena.swarm.hands import Outcome
 from runs_kit import until
 from runs_orders_kit import BOTH
 from shape_kit import conforms
-from swarm_kit import CLASH, PLAN, WAY, SwarmWorld, after, brief, clean, holds, piece, planned, swarm_world
+from swarm_kit import (
+    CLASH,
+    ELSEWHERE,
+    OLD_TEST,
+    PLAN,
+    SAYS_WHY,
+    WAY,
+    SwarmWorld,
+    after,
+    brief,
+    clean,
+    holds,
+    piece,
+    planned,
+    swarm_world,
+)
 
 GIVE, LOOK = "she gives work out", "she looks at work"
 FIRST = (GIVE, GIVE, "t1 1 ends: well", LOOK)
@@ -452,6 +468,44 @@ def test_a_chapter_whose_checks_fail_gets_a_piece_that_mends_it(made: World) -> 
     finish(world)
     assert world.swarm().status == "handed_over"
     assert CLASH not in world.git.files(world.runs()[-1].place["head"])["src/b2.txt"]
+
+
+def test_who_mends_the_whole_may_change_what_stands_for_the_old(made: World) -> None:
+    """What the plan asked for made a test wrong that lies in no piece of it. In a real swarm two agents named
+    that file, may not have touched it, and all that was kept of them was that they changed nothing."""
+    world = made(plan=TWO)
+    world.bench.others["check"] = lambda files: "src/b2.txt" not in files or OLD_TEST in files
+    after(world, GIVE, GIVE, "b1 1 ends: well", "b2 1 ends: well")
+    for _ in range(12):
+        if world.here.live:
+            break
+        quiet(world)
+    (first,) = world.here.live.values()
+    assert first.title.startswith("Make the checks pass") and first.mends and OLD_TEST not in first.area
+    told = " ".join(words.brief(first, (), ()).split())
+    assert "change that one" in told and "not taken" not in told
+    world.here.end(first.id, SAYS_WHY)
+    for _ in range(12):
+        if world.here.live:
+            break
+        quiet(world)
+    why = f'It changed nothing, and says: "The cause is in {OLD_TEST}."'
+    assert world.swarm().pieces[-1]["tries"][0]["reason"] == why
+    (second,) = world.here.live.values()
+    assert why in second.remarks  # who comes next begins where that one ended
+    world.here.end(second.id, ELSEWHERE)
+    kept = finish(world).swarm()
+    assert kept.status == "handed_over" and decided(world) == ["add", "repeat", "widen"]
+    assert OLD_TEST in world.git.files(world.runs()[-1].place["head"])
+    asked = [m[0]["content"] for m in world.model.seen if m[0]["content"].startswith(judge.REVIEW)]
+    assert "Where it changes a test" in asked[-1]
+
+
+def test_who_builds_is_held_to_its_own_files_all_the_same(made: World) -> None:
+    world = made()
+    after(world, *RED, GIVE)
+    order = world.here.orders[-1]
+    assert not order.mends and "is not taken" in words.brief(order, (), ())
 
 
 def test_a_check_that_failed_before_the_swarm_holds_nothing_up(made: World) -> None:
@@ -1062,6 +1116,21 @@ def test_new_faults_in_a_check_that_was_red_are_mended_by_name(made: World) -> N
     assert world.here.orders[-1].remarks == (f"{row.FAILS}\nnew",)
     last = next(c for c in world.runs()[-1].body["checks"] if c["command"] == "check")
     assert last["already"] is True and "anew" not in last
+
+
+def test_what_still_fails_is_named(made: World) -> None:
+    world = made(plan=TWO)
+    world.bench.others["check"] = lambda files: False
+    world.bench.names = lambda files: ["old", *(["new"] if not clean(files) else [])]
+    after(world, GIVE, GIVE, "b1 1 ends: clashes", "b2 1 ends: well")
+    for _ in range(12):
+        if world.here.live:
+            break
+        quiet(world)
+    (order,) = world.here.live.values()
+    world.here.end(order.id, ELSEWHERE)  # it changes something, and not what is wrong
+    quiet(world)
+    assert world.swarm().pieces[-1]["tries"][0]["reason"] == "This still fails: new"
 
 
 def test_a_test_that_begins_to_fail_by_the_date_is_nobodys_fault(made: World) -> None:

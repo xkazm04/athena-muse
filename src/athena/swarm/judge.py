@@ -214,6 +214,13 @@ Other agents do the rest of the goal: that something of theirs is not in this ch
 {_NOT_ITS}
 {HOW}"""
 
+_MENDS = f"""{_CHANGED} The work of several agents is in, and
+together it failed checks of the project that passed before; this change is to make them pass, and does.
+Where it changes a test, look at that first. It is right when the goal asks for what the test no longer
+allows, and the test goes on testing as much as it did. It is a fault when the test was taken out, skipped or
+loosened so that it passes, or when what the test holds is still wanted and the code should have been mended.
+{HOW}"""
+
 _TESTS = f"""{REVIEW}
 An agent wrote tests that another agent's work will have to pass. They fail now, which Athena checked
 herself. Read them against what was asked. A fault is: work that does all that was asked could not pass,
@@ -252,6 +259,7 @@ def review(
     own: bool = False,
     last: bool = False,
     beside: Sequence[SwarmPiece] = (),
+    mends: bool = False,
 ) -> SwarmReview | Said:
     """What the other reader says of a change, read whole; why it cannot be. `build`: what a yardstick's tests
     are for; `wrong`: why they are written anew; `before`: what each one before was sent
@@ -259,7 +267,8 @@ def review(
     `named`: the files the goal names, with their text; `own`: who built it wrote its tests, and
     then it is not sent back at all: it goes in, and what is found is mended beside what follows.
     `last`: no try is left to send it back to, so what passed its tests goes in, and what is held against it
-    is written down. `beside`: the pieces of the other agents."""
+    is written down. `beside`: the pieces of the other agents. `mends`: it makes the checks
+    of the whole pass."""
     told = asked(goal, piece, build, beside)
     for path, text in named:
         told += f"\nFile {path}, which the goal names:\n{wrap_untrusted(text, 'file')}"
@@ -279,7 +288,7 @@ def review(
         told += "\nIts tests are there, passed, and are not in the change: "
         told += wrap_untrusted(", ".join(there), "files")
     tests = piece["kind"] == "yardstick"
-    system = _TESTS if tests else _WITH_TESTS if own else _BUILD
+    system = _TESTS if tests else _WITH_TESTS if own else _MENDS if mends else _BUILD
     found: list[SwarmReview] = []
     for n, part in enumerate(parts, 1):
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""

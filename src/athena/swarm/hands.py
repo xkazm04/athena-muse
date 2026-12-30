@@ -32,6 +32,7 @@ class Order:
     #: the start. On this computer alone; a paired one begins anew.
     begun: tuple[str, str] | None = None
     writes_tests: bool = True  # whether it is taken only with tests of its own; not said to a paired one
+    mends: bool = False  # it makes the checks of the whole pass; not said to a paired one either
 
 
 @dataclass(frozen=True)

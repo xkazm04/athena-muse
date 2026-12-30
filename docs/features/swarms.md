@@ -46,6 +46,12 @@ and build had chosen different names and nothing could pass, and a reader withou
 a guess.
 It is also told which files the piece may change and what the others do (`row.beside`): five of nine mends in a real
 swarm had been asked for what only another piece could touch, and changed nothing.
+One that changes nothing says why, and those words are the one thing that is passed on of what an agent says: to the
+next one that tries, to Athena when she thinks the piece over, and in the question to the person. There is no work they
+could speak for. Who makes the checks of the whole pass may change another file when the cause lies there, such as a test
+that stands for what the plan changed on purpose, and its reader looks at that change first (`judge._MENDS`). In a real
+swarm of eight two agents had named such a test, had been told that nothing else would be taken, and the person was asked
+a question that said neither.
 
 **Sent back.** The reader sends work back only for a fault that must be mended before anybody relies on it, and names
 all of them at once; a wish is said and accepted. The next version is read first for what was asked before. Tests go

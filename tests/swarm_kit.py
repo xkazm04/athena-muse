@@ -145,11 +145,17 @@ def committing(git: Git, top: Path) -> Callable[[str, dict[str, str | None]], st
     return commit
 
 
+#: An agent that changes nothing and says why, and one that changes a file which nobody in the plan holds.
+SAYS_WHY, ELSEWHERE, OLD_TEST = "says why", "elsewhere", "tests/old.txt"
+
+
 def made(order: Order, how: str, mark: str, files: dict[str, str]) -> dict[str, str | None]:
     """The files an agent leaves behind that ends as `how` says. `mark` tells its work from another's."""
     own = order.area[0]
-    if how == "nothing":
+    if how in ("nothing", SAYS_WHY):
         return {}
+    if how == ELSEWHERE:
+        return {OLD_TEST: "brought up to date\n"}
     if order.title == TIDY:
         return tidied(order, how, mark, files)
     if order.title.startswith(MENDING):
@@ -227,6 +233,9 @@ class Agents:
     def outcome(self, order: Order, how: str, mark: str) -> Outcome:
         if how == "lost":
             return Outcome("lost", why=said("swarms.try.silent"))
+        if how == SAYS_WHY:
+            why = said("runs.nothing_changed")
+            return Outcome("failed", None, USED, words=f"The cause is\nin {OLD_TEST}.", why=why)
         files = made(order, how, mark, self.files(order.base))
         head = self.commit(order.base, files) if files else None
         return Outcome("passed" if head else "failed", head, USED)  # type: ignore[arg-type]

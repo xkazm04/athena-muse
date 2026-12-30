@@ -6306,6 +6306,12 @@
     "en": "It changed nothing.",
     "slots": []
   },
+  "swarms.try.nothing_for": {
+    "en": "It changed nothing, and says: \"{words}\"",
+    "slots": [
+      "words"
+    ]
+  },
   "swarms.try.other_tests": {
     "en": "None of the ways to run tests in the plan runs the files it wrote.",
     "slots": []
@@ -6339,6 +6345,12 @@
   "swarms.try.silent": {
     "en": "Nothing was heard of it any more.",
     "slots": []
+  },
+  "swarms.try.still_fails": {
+    "en": "This still fails: {tests}",
+    "slots": [
+      "tests"
+    ]
   },
   "swarms.try.tests_fail": {
     "en": "Its tests do not pass: {command}",
