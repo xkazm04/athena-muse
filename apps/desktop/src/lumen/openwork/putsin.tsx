@@ -1,4 +1,4 @@
-// How she works, the person's standing word (ADR 0211): finished work goes into the project's branch by itself, and is
+// How she works, the person's standing word (ADR 0213): finished work goes into the project's branch by itself, and is
 // sent on when that was said too. Given by a hold on what was read, taken back with one press.
 
 import { useCallback, useState } from "react";

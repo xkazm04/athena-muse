@@ -156,7 +156,7 @@ CODES: dict[str, Entry] = {
     "runs.again_later": "It is next to be built, on your version. It did not start yet: {why}",
     "runs.picked_up": '"{goal}" waits for your signature again.',
     "runs.pick_up_moved": "Its goal has moved on since. Set the goal back to proposed first.",
-    # Finished work goes in by the person's standing word (ADR 0211): what it came to.
+    # Finished work goes in by the person's standing word (ADR 0213): what it came to.
     "runs.put_in": "Athena put it in, on your word of {day}.",
     "runs.put_in_as": "Athena put it in as version {version}, on your word of {day}.",
     "runs.put_in_sent": "It is at {remote} too.",

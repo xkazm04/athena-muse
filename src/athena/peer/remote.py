@@ -443,7 +443,7 @@ def peer_turn(turns: RemoteTurns, request: PeerRequest) -> Reply | EventStream:
 
 
 def _sends(card: Card) -> list[str]:
-    """That a signature sends a finished piece somewhere, said before it is signed (ADR 0211)."""
+    """That a signature sends a finished piece somewhere, said before it is signed (ADR 0213)."""
     to = card["args"].get("sends") if card["action"] == "run_merge" else None
     return [said("runs.card_sends", remote=str(to)).text] if to else []
 

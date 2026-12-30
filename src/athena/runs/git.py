@@ -8,7 +8,7 @@ wrote with the person's rights. In a working copy the repository is named outrig
 file the agent rewrote points git nowhere else.
 
 Only `fetch` and `push` leave this computer, to the one address a branch is sent to, and only
-`athena.runs.puts_in` calls them (ADR 0211). They ask nobody: a sign-in that is missing is an answer."""
+`athena.runs.puts_in` calls them (ADR 0213). They ask nobody: a sign-in that is missing is an answer."""
 
 from __future__ import annotations
 
@@ -684,7 +684,7 @@ class Git:
             with contextlib.suppress(GitError):
                 self._out(["branch", "-D", branch], cwd=top)
 
-    # --- where a branch is sent (ADR 0211) ---------------------------------------------------------
+    # --- where a branch is sent (ADR 0213) ---------------------------------------------------------
 
     def remote_of(self, top: Path, branch: str) -> Remote | None:
         """Where the person's git sends a branch, under the same name; None when that is nowhere, or not one

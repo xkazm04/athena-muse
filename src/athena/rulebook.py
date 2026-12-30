@@ -137,7 +137,7 @@ class Held:
     twin: TwinHeld | None = None
     agents: list[AgentLease] = field(default_factory=list)
     kinds: list[RecordKind] = field(default_factory=list)  # the records it keeps
-    puts_in: str = ""  # since when finished work goes in by the person's standing word (ADR 0211)
+    puts_in: str = ""  # since when finished work goes in by the person's standing word (ADR 0213)
 
 
 def gather(daemon: Daemon, space_id: str) -> Held:

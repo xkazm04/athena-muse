@@ -29,7 +29,7 @@ ROUTES = {
     # answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.
     "space_roadmap_draft": "/spaces/{id}/roadmap/draft",
     "space_runs": "/spaces/{id}/runs",
-    "space_puts_in": "/spaces/{id}/puts-in",  # ADR 0211: GET, POST, DELETE
+    "space_puts_in": "/spaces/{id}/puts-in",  # ADR 0213: GET, POST, DELETE
     "renewal": "/renewal",  # ADR 0212: GET, and POST what the person says about it
     "run_stop": "/runs/{id}/stop",
     "run_way": "/runs/{id}/way",

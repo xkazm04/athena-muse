@@ -292,7 +292,7 @@ def tied(daemon: Daemon) -> list[tuple[str, Roadmap]]:
     )
 
 
-# --- the person's standing word that finished work goes in (ADR 0211) ----------------------------------
+# --- the person's standing word that finished work goes in (ADR 0213) ----------------------------------
 
 #: In the row beside the roadmap, so it goes with the project: `since`, `branch`, `push`, `remote`. No part of
 #: the roadmap a window or another computer reads or writes: `athena.runs.puts_in` alone does.

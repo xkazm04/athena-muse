@@ -375,7 +375,7 @@ class Goal(TypedDict):
 
 
 class PutsIn(TypedDict):
-    """The person's standing word that Athena puts finished work into the project herself (ADR 0211). It is
+    """The person's standing word that Athena puts finished work into the project herself (ADR 0213). It is
     of this computer alone, and only the window's own route writes it. Work is always done on a branch of its
     own."""
 
@@ -532,7 +532,7 @@ class AgentRun(TypedDict):
     #: Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
     #: since the run started. Stopping the run stops that, and the card waits again.
     merging: NotRequired[bool]
-    #: It went in by the person's standing word, not by a signature of its own (ADR 0211).
+    #: It went in by the person's standing word, not by a signature of its own (ADR 0213).
     by_word: NotRequired[bool]
     #: Although such a word is given, this one waits for a signature, and why.
     waits: NotRequired[str]

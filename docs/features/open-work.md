@@ -404,7 +404,7 @@ branch the run started from and has no uncommitted changes to tracked files; oth
 the reason and a way on ([Versions](#versions)). Declining removes the working copy and keeps the branch; the
 branch of a piece that went in is removed while it still stands where the run left it.
 
-**Finished work goes in by itself** (ADR 0211) when the person said so, in How she works of a project with a folder
+**Finished work goes in by itself** (ADR 0213) when the person said so, in How she works of a project with a folder
 (`openwork/putsin.tsx`). Off, it says that she works apart, which branch what passes goes into, and that the rest waits with
 the reason; with a remote there is a tick, never set beforehand, to send it there, and who can read it then. The hold sends
 the branch and address that were read, and begins again when another is read meanwhile. On: since when, how many today, why
@@ -429,7 +429,7 @@ is running and may be closed.
 
 ### Finished work that goes in by itself
 
-The person may give their **standing word** ([ADR 0211](../adr/0211-finished-work-goes-in-by-a-standing-word.md),
+The person may give their **standing word** ([ADR 0213](../adr/0213-finished-work-goes-in-by-a-standing-word.md),
 `athena.runs.puts_in`): `GET`, `POST` and `DELETE /spaces/{id}/puts-in`, by the window alone, for the branch and, with
 `push`, the address that was read. It is kept in the project's `open_projects` row (`puts_in`), never goes to another
 computer, and ends with the project. A run that ends in `review` files its card as ever; then she puts it in herself

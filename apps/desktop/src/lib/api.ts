@@ -1205,7 +1205,7 @@ export const answerSwarm = (swarmId: string, body: SwarmAnswerBody) =>
 export const helping = (spaceId: string) => request<Helping>("GET", path(ROUTES.space_helping, { id: spaceId }));
 export const changeHelping = (spaceId: string, body: HelpingBody) =>
   request<Helping>("POST", path(ROUTES.space_helping, { id: spaceId }), body);
-// Finished work that goes in by the person's standing word (ADR 0211).
+// Finished work that goes in by the person's standing word (ADR 0213).
 export const putsIn = (spaceId: string) => request<PutsInView>("GET", path(ROUTES.space_puts_in, { id: spaceId }));
 /** The body names what was read; another branch or address by then is refused. */
 export const givePutsIn = (spaceId: string, body: PutsInBody) => request<PutsInView>("POST", path(ROUTES.space_puts_in, { id: spaceId }), body);

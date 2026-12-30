@@ -1,4 +1,4 @@
-"""Projects whose finished work goes in by the person's standing word (ADR 0211): the runs' kit with agents
+"""Projects whose finished work goes in by the person's standing word (ADR 0213): the runs' kit with agents
 in a sandbox, a check that says a test ran and a reader who finds nothing; and, for work that is sent, a bare
 repository in a temporary folder with a clone of it for each of two computers. Athena looks when a test says
 so (`Side.look`), never by herself."""

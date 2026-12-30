@@ -1,4 +1,4 @@
-"""Finished work goes in by the person's standing word (`athena.runs.puts_in`, ADR 0211): what the word
+"""Finished work goes in by the person's standing word (`athena.runs.puts_in`, ADR 0213): what the word
 is, what has to hold of a piece, what the person sees of it, and that they win every race."""
 
 from __future__ import annotations

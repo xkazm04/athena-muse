@@ -4367,7 +4367,7 @@ export interface Goal {
 }
 
 /**
- * The person's standing word that Athena puts finished work into the project herself (ADR 0211). It is
+ * The person's standing word that Athena puts finished work into the project herself (ADR 0213). It is
  * of this computer alone, and only the window's own route writes it. Work is always done on a branch of its
  * own.
  */
@@ -4572,7 +4572,7 @@ export interface AgentRun {
    * since the run started. Stopping the run stops that, and the card waits again.
    */
   merging?: boolean;
-  /** It went in by the person's standing word, not by a signature of its own (ADR 0211). */
+  /** It went in by the person's standing word, not by a signature of its own (ADR 0213). */
   by_word?: boolean;
   /** Although such a word is given, this one waits for a signature, and why. */
   waits?: string;
@@ -11425,7 +11425,7 @@ export const ROUTES = {
   // answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.
   space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
-  /** ADR 0211: GET, POST, DELETE */
+  /** ADR 0213: GET, POST, DELETE */
   space_puts_in: "/spaces/{id}/puts-in",
   /** ADR 0212: GET, and POST what the person says about it */
   renewal: "/renewal",

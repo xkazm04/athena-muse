@@ -19,7 +19,7 @@ sentence as its outcome, and nothing ran. A second signature of a card already s
 same request again: it answers the recorded card and runs nothing, while a signature that arrives
 while the first one is still running loses the race ("already decided").
 
-A finished piece may be put in by Athena on the person's standing word (ADR 0211): the same resolution,
+A finished piece may be put in by Athena on the person's standing word (ADR 0213): the same resolution,
 with `word`, the time that word was given. Its card keeps it (`by_word`), its receipt's actor is `athena`, and
 the person's own answer to the card comes before hers: she stops trying and it is decided by them.
 """
