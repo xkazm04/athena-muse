@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Lab } from "../../../lib/contract";
 import type { Insets } from "../../canvas/types";
 import { t } from "../../locale/t";
-import { useLead, type Lead } from "../mind/lead";
+import { leadOver, useLead, type Lead } from "../mind/lead";
 import { HEART } from "../mind/tree";
 import type { Again } from "../views/again";
 import { show } from "../views/Switch";
@@ -31,12 +31,13 @@ export interface AboveViewProps {
 /** Px it reaches out over its place at the top (above.css). */
 const OVER = 6;
 
-/** To a place on the map: one with something in it stands in the middle there, an end is read beside its like. */
+/** To a place on the map: one with something in it stands in the middle there, an end is read beside its like. The map is
+ *  led itself: this view is led in its place until it is gone. */
 export function goFromAbove(lab: Lab, id: string): void {
   show("canvas");
   if (id === HEART) return useStanding.getState().step?.(null);
   if (lab.areas.some((a) => a.id === id) || lab.points.some((p) => p.under === id)) return useStanding.getState().step?.(id);
-  const { lead } = useLead.getState();
+  const lead = useLead.getState().map;
   const [, of] = id.startsWith("none:") ? id.split(":") : [];
   lead?.begin("theirs");
   if (of) lead?.show([of], "area");
@@ -59,7 +60,6 @@ export function AboveView({ lab, again, shown, onShown, onAbout, free, dock, und
   // whoever moves the map without a hand on it lights this instead: the map under it stays where the person left it
   const say = useRef(onShown);
   say.current = onShown;
-  const [map] = useState(() => useLead.getState().lead);
   useEffect(() => {
     const led = (ids: readonly string[]) => say.current(ids.length ? { of: "led", ids } : null);
     const lead: Lead = {
@@ -74,9 +74,9 @@ export function AboveView({ lab, again, shown, onShown, onAbout, free, dock, und
       back: () => show("canvas"),
       held: () => false,
     };
-    useLead.setState({ lead });
-    return () => useLead.setState((s) => (s.lead === lead ? { lead: map } : s));
-  }, [map]);
+    leadOver(lead);
+    return () => leadOver(null);
+  }, []);
 
   // Escape: first the light goes out, then this closes
   useEffect(() => {

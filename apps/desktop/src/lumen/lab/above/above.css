@@ -34,7 +34,7 @@
 [data-lumen] .lm-above-letters {
   position: absolute;
   visibility: hidden;
-  font-size: calc(var(--lm-fs-read) + 0.5px);
+  font-size: var(--lm-fs-read);
 }
 [data-lumen] .lm-above-leads {
   position: absolute;
@@ -62,7 +62,7 @@
   transform: translateY(-50%);
   overflow: hidden;
   color: var(--lm-mt-ink);
-  font-size: calc(var(--lm-fs-read) + 0.5px);
+  font-size: var(--lm-fs-read);
   font-weight: 500;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -131,7 +131,7 @@
 }
 [data-lumen] .lm-above-said h2 {
   margin: 0;
-  font-size: calc(var(--lm-fs-brand) + 2px);
+  font-size: var(--lm-fs-brand);
   font-weight: 550;
   letter-spacing: -0.012em;
   line-height: 1.22;

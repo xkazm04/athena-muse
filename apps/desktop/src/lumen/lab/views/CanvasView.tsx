@@ -68,7 +68,8 @@ export function CanvasView(props: ViewProps) {
     return true;
   };
   // what waits is gone through on the whole map
-  const { which, nth } = useWalking();
+  const which = useWalking((s) => s.which);
+  const nth = useWalking((s) => s.nth);
   useEffect(() => {
     if (!which || !middle) return;
     stepTo(null);
@@ -80,7 +81,13 @@ export function CanvasView(props: ViewProps) {
   const [inner, setInner] = useState<{ of: string | null; folds: Folds; offs: Offs; sides: Sides }>(NOWHERE);
   // all right under its branches when that can be read at once, else the few that carry each
   const first = useMemo(() => atDepth(inside && inside.lab.areas.length + inside.lab.points.filter((p) => !p.under).length <= AT_ONCE ? 2 : 1), [inside]);
-  const own = inner.of === middle ? inner : { ...NOWHERE, folds: first, of: middle };
+  const own = useMemo(() => (inner.of === middle ? inner : { ...NOWHERE, folds: first, of: middle }), [inner, middle, first]);
+  /** The same one as long as one stands there: the map ties what it does to it. */
+  const left = useCallback((to: (had: typeof own) => Partial<typeof own>) => setInner((had) => {
+    const was = had.of === middle ? had : { ...NOWHERE, folds: first, of: middle };
+    return { ...was, ...to(was) };
+  }), [middle, first]);
+  const innerFolds = useCallback((folds: Folds) => left(() => ({ folds })), [left]);
   const [face, setFace] = useState<string | null>(null);
   useEffect(() => setFace(getComputedStyle(host.current!).fontFamily), [turn]);
   const { ready, offs, sides, folds, back, ahead } = useGround();
@@ -188,9 +195,9 @@ export function CanvasView(props: ViewProps) {
           sides={inside ? own.sides : sides}
           folds={inside ? own.folds : folds}
           steps={steps}
-          onFolds={inside ? (folds) => setInner((had) => ({ ...(had.of === middle ? had : own), folds })) : fold}
-          onSides={inside ? (sides) => setInner((had) => ({ ...(had.of === middle ? had : own), sides })) : keepSides}
-          onMove={inside ? (to) => setInner((had) => ({ ...(had.of === middle ? had : own), offs: new Map([...own.offs, ...to]) })) : (offs) => moved(offs, after)}
+          onFolds={inside ? innerFolds : fold}
+          onSides={inside ? (sides) => left(() => ({ sides })) : keepSides}
+          onMove={inside ? (to) => left((had) => ({ offs: new Map([...had.offs, ...to]) })) : (offs) => moved(offs, after)}
           onAdd={add}
           onStand={inside ? NOBODY : settle}
           onPlaces={props.onPlaces}

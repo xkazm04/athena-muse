@@ -117,7 +117,15 @@ room in 460 ms while the pressed one stays where it is. It opens at 80 % or near
 areas' names and the title keep their size on the screen as far as they find room, the decisions leave. Nothing lies on anything there
 (`mind/far.ts`): a name grows the other way or less, never under 12 px, and where even that has no room the area with the fewest
 decisions gives way. The small map shows where one is, and is gone when all is in sight,
-and while words lie under it.
+and while words lie under it. From more than 40 places on it is the round tree below, and leads there.
+
+**From above** (`lab/above`, the third view under the map). All of a design at once, as a round tree: the middle, its areas around
+it, every place further out the deeper it lies, and the ends sharing the circle in the order of the design (`round.ts`, pure). What
+is decided is strong, a draft fainter, what only the person can decide a large amber dot, what nobody wrote an empty one, and a
+ring stands where one is on the map. The wheel, `+` and a drag go nearer, and names come up as they find room; pointing at a place
+lights the way to it and what is tied to it. A press goes there on the map, which waits under it as it was left. "What next" and the
+other lists light the tree instead of walking the map: an open decision with all that waits for it, one after another
+(`shown.ts`). Athena and a wish lead this view in the map's place while it is open (`mind/lead.ts`). It is no view a lab opens with.
 
 **What much rests on** (`carries` in `mind/tree.ts`, from `views/reach.ts`). What rests on a decision is counted near and far
 together, in whatever area it hangs. The three of the whole design that carry most say so under their name ("carries 26"), never two

@@ -22,5 +22,14 @@ export interface Lead {
   /** The person has taken the map since it began, or is writing words nobody kept yet. */
   held(): boolean;
 }
-/** Null while no map stands. */
-export const useLead = create<{ lead: Lead | null }>()(() => ({ lead: null }));
+interface Leads {
+  /** Whoever is led now: what lies over the map as long as it is open, else the map. Null while neither stands. */
+  lead: Lead | null;
+  map: Lead | null;
+  over: Lead | null;
+}
+export const useLead = create<Leads>()(() => ({ lead: null, map: null, over: null }));
+/** The map that stands, also while something lies over it: it may come anew under it and does not push it aside. */
+export const leadMap = (map: Lead | null): void => useLead.setState((s) => ({ map, lead: s.over ?? map }));
+/** What shows the design in place of the map; null when it closes. */
+export const leadOver = (over: Lead | null): void => useLead.setState((s) => ({ over, lead: over ?? s.map }));

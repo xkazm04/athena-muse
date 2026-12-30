@@ -29,7 +29,7 @@ import { atDepth, canFold, hidden, openTo, press, sameFolds, shown, withOpen, wo
 import { standsFor, withHers } from "./hers";
 import { useLeading } from "./leading";
 import { useWished } from "./obey";
-import { useLead, type Lead, type Near, type Whose } from "./lead";
+import { leadMap, type Lead, type Near, type Whose } from "./lead";
 import { useNews } from "./news";
 import { NOTE, Note, Options, Pen, Picker, RestsOn, type Act, type Stopped, type Then, type Tied } from "./Note";
 import { signsOf } from "../facts";
@@ -1324,8 +1324,8 @@ export function MindMap(props: MindMapProps) {
       back: () => leading.current.back(),
       held: () => leading.current.held(),
     };
-    useLead.setState({ lead });
-    return () => useLead.setState({ lead: null });
+    leadMap(lead);
+    return () => leadMap(null);
   }, [ready]);
 
   // ---------- what is said of all of it ----------

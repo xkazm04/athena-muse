@@ -410,7 +410,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
         {empty ? (
           <Beginning on={view} lab={lab} width={panel ? undefined : beside?.width} now={begin} asked={!!ask || talks} />
         ) : !cards ? (
-          <Guard key={view} onBroken={() => show("cards")}>
+          // the map stays as it was left while it is seen from above
+          <Guard key={view === "above" ? "canvas" : view} onBroken={() => show("cards")}>
             <Suspense fallback={null}>
               <CanvasView
                 lab={lab}
