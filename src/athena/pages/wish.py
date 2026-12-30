@@ -6,6 +6,7 @@ back."""
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -122,7 +123,27 @@ def dressed(
         look = write.worn(_laid(worn or {"size": size}, given))
     except themes.Unfit as e:
         return new, [f"the look cannot be worn. {e}"]
+    if worn and look != worn and not _seen(worn, look):
+        return new, [
+            "nobody would see what `theme` changes: a ground and a panel hold only little colour, and these"
+            " hold it already. Let the accent, `waits`, the ink or the lightness go the same way too"
+        ]
     return (replace(new or now, theme=look) if look != worn else new), []
+
+
+#: So far a colour has to move, in OKLab, before somebody sees that it did.
+SEEN = 0.02
+
+
+def _seen(was: PageTheme, new: PageTheme) -> bool:
+    """Whether a look that was changed looks changed, in one of the two lights at least."""
+    if any(was[k] != new[k] for k in ("faces", "corners", "weight", "size")):
+        return True
+    return any(
+        math.dist(themes._lab(old[k]), themes._lab(now[k])) >= SEEN
+        for old, now in ((themes.bind(was, by), themes.bind(new, by)) for by in ("light", "dark"))
+        for k in ("ground", "panel", "ink", "accent", "you", *themes._SORTS)
+    )
 
 
 def wider(promise: PagePromise, own: OwnSet, html: str, news: Iterable[str]) -> PagePromise:

@@ -18,6 +18,7 @@ from athena.errors import ApiError
 from athena.own import kinds
 from athena.own import words as own_words
 from athena.pages import box, carry, change, run, runs, show, store, versions, wish, write
+from athena.pages import theme as themes
 from athena.usage.params import Params
 from fill_kit import TALK, made
 from own_kit import DAY, held, on, put
@@ -775,7 +776,7 @@ def comes(daemon: Daemon, space: str, out: PageSaid) -> Any:
     return tried(daemon, space, out["page"])["version"]
 
 
-WARM = {"day": {"ground": "#f4e3cf"}, "night": {"ground": "#2a1f18"}}
+WARM = {"day": {"ground": "#f3ebe0"}, "night": {"ground": "#2a1f18"}}
 
 
 def test_warmer_changes_what_it_names_and_one_undo_brings_the_look_before(daemon: Daemon, says: Says) -> None:
@@ -844,7 +845,7 @@ def test_a_look_that_cannot_be_worn_goes_back_once_and_then_she_says_so(daemon: 
     dark, sorry = {"day": {"ground": "#101010"}}, "It looks as it did: that is too dark for the day."
     out = say(daemon, space, says, [looks(dark), looks(WARM)], "Warmer")
     assert "day.ground: too dark for the day" in says.sent[1][1] and "`if_not`" in says.sent[1][1]
-    assert comes(daemon, space, out)["theme"]["day"]["ground"] == "#f4e3cf"
+    assert comes(daemon, space, out)["theme"]["day"]["ground"] == "#f3ebe0"
     answers = [looks(dark, values={"rent": 500}), looks(dark, if_not=sorry, values={"rent": 500})]
     out = say(daemon, space, says, answers, "Black by day, the rent is 500")
     assert (out["what"], out["say"]) == ("not_done", sorry) and "page" not in out and "change" not in out
@@ -853,12 +854,24 @@ def test_a_look_that_cannot_be_worn_goes_back_once_and_then_she_says_so(daemon: 
         say(daemon, space, says, [looks(dark), looks(dark)], "Black by day")
 
 
+def test_a_change_of_the_look_that_nobody_would_see_goes_back(daemon: Daemon, says: Says) -> None:
+    """A ground that holds all the colour it may comes out as it was, however much more is asked of it."""
+    space = dressed(daemon, {**LABEL, "day": {**LABEL["day"], "ground": "#f3ebe0"}})
+    more: Any = {"day": {"ground": "#fbe2bf"}}
+    out = say(
+        daemon, space, says, [looks(more), looks({"day": {**more["day"], "accent": "#a8480a"}})], "Warmer"
+    )
+    assert "nobody would see what `theme` changes" in says.sent[1][1]
+    day = comes(daemon, space, out)["theme"]["day"]
+    assert day["accent"] == "#a8480a" and day["ground"] == themes._calm("#fbe2bf", 0.016)
+
+
 def test_a_look_and_other_changes_are_one_version(daemon: Daemon, says: Says) -> None:
     space = dressed(daemon)
     code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
     out = say(daemon, space, says, wishes(looks(WARM, values={"rent": 500}), code), "Warmer, say two")
     now = comes(daemon, space, out)
-    assert now["theme"]["day"]["ground"] == "#f4e3cf" and "'Two'" in html(daemon, space)
+    assert now["theme"]["day"]["ground"] == "#f3ebe0" and "'Two'" in html(daemon, space)
     assert held(daemon, space)["value:rent"] == {"value": 500} and now["n"] == 2
 
 
@@ -884,13 +897,13 @@ def test_with_ask_first_a_look_is_a_part_with_its_name(
     url = f"/spaces/{space}/page/proposal"
     client.post(url, json={"id": waits["id"], "take": [], "leave": []})
     assert "proposal" not in say(daemon, space, says, warm, "Warmer")
-    assert "#f4e3cf" in says.sent[-1][1]  # she is told which one it was, by its colours
-    other = looks({"day": {"ground": "#f6dcc0"}, "name": "Red brick"})  # another one by the same name
+    assert "#f3ebe0" in says.sent[-1][1]  # she is told which one it was, by its colours
+    other = looks({"day": {"ground": "#ebe4d8"}, "name": "Red brick"})  # another one by the same name
     waits = say(daemon, space, says, other, "Warmer")["proposal"]
     body = {"id": waits["id"], "take": [p["id"] for p in waits["parts"]], "leave": []}
     done = client.post(url, json=body).json()
     assert (done["what"], done["page"]) == ("wished", 2)
-    assert comes(daemon, space, done)["theme"]["day"]["ground"] == "#f6dcc0"
+    assert comes(daemon, space, done)["theme"]["day"]["ground"] == "#ebe4d8"
 
 
 def test_a_wish_before_there_is_a_page_or_with_the_switch_off_changes_no_look(

@@ -9,7 +9,11 @@ made): a name that is added later is then there for every look there is.
 
 **What cannot be read does not come out of here.** Every colour that words are written in is moved lighter
 or darker, its hue kept, until it stands 4.5 to 1 (`WORDS`) on each ground they stand on; `read` refuses a
-choice for which that cannot be done, with the reason in words she can mend it by."""
+choice for which that cannot be done, with the reason in words she can mend it by.
+
+**What lies under everything is quiet.** Nobody works for a day on a strong colour from edge to edge: ground
+and panel lose colour until they hold no more than `QUIET`, their hue and lightness kept (`quiet`). What tells
+one project from another is its accent, its faces, its corners and how the panel lies on the ground."""
 
 from __future__ import annotations
 
@@ -24,6 +28,10 @@ from athena.contracts import PageTheme, ThemeCorners, ThemeFace
 RULES = 1
 #: So far words stand from what is behind them, running words, and marks that are no words.
 WORDS, INK, MARKS = 4.5, 7.0, 3.0
+#: The most colour (OKLab chroma) a ground and a panel hold, a little more than the three pages the owner took
+#: do. Measured there, ground / the strongest surface on it: music 0.005 / 0.005 by day and 0.008 / 0.011 at
+#: night, letters 0.003 / 0.020 and 0.030 / 0.043, bakery 0.012 / 0.012 and 0.025 / 0.033.
+QUIET = {"day": {"ground": 0.016, "panel": 0.022}, "night": {"ground": 0.034, "panel": 0.044}}
 SIZE_MIN, SIZE_MAX = 1.0, 1.25
 #: family -> (file in frame/fonts, the weights that lie there; one entry with a range is one file for all)
 FACES: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -160,6 +168,23 @@ def _fit(colour: str, grounds: Sequence[str], least: float) -> str | None:
     return None
 
 
+def _calm(colour: str, most: float) -> str:
+    """The colour with no more chroma than `most`, as light as it was and of the same hue."""
+    light, a, b = _lab(colour)
+    held = math.hypot(a, b)
+    # half a step of a screen's colour is let pass, so that what came out of here stays as it is
+    return colour if held <= most + 0.002 else _hexed((light, a * most / held, b * most / held))
+
+
+def quiet(theme: PageTheme) -> PageTheme:
+    """The look with its grounds and panels as quiet as they are worn; the rest as it was chosen."""
+    out: dict[str, Any] = {**theme}
+    for name, most in QUIET.items():
+        light: Any = out[name]
+        out[name] = {**light, **{k: _calm(light[k], m) for k, m in most.items() if light.get(k)}}
+    return cast(PageTheme, out)
+
+
 # --- the choices ------------------------------------------------------------------------------------------
 
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
@@ -255,7 +280,7 @@ def files(theme: PageTheme) -> dict[str, tuple[str, tuple[str, ...]]]:
 
 def bind(theme: PageTheme, look: str) -> dict[str, str]:
     """Every name with its value, for `look` "light" or "dark". The same names whatever the look is."""
-    light = theme["day" if look == "light" else "night"]
+    light = quiet(theme)["day" if look == "light" else "night"]
     where = "day" if look == "light" else "night"
     ground, dark = light["ground"], _dark(light["ground"])
     panel = light.get("panel") or _mix(ground, "#ffffff", 0.07 if dark else 0.62)

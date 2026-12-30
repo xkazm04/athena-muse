@@ -384,7 +384,8 @@ def test_stop_in_the_middle_of_a_step_writes_nothing_and_it_goes_on_from_there(
     threads.pages, threads.mends = [page()] * 2, [change("'One'", "'Two'")] * 2
     space, go = until(daemon, threads, part)
     if part in ("scene", "theme"):
-        while runs.get(daemon.store, space).body["phase"] != "trying":  # type: ignore[union-attr]
+        other = "theme" if part == "scene" else "scene"  # it is drawn beside this one, and has ended as well
+        while (body := runs.get(daemon.store, space).body)["phase"] != "trying" or body[other] is None:  # type: ignore[union-attr]
             clock.awake_s()
     before = [v["n"] for v in versions.every(daemon, space)]
     view = run.stop(daemon, space)
@@ -587,7 +588,9 @@ def test_she_is_told_what_the_other_projects_wear_and_never_whose_it_is(
     engine.pages, engine.asked, engine.sent = [page()], [], []
     signed(daemon)
     said = engine.sent[engine.asked.index("theme")][1]
-    assert f"day {LABEL['day']['ground']}" in said and "Record label" not in said
+    assert f"accent {LABEL['day']['accent']} by day" in said
+    assert "faces Archivo, Archivo, IBM Plex Mono" in said
+    assert "Record label" not in said
 
 
 def test_switched_off_no_look_is_chosen_and_a_later_wish_brings_none(daemon: Daemon, engine: Script) -> None:

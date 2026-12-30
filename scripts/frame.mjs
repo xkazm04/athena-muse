@@ -18,6 +18,9 @@
 //                                     closed and opened, nine days later; `--page <folder>` holds case.json, page.html and,
 //                                     where there are any, drawings.json, says.json and theme.json, the project's own look;
 //                                     without it the kept example
+//   node scripts/frame.mjs walk       a page of a project as it stands at three sizes, by night and day, and one job done on it by
+//                                     real presses: `--page <folder>` as above, with walk.json, [{ what, press, called, type,
+//                                     key, see, gone, undo, again, picture }]; the pictures go to its folder pictures/
 //   node scripts/frame.mjs writing    from the signature to a page: the plain view, the first draft, the mend behind it, while
 //                                     somebody types; `--page <folder>` as above, with mend.txt (scripts/frame_fixture.py).
 //                                     `--engine claude_code` asks that model for real, for real money; `--minutes 30`
@@ -796,7 +799,7 @@ async function real() {
     ok("Undo in the window takes it back on the open page", (await found("chairs")).length === 0 && !((await inside(`document.body.innerText`)) ?? "").includes(words), { said: await said() });
   }
   // Find opens a record in the page
-  await w.run(`[...document.querySelectorAll(".lm-own__more button")][0].click(), 1`);
+  await w.run(`[...document.querySelectorAll(".lm-own__more button")].at(-1).click(), 1`);
   await w.until(`document.querySelector(".lm-find input")`, 5000);
   const some = await d.ask(`/spaces/${d.space}/page/find?words=${encodeURIComponent("e")}`).then((r) => r.found.find((f) => f.opens && f.title.length > 3));
   if (some && line) {
@@ -825,6 +828,79 @@ async function real() {
   ok("nothing wrong on the page", !w.wrong.length, { wrong: w.wrong.slice(0, 5) });
   written({ version: s.version, did });
   return Object.values(did).every((x) => x.good);
+}
+
+// ---- one job on a page ---------------------------------------------------------------------------------------------------
+/** The page in its project, seen in the window at the three sizes most have, and one job walked on it as somebody would: each step
+ *  presses, types, takes back or closes and opens, and then says what stands there or is gone. A step of walk.json:
+ *  `what` in words; `press` a selector, `called` the words on it; `type` words, `key` a key; `undo` the window's own Undo;
+ *  `again` closed and opened; `open` a view; then `see` and `gone`, words on the page; `picture` a name for a picture. */
+async function walk() {
+  if (!opt.page) throw new Error("walk needs --page <folder>");
+  const s = await startApp({ laid: opt.page }), { d, w } = s, did = [];
+  w.wrong = [];
+  const to = join(opt.page, "pictures");
+  mkdirSync(to, { recursive: true });
+  const inside = (code) => w.run(code, w.kid()), size = (width, height) => w.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  const shot = async (name) => (await sleep(1000), writeFileSync(join(to, `${name}.png`), Buffer.from((await w.send("Page.captureScreenshot", { format: "png" })).result.data, "base64")));
+  const open = async () => {
+    w.kids.clear();
+    await w.run(`location.hash = "#p/${d.space}/use", 1`);
+    await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 60_000);
+    await find(w);
+    await sleep(900);
+  };
+  const again = async () => (await w.run(`location.hash = "#projects", 1`), await w.until(`!document.querySelector(".lm-page")`, 20_000), await open());
+  const stands = () => inside(`document.body.innerText.replace(/\\s+/g, " ") + " " + [...document.querySelectorAll("input,textarea")].map((e) => e.value).join(" ")`);
+  const steps = existsSync(join(opt.page, "walk.json")) ? JSON.parse(readFileSync(join(opt.page, "walk.json"), "utf8")) : [];
+  await size(1440, 900);
+  await open();
+  for (const [light, palette] of [["night", "lumen"], ["day", "pearl"]]) {
+    await d.ask("/settings/look", { palette });
+    await sleep(1200);
+    for (const [width, height] of [[1440, 900], [1280, 720], [1920, 1080]]) {
+      await size(width, height);
+      await again(); // opened by this light and at this size, as somebody has it
+      await shot(`first-${width}-${light}`);
+      did.push({ what: `the first view stands without scrolling, ${width} x ${height}, by ${light}`, good: await inside(`document.documentElement.scrollHeight <= innerHeight + 1 && [...document.querySelectorAll(".a-view, #a-root > *")].every((e) => e.scrollHeight <= e.clientHeight + 1)`) });
+    }
+  }
+  await d.ask("/settings/look", { palette: "lumen" });
+  await size(1440, 900);
+  await sleep(1200);
+  await again();
+  for (const step of steps) {
+    let why = "";
+    try {
+      if (step.open) await inside(`document.querySelector('[data-opens=${JSON.stringify(step.open)}]').click()`);
+      if (step.press || step.called) {
+        const at = await inside(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(step.press ?? "button")})].find((e) => e.checkVisibility() && (e.innerText + " " + (e.getAttribute("aria-label") ?? "")).includes(${JSON.stringify(step.called ?? "")})); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+        if (!Array.isArray(at)) throw new Error("there is nothing to press");
+        const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
+        await w.press(x + at[0], y + at[1]);
+      }
+      if (step.type) await w.send("Input.insertText", { text: step.type });
+      if (step.key) await w.tap(step.key);
+      if (step.undo) {
+        const at = await w.run(`(() => { const r = document.querySelector(".lm-own__said button")?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : null; })()`);
+        if (!at) throw new Error("the window offers no Undo");
+        await w.press(...at);
+      }
+      if (step.again) await again();
+      await sleep(1100);
+      const now = await stands();
+      if (step.see && !now.includes(step.see)) why = `it does not say "${step.see}": ${now.slice(0, 300)}`;
+      if (step.gone && now.includes(step.gone)) why = `it still says "${step.gone}"`;
+    } catch (e) {
+      why = String(e.message ?? e);
+    }
+    if (step.picture) await shot(step.picture);
+    did.push({ what: step.what, good: !why, ...(why ? { why } : {}) });
+  }
+  did.push({ what: "nothing wrong on the page", good: !w.wrong.length, ...(w.wrong.length ? { why: w.wrong.slice(0, 5) } : {}) });
+  for (const x of did) console.log(x.good ? "yes" : "NO ", x.what, x.why ?? "");
+  written({ version: s.version, did });
+  return did.every((x) => x.good);
 }
 
 // ---- on paper -----------------------------------------------------------------------------------------------------------
@@ -982,7 +1058,7 @@ async function writing() {
   return Object.values(did).every((x) => x.good);
 }
 
-const RUNS = { writing, real, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
+const RUNS = { writing, real, walk, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind

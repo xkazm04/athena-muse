@@ -551,3 +551,30 @@ test("the kept example stands without an error, by night and by day", async () =
     assert.deepEqual([(await w.heard("error")), await w.inside(`document.documentElement.dataset.look`)], [[], look]);
   }
 });
+
+test("a project's own look is worn by either light while the window changes its own; only a page without one takes the window's colours", async () => {
+  const theme = {
+    name: "Record label", faces: { say: "Archivo", read: "Archivo", figure: "IBM Plex Mono" }, corners: "square", weight: 700, size: 1,
+    day: { ground: "#f0f0ec", panel: "#faf9f5", ink: "#19191d", accent: "#ad2c0f", waits: "#5842bc" }, night: { ground: "#19191d", panel: "#28282e", ink: "#f6f5f0", accent: "#ff7959", waits: "#b9abff" },
+  };
+  const html = `<button id="b">Go</button><script>window.told = []; athena.onLook((look) => told.push(look));</script>`;
+  const dress = (ground, more = {}) => ({ ground, panel: "#123456", ink: "#654321", accent: "#00ff00", face: "serif", r: "77px", ...more });
+  const worn = () => w.inside(`(() => { const s = getComputedStyle(document.documentElement), v = (n) => s.getPropertyValue(n).trim(); return [document.documentElement.dataset.look, v("--ground"), v("--panel"), v("--r"), document.documentElement.hasAttribute("data-calm"), document.documentElement.style.length]; })()`);
+  const turn = async (look, given) => { await w.tell({ type: "look", look, dress: given }); await sleep(150); return worn(); };
+  const night = ["dark", "#19191d", "#28282e", "3px"], day = ["light", "#f0f0ec", "#faf9f5", "3px"];
+  await show({ look: "dark", dress: dress("#000001") }, { case: CASE, html, theme });
+  assert.deepEqual(await worn(), [...night, false, 0]);
+  assert.deepEqual(await turn("light", dress("#ffffff")), [...day, false, 0]);
+  // another palette by the same light, and with it the wish that nothing moves: that one counts
+  assert.deepEqual(await turn("light", dress("#eeeeee", { calm: "1" })), [...day, true, 0]);
+  assert.deepEqual(await turn("dark", dress("#000001")), [...night, false, 0]);
+  assert.deepEqual(await w.inside(`told`), ["light", "light", "dark"]);
+  // opened by day it has its night too
+  await show({ look: "light", dress: dress("#ffffff") }, { case: CASE, html, theme });
+  assert.deepEqual(await worn(), [...day, false, 0]);
+  assert.deepEqual(await turn("dark", dress("#000001")), [...night, false, 0]);
+  await show({ look: "dark", dress: dress("#000001") }, { case: CASE, html, theme: null });
+  assert.deepEqual((await worn()).slice(0, 5), ["dark", "#000001", "#123456", "77px", false]);
+  assert.deepEqual((await turn("light", dress("#ffffff", { calm: "1" }))).slice(0, 5), ["light", "#ffffff", "#123456", "77px", true]);
+  assert.deepEqual(await w.heard("error"), []);
+});

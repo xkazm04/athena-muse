@@ -55,6 +55,10 @@ export const MARKS = [
   "back", "print", "copy", "save", "nothing", "now",
   "overview", "places", "asks", "write", "writer", "noted", "yes", "no",
   "isNew", "isGone", "nowIs", "empty", "kept", "keptUntil",
+  "aToZ", "zToA", "largest", "smallest", "latest", "earliest", "inOrder", "turned", "sorted", "ownOrder",
+  "narrow", "widen", "contains", "from", "upTo", "span", "onward", "atMost", "andMore", "rowsOf",
+  "ofAll", "showAll", "pages", "pageN", "pageBack", "pageOn", "rowsAt", "whatFits", "noMatch", "noneYet",
+  "leftOver", "chosen", "chosenElse", "choose", "chooseAll", "chooseNone", "sumAll", "sumOf",
 ] as const;
 
 /** The marks as the window's catalog says them, when the page speaks the window's language. */

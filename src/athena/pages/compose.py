@@ -254,9 +254,13 @@ def page(
     worn = {k: v for k, v in (dress or {}).items() if re.fullmatch(r"[a-z0-9-]{1,20}", k)}
     calm = worn.pop("calm", "") != ""
     colours = ";".join(f"--{k}:{v}" for k, v in worn.items() if _WORN.fullmatch(v) and "url" not in v.lower())
-    if theme:
-        worn = themes.bind(theme, look)
-        colours = ";".join(f"--{k}:{v}" for k, v in worn.items())
+    colours = f":root:root{{{colours}}}"
+    if theme:  # both lights: the window may change its own while the page is open (`look` in bridge.js)
+        both = {by: themes.bind(theme, by).items() for by in ("light", "dark")}
+        colours = "".join(
+            f':root:root[data-look="{by}"]{{{";".join(f"--{k}:{v}" for k, v in names)}}}'
+            for by, names in both.items()
+        )
     boot = {
         **(more or {}),
         **{"own": own, "records": records, "today": day, "began": began, "look": look, "language": language},
@@ -270,6 +274,7 @@ def page(
             _part("rules.js"),
             _part("spoken.js"),
             _part("pen.js"),
+            _part("table.js"),
             _part("bridge.js"),
             beside,
         )
@@ -283,7 +288,7 @@ def page(
         f'{" data-calm" if calm else ""}{" data-own" if theme else ""}><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<style>{faces}</style><style>{_part('look.css')}</style>"
-        f"<style>{_part('shell.css')}</style>{_sheet(wears)}<style>:root:root{{{colours}}}</style>"
+        f"<style>{_part('shell.css')}</style>{_sheet(wears)}<style>{colours}</style>"
         f'<script type="application/json" id="athena-boot">{_data(boot)}</script>'
         f"<script>{ours}</script>{''.join(f'<script>{one}</script>' for one in drawn)}</head><body>"
     )

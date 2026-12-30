@@ -336,8 +336,10 @@ def scene(call: Call, talk: str) -> str:
 
 def worn(given: Any) -> PageTheme:
     """A look as she chose it, held to its shape (`theme.read`), in which what waits for the person is told
-    from the accent at a glance, as both come out. Raises `theme.Unfit` with the reason."""
-    out = themes.read(given)
+    from the accent at a glance, as both come out. Its grounds are kept as they are worn (`theme.quiet`):
+    she is told of them when somebody wants them warmer, and the list of versions shows them. Raises
+    `theme.Unfit` with the reason."""
+    out = themes.quiet(themes.read(given))
     for name, look in (("day", "light"), ("night", "dark")):
         names = themes.bind(out, look)
         if math.dist(themes._lab(names["accent"]), themes._lab(names["you"])) < APART:
@@ -358,11 +360,13 @@ def _worn_beside(call: Call) -> str:
     )
     said = list[str]()
     for look in (json.loads(r["theme"]) for r in rows):
-        lights = (
-            f"{at} {look[at]['ground']}, accent {look[at]['accent']}, waits {look[at]['waits']}"
-            for at in ("day", "night")
+        day, night, faces = look["day"], look["night"], look["faces"]
+        said.append(
+            f"- accent {day['accent']} by day and {night['accent']} at night, waits {day['waits']} and"
+            f" {night['waits']}; faces {faces['say']}, {faces['read']}, {faces['figure']}, weight"
+            f" {look['weight']}, corners {look['corners']}; ground {day['ground']} with panel"
+            f" {day.get('panel', 'left out')}, at night {night['ground']}, {night.get('panel', 'left out')}"
         )
-        said.append(f"- {'; '.join(lights)}; `say` {look['faces']['say']}")
     return "Their other projects wear these:\n" + "\n".join(said) + "\n\n" if said else ""
 
 
