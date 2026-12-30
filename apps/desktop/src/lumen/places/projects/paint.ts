@@ -143,8 +143,10 @@ interface Inks {
   cool: string;
   hot: string;
   you: string;
-  /** The light of the milky way. */
+  /** The quiet tones behind the stars, in the person's hue or hers (palettes.css): the light of the milky way, and its
+   *  dust and the lines of the vault. */
   night: string;
+  line: string;
   /** A light page: its stars are ink. */
   day: boolean;
   tier: string;
@@ -248,7 +250,7 @@ function drawSprites(inks: Inks): Sprites | null {
 /** The dust of the milky way is many, and its light is wide: both are drawn once, on a sheet of their own, and laid
  *  under every picture. Kept from one visit of the page to the next. */
 let dusted: { key: string; sheet: HTMLCanvasElement } | null = null;
-const dustKey = (w: number, h: number, horizon: number, inks: Inks) => `${w} ${h} ${horizon} ${inks.cool} ${inks.night}`;
+const dustKey = (w: number, h: number, horizon: number, inks: Inks) => `${w} ${h} ${horizon} ${inks.line} ${inks.night}`;
 /** The sheet of an earlier visit, if it is of this window and these colours. */
 const dustKept = (w: number, h: number, horizon: number, inks: Inks) => (dusted?.key === dustKey(w, h, horizon, inks) ? dusted.sheet : null);
 function dustOf(ground: Ground | undefined, w: number, h: number, horizon: number, inks: Inks): HTMLCanvasElement | null {
@@ -282,7 +284,7 @@ function dustOf(ground: Ground | undefined, w: number, h: number, horizon: numbe
   c.fillRect(0, 0, sheet.width, sheet.height);
   // the vault: lines that meet over the window, and rings round that place. One looks up into it.
   const [zx, zy, foot] = [ox + w * VAULT.x, oy + h * VAULT.y, horizon - h * VAULT.y];
-  c.strokeStyle = inks.cool;
+  c.strokeStyle = inks.line;
   c.lineWidth = 1;
   c.globalAlpha = VAULT.light * (inks.day ? 1.6 : 1);
   c.setLineDash([1.2, 5.6]);
@@ -300,8 +302,7 @@ function dustOf(ground: Ground | undefined, w: number, h: number, horizon: numbe
     c.lineTo(zx + foot * 1.6 * Math.cos(a), zy + foot * 1.6 * Math.sin(a));
     c.stroke();
   }
-  c.globalAlpha = 1;
-  c.fillStyle = inks.cool;
+  c.fillStyle = inks.line;
   c.globalAlpha = ground.light;
   const half = ground.px / 2;
   for (let i = 0; i < ground.at.length; i += 2) c.fillRect(ground.at[i]! + ox - half, ground.at[i + 1]! + oy - half, ground.px, ground.px);
@@ -350,8 +351,14 @@ export class Painter {
    *  come. A window that was kept from drawing shows all of an entrance afterwards, and not its end. */
   private clock = 1;
 
+  /** The frame says who is worn and in which colour (avatar/worn.ts): the same sky in other inks, and no picture for a
+   *  change of the frame that changes none of them. */
+  private readonly worn = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => this.inks && JSON.stringify(this.inked()) !== JSON.stringify(this.inks) && this.colours());
+
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.c = draws() ? canvas.getContext("2d") : null;
+    const frame = canvas.closest("[data-lumen]");
+    if (frame) this.worn?.observe(frame, { attributes: true, attributeFilter: ["data-palette", "data-her", "data-accent", "style"] });
   }
 
   /** The window's size, and the colours of its sheets: read again when either changes. */
@@ -366,13 +373,17 @@ export class Painter {
     this.colours();
   }
 
-  colours(): void {
+  private inked(): Inks {
     const css = getComputedStyle(this.canvas);
     const of = (name: string, or: string) => css.getPropertyValue(name).trim() || or;
     const bg = of("--lm-mt-bg", "#04060c");
     const [r, g, b] = rgbOf(bg);
-    // the canvas has the light of the milky way as its own colour (projects.css): the sheets mix it, and it is read mixed
-    this.inks = { bg, ink: of("--lm-mt-ink", "#eff4ff"), cool: of("--lm-mt-cool", "#aac4ff"), hot: of("--lm-mt-hot", "#f3f7ff"), you: of("--lm-mt-you", "#ffbe7a"), night: css.color || "#5a6fb0", day: r + g + b > 380, tier: document.documentElement.getAttribute("data-tier") ?? "full" };
+    // the canvas has the light of the milky way as its own colour (projects.css)
+    return { bg, ink: of("--lm-mt-ink", "#eff4ff"), cool: of("--lm-mt-cool", "#aac4ff"), hot: of("--lm-mt-hot", "#f3f7ff"), you: of("--lm-mt-you", "#ffbe7a"), night: css.color || "#5a6fb0", line: of("--lm-quiet-line", "#aac4ff"), day: r + g + b > 380, tier: document.documentElement.getAttribute("data-tier") ?? "full" };
+  }
+
+  colours(): void {
+    this.inks = this.inked();
     this.sprites = this.c ? spritesOf(this.inks) : null;
     // the dust of the milky way is many: where it is not kept from an earlier visit, it comes after the first picture
     this.dust = this.c && this.inks.tier !== "plain" ? dustKept(this.w, this.h, this.horizon, this.inks) : null;
@@ -516,6 +527,7 @@ export class Painter {
   /** The page goes: no picture after this one. */
   end(): void {
     this.gone = true;
+    this.worn?.disconnect();
     if (this.strews) cancelLater(this.strews);
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
@@ -710,7 +722,7 @@ export class Painter {
         continue;
       }
       c.globalAlpha = ground.light * quiet;
-      c.fillStyle = i % 2 ? inks.ink : inks.cool;
+      c.fillStyle = i % 2 ? inks.ink : inks.line;
       c.beginPath();
       const half = ground.px / 2;
       for (let k = 0; k < ground.at.length; k += 2) {

@@ -710,6 +710,62 @@
   --lm-mt-her-2: oklch(0.46 calc(0.11 * var(--lm-her-c, 1)) var(--lm-her-2, 286) / 0.17);
 }
 
+/* ---------- the quiet tones of a drawn scene (ADR 0206) ----------
+ * What lies behind the things in a drawing and means nothing by itself: the milky way over the projects, its dust and the
+ * horizon, and the metal, the light and the lines of the devices. The palette says how light and how strong they are; only
+ * the hue is somebody's: the person's own, and without one her sign's. Her hue and strength are set before the person's, so
+ * the person's wins.
+ *
+ * Amber says that something waits for the person (--lm-mt-you). A line that comes near that hue loses its colour until it
+ * is told from amber at a glance, whatever hue was chosen; the milky way is wide and dim, and keeps it
+ * (gates/worn.test.ts holds the distance). */
+[data-lumen] {
+  --lm-quiet-hue: 268;
+  --lm-quiet-c: 1;
+  --lm-quiet-line-c: min(var(--lm-quiet-c), clamp(0.35, (max(var(--lm-quiet-hue) - 75, 75 - var(--lm-quiet-hue)) - 15) / 40, 1));
+  --lm-quiet: oklch(0.53 calc(0.104 * var(--lm-quiet-c)) var(--lm-quiet-hue));
+  --lm-quiet-line: oklch(0.822 calc(0.088 * var(--lm-quiet-line-c)) var(--lm-quiet-hue));
+  --lm-quiet-deep: oklch(0.553 calc(0.184 * var(--lm-quiet-line-c)) var(--lm-quiet-hue));
+}
+
+[data-lumen][data-palette="pearl"] {
+  --lm-quiet-hue: 202;
+  --lm-quiet: oklch(0.583 calc(0.049 * var(--lm-quiet-c)) var(--lm-quiet-hue));
+  --lm-quiet-line: oklch(0.438 calc(0.071 * var(--lm-quiet-line-c)) var(--lm-quiet-hue));
+  --lm-quiet-deep: oklch(0.36 calc(0.05 * var(--lm-quiet-line-c)) var(--lm-quiet-hue));
+}
+
+[data-lumen][data-palette="dune"] {
+  --lm-quiet-hue: 185;
+  --lm-quiet: oklch(0.677 calc(0.045 * var(--lm-quiet-c)) var(--lm-quiet-hue));
+  --lm-quiet-line: oklch(0.879 calc(0.067 * var(--lm-quiet-line-c)) var(--lm-quiet-hue));
+  --lm-quiet-deep: oklch(0.538 calc(0.074 * var(--lm-quiet-line-c)) var(--lm-quiet-hue));
+}
+
+/* one of hers without a hue that is not amber has a breath of her first, as one who is nearly grey has of hers */
+[data-lumen][data-her] {
+  --lm-quiet-hue: var(--lm-her-sign, 212);
+  --lm-quiet-c: max(0.35, var(--lm-her-sign-c, 1));
+}
+
+[data-lumen][data-accent] {
+  --lm-quiet-hue: var(--lm-own-hue, 210);
+  --lm-quiet-c: 1;
+}
+
+/* a canvas reads them (places/projects/paint.ts), and only a colour that is registered is read worked out */
+@property --lm-quiet {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --lm-quiet-line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 /* When another of her stands there, she comes first, and her light goes over the page behind her once she is there:
  * three colours that turn into three others, in steps, for each step draws the blur again. When the light of the day
  * changes everything changes at once (meeting/stage/dawn.ts), this too. */

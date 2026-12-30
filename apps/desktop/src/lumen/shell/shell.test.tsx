@@ -639,6 +639,21 @@ describe("Lumen in the booted app", () => {
     expect(within(screen.getByRole("navigation", { name: "Project phases" })).getByRole("button", { name: /Its page/ }).getAttribute("aria-current")).toBe("page");
   });
 
+  // the spark app-pages-adjustments: a project is begun where projects are, and the setup is one of the pages
+  it.each([
+    ["no project", []],
+    ["one", [A]],
+    ["many", [A, ...Array.from({ length: 11 }, (_, i) => space({ id: `spc_n${i}`, name: `Number ${i}` }))]],
+  ])("starts nothing and sets nothing up from the bar with %s, and has the setup among the Pages", async (_, spaces) => {
+    await open("#home", { spaces, active: spaces[0]?.id });
+    const bar = document.querySelector<HTMLElement>("[data-lm-bar]")!;
+    const offers = within(bar).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.title ?? b.textContent);
+    expect(offers.concat(within(bar).getAllByRole("button").map((b) => b.textContent ?? "")).filter((x) => /start a project|set ?up|settings/i.test(x))).toEqual([]);
+    await act(async () => void fireEvent.click(within(bar).getByRole("button", { name: "Pages" })));
+    await act(async () => void fireEvent.click(within(screen.getByRole("dialog", { name: "Pages" })).getByRole("button", { name: "Setup" })));
+    expect(window.location.hash).toBe("#setup");
+  });
+
   it("sets lang and dir on the root from the chosen locale", async () => {
     localStorage.setItem(PREF_KEYS.locale, "ar");
     useLocalPrefs.getState().reread();

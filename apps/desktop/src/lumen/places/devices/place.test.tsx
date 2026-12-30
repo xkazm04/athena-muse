@@ -12,6 +12,7 @@ import { back, resetShell } from "../../shell/state";
 import { pageComes } from "../../motion/turns";
 import { setAddingDeps, useAdding } from "./adding";
 import { DevicesPlace } from "./DevicesPlace";
+import { fakeFilms } from "../../meeting/seats/testing/films";
 
 vi.mock("../../../lib/api");
 
@@ -241,4 +242,31 @@ it("is drawn again when it would say something else, not for every reading of th
   expect(drawn).not.toHaveBeenCalled();
   act(() => useDevices.setState({ view: reading({ room: "full", slots: 0 }) }));
   expect(drawn).toHaveBeenCalled();
+});
+
+it("shows what she is made of or she herself, as the switch says, and remembers it", async () => {
+  const films = fakeFilms();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: () => undefined } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => done(new Blob()));
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:her", revokeObjectURL: () => undefined }));
+  open(VIEW);
+  const looks = within(screen.getByRole("group", { name: "Two looks to try" }));
+  const pressed = () => looks.getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent);
+  expect(pressed()).toEqual(["What she is made of"]);
+  expect(document.querySelector(".lm-dl-flock")).toBeTruthy();
+  expect(films.asked).toEqual([]);
+
+  fireEvent.click(looks.getByRole("button", { name: "Athena" }));
+  await waitFor(() => expect(document.querySelector('.lm-dl-dev[data-look="lit"] image')?.getAttribute("href")).toBe("blob:her"));
+  expect(document.querySelector(".lm-dl-flock")).toBeNull();
+  expect(films.asked).toHaveLength(1); // one picture for all of them
+  expect(Object.values({ ...localStorage })).toContain("her");
+  // the threads and what waits say the same in both
+  expect(document.querySelectorAll(".lm-dl-threads [data-look]").length).toBeGreaterThan(0);
+
+  fireEvent.click(looks.getByRole("button", { name: "What she is made of" }));
+  expect(document.querySelector("image")).toBeNull();
+  expect(document.querySelector(".lm-dl-flock")).toBeTruthy();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });

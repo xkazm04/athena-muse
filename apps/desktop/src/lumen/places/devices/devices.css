@@ -1,5 +1,6 @@
 /* Devices (ADR 0197): the page on Home's ground, the devices as drawn, the words and the answers, then how they stand
- * on her line and what is laid beside one of them. Hers is cool, what waits for the person is amber. */
+ * on her line and what is laid beside one of them. Their metal, light and lines are the quiet tones of palettes.css, in the
+ * person's hue or hers (ADR 0206); what waits for the person is amber. */
 
 [data-lumen] .lm-devices {
   position: absolute;
@@ -7,39 +8,35 @@
   z-index: var(--lm-z-in);
   overflow: hidden;
   color: var(--lm-mt-ink);
-  --dl-l: var(--lm-mt-cool);
+  --dl-l: var(--lm-quiet-line);
   /* the light in a screen, from its middle outwards, and the metal around it */
-  --dl-s1: var(--lm-mt-hot);
-  --dl-deep: var(--lm-mt-to-night-far);
-  --dl-s2: color-mix(in srgb, var(--dl-deep) 55%, var(--lm-mt-cool));
+  --dl-hot: color-mix(in oklab, var(--dl-l) 20%, var(--lm-mt-hot));
+  --dl-s1: var(--dl-hot);
+  --dl-deep: var(--lm-quiet-deep);
+  --dl-s2: color-mix(in srgb, var(--dl-deep) 55%, var(--dl-l));
   --dl-s3: color-mix(in srgb, var(--dl-deep) 66%, var(--lm-mt-bg));
   --dl-s4: color-mix(in srgb, var(--dl-deep) 32%, var(--lm-mt-bg));
-  --dl-m1: color-mix(in srgb, var(--lm-mt-cool) 42%, var(--lm-mt-bg));
+  --dl-m1: color-mix(in srgb, var(--dl-l) 42%, var(--lm-mt-bg));
   --dl-m2: color-mix(in srgb, var(--dl-deep) 15%, var(--lm-mt-bg));
   --dl-m3: color-mix(in srgb, var(--dl-deep) 30%, var(--lm-mt-bg));
-  --dl-off: color-mix(in srgb, var(--lm-mt-cool) 6%, var(--lm-mt-bg));
-  --dl-bird: var(--lm-mt-hot);
-  --dl-edge: var(--lm-mt-hot);
-  --dl-edge: var(--lm-mt-hot);
+  --dl-off: color-mix(in srgb, var(--dl-l) 6%, var(--lm-mt-bg));
+  --dl-disc: color-mix(in srgb, var(--dl-deep) 14%, var(--lm-mt-bg));
+  --dl-bird: var(--dl-hot);
+  --dl-edge: var(--dl-hot);
   --dl-halo: 0 0 26px var(--lm-mt-bg), 0 0 10px var(--lm-mt-bg), 0 0 3px var(--lm-mt-bg);
-}
-
-/* her teal, as deep as it is by day */
-[data-lumen][data-palette="dune"] .lm-devices {
-  --dl-deep: color-mix(in srgb, var(--lm-mt-day-line) 78%, var(--lm-mt-cool));
 }
 
 [data-lumen][data-palette="pearl"] .lm-devices {
   --dl-s1: var(--lm-mt-glass2);
-  --dl-s2: color-mix(in srgb, var(--lm-mt-cool) 13%, var(--lm-mt-bg));
-  --dl-s3: color-mix(in srgb, var(--lm-mt-cool) 27%, var(--lm-mt-bg));
-  --dl-s4: color-mix(in srgb, var(--lm-mt-cool) 40%, var(--lm-mt-bg));
+  --dl-s2: color-mix(in srgb, var(--dl-l) 18%, var(--lm-mt-bg));
+  --dl-s3: color-mix(in srgb, var(--dl-l) 27%, var(--lm-mt-bg));
+  --dl-s4: color-mix(in srgb, var(--dl-l) 40%, var(--lm-mt-bg));
   --dl-m1: var(--lm-mt-glass2);
-  --dl-m2: color-mix(in srgb, var(--lm-mt-cool) 17%, var(--lm-mt-bg));
-  --dl-m3: color-mix(in srgb, var(--lm-mt-cool) 27%, var(--lm-mt-bg));
-  --dl-off: color-mix(in srgb, var(--lm-mt-cool) 24%, var(--lm-mt-bg));
-  --dl-bird: var(--lm-mt-cool);
-  --dl-edge: var(--lm-mt-glass2);
+  --dl-m2: color-mix(in srgb, var(--dl-l) 17%, var(--lm-mt-bg));
+  --dl-m3: color-mix(in srgb, var(--dl-l) 27%, var(--lm-mt-bg));
+  --dl-off: color-mix(in srgb, var(--dl-l) 24%, var(--lm-mt-bg));
+  --dl-disc: color-mix(in srgb, var(--dl-l) 82%, var(--lm-mt-bg));
+  --dl-bird: var(--dl-l);
   --dl-edge: var(--lm-mt-glass2);
 }
 
@@ -68,7 +65,7 @@
   vector-effect: non-scaling-stroke;
 }
 
-[data-lumen] .lm-dl-dev :is(.lm-dl-dark, .lm-dl-light, .lm-dl-glass, .lm-dl-eye, .lm-dl-waits, .lm-dl-pad, .lm-dl-flock path, .lm-dl-passes path) {
+[data-lumen] .lm-dl-dev :is(.lm-dl-dark, .lm-dl-light, .lm-dl-ground, .lm-dl-around, .lm-dl-disc, .lm-dl-glass, .lm-dl-eye, .lm-dl-waits, .lm-dl-pad, .lm-dl-flock path, .lm-dl-passes path) {
   stroke: none;
 }
 
@@ -114,6 +111,45 @@
 
 [data-lumen] .lm-dl-s4 {
   stop-color: var(--dl-s4);
+}
+
+/* light that rises thins out at the top; what is heavy is dimmer the lower it stands */
+[data-lumen] .lm-dl-f1 {
+  stop-color: var(--dl-bird);
+  stop-opacity: 0.36;
+}
+
+[data-lumen] .lm-dl-f1[data-light="rises"] {
+  stop-opacity: 0;
+}
+
+[data-lumen] .lm-dl-f2 {
+  stop-color: var(--dl-bird);
+  stop-opacity: 0.9;
+}
+
+/* she herself: her own picture on its own ground, and the light of the screen around her */
+[data-lumen] .lm-dl-ground {
+  fill: var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-dl-herself {
+  animation: lm-dl-comes 0.6s ease-out backwards;
+}
+
+[data-lumen] .lm-dl-h1 {
+  stop-color: var(--dl-s2);
+  stop-opacity: 0;
+}
+
+[data-lumen] .lm-dl-h2 {
+  stop-color: var(--dl-s2);
+  stop-opacity: 0.5;
+}
+
+/* a dark body in front of the light */
+[data-lumen] .lm-dl-disc {
+  fill: var(--dl-disc);
 }
 
 [data-lumen] .lm-dl-g1 {
@@ -252,7 +288,7 @@
 
 [data-lumen] .lm-dl-rise {
   fill: none;
-  stroke: var(--lm-mt-hot);
+  stroke: var(--dl-hot);
   stroke-width: calc(1.6px / var(--dl-k, 1));
   transition: transform 1.1s var(--lm-home-ease);
 }
@@ -799,7 +835,7 @@
   inset-block-start: var(--dl-ly);
   block-size: 1.5px;
   translate: 0 -50%;
-  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 10% 90%, transparent);
+  background: linear-gradient(90deg, transparent, var(--dl-l) 10% 90%, transparent);
   opacity: 0.8;
   transition: opacity 0.5s;
   animation: lm-dl-comes 0.5s backwards;
@@ -819,7 +855,7 @@
 
 [data-lumen] .lm-dl-threads path {
   fill: none;
-  stroke: var(--lm-mt-cool);
+  stroke: var(--dl-l);
   stroke-width: 1.3;
   opacity: 0.6;
   animation: lm-dl-comes 0.8s 0.3s backwards;
@@ -827,7 +863,7 @@
 
 [data-lumen] .lm-dl-threads circle {
   stroke: none;
-  fill: var(--lm-mt-hot);
+  fill: var(--dl-hot);
   animation: lm-dl-comes 0.5s 0.7s backwards;
 }
 
@@ -847,14 +883,14 @@
 }
 
 [data-lumen] .lm-dl-threads [data-look="coming"] path {
-  stroke: var(--lm-mt-hot);
+  stroke: var(--dl-hot);
   stroke-width: 2.2;
   opacity: 0.95;
   transition: stroke-dasharray 1.1s var(--lm-home-ease);
 }
 
 [data-lumen] .lm-dl-threads [data-look="coming"] .lm-dl-ahead {
-  stroke: var(--lm-mt-cool);
+  stroke: var(--dl-l);
   stroke-width: 1;
   stroke-dasharray: 2 6;
   opacity: 0.5;
@@ -919,7 +955,7 @@
   inset-inline: -4%;
   inset-block-start: 100%;
   block-size: 11px;
-  background: radial-gradient(ellipse 50% 100% at 50% 0, color-mix(in srgb, var(--lm-mt-cool) 50%, transparent), transparent);
+  background: radial-gradient(ellipse 50% 100% at 50% 0, color-mix(in srgb, var(--dl-l) 50%, transparent), transparent);
   opacity: 0.22;
 }
 
@@ -1194,6 +1230,42 @@
     font-size: var(--lm-fs-home-value);
     font-weight: 500;
   }
+}
+
+/* ---------- TEMPORARY: the switch between two ways to fill the screens (trial.tsx) ---------- */
+
+[data-lumen] .lm-dl-trial {
+  position: absolute;
+  inset-block-end: 92px;
+  inset-inline-end: max(24px, 3vw);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 4px;
+  padding-inline: 14px 4px;
+  border: 1px dashed var(--lm-mt-edge);
+  border-radius: 999px;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-trial span {
+  margin-inline-end: 6px;
+}
+
+[data-lumen] .lm-dl-trial button {
+  padding: 0.3em 0.9em;
+  border-radius: 999px;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-dl-trial button:hover {
+  background: var(--lm-mt-glass);
+}
+
+[data-lumen] .lm-dl-trial button[aria-pressed="true"] {
+  background: var(--lm-mt-ink);
+  color: var(--lm-mt-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {

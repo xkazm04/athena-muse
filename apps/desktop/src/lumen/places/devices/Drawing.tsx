@@ -1,29 +1,22 @@
 // The devices as they stand on the line (ADR 0197): a computer on its stand, a laptop, a tablet on its support, a phone
-// in its cradle. Each is told from the others by its outline alone, so it is known at the size of a thumb. They are made
-// of what she is made of: in a screen where she is, the swallows of her hair fly over her line; one bird waits at the
-// door of a device that asks; nothing flies in one she is not on; and light rises in one that is being set up. Every
-// colour is the sheet's (devices.css).
+// in its cradle. Each is told from the others by its outline alone, so it is known at the size of a thumb. In a screen
+// where she is there is what she is made of (motifs.ts), or she herself (portrait.ts); one piece of it waits at the door
+// of a device that asks; nothing is in one she is not on; and light rises in one that is being set up. Every colour is
+// the sheet's (devices.css).
 
 import { memo, useId, useMemo, useRef } from "react";
+import { DEFAULT_FORM } from "../../meeting/forms";
+import films from "../../meeting/films.json";
+import type { AthenaForm } from "../../meeting/types";
 import { type Device, type Form, SIZE } from "./model";
+import { COMING, type Portrait } from "./portrait";
+import { type Box, LINE, motifOf, type Piece, some } from "./motifs";
 
 /** `stopped`: it was being set up, and that came to nothing. */
 export type Look = "lit" | "dim" | "asking" | "needs" | "coming" | "outline" | "stopped";
 
 export const lookOf = (d: Device): Look => (d.standing === "asking" ? "asking" : d.standing === "needs" ? "needs" : d.standing === "self" || d.standing === "here" ? "lit" : "dim");
 
-/** A swallow in flight to the right, both wings up; about 24 long. */
-const BIRD = "M10-1C7-2.6 5-2.6 3.6-2.4 4-6.4 3-10.6-.4-14.6-.2-9.6-1.4-5.4-3.4-2.2-7.4-5-12-6.4-17-6.4-12-3.4-8.4-.4-6 1.8-9 3-11.6 4.6-14 7-9.4 5.8-5 4.6-1 3.4 3.4 2.2 7.2.8 10-1Z";
-/** The same bird from the side, sitting; its feet are at 0 0. */
-const SITS = "M-21 5C-15 1-10-3-7-8-4-15 2-19 8-18.4 9.4-22 14.4-22.6 16.2-19.4L20.6-18 16-16.4C15.8-9 9-2.6 1-1.6-5-.8-13 2.2-21 5Z";
-
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  r: number;
-}
 const SCREEN: Readonly<Record<Form, Box>> = {
   desk: { x: 11, y: 11, w: 518, h: 298, r: 5 },
   laptop: { x: 45, y: 11, w: 290, h: 184, r: 4 },
@@ -31,88 +24,22 @@ const SCREEN: Readonly<Record<Form, Box>> = {
   phone: { x: 6, y: 5, w: 72, h: 152, r: 11 },
 };
 
-/** Her line in a screen: so far down. */
-const LINE = 0.8;
-
-export interface Bird {
-  x: number;
-  y: number;
-  a: number;
-  s: number;
-}
-
-/** The currents her hair flies in, in shares of the screen: from, two points that pull, to. */
-const CURRENTS: readonly (readonly [number, number, number, number, number, number, number, number])[] = [
-  [-0.06, 0.62, 0.3, 0.86, 0.44, 0.24, 1.06, 0.14],
-  [-0.06, 0.36, 0.26, 0.6, 0.5, 0.1, 1.06, -0.04],
-  [-0.02, 0.8, 0.4, 0.82, 0.6, 0.52, 1.06, 0.4],
-];
-
-/** So many fly in one that came forward. */
+/** So many swallows fly in one that came forward; of another motif so many as it has for one of them. */
 const FULL: Readonly<Record<Form, number>> = { desk: 230, laptop: 180, tablet: 150, phone: 96 };
 
-/** A number from 0 to 1, the same for the same two. */
-const some = (i: number, k: number) => {
-  const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
-  return v - Math.floor(v);
-};
-
-/** Any word as a small number: each device has a flight of its own, and always the same. */
+/** Any word as a small number: each device has a picture of its own, and always the same. */
 export const seedOf = (key: string): number => [...key].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 7);
 
-/** `n` swallows over the line of a screen, most of them small and close to their current, one in nine large and near. */
-export function flight({ x, y, w, h }: Box, n: number, seed: number): Bird[] {
-  // many are a current, few are birds
-  const size = (Math.sqrt((w * h) / n) / 25) * Math.min(1, 8 / Math.sqrt(n));
-  const lift = (some(seed, 1) - 0.5) * 0.12;
-  return Array.from({ length: n }, (_, i) => {
-    const [x0, y0, x1, y1, x2, y2, x3, y3] = CURRENTS[i % 3]!;
-    const u = (Math.floor(i / 3) + some(i, seed)) / Math.ceil(n / 3);
-    const v = 1 - u;
-    const at = (a: number, b: number, c: number, d: number) => v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d;
-    const to = (a: number, b: number, c: number, d: number) => v * v * (b - a) + 2 * v * u * (c - b) + u * u * (d - c);
-    const near = i % 9 === 4;
-    const off = (some(i, seed + 3) + some(i, seed + 4) - 1) * (near ? 0.24 : 0.075);
-    return {
-      x: x + at(x0, x1, x2, x3) * w,
-      y: Math.min(y + (LINE - 0.04) * h, y + (at(y0, y1, y2, y3) + off + lift) * h),
-      a: (Math.atan2(to(y0, y1, y2, y3) * h, to(x0, x1, x2, x3) * w) * 180) / Math.PI + (some(i, seed + 5) - 0.5) * 26,
-      s: size * (near ? 1.2 + some(i, 9) * 0.9 : 0.34 + some(i, 8) * 0.42),
-    };
-  });
-}
-
-/** They come in so many turns, one after the other, and each turn is one path: a path and a fade for every bird would be
- *  a surface of the graphics card for every bird. */
+/** The pieces come in so many turns, one after the other, and each turn is one path: a path and a fade for every piece
+ *  would be a surface of the graphics card for every piece. */
 const TURNS = 6;
 const TURN_MS = 116;
 
-/** `BIRD` as its corners, to be laid down where one flies. */
-const CORNERS = [...BIRD.matchAll(/([MCZ])|(-?(?:\d*\.\d+|\d+))/g)].map(([word, letter]) => letter ?? Number(word));
-
-/** Several birds as one outline. */
-export function outline(birds: readonly Bird[]): string {
-  let d = "";
-  for (const { x, y, a, s } of birds) {
-    const [cos, sin] = [Math.cos((a * Math.PI) / 180) * s, Math.sin((a * Math.PI) / 180) * s];
-    let px: number | null = null;
-    for (const c of CORNERS) {
-      if (typeof c === "string") d += c;
-      else if (px === null) px = c;
-      else {
-        d += `${Math.round((x + px * cos - c * sin) * 100) / 100} ${Math.round((y + px * sin + c * cos) * 100) / 100} `;
-        px = null;
-      }
-    }
-  }
-  return d;
-}
-
-/** Which birds come in together, by the name of their turn. The first `line` are there when it stands among the others,
+/** Which pieces come in together, by the name of their turn. The first `line` are there when it stands among the others,
  *  and the rest join them when it is near. `rose`: it is being set up, and they rise with its light, those of each step
  *  after the ones before. */
-export function turnsOf(birds: readonly Bird[], line: number, { y, h }: Pick<Box, "y" | "h">, rose: readonly number[] = []): [string, Bird[]][] {
-  const turns = new Map<string, Bird[]>();
+export function turnsOf<T extends Pick<Piece, "y">>(birds: readonly T[], line: number, { y, h }: Pick<Box, "y" | "h">, rose: readonly number[] = []): [string, T[]][] {
+  const turns = new Map<string, T[]>();
   birds.forEach((b, i) => {
     const step = rose.findIndex((far) => far >= 1 || (b.y - y) / h > 1 - far);
     if (rose.length && step < 0) return;
@@ -125,11 +52,11 @@ export function turnsOf(birds: readonly Bird[], line: number, { y, h }: Pick<Box
 /** How far it has come so far, step by step; one that fell back begins there again. */
 export const risen = (rose: readonly number[], far: number): readonly number[] => (rose.at(-1) === far ? rose : [...rose.filter((r) => r < far), far]);
 
-const Flown = memo(function Flown({ turns }: { turns: readonly [string, Bird[]][] }) {
+const Pieces = memo(function Pieces({ turns, fill }: { turns: readonly [string, Piece[]][]; fill: string | undefined }) {
   return (
-    <g className="lm-dl-flock">
-      {turns.map(([turn, birds], i) => (
-        <path key={turn} d={outline(birds)} style={{ animationDelay: `${(i % TURNS) * TURN_MS}ms` }} />
+    <g className="lm-dl-flock lm-dl-stirs" style={fill ? { fill } : undefined}>
+      {turns.map(([turn, pieces], i) => (
+        <path key={turn} d={pieces.map((p) => p.d).join("")} style={{ animationDelay: `${(i % TURNS) * TURN_MS}ms` }} />
       ))}
     </g>
   );
@@ -181,26 +108,43 @@ function Body({ form, m, s, e }: { form: Form; m: string; s: string; e: string }
   );
 }
 
+/** She as she stands in a screen, of its height, so far up; and where her face is in her picture, of its width: a phone shows
+ *  no more than that. */
+const TALL: Readonly<Record<Form, number>> = { desk: 1.3, laptop: 1.3, tablet: 1.04, phone: 0.92 };
+const UP: Readonly<Record<Form, number>> = { desk: 0.1, laptop: 0.1, tablet: -0.02, phone: -0.06 };
+const FACE: Partial<Record<string, number>> = { flock: 0.56, glass: 0.43, eclipse: 0.42, frost: 0.47, ink: 0.56 };
+
+function Herself({ form, who, href, glass }: { form: Form; who: AthenaForm; href: string; glass: Box }) {
+  const h = glass.h * TALL[form];
+  const w = (h * films.width) / films.height;
+  return <image className="lm-dl-herself lm-dl-stirs" href={href} x={glass.x + glass.w / 2 - w * (FACE[who] ?? 0.5)} y={glass.y - h * UP[form]} width={w} height={h} />;
+}
+
 /**
- * `far`: how much of it is set up, 0 to 1. `birds`: so many fly in it on the line, fewer where it is small. `near`: it came
- * forward, and there is room for all of them. `seed`: whose flight it is (`seedOf`).
+ * `who`: whose device it is. `portrait`: she herself is in it, in place of what she is made of; null where there
+ * is no picture of her, and then it is what she is made of after all. `far`: how much of it is set up,
+ * 0 to 1. `birds`: so many swallows, or as much of another motif, are in it on the line, fewer where it is small. `near`:
+ * it came forward, and there is room for all of them. `seed`: whose picture it is (`seedOf`).
  */
-export const Drawing = memo(function Drawing({ form, look, far = 0, birds = 0, near = false, seed = 7 }: { form: Form; look: Look; far?: number; birds?: number; near?: boolean; seed?: number }) {
+export const Drawing = memo(function Drawing({ form, look, who = DEFAULT_FORM, portrait = null, far = 0, birds = 0, near = false, seed = 7 }: { form: Form; look: Look; who?: AthenaForm; portrait?: Portrait; far?: number; birds?: number; near?: boolean; seed?: number }) {
   const id = useId();
   const { w, h } = SIZE[form];
   const inner = SCREEN[form];
-  const n = near ? FULL[form] : birds;
+  const motif = motifOf(who);
+  const line = Math.round(birds * motif.share);
+  const n = near ? Math.round(FULL[form] * motif.share) : line;
   const lives = look === "lit" || look === "coming";
-  const flown = useMemo(() => (lives ? flight(inner, n, seed) : []), [lives, inner, n, seed]);
-  // once it is there its birds stay as they rose
+  const own = lives && portrait === null;
+  const made = useMemo(() => (own ? motif.pieces(inner, n, seed) : []), [own, motif, inner, n, seed]);
+  // once it is there its pieces stay as they rose
   const rose = useRef<readonly number[]>([]);
   if (look === "coming") rose.current = risen(rose.current, far);
   else if (rose.current.length) rose.current = look === "lit" ? risen(rose.current, 1) : [];
   const steps = rose.current;
-  const turns = useMemo(() => turnsOf(flown, birds, inner, steps), [flown, birds, inner, steps]);
+  const turns = useMemo(() => turnsOf(made, line, inner, steps), [made, line, inner, steps]);
   const glass = { x: inner.x, y: inner.y, width: inner.w, height: inner.h, rx: inner.r };
   const [mx, my] = [inner.x + inner.w / 2, inner.y + inner.h / 2];
-  const line = inner.y + inner.h * LINE;
+  const ly = inner.y + inner.h * LINE;
   const plus = Math.min(inner.w, inner.h) * 0.17;
   const open = look === "outline" || look === "coming" || look === "stopped";
   return (
@@ -230,6 +174,18 @@ export const Drawing = memo(function Drawing({ form, look, far = 0, birds = 0, n
           <stop className="lm-dl-s2" offset="0.24" />
           <stop className="lm-dl-s0" offset="1" />
         </radialGradient>
+        {motif.light ? (
+          <linearGradient id={`${id}f`} gradientUnits="userSpaceOnUse" x1="0" {...(motif.light === "rises" ? { y1: inner.y, y2: ly } : { y1: ly, y2: inner.y })} x2="0">
+            <stop className="lm-dl-f1" data-light={motif.light} offset="0.08" />
+            <stop className="lm-dl-f2" offset="0.82" />
+          </linearGradient>
+        ) : null}
+        {portrait === null ? null : (
+          <radialGradient id={`${id}h`} cx="0.5" cy="0.42" r="0.72">
+            <stop className="lm-dl-h1" offset="0.4" />
+            <stop className="lm-dl-h2" offset="1" />
+          </radialGradient>
+        )}
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="0.8" y2="1">
           <stop className="lm-dl-g1" offset="0" />
           <stop className="lm-dl-g2" offset="0.44" />
@@ -247,21 +203,30 @@ export const Drawing = memo(function Drawing({ form, look, far = 0, birds = 0, n
           <g className="lm-dl-world" style={look === "coming" ? { clipPath: `inset(${((1 - far) * 100).toFixed(1)}% 0 0 0)` } : undefined}>
             <rect className="lm-dl-light" {...glass} fill={`url(#${id}n)`} />
             <rect className="lm-dl-light" {...glass} fill={`url(#${id}l)`} />
-            <path className="lm-dl-horizon" d={`M${inner.x} ${line}h${inner.w}`} />
+            <path className="lm-dl-horizon" d={`M${inner.x} ${ly}h${inner.w}`} />
             {lives ? <path className="lm-dl-water" d={water(inner)} /> : null}
+            {own && motif.body ? <path className="lm-dl-disc" d={motif.body(inner)} /> : null}
+            {lives && portrait && portrait !== COMING ? (
+              <>
+                <rect className="lm-dl-ground" {...glass} />
+                <Herself form={form} who={who} href={portrait} glass={inner} />
+                <rect className="lm-dl-around" {...glass} fill={`url(#${id}h)`} />
+              </>
+            ) : null}
           </g>
         )}
         {look === "coming" ? <path className="lm-dl-rise" d={`M${inner.x} ${inner.y}h${inner.w}`} style={{ transform: `translateY(${((1 - far) * inner.h).toFixed(1)}px)` }} /> : null}
-        <Flown turns={turns} />
-        {look === "lit" ? (
+        {own ? <Pieces turns={turns} fill={motif.light ? `url(#${id}f)` : undefined} /> : null}
+        {/* nothing flies in front of her face */}
+        {look === "lit" && own ? (
           <g className="lm-dl-passes" style={{ transform: `translate(${inner.x}px, ${(inner.y + inner.h * 0.5).toFixed(0)}px)` }}>
-            <path d={BIRD} transform={`scale(${(Math.min(inner.w, inner.h) / 150).toFixed(2)})`} />
+            <path d={motif.flies} transform={`scale(${(Math.min(inner.w, inner.h) / 150).toFixed(2)})`} />
           </g>
         ) : null}
         {open && look !== "coming" ? null : <rect className="lm-dl-glass" {...glass} fill={`url(#${id}g)`} />}
       </g>
       {open ? null : <rect className="lm-dl-seam" {...glass} />}
-      {look === "asking" ? <path className="lm-dl-waits" d={SITS} transform={`translate(${mx} ${line}) scale(${(Math.min(inner.w, inner.h) / 86).toFixed(2)})`} /> : null}
+      {look === "asking" ? <path className="lm-dl-waits" d={motif.waits} transform={`translate(${mx} ${ly}) scale(${(Math.min(inner.w, inner.h) / 86).toFixed(2)})`} /> : null}
       {look === "needs" || look === "stopped" ? <path className="lm-dl-broken" d={`M${mx - plus * 1.5} ${my}h${plus}M${mx + plus * 0.5} ${my}h${plus}`} /> : null}
       {look === "outline" ? <path className="lm-dl-plus" d={`M${mx - plus} ${my}h${plus * 2}M${mx} ${my - plus}v${plus * 2}`} /> : null}
       {form === "phone" && !open ? <rect className="lm-dl-eye" x={w / 2 - 10} y="10" width="20" height="5.6" rx="2.8" /> : null}

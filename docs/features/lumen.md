@@ -184,7 +184,9 @@ Settings at that speed). In Settings what follows is now one fade and not 223 sm
 something. The person's colour is the accent: buttons, links, the focus ring, small headings. Whoever has chosen none
 wears what her form brings (ADR 0131: Battoulah's violet, between Iris and Orchid), and with the other ten the palette's
 own. Her form is the light behind the page: the three lights, the dots and the scrollbars. A project's pages wear
-the project's colour instead of both.
+the project's colour instead of both. What is quiet in a drawn scene (the sky of the projects, the metal, light and lines
+of the devices) takes its hue from the person's colour, else from her, at the palette's own lightness: `--lm-quiet`,
+`--lm-quiet-line` and `--lm-quiet-deep` (ADR 0206). A line near amber loses its colour, so that what waits stands out.
 
 ## One look, worn per situation
 

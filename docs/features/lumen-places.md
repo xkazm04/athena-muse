@@ -39,6 +39,8 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   ([buildup](buildup.md#decisions)).
 - **Projects** (`#projects`, [ADR 0197](../adr/0197-the-pages-beside-home-show-one-thing-first.md)). A night over a
   horizon, and in it every project a star:
+  - the milky way, its dust and the horizon are in the person's colour, or hers where none was chosen (ADR 0206), and
+    change with it at once; the stars, the kinds and what waits keep theirs;
   - a kind she judged (Home, Work, Garden, ...) is a constellation in the figure of an everyday thing, in its own place from
     day to day (kept on this computer);
   - a star is as bright as its project is alive, has rays when it moved this week, and its road goes round it as far as it
@@ -83,6 +85,13 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 - **Devices** (`#devices`). Everything the person has stands on her line, what is here now large, what was away for long
   small and together. Adding one starts with her: she looks at what is there, does what she can and says the one step
   that is the person's; by hand it is only offered beside a step that came to a stop ([devices](devices.md)).
+  - Metal, light and lines are in the person's colour, or hers where none was chosen (ADR 0206); amber still means that
+    something waits for the person.
+  - A screen she is in shows what she is made of: swallows, splinters, a brushed ring, northern lights, plates of stone, a
+    corona, smoke, cloth, frost, spikes of ink, currents of light, and embers for whoever was made here. One piece of it
+    waits at the door of a device that asks.
+  - For now a switch at the lower edge, *Two looks to try*, puts Athena herself in the screens instead. It is kept on this
+    computer and goes when one look is picked (`places/devices/trial.tsx`).
 - **Theming** (`#avatar`): her form, the palette and the light ([Lumen](lumen.md#her-page)).
 - **Old addresses.** Every hash of the older views lands on its home; `#stage...` is rewritten to
   `#start`, and `#chores...` to `#projects` (ADR 0132). The setup's "Start your first project" opens the build-up.
