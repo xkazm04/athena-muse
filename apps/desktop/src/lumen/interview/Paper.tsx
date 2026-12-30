@@ -9,6 +9,7 @@ import { t, type MessageKey } from "../locale/t";
 import { secretWords } from "../pages/frame/secret";
 import { HoldButton } from "../shell/parts";
 import { useEscape } from "./here";
+import { PaperTwin } from "./PaperTwin";
 
 export interface PaperProps {
   b: BuildUp;
@@ -136,6 +137,12 @@ export function Paper({ b, standing, refused, onSign, onAsk, onAll, onMeanwhile,
             </li>
           );
         })}
+        {b.plan?.twin ? (
+          <li>
+            <small>{t("interview.paper.twin")}</small>
+            <PaperTwin b={b} twin={b.plan.twin} />
+          </li>
+        ) : null}
         {writes ? (
           <li className="lm-iv__coming" aria-hidden="true">
             <small>{t("interview.paper.counts")}</small>

@@ -1,4 +1,4 @@
-# 0205 - Twins belong to projects: two doors, one signature
+# 0207 - Twins belong to projects: two doors, one signature
 
 Status: accepted
 Date: 2026-12-30
@@ -46,5 +46,5 @@ This supersedes:
 - The plan's instruction grew by 659 characters on every reading, and a project's chat without a twin carries 931 more
   for the tool. Neither was measured on a real model: whether she proposes a twin at the right time is not known yet.
 - A twin that has a project of its own from before keeps it; nothing is moved.
-- `POST /twins {space_id: ""}` still answers until no window asks for it.
+- `POST /twins` needs a project: `""` made one of its own and is refused now.
 - A folder's onboarding writes its plan in code and never proposes a twin; its chat can.

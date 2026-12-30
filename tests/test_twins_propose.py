@@ -1,4 +1,4 @@
-"""A twin for a project, by its two doors (ADR 0205): the paper of a build-up whose plan calls for one,
+"""A twin for a project, by its two doors (ADR 0207): the paper of a build-up whose plan calls for one,
 and `twin_add` in the project's own chat. One signature makes one twin, still to be set up, where what was
 agreed already stands; it writes to nobody before it is live."""
 

@@ -1,6 +1,6 @@
 # 0113 - The first run is a meeting, and her first message is the person's own
 
-Status: accepted; §9 amended by [0205](0205-twins-belong-to-projects.md) on 2026-12-30 (the meeting stores no twin)
+Status: accepted; §9 amended by [0207](0207-twins-belong-to-projects.md) and [0210](0210-a-twin-is-reached-from-its-project.md) on 2026-12-30 (the meeting stores no twin)
 Date: 2026-12-27
 
 ## Context

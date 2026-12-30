@@ -1,4 +1,4 @@
-// She herself in the screens she is in (ADR 0206): the one moment of her film at which she rests, as the seats of the
+// She herself in the screens she is in (ADR 0208): the one moment of her film at which she rests, as the seats of the
 // meeting have it, and of whoever was made here her still. One picture for all the devices of the page, and it is kept:
 // the page is opened often, and she is the same.
 

@@ -61,7 +61,6 @@ export const pace = (m: Meet) => async (): Promise<StepEnd> => {
       m.out.sound.pluck(0.2 + Math.random() * 0.6, 0.3);
       await m.run.wait(330);
     }
-    m.her.postpone("twin");
     await m.run.wait(700);
     return { to: "summary" };
   }

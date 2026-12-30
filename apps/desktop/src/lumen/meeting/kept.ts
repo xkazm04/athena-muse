@@ -22,7 +22,6 @@ export const ORDER = [
   "manner",
   "candour",
   "hear", // how you talk with each other every day
-  "twin",
   "summary",
   "next", // what was on your mind goes on in the app
 ] as const;
@@ -107,6 +106,10 @@ function madeOf(v: unknown): MadePage | null {
   return p && typeof p.id === "string" && p.id && typeof p.words === "string" ? { id: p.id, words: p.words, ...(p.begun === true ? { begun: true } : {}) } : null;
 }
 
+/** An earlier Athena asked about a twin before the summary: whoever stopped there goes on after it, and is not asked
+ *  again what they had answered already. */
+const standsAt = (v: unknown): StepId => (isStep(v) ? v : v === "twin" ? "summary" : FRESH.at);
+
 /** What storage holds, made whole: a step this version no longer has, or a value it does not know, is left out. */
 export function parseKept(raw: string | null): Kept {
   let v: Partial<Record<keyof Kept, unknown>> = {};
@@ -118,7 +121,7 @@ export function parseKept(raw: string | null): Kept {
   if (!v || typeof v !== "object") v = {};
   const made = madeOf(v.made);
   return {
-    at: isStep(v.at) ? v.at : FRESH.at,
+    at: standsAt(v.at),
     name: typeof v.name === "string" ? v.name : "",
     wish: wishOf(v.wish),
     ...(VOICES.some((x) => x.id === v.voice) ? { voice: v.voice as VoiceId } : {}),

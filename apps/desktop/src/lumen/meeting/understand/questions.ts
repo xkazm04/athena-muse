@@ -37,7 +37,7 @@ export const wantsToKnow = (s: Sentence): boolean => s.asks || WANTS_TO_KNOW.tes
 
 const IS_WHY = /^ (?:(?:so|and|but|well|okay|oh) )*(?:why|how come|لماذا|ليش|ليه) /;
 /** "Why do you need the microphone?" is about this question, and not about the microphone. */
-const LESS_THAN_WHY: ReadonlySet<About> = new Set<About>(["listen", "key", "claude", "chatgpt", "twin", "which", "change", "long", "what"]);
+const LESS_THAN_WHY: ReadonlySet<About> = new Set<About>(["listen", "key", "claude", "chatgpt", "which", "change", "long", "what"]);
 
 /** "Can I switch later?" is about switching, and "I'd like to know more about Claude" about Claude. */
 const BESIDE_IT = new Set("later afterwards anytime today tomorrow exactly somehow know learn wonder wondering explain information info heard used tried compare".split(" "));

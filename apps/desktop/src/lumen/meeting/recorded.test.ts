@@ -4,7 +4,10 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { meeting as arabic } from "../locale/ar.meeting";
+import { setup as arabicSetup } from "../locale/ar.setup";
 import { meeting } from "../locale/en.meeting";
+import { setup } from "../locale/en.setup";
 import type { PackIndex } from "./live/recordings";
 import { FIRST_VOICE, VOICES } from "./voices";
 
@@ -18,5 +21,15 @@ describe("her recordings", () => {
     const index = JSON.parse(readFileSync(new URL(`../../../public/meeting/voices/${id}.json`, import.meta.url), "utf8")) as PackIndex;
     const recorded = Object.fromEntries(Object.entries(index.voices[id]!).map(([line, clip]) => [line, clip.text]));
     expect(recorded).toEqual(Object.fromEntries(LINES.filter(([line]) => id === FIRST_VOICE || !FIRST_ONLY.test(line))));
+  });
+});
+
+describe("the first run", () => {
+  it.each([
+    ["English", { ...setup, ...meeting }, /\btwins?\b/i],
+    ["Arabic", { ...arabicSetup, ...arabic }, /توأم|توائم/],
+  ])("speaks of no twin in %s: a project has one, and there is none yet", (_, words, twin) => {
+    const named = Object.entries(words).filter(([, text]) => twin.test(JSON.stringify(text)));
+    expect(named.map(([key]) => key)).toEqual([]);
   });
 });

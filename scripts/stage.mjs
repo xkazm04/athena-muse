@@ -397,7 +397,7 @@ export const placesOf = (d) => {
     ["devices", "#devices"],
     ["monitoring", "#monitoring"],
     ["lab", "#lab"],
-    ["twins", "#twins"],
+    ["twin", `#projects/${relay}/twin`],
     ["settings", "#settings"],
     ["avatar", "#avatar"],
     ["avatar-light", "#avatar/light"],

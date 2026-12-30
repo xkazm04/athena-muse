@@ -457,10 +457,6 @@
   color: var(--lm-mt-cool);
 }
 
-[data-lumen] .lm-mt-label[data-now]:is([data-label="twin"], [data-label="habit"]) .lm-mt-label__name {
-  color: var(--lm-mt-you);
-}
-
 [data-lumen] .lm-mt-label:is([data-now], [data-lit]) .lm-mt-label__value {
   opacity: 1;
 }
@@ -527,20 +523,12 @@
   opacity: 1;
 }
 
-[data-lumen] :is([data-wire="twin"], [data-wire="habit"]) :is(path, circle) {
-  stroke: var(--lm-mt-you);
-}
-
-[data-lumen] :is([data-wire="twin"], [data-wire="habit"])[data-at="set"] circle {
-  fill: var(--lm-mt-you);
-}
-
 [data-lumen][data-blueprint] [data-wire]:not([data-at=""]) {
   opacity: 0.95;
 }
 
-/* she opens her eyes, or shows what she has made, or your twin stands beside her: nobody reads labels then */
-[data-lumen]:not([data-blueprint]):is([data-mode="hush"], [data-mode="show"], [data-mode="pair"], [data-mode="end"]) :is(.lm-mt-labels, .lm-mt-wires) {
+/* she opens her eyes, or shows what she has made: nobody reads labels then */
+[data-lumen]:not([data-blueprint]):is([data-mode="hush"], [data-mode="show"], [data-mode="end"]) :is(.lm-mt-labels, .lm-mt-wires) {
   opacity: 0;
 }
 

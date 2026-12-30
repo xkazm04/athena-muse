@@ -88,6 +88,7 @@ AGREED_FRAME = (
     "with who it speaks as."
 )
 #: The name of a Project a twin made for itself, until the setup names the twin.
+#: What a twin's own Project was called while a twin could still make one (before ADR 0207).
 NEW_TWIN = "New twin"
 
 RULES = (
@@ -473,24 +474,14 @@ def begun(why: str, channels: Sequence[ChannelKind]) -> Sketch:
 
 
 def create(daemon: Daemon, space_id: Any, sketch: Sketch | None = None) -> str:
-    """A new twin at `setting_up` in a Project (never core): one that is kept, open and has no twin. With
-    `space_id` "" the twin makes its own Project, named "New twin" until the setup names the twin."""
-    if not isinstance(space_id, str):
-        raise ApiError("bad_request", 'send the twin\'s project, or "" for a new one')
-    if space_id != "":
-        daemon.spaces.get(space_id)  # unknown_ref when absent
-        if daemon.spaces.is_need(space_id):
-            raise ApiError("bad_request", said("twins.unkept"), status=409)
-        daemon.spaces.ensure_open(space_id, "nothing starts in it")
-        return daemon.twins.create(space_id, sketch)
-    made = daemon.spaces.create({"name": NEW_TWIN})["id"]
-    try:
-        twin_id = daemon.twins.create(made)
-    except ApiError:
-        daemon.spaces.erase(made)
-        raise
-    daemon.events.publish({"type": "space_changed", "space_id": made})
-    return twin_id
+    """A new twin at `setting_up` in a Project (never core): one that is kept, open and has no twin."""
+    if not isinstance(space_id, str) or space_id == "":
+        raise ApiError("bad_request", "send the project the twin is for")
+    daemon.spaces.get(space_id)  # unknown_ref when absent
+    if daemon.spaces.is_need(space_id):
+        raise ApiError("bad_request", said("twins.unkept"), status=409)
+    daemon.spaces.ensure_open(space_id, "nothing starts in it")
+    return daemon.twins.create(space_id, sketch)
 
 
 def name_of(sketch: Sketch) -> str:

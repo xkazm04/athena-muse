@@ -8,7 +8,7 @@ import { engines, settings, voiceHere } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
 import { wordsFor } from "../talk/work";
 
-const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear", "twin"];
+const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
 const WISH = { text: "I want to sell my car.", short: "sell my car", picture: "own" as const };
 const at = (step: StepId, how: How = {}): How => {
   const kept: Partial<Kept> = { name: "Alex", wish: WISH, awake: true, at: step, did: ORDER.slice(0, ORDER.indexOf(step)) };
@@ -23,7 +23,7 @@ describe("how they talk every day", () => {
     expect(cards(room).here!.sub).toContain("505");
     expect(cards(room).half!.sub).toContain("356");
     await room.press("half");
-    await room.asked("twin");
+    await room.until(() => room.kept.did.includes("hear"), "the answer to be kept");
     expect(room.daemon.told("installVoice")).toEqual([{ side: "speak", size_mb: 356 }]);
     expect(room.daemon.told<VoiceBody>("setVoice")).toEqual([{ hear: "off", speak: "on_device", voice: "af_heart" }]);
     expect(room.daemon.view.tone.talking.mode).toBe("summaries");
@@ -33,7 +33,7 @@ describe("how they talk every day", () => {
     const room = await begun(at("hear"));
     await room.asked("hear");
     await room.type("you choose");
-    await room.asked("twin");
+    await room.until(() => room.kept.did.includes("hear"), "the answer to be kept");
     expect(room.said).toContain("h.auto");
     expect(room.daemon.told("installVoice")).toEqual([]);
     expect(room.daemon.view.tone).toMatchObject({ hearing: { mode: "type" }, talking: { mode: "text" } });
@@ -45,7 +45,7 @@ describe("how they talk every day", () => {
     const room = await begun(at("hear", { daemon: { voice_: voiceHere(ready as never, ready as never) } }));
     await room.asked("hear");
     await room.type("you choose");
-    await room.asked("twin");
+    await room.until(() => room.kept.did.includes("hear"), "the answer to be kept");
     expect(room.said).toContain("g.decide");
     expect(room.daemon.told("installVoice")).toEqual([]);
     expect(room.daemon.view.tone).toMatchObject({ hearing: { mode: "whisper" }, talking: { mode: "talk" } });
@@ -69,7 +69,7 @@ describe("how they talk every day", () => {
     await room.asked("hear");
     expect(room.deck?.kind === "cards" && room.deck.cards.filter((c) => c.suggested).map((c) => c.id)).toEqual(["text"]);
     room.meeting.act("decide");
-    await room.asked("twin");
+    await room.until(() => room.kept.did.includes("hear"), "the answer to be kept");
     expect(room.daemon.view.tone).toMatchObject({ hearing: { mode: "type" }, talking: { mode: "text" } });
   });
 

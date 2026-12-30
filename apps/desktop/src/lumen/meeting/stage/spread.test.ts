@@ -32,7 +32,7 @@ describe("the labels on one side", () => {
   });
 
   it("never stand in her words, however little room there is", () => {
-    const all = spread([label("mind", 300, { limit: 340 }), label("form", 330, { limit: 340 }), label("twin", 500, { limit: 340 })], 52);
+    const all = spread([label("mind", 300, { limit: 340 }), label("form", 330, { limit: 340 }), label("hear", 500, { limit: 340 })], 52);
     for (const s of all) expect(s.y).toBeLessThanOrEqual(340);
     for (let i = 1; i < all.length; i++) expect(all[i]!.y - HIGH).toBeGreaterThan(all[i - 1]!.y);
   });

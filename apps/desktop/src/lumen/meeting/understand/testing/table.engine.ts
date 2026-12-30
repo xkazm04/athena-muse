@@ -65,7 +65,6 @@ export const ENGINE: Table = {
     ask safe: can someone hack you? | can openai read this? | does everything stay on this computer? | does it stay here? | does claude read my notes?
     ask see: what can you see? | can you see my screen? | do you see me? | can you read my emails? | can you delete my files?
     ask trust: do you make mistakes? | what if you make a mistake? | why should I trust you? | can I trust you? | is this legit?
-    ask twin: what is a twin? | what does a twin do?
     ask what: what can you do? | what can you help me with? | what are you good for? | how do you work? | what happens next?
     ask which: claude or chatgpt? | which one is faster? | compare claude and chatgpt | which would you take? | what do most people take?
     ask who: who are you? | what are you? | what is athena? | what's your name? | who is speaking?

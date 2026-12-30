@@ -1,4 +1,4 @@
-"""A twin for a project, proposed by Athena and made by one signature (ADR 0205).
+"""A twin for a project, proposed by Athena and made by one signature (ADR 0207).
 
 Two doors lead here and both end in `make`: the paper of a build-up whose plan calls for a twin
 (`buildup.session.sign`), and `twin_add`, which she may ask for in a project's own turn. What is made is a

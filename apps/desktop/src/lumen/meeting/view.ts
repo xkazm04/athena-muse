@@ -17,9 +17,6 @@ export { sentencesOf } from "../talk/words";
 export type MarkId =
   | "claude"
   | "openai"
-  | "gmail"
-  | "outlook"
-  | "slack"
   | "key"
   | "local"
   | "theta"
@@ -41,7 +38,6 @@ export type MarkId =
   | "day"
   | "sun"
   | "talk"
-  | "paste"
   | "list"
   | "check"
   | "time";
@@ -81,8 +77,6 @@ export type ScoreId =
   | "push"
   | "once"
   | "along"
-  | "copy"
-  | "own"
   | "send"
   | "awaits"
   | "again"
@@ -151,54 +145,7 @@ export type Deck =
   /** The key of a provider, typed by hand; it goes to the vault and is never read back. */
   | { kind: "key"; provider: "anthropic" | "openai"; kept: boolean; busy: boolean; problem: string }
   /** An invitation to the free trial, taken in the browser or by the code its page shows. */
-  | ({ kind: "invite" } & InviteView)
-  /** The pages of the twin (steps/twin.ts). */
-  | { kind: "twin"; page: TwinPage };
-
-/** What the twin's step shows. Its texts are the person's own, or say that they are made up. */
-export type TwinPage =
-  /** A field for messages the person wrote. `note`: who reads them, and where they stay. `read`: what the button
-   *  says, with that name in it. `texts`: what lay there before, when it is asked for once more. `most`: more of
-   *  them are not read. */
-  | { at: "paste"; note: string; read: string; texts: readonly string[]; most: number; problem: string }
-  /** What they wrote last from an account, before anything has read it: she asks whether she may. `note`: who would
-   *  read it, and what of it stays here. */
-  | { at: "sent"; note: string; read: string; items: readonly LetterView[] }
-  /** The messages, and the habits that were found in them, each standing in the person's own words. */
-  | { at: "read"; items: readonly TwinItem[]; habits: readonly HabitView[]; busy: boolean; problem: string }
-  /** What somebody could write to them, and what the twin would answer. */
-  | { at: "draft"; asks: string; draft: string; busy: boolean; problem: string };
-
-export interface LetterView {
-  id: string;
-  /** How it begins. */
-  text: string;
-  /** What it is about, "" where it has no such line; to whom it went; the day, in the person's words. */
-  about: string;
-  to: string;
-  day: string;
-  /** It may be read. */
-  on: boolean;
-}
-
-export interface TwinItem {
-  id: string;
-  /** `habit`: the one this piece of it shows, "" for none. */
-  parts: readonly { text: string; habit: string }[];
-  read: boolean;
-}
-
-export interface HabitView {
-  id: string;
-  title: string;
-  /** "In 3 of 4". */
-  seen: string;
-  /** Their own words, when they stand in a part of the message that is not shown; "" otherwise. */
-  words: string;
-  on: boolean;
-  /** Its place in the text has been shown. */
-  lit: boolean;
-}
+  | ({ kind: "invite" } & InviteView);
 
 /** What hangs from the line. */
 export interface Hanging extends HangingOf<Deck> {
@@ -265,8 +212,6 @@ export type Mode =
   | "hush"
   /** What she has made in the meantime is large beside her. */
   | "show"
-  /** Your twin stands beside her. */
-  | "pair"
   /** She says what she is. */
   | "sum"
   /** She is a mark on the line again. */
@@ -324,7 +269,7 @@ export interface Lay {
   corner: { x: number; top: number; high: number; wide: number };
 }
 
-export const LABELS: readonly LabelId[] = ["mind", "form", "hear", "twin", "light", "voice", "tone", "habit"];
+export const LABELS: readonly LabelId[] = ["mind", "form", "hear", "light", "voice", "tone"];
 
 export const NO_LABEL: LabelView = { at: "", value: "", lit: false, busy: "" };
 

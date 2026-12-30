@@ -1,4 +1,4 @@
-// What stands in a screen she is in: a piece of what she herself is made of (ADR 0206). Each of the eleven has a
+// What stands in a screen she is in: a piece of what she herself is made of (ADR 0208). Each of the eleven has a
 // motif of her own, and whoever was made on this computer has embers. A motif is a number of small pieces over the line
 // of a screen, laid down as outlines and filled with one colour of the sheet: the drawing deals them into a few paths
 // (Drawing.tsx). Nothing here is drawn by chance: the same screen has the same pieces, whenever it is opened.

@@ -1,4 +1,4 @@
-// TEMPORARY (ADR 0206): two ways to fill the screens of the devices, and a switch between them for whoever decides.
+// TEMPORARY (ADR 0208): two ways to fill the screens of the devices, and a switch between them for whoever decides.
 // Once one is picked this file goes, with its three words in the locales and its rules in devices.css, and DevicesPlace.tsx
 // says the picked one.
 

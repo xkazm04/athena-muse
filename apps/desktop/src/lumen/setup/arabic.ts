@@ -14,7 +14,6 @@ export const ARABIC = {
     hello: "تعرف على أثينا",
     engine: "محرك أثينا",
     tone: "أسلوب أثينا",
-    twin: "توأمك الرقمي",
     ready: "أثينا جاهزة",
   },
 } as const;

@@ -623,9 +623,9 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });
-    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Athena", "Think lab", "Twins", "Devices", "Monitoring", "Theming", "Setup", "Settings"]);
-    await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Twins" })));
-    expect(useMain.getState().route).toEqual({ view: "twins" });
+    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Athena", "Think lab", "Devices", "Monitoring", "Theming", "Setup", "Settings"]);
+    await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Devices" })));
+    expect(useMain.getState().route).toEqual({ view: "devices" });
     cleanup();
     vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing it removes it for good." });
     vi.mocked(api.spaceRoutines).mockResolvedValue([]);

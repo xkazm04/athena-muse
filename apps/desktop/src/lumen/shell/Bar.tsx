@@ -18,7 +18,7 @@ import { Icon, Seal, type SealState } from "./parts";
 import { Pop } from "./Pop";
 import { keepRail, readRail, settled } from "./rail";
 import { closePop, setBlueprint, togglePop, useLayers, usePop } from "./state";
-import { PLACE_KEYS, type StageKey } from "./types";
+import type { StageKey } from "./types";
 import { UpdateLine } from "./UpdateLine";
 import { Island } from "./Voice";
 
@@ -85,9 +85,7 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
             disabled={bpDisabled}
             title={
               bpDisabled
-                ? (PLACE_KEYS as readonly string[]).includes(stage)
-                  ? t("places.blueprint.none")
-                  : t("chip.blueprint.none")
+                ? t(stage === "develop" ? "chip.blueprint.none" : "places.blueprint.none")
                 : blueprint === "key"
                   ? t("chip.blueprint.key")
                   : t("chip.blueprint.title")
@@ -361,7 +359,6 @@ function Pages() {
     ["places.projects", { view: "projects" }],
     ["brand.name", { view: "athena" }],
     ["lab.title", { view: "lab" }],
-    ["pages.twins", { view: "twins" }],
     ["pages.devices", { view: "devices" }],
     ["pages.monitoring", { view: "monitoring" }],
     ["pages.theming", { view: "avatar", step: null }],

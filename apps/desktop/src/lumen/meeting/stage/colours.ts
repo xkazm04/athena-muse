@@ -44,19 +44,11 @@ export interface LineColours {
   ink: boolean;
 }
 
-/** The portrait cut out of your own sentences. */
-export interface TwinColours {
-  front: Rgb255;
-  back: Rgb255;
-  edge: Rgb255;
-}
-
 export interface Colours {
   /** What the app calls this light. */
   palette: "lumen" | "dune" | "pearl";
   ground: GroundColours;
   line: LineColours;
-  twin: TwinColours;
   /** Her blue in a being that draws in the page's colours, and the amber that always means the person. */
   being: { cool: Rgb; you: Rgb };
 }
@@ -81,7 +73,6 @@ export const COLOURS: Record<Light, Colours> = {
       corners: 0.85,
     },
     line: { cool: [170, 196, 255], hot: [243, 247, 255], warm: [255, 190, 122], ink: false },
-    twin: { front: [255, 239, 214], back: [168, 104, 60], edge: [255, 190, 122] },
     being: { cool: [0.36, 0.52, 1], you: [1, 0.745, 0.478] },
   },
   dusk: {
@@ -103,7 +94,6 @@ export const COLOURS: Record<Light, Colours> = {
       corners: 0.85,
     },
     line: { cool: [165, 230, 221], hot: [242, 255, 251], warm: [255, 184, 88], ink: false },
-    twin: { front: [255, 233, 196], back: [163, 102, 44], edge: [255, 184, 88] },
     being: { cool: [0.3, 0.82, 0.72], you: [1, 0.722, 0.345] },
   },
   day: {
@@ -125,7 +115,6 @@ export const COLOURS: Record<Light, Colours> = {
       corners: 0.5,
     },
     line: { cool: [13, 93, 100], hot: [5, 47, 53], warm: [160, 79, 18], ink: true },
-    twin: { front: [92, 47, 6], back: [180, 138, 94], edge: [164, 88, 26] },
     being: { cool: [0.02, 0.42, 0.45], you: [0.627, 0.31, 0.071] },
   },
 };

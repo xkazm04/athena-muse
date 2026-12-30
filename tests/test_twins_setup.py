@@ -296,13 +296,14 @@ def test_a_twin_needs_a_project_of_its_own(world: World) -> None:
     )
 
 
-def test_a_twin_without_a_project_makes_its_own_and_the_setup_names_it(world: World, daemon: Daemon) -> None:
-    r = world.client.post(contracts.ROUTES["twins"], json={"space_id": ""})
-    assert r.status_code == 201, r.text
-    twin_id, space = r.json()["id"], r.json()["space_id"]
-    assert space != "" and daemon.spaces.get(space)["name"] == setup.NEW_TWIN
-    again = world.client.post(contracts.ROUTES["twins"], json={"space_id": space})
-    assert again.status_code == 409 and again.json()["reason_code"]["code"] == "cards.twin.there"
+def test_a_twin_makes_no_project_and_the_setup_still_names_one_from_before(
+    world: World, daemon: Daemon
+) -> None:
+    had = len(daemon.spaces.list())
+    assert world.client.post(contracts.ROUTES["twins"], json={"space_id": ""}).status_code == 400
+    assert len(daemon.spaces.list()) == had
+    space = daemon.spaces.create({"name": setup.NEW_TWIN})["id"]  # as a twin made its own before ADR 0207
+    twin_id = world.client.post(contracts.ROUTES["twins"], json={"space_id": space}).json()["id"]
 
     world.say(twin_id, NEED)
     world.say(twin_id, choice="As Alex from Low Tide Visuals")  # her `name` piece: "Partnerships"

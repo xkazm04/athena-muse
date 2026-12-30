@@ -73,11 +73,6 @@
   --lm-su-gy: 48%;
 }
 
-[data-lumen] .lm-su-world[data-mode="twin"] {
-  --lm-su-gx: 66%;
-  --lm-su-gy: 55%;
-}
-
 [data-lumen] .lm-su-lattice {
   position: absolute;
   inset: 0;
@@ -474,15 +469,6 @@
   font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
 }
 
-/* a larger view in place of parts (the twin's mirror) */
-[data-lumen] .lm-su-viewbox {
-  position: absolute;
-  inset: 0;
-  z-index: var(--lm-z-in);
-  display: flex;
-  flex-direction: column;
-}
-
 /* ---------- the front layer: her words and one question ---------- */
 
 [data-lumen] .lm-su-card {
@@ -865,12 +851,6 @@
   color: var(--lm-su-warm);
 }
 
-[data-lumen] .lm-su-empty {
-  margin: 0;
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-bp-key);
-}
-
 [data-lumen] .lm-su-btn {
   display: inline-flex;
   align-items: center;
@@ -1228,7 +1208,7 @@
   background: color-mix(in oklab, var(--lm-su-w) 35%, transparent);
 }
 
-[data-lumen] :is(.lm-su-signin, .lm-su-apikey, .lm-su-connect, .lm-su-ex) > p:not([class]) {
+[data-lumen] :is(.lm-su-signin, .lm-su-apikey) > p:not([class]) {
   margin-block: 0 12px;
   font-size: var(--lm-fs-ui);
   line-height: 1.45;
@@ -1254,25 +1234,6 @@
 }
 
 /* WhatsApp's export: the file input sits over its button, so the keyboard reaches it as a field */
-[data-lumen] .lm-su-file {
-  position: relative;
-  display: inline-flex;
-  align-self: flex-start;
-  cursor: pointer;
-}
-
-[data-lumen] .lm-su-file input {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-[data-lumen] .lm-su-file:focus-within .lm-su-btn {
-  outline: 2px solid var(--lm-a1);
-  outline-offset: 2px;
-}
 
 [data-lumen] .lm-su-kl {
   display: inline-flex;
@@ -1283,44 +1244,6 @@
 [data-lumen] .lm-su-kl > .lm-su-brand {
   inline-size: 16px;
   block-size: 16px;
-}
-
-[data-lumen] .lm-su-client {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-block: 10px 12px;
-}
-
-[data-lumen] .lm-su-connect {
-  margin-block-start: 12px;
-}
-
-[data-lumen] .lm-su-guide {
-  margin-block: -4px 12px;
-  font-size: var(--lm-fs-ui);
-  line-height: 1.45;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-su-guide summary {
-  inline-size: fit-content;
-  color: var(--lm-a1);
-  cursor: pointer;
-}
-
-[data-lumen] .lm-su-guide summary:focus-visible {
-  outline: 2px solid var(--lm-a1);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-[data-lumen] .lm-su-guide p {
-  margin-block: 6px 0;
-  max-block-size: 160px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  white-space: pre-line;
 }
 
 /* the test call: the daemon's preview and answer (settings/sent.tsx) */
@@ -1663,509 +1586,6 @@
   margin-inline-start: auto;
   font-size: var(--lm-fs-label);
   color: var(--lm-ink3);
-}
-
-/* ---------- twin: the question kinds ---------- */
-
-[data-lumen] .lm-su-ex,
-[data-lumen] .lm-su-acct,
-[data-lumen] .lm-su-limits {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-[data-lumen] .lm-su-msgs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-[data-lumen] .lm-su-opt[data-msg] {
-  align-items: flex-start;
-  gap: 9px;
-  padding-block: 9px;
-  padding-inline: 10px;
-}
-
-[data-lumen] .lm-su-opt[data-msg] .lm-su-ot small:first-child {
-  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
-  letter-spacing: var(--lm-track-tag);
-}
-
-[data-lumen] .lm-su-opt[data-msg] .lm-su-ot b {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-weight: 400;
-  font-size: var(--lm-fs-ui);
-  line-height: 1.35;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-su-opt[data-msg][data-on] .lm-su-ot b {
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-su-chk {
-  flex: none;
-  inline-size: 18px;
-  block-size: 18px;
-  margin-block-start: 1px;
-  padding: 2px;
-  border-radius: 5px;
-  border: 1px solid var(--lm-line3);
-  color: transparent;
-}
-
-[data-lumen] .lm-su-opt[data-on] .lm-su-chk {
-  border-color: var(--lm-a1);
-  background: var(--lm-a1);
-  color: var(--lm-on-a1);
-}
-
-[data-lumen] .lm-su-voice {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-[data-lumen] .lm-su-voice > :not(.lm-su-trait) {
-  grid-column: 1 / -1;
-}
-
-[data-lumen] .lm-su-trait {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 6px;
-  padding-block: 8px;
-  padding-inline: 10px;
-  border: 1px solid var(--lm-line);
-  border-radius: 12px;
-}
-
-[data-lumen] .lm-su-trait[data-off] {
-  opacity: 0.55;
-}
-
-[data-lumen] .lm-su-trait > span:first-child {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-[data-lumen] .lm-su-trait b {
-  font-weight: 500;
-  font-size: var(--lm-fs-body);
-}
-
-[data-lumen] .lm-su-trait small {
-  font-size: var(--lm-fs-label);
-  line-height: 1.3;
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-su-trait q {
-  quotes: none;
-  font-size: var(--lm-fs-label);
-  font-style: italic;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-su-seg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-[data-lumen] .lm-su-seg button {
-  padding-block: 5px;
-  padding-inline: 9px;
-  border-radius: 999px;
-  border: 1px solid var(--lm-line2);
-  font-size: var(--lm-fs-label);
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-su-seg button[data-on] {
-  border-color: var(--lm-a1);
-  background: color-mix(in oklab, var(--lm-a1) 15%, transparent);
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-su-lim {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(var(--lm-su-n, 1), 96px);
-  align-items: center;
-  gap: 6px 8px;
-  font-size: var(--lm-fs-ui);
-}
-
-[data-lumen] .lm-su-lim > b {
-  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
-  letter-spacing: var(--lm-track-label);
-  text-transform: uppercase;
-  text-align: center;
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-su-lim > span:not(.lm-su-c) {
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-su-c {
-  display: flex;
-  justify-content: center;
-}
-
-[data-lumen] .lm-su-tog {
-  inline-size: 100%;
-  block-size: 30px;
-  border-radius: 999px;
-  border: 1px solid var(--lm-line2);
-  font-size: var(--lm-fs-label);
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-su-tog[data-ask] {
-  border-color: color-mix(in oklab, var(--lm-su-w) 55%, transparent);
-  background: color-mix(in oklab, var(--lm-su-w) 8%, transparent);
-  color: var(--lm-su-warm);
-}
-
-/* ---------- twin: the mirror behind the question ---------- */
-
-[data-lumen] .lm-su-view {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 12px;
-  min-block-size: 0;
-}
-
-[data-lumen] .lm-su-vhead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-block-size: 32px;
-}
-
-[data-lumen] .lm-su-vhead small {
-  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
-  letter-spacing: var(--lm-track-label);
-  text-transform: uppercase;
-  color: var(--lm-bp-ink);
-}
-
-[data-lumen] .lm-su-vhead > span:not(.lm-su-sp) {
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-bp-key);
-}
-
-[data-lumen] .lm-su-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-[data-lumen] .lm-su-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  block-size: 28px;
-  padding-inline: 8px 10px;
-  border-radius: 999px;
-  border: 1px dashed color-mix(in oklab, var(--lm-su-l) 34%, transparent);
-  background: var(--lm-su-node);
-  white-space: nowrap;
-  font-size: var(--lm-fs-label);
-  color: var(--lm-bp-key);
-  transition:
-    border-color 0.4s,
-    color 0.4s;
-}
-
-[data-lumen] .lm-su-chip svg {
-  inline-size: 14px;
-  block-size: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-}
-
-[data-lumen] .lm-su-chip[data-set] {
-  border-style: solid;
-  border-color: color-mix(in oklab, var(--lm-su-l) 58%, transparent);
-  color: var(--lm-su-node-ink);
-}
-
-[data-lumen] .lm-su-chip[data-sign][data-set] {
-  border-color: color-mix(in oklab, var(--lm-su-live) 70%, transparent);
-  color: var(--lm-su-live);
-}
-
-[data-lumen] .lm-su-view [data-pv] {
-  border-style: dashed;
-  border-color: color-mix(in oklab, var(--lm-su-w) 80%, transparent);
-  background: var(--lm-su-ghost);
-}
-
-[data-lumen] .lm-su-view [data-land] {
-  animation: lm-su-twland 1s var(--lm-ease);
-}
-
-[data-lumen] .lm-su-mirror {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  min-block-size: 0;
-}
-
-[data-lumen] .lm-su-mirror[data-n="1"] {
-  grid-template-columns: minmax(0, 560px);
-  justify-content: center;
-}
-
-[data-lumen] .lm-su-mcol {
-  --lm-su-c: var(--lm-su-mail);
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  min-block-size: 0;
-  min-inline-size: 0;
-  overflow: hidden;
-  padding: 12px;
-  border-radius: 18px;
-  border: 1px solid color-mix(in oklab, var(--lm-su-l) 16%, transparent);
-  background: var(--lm-su-col);
-  transition: opacity 0.5s;
-}
-
-[data-lumen] .lm-su-mcol[data-ch="chat"] {
-  --lm-su-c: var(--lm-su-chat);
-}
-
-[data-lumen] .lm-su-mcol > :not(.lm-su-learn) {
-  flex-shrink: 0;
-}
-
-[data-lumen] .lm-su-mh {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding-block: 4px;
-  padding-inline: 6px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  color: var(--lm-su-node-ink);
-}
-
-[data-lumen] .lm-su-mh > :is(.lm-su-gl, .lm-su-brand) {
-  flex: none;
-  inline-size: 20px;
-  block-size: 20px;
-  color: var(--lm-su-c);
-}
-
-[data-lumen] .lm-su-mh b {
-  font-weight: 500;
-  font-size: var(--lm-fs-read);
-}
-
-[data-lumen] .lm-su-mh small {
-  margin-inline-start: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--lm-fs-label);
-  color: var(--lm-bp-key);
-}
-
-[data-lumen] .lm-su-min {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-inline-size: 92%;
-  padding-block: 9px;
-  padding-inline: 12px;
-  border-radius: 12px;
-  border-end-start-radius: 3px;
-  background: var(--lm-su-bubble);
-}
-
-[data-lumen] :is(.lm-su-min, .lm-su-mout, .lm-su-learn) > small {
-  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
-  letter-spacing: var(--lm-track-tag);
-  text-transform: uppercase;
-  color: var(--lm-bp-key);
-}
-
-[data-lumen] .lm-su-min p {
-  margin: 0;
-  font-size: var(--lm-fs-meta);
-  line-height: 1.45;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-su-mout {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-self: flex-end;
-  inline-size: 92%;
-  padding-block: 10px;
-  padding-inline: 12px;
-  border-radius: 12px;
-  border-end-end-radius: 3px;
-  border: 1px dashed color-mix(in oklab, var(--lm-su-l) 34%, transparent);
-  background: var(--lm-su-node);
-  transition: border-color 0.4s;
-}
-
-[data-lumen] .lm-su-mout[data-set] {
-  border-style: solid;
-  border-color: color-mix(in oklab, var(--lm-su-c) 60%, transparent);
-  background: color-mix(in oklab, var(--lm-su-c) 8%, var(--lm-su-node-solid));
-}
-
-[data-lumen] .lm-su-mout p {
-  margin: 0;
-  font-size: var(--lm-fs-body);
-  line-height: 1.5;
-}
-
-[data-lumen] .lm-su-held {
-  padding-inline: 4px;
-  border-radius: 4px;
-  background: color-mix(in oklab, var(--lm-su-w) 12%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--lm-su-w) 35%, transparent);
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-su-warm);
-}
-
-[data-lumen] .lm-su-mvoice {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-self: flex-end;
-  gap: 5px;
-  inline-size: 92%;
-}
-
-[data-lumen] .lm-su-mvoice i {
-  padding-block: 3px;
-  padding-inline: 9px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklab, var(--lm-su-c) 45%, transparent);
-  font-style: normal;
-  font-size: var(--lm-fs-label);
-  color: var(--lm-su-node-ink);
-}
-
-[data-lumen] .lm-su-learn {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  gap: 5px;
-  min-block-size: 0;
-  margin-block-start: 6px;
-  overflow: hidden;
-  padding-block: 4px;
-  padding-inline: 6px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 14px), transparent);
-}
-
-[data-lumen] .lm-su-learn > div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-[data-lumen] .lm-su-learn q {
-  quotes: none;
-  overflow: hidden;
-  padding-inline-start: 8px;
-  border-inline-start: 2px solid color-mix(in oklab, var(--lm-su-c) 45%, transparent);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: var(--lm-fs-label);
-  line-height: 1.35;
-  color: var(--lm-bp-key);
-}
-
-[data-lumen] .lm-su-mf {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-block-start: auto;
-  padding-block-start: 8px;
-  border-block-start: 1px solid color-mix(in oklab, var(--lm-su-l) 12%, transparent);
-  font-size: var(--lm-fs-label);
-  color: var(--lm-bp-key);
-}
-
-[data-lumen] .lm-su-match {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  min-inline-size: 0;
-}
-
-[data-lumen] .lm-su-match i {
-  flex: none;
-  inline-size: 12px;
-  block-size: 6px;
-  border-radius: 2px;
-  background: color-mix(in oklab, var(--lm-su-l) 18%, transparent);
-}
-
-[data-lumen] .lm-su-match i[data-on] {
-  background: var(--lm-su-c);
-}
-
-[data-lumen] .lm-su-match > span {
-  margin-inline-start: 6px;
-}
-
-[data-lumen] .lm-su-send {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-inline-start: auto;
-  white-space: nowrap;
-  color: var(--lm-su-warm);
-}
-
-[data-lumen] .lm-su-send svg {
-  inline-size: 14px;
-  block-size: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-}
-
-/* beside the question the columns stand either side of it */
-[data-lumen] .lm-su:not([data-exposed]) .lm-su-mirror {
-  grid-template-columns: minmax(0, 1fr) calc(var(--lm-su-cw) + 10px) minmax(0, 1fr);
-  justify-content: stretch;
-}
-
-[data-lumen] .lm-su:not([data-exposed]) .lm-su-mcol[data-ch="chat"] {
-  grid-column: 1;
-}
-
-[data-lumen] .lm-su:not([data-exposed]) .lm-su-mcol[data-ch="email"] {
-  grid-column: 3;
-}
-
-[data-lumen] .lm-su:not([data-exposed]) .lm-su-vhead > span:not(.lm-su-sp) {
-  display: none;
 }
 
 /* ---------- the greeting ---------- */
@@ -2632,10 +2052,6 @@
     grid-column: 3 / -1;
     text-align: start;
   }
-
-  [data-lumen] .lm-su:not([data-exposed]) :is(.lm-su-learn, .lm-su-mvoice, .lm-su-mf) {
-    display: none;
-  }
 }
 
 /* a shorter stage: the question keeps its options and gives up its spacing first */
@@ -2820,16 +2236,6 @@
   }
 }
 
-@keyframes lm-su-twland {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--lm-a1) 70%, transparent);
-  }
-
-  100% {
-    box-shadow: 0 0 0 18px transparent;
-  }
-}
-
 @keyframes lm-su-wave {
   from {
     scale: 1 0.35;
@@ -2841,11 +2247,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] :is(.lm-su-world, .lm-su-cin, .lm-su-trio li, .lm-su-layer, .lm-su-n[data-land], .lm-su-view [data-land], .lm-su-wave[data-on] i) {
+  [data-lumen] :is(.lm-su-world, .lm-su-cin, .lm-su-trio li, .lm-su-layer, .lm-su-n[data-land], .lm-su-wave[data-on] i) {
     animation: none;
   }
 
-  [data-lumen] :is(.lm-su-area, .lm-su-n, .lm-su-card, .lm-su-pill, .lm-su-glow, .lm-su-mcol, .lm-su-chip, .lm-su-mout) {
+  [data-lumen] :is(.lm-su-area, .lm-su-n, .lm-su-card, .lm-su-pill, .lm-su-glow) {
     transition: none;
   }
 }

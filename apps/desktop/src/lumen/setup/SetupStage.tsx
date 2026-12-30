@@ -1,7 +1,6 @@
 // The first-run setup on Lumen's stage (DESIGN.md "First run: setting up Athena", ADR 0090): Athena's
 // blueprint behind, one question in front, in the center layout. Engine (required), tone (optional),
-// twin (optional, after the tone), then the summary. `#setup/<step>` names the phase; the greeting comes
-// first on a first visit. B, the Blueprint button or the bar's chip give the blueprint the whole stage.
+// then the summary. `#setup/<step>` names the phase; the greeting comes first on a first visit. B, the Blueprint button or the bar's chip give the blueprint the whole stage.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMain } from "../../main/store";
@@ -18,7 +17,6 @@ import { engineFromDaemon, engineLinks, engineParts, enginePhase, inForceName } 
 import { bindLumen, currentStep, finishOrSave, speak, startRun, stepsOf, useRun } from "./run";
 import { line } from "../voice/lines";
 import { toneLinks, toneName, toneParts, tonePhase, dials, toneFromDaemon } from "./tone";
-import { Mirror, twinLeft, twinLinks, twinParts, twinPhase, chans } from "./twin";
 import type { Mode, PartDef, PhaseDef } from "./types";
 import { SETUP_PHASES, useWalk, type SetupPhase } from "./walk";
 import { World } from "./world";
@@ -26,11 +24,12 @@ import "./setup.css";
 
 export type View = "hello" | SetupPhase | "ready";
 
-const PHASES: Record<SetupPhase, () => PhaseDef> = { engine: enginePhase, tone: tonePhase, twin: twinPhase };
+const PHASES: Record<SetupPhase, () => PhaseDef> = { engine: enginePhase, tone: tonePhase };
 
-/** Which view `#setup/<step>` opens: the greeting before anything was seen, the summary once the engine is in. */
+/** Which view `#setup/<step>` opens: the greeting before anything was seen, the summary once the engine is in.
+ *  A step there is no longer (an address kept from an earlier Athena) goes on from what is done. */
 export function viewOf(step: string | null, seen: boolean, engineDone: boolean): View {
-  if (step === "tone" || step === "twin") return step;
+  if (step === "tone") return step;
   if (step === "ready") return "ready";
   if (step === "engine") return seen ? "engine" : "hello";
   return engineDone ? "ready" : seen ? "engine" : "hello";
@@ -43,12 +42,6 @@ export function setupSteps(): StageStep[] {
   return [
     { id: "engine", label: t("setup.engine"), sub: engine || t("setup.required"), done: !!engine },
     { id: "tone", label: t("setup.tone"), sub: w.done.tone ? toneName(dials()) : t("setup.optional"), done: !!w.done.tone },
-    {
-      id: "twin",
-      label: t("setup.twin"),
-      sub: w.done.twin ? chans(false).map((c) => t(c === "chat" ? "setup.twin.ch.chat" : "setup.twin.ch.email")).join(" + ") : w.twinSkipped ? t("setup.ready.notNow") : t("setup.optional"),
-      done: !!w.done.twin,
-    },
     { id: "ready", label: t("setup.ready"), sub: engine ? t("setup.ready.yours") : t("setup.summary") },
   ];
 }
@@ -128,8 +121,7 @@ export function SetupStage({ step }: StageProps) {
   useEffect(() => {
     if (view !== "ready" || !read) return;
     useWalk.setState({ exposed: false, layer: null });
-    const twinIn = twinLeft(useSetupData.getState().twin) === "nothing";
-    void speak(!engineIn ? line("setup.ready.say.first") : !walk.done.twin ? line("setup.ready.say.one") : twinIn ? line("setup.ready.say.all") : line("setup.ready.say.twin"));
+    void speak(line(!engineIn ? "setup.ready.say.first" : walk.done.tone ? "setup.ready.say.all" : "setup.ready.say.one"));
     // said once when the summary opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, read]);
@@ -138,7 +130,6 @@ export function SetupStage({ step }: StageProps) {
   useEffect(
     () => () => {
       lm.unsign("lm-su-engine");
-      lm.unsign("lm-su-twin");
       useWalk.setState({ exposed: false, layer: null, pv: null });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -172,16 +163,12 @@ export function SetupStage({ step }: StageProps) {
   useStageHead(head);
 
   const prompts: Prompt[] | null = useMemo(() => {
-    if (view === "ready")
-      return [
-        ...(engineIn ? [{ label: t("setup.ready.start"), run: () => startProject() }] : [{ label: t("setup.setUp"), run: () => lm.goSetup("engine") }]),
-        ...(walk.done.twin ? [] : [{ label: t("setup.ready.twin"), run: () => openTwin() }]),
-      ];
+    if (view === "ready") return [engineIn ? { label: t("setup.ready.start"), run: () => startProject() } : { label: t("setup.setUp"), run: () => lm.goSetup("engine") }];
     if (view === "hello") return [{ label: t("setup.hello.begin"), run: () => begin() }];
     return P?.prompts ?? [];
     // the list changes with the view
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, engineIn, walk.done.twin]);
+  }, [view, engineIn]);
   usePrompts(prompts);
 
   const begin = () => {
@@ -196,10 +183,6 @@ export function SetupStage({ step }: StageProps) {
   };
   /** The first project starts in the build-up, which took the old stage's place (ADR 0099). */
   const startProject = () => useMain.getState().navigate({ view: "buildup", id: null });
-  const openTwin = () => {
-    useWalk.getState().reset("twin");
-    lm.goSetup("twin");
-  };
   const change = (p: SetupPhase) => lm.goSetup(p);
 
   useKeyHandler((e) => {
@@ -246,8 +229,8 @@ export function SetupStage({ step }: StageProps) {
   if (P) rememberShorts(P.id, P.steps);
   for (const p of SETUP_PHASES) if (p !== phase) rememberShorts(p, PHASES[p]().steps);
 
-  const parts: PartDef[] = [...engineParts(), ...toneParts(), ...twinParts()];
-  const links = [...engineLinks(), ...toneLinks(), ...twinLinks()];
+  const parts: PartDef[] = [...engineParts(), ...toneParts()];
+  const links = [...engineLinks(), ...toneLinks()];
   const cur = P ? currentStep(P) : undefined;
   const pillText = view === "hello" ? t("setup.pill.hello") : cur ? t("setup.pill.question", { q: cur.q }) : t("setup.pill.summary");
   const root = useRef<HTMLDivElement>(null);
@@ -269,11 +252,10 @@ export function SetupStage({ step }: StageProps) {
         links={links}
         center={!exposed}
         ghost={view === "hello"}
-        view={phase === "twin" ? <Mirror /> : undefined}
         onOpen={(p) => openLayer(p.id, p.title)}
       />
       {view === "hello" ? <Hello onBegin={begin} onSkip={skipAll} /> : null}
-      {view === "ready" ? <Summary onChange={change} onTwin={openTwin} onStart={startProject} onSkip={skipAll} /> : null}
+      {view === "ready" ? <Summary onChange={change} onStart={startProject} onSkip={skipAll} /> : null}
       {P && read ? <QuestionCard P={P} /> : null}
       <CardLeaves now={`${view}:${cur?.id ?? ""}`} way={way} of={() => root.current?.querySelector<HTMLElement>(".lm-su-card") ?? null} />
       <Layer body={layerBody} />

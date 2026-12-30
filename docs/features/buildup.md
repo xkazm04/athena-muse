@@ -48,7 +48,7 @@ one read-only signature.
    and a simulated engine keeps the default layout at signing. The workspace spec
    carries the plan's title, its key words (`title_key`, which the door keeps only as they stand in the
    title, for the stage's head to accent) and its domain (the head's role).
-   **A twin on the paper ([ADR 0205](../adr/0205-twins-belong-to-projects.md)).** When the project
+   **A twin on the paper ([ADR 0207](../adr/0207-twins-belong-to-projects.md)).** When the project
    means writing to people as the person again and again, the plan carries `twin` (`why`, `channels`); any
    other plan leaves the key out, and so does a growth of a project that has a twin. She says it in one
    sentence and asks nothing about it. The signature makes it in the same step, still to be set up. If it

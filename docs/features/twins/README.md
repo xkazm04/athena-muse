@@ -25,7 +25,7 @@ when unsure, and files the outcome to Notion when resolved.
 
 ## How it works
 
-**A twin belongs to a project ([ADR 0205](../../adr/0205-twins-belong-to-projects.md)).** Athena
+**A twin belongs to a project ([ADR 0207](../../adr/0207-twins-belong-to-projects.md)).** Athena
 proposes one where the project means writing to people as the person, and one signature makes it, at
 `setting_up`, in that project. Two doors: the paper of a build-up whose plan carries `twin`
 ([buildup.md](../buildup.md)), and `twin_add` in the project's chat (`twins/propose.py`), which always files
@@ -125,7 +125,7 @@ are erased with the Project.
 | purpose | routes |
 |---|---|
 | Overview | `GET /twins` -> `TwinPage` |
-| Create / one twin | `POST /twins {space_id}`, 409 with a plain word when the project is closed, not kept yet or has a twin (`""` still makes its own Project, for windows from before ADR 0205); `GET /twins/{id}`; `GET /twins/{id}/preview` |
+| Create / one twin | `POST /twins {space_id}`, 409 with a plain word when the project is closed, not kept yet or has a twin; `GET /twins/{id}`; `GET /twins/{id}/preview` |
 | Setup | `POST /twins/{id}/say` (NDJSON), `/confirm`, `/drop`, `/paste`, `/samples`, `/dials`, `/pages`, `/chores`, `/autonomy`, `/rules`, `/memory`, `/channels`, `/import`; `DELETE /twins/{id}/paste/{sample}`; `GET /sent-messages?channel=` |
 | Rehearsal | `POST /twins/{id}/rehearse {goal}` (one stream for the whole conversation), `/rehearse/mark` |
 | Live | `POST /twins/{id}/golive`, `/pause` |

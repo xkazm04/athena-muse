@@ -1,4 +1,4 @@
-# 0207 - The sample world is another app beside the person's own
+# 0209 - The sample world is another app beside the person's own
 
 Status: accepted
 Date: 2026-12-30

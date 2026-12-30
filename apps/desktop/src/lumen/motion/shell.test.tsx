@@ -48,23 +48,23 @@ beforeEach(async () => {
   useLocalPrefs.getState().reread();
   resetShell();
   resetTurn();
-  registerStage({ key: "twins", Component: stage("twins") });
+  registerStage({ key: "devices", Component: stage("devices") });
   registerStage({ key: "lab", Component: stage("lab") });
   registerStage({ key: "projects", Component: stage("projects") });
-  await openShell("#twins", { spaces: [aProject()] });
-  await waitFor(() => expect(h1()).toBe("twins"));
+  await openShell("#devices", { spaces: [aProject()] });
+  await waitFor(() => expect(h1()).toBe("devices"));
   log = [];
 });
 
 describe("a change of page in the shell", () => {
   it("lets one stage go before the next comes, and the next has the head and the keys", async () => {
     await go("#lab");
-    expect(h1()).toBe("twins");
+    expect(h1()).toBe("devices");
     await press();
     await pictures.at(-1)!.take();
     expect(h1()).toBe("lab");
     await press();
-    expect(log).toEqual(["twins has the keys", "twins out", "lab in", "lab has the keys"]);
+    expect(log).toEqual(["devices has the keys", "devices out", "lab in", "lab has the keys"]);
   });
 
   it("goes past a page that was asked for and left at once", async () => {
@@ -74,7 +74,7 @@ describe("a change of page in the shell", () => {
     for (const p of pictures.slice(before)) await p.take();
     expect(h1()).toBe("projects");
     await press();
-    expect(log).toEqual(["twins out", "projects in", "projects has the keys"]);
+    expect(log).toEqual(["devices out", "projects in", "projects has the keys"]);
   });
 
   it("changes in the same moment under calm, as it does in every other test", async () => {
@@ -101,14 +101,14 @@ describe("what the shell draws again", () => {
   beforeEach(async () => {
     cleanup();
     drawn = 0;
-    registerStage({ key: "twins", Component: once("twins") });
-    await openShell("#twins", { spaces: [aProject()], settings: settings() });
+    registerStage({ key: "devices", Component: once("devices") });
+    await openShell("#devices", { spaces: [aProject()], settings: settings() });
   });
 
   it("wears a colour that is tried on, and draws nothing for it", async () => {
     const shell = vi.fn();
     cleanup();
-    await openShell("#twins", { spaces: [aProject()], settings: settings() }, <Profiler id="shell" onRender={shell}><Shell /></Profiler>);
+    await openShell("#devices", { spaces: [aProject()], settings: settings() }, <Profiler id="shell" onRender={shell}><Shell /></Profiler>);
     shell.mockClear();
     await act(async () => useTrying.setState({ accent: 86 }, true));
     expect(frame().style.getPropertyValue("--lm-own-hue")).toBe("86");

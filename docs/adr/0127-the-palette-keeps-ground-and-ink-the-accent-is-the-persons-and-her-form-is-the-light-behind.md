@@ -2,7 +2,7 @@
 
 Status: accepted, changed by 0131 (without a colour of the person's, her form may bring one); amended
 2026-12-28 (her ring is no longer among what her form colours: nothing read that colour);
-amended 2026-12-30 by [0206](0206-the-quiet-tones-of-a-scene-are-the-persons.md) (the person's colour, or hers, also
+amended 2026-12-30 by [0208](0208-the-quiet-tones-of-a-scene-are-the-persons.md) (the person's colour, or hers, also
 sets the hue of what is quiet in a drawn scene)
 Date: 2026-12-27
 

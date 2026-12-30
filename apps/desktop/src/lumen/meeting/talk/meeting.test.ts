@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { LookBody, ToneBody } from "../../../lib/contract";
 import { ALL_FORMS } from "../forms";
-import type { Kept, StepId } from "../kept";
+import { parseKept, type Kept, type StepId } from "../kept";
 import { settings, THOUGHT } from "../testing/daemon";
 import { begun, saidWish, type Room } from "../testing/room";
 
@@ -61,8 +61,6 @@ describe("a whole meeting", () => {
     await room.press("push");
     await room.asked("hear");
     await room.press("text");
-    await room.asked("twin");
-    await room.press("no");
 
     await room.until(() => room.page.ended !== null, "the end");
     expect(room.page.ended).toEqual({ at: "page", words: `${saidWish("wedding")}\n\nYou asked me: “${THOUGHT}”\nMy answer: The seating plan.`, begun: true });
@@ -105,13 +103,9 @@ describe("a whole meeting", () => {
     expect(room.kept.later).toEqual(["candour"]);
     expect(room.daemon.told("setTone")).toEqual([]);
     await room.press("text");
-    await room.asked("twin");
-    await room.press("no");
     await room.asked("summary", "now");
     expect(room.said).toContain("z.some");
     expect(room.view.caption!.tag).toBe("Still open: When I disagree");
-    // a twin they did not want is no promise
-    expect(room.view.labels.twin.value).toBe("Not now");
     const under = () => (room.deck?.kind === "cards" ? room.deck.cards.map((c) => c.sub) : []);
     expect([room.said.at(-1), ...under()]).toEqual(["z.open.1", "It is short", "It stays in Settings"]);
     await room.press("now");
@@ -119,11 +113,11 @@ describe("a whole meeting", () => {
     await room.press("along");
     await room.until(() => room.page.ended !== null, "the end");
     expect(room.daemon.told<ToneBody>("setTone")).toContainEqual({ writing: { challenge: 1 } });
-    expect(room.kept.later).toEqual(["twin"]);
+    expect(room.kept.later).toEqual([]);
   });
 
   it("speaks of several things when it is several", async () => {
-    const did: StepId[] = ["engine", "voice", "light", "form", "manner", "twin"];
+    const did: StepId[] = ["engine", "voice", "light", "form", "manner"];
     const room = await begun({ kept: { ...awake, at: "summary", did, later: ["candour", "hear"] } });
     await room.asked("summary", "now");
     expect([room.said.at(-1), room.view.caption!.tag]).toEqual(["z.open", "Still open: When I disagree and Conversation"]);
@@ -177,13 +171,23 @@ describe("a meeting that was interrupted", () => {
     { at: "manner", did: ["engine", "voice", "light", "form"], asks: "manner" },
     { at: "candour", did: ["engine", "voice", "light", "form", "manner"], asks: "candour" },
     { at: "hear", did: ["engine", "voice", "light", "form", "manner", "candour"], asks: "hear" },
-    { at: "twin", did: ["engine", "voice", "light", "form", "manner", "candour", "hear"], asks: "twin" },
   ];
   it.each(steps)("goes on at $at, without her introduction", async ({ at, did, asks }) => {
     const room = await begun({ kept: { ...known, at, did, awake: did.includes("engine") } });
     await room.asked(asks);
     expect(room.said[0]).toBe("hi.back");
     expect(room.said).not.toContain("hi.e");
+  });
+
+  it("goes on after a step there is no longer, and asks nothing twice", async () => {
+    // what an earlier Athena kept of somebody who had come as far as her question about a twin
+    const did = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
+    const kept = parseKept(JSON.stringify({ ...awake, at: "twin", did, later: ["twin"] }));
+    expect(kept).toMatchObject({ at: "summary", did, later: [] });
+    const room = await begun({ kept });
+    await room.until(() => room.page.ended !== null, "the end");
+    expect(room.said.slice(0, 2)).toEqual(["hi.back", "z.all"]);
+    expect(room.kept.done).toBe(true);
   });
 
   it("goes back to the engine when there is none that can think", async () => {
@@ -202,13 +206,13 @@ describe("a meeting that was interrupted", () => {
 });
 
 describe("how it ends", () => {
-  const last: Partial<Kept> = { ...awake, at: "summary", did: ["engine", "voice", "light", "form", "manner", "candour", "hear", "twin"] };
+  const last: Partial<Kept> = { ...awake, at: "summary", did: ["engine", "voice", "light", "form", "manner", "candour", "hear"] };
 
   it("says what she is by now, and nothing she is not", async () => {
     const room = await begun({ kept: last });
     room.daemon.view = { ...room.daemon.view, engine: "claude_code" };
     await room.until(() => room.page.ended !== null, "the end");
-    expect(room.said).toEqual(["hi.back", "z.all", "z.o.11", "z.c.once", "z.w.yes", "z.any", "f.on"]);
+    expect(room.said).toEqual(["hi.back", "z.all", "z.o.11", "z.c.once", "z.any", "f.on"]);
   });
 
   it("leaves the words at home when their page cannot be made, and gives the reason", async () => {

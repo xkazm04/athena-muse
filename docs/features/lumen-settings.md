@@ -35,7 +35,7 @@ daemon's words, and the control shows the kept value again. A key, a token, a cl
 secret is never shown back: only whether one is kept and where it rests.
 
 The overview's prompts: show the welcome again ([the first meeting](first-meeting.md), nothing changed), open her window, and twins
-and channels.
+and channels, which leads to the projects (a twin stands in one).
 
 ## How it works
 

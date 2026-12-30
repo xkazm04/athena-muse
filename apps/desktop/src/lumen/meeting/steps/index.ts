@@ -14,7 +14,6 @@ import { next } from "./next";
 import { pace } from "./pace";
 import { sign } from "./sign";
 import { summary } from "./summary";
-import { twin } from "./twin";
 import { voice } from "./voice";
 import { wish } from "./wish";
 
@@ -31,7 +30,6 @@ export const steps = (m: Meet): Steps => ({
   manner: manner(m),
   candour: candour(m),
   hear: hear(m),
-  twin: twin(m),
   summary: summary(m),
   next: next(m),
 });

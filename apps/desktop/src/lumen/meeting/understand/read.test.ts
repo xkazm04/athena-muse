@@ -93,14 +93,11 @@ describe("what stands on a card", () => {
   ];
   /** The last one is without the signs for the vowels: nobody types them. */
   const SAID_IN_ARABIC: Said = [(x) => x, (x) => `${x}.`, (x) => `${x} من فضلك`, (x) => `${x}، من فضلك`, (x) => `أعتقد ${x}`, (x) => x.normalize("NFD").replace(/\p{M}/gu, "")];
-  /** There a card strikes out what she found, and "short sentences, please" wants them: only the plain name strikes it out. */
-  const LEFT = (id: string, text: string): boolean => id === "habits" && /let's take|please|من فضلك/i.test(text);
   /** "Yes" and "later" on a card may come back as a yes and a later, and the page takes them for that card. */
   const takes = (m: Meaning, c: Choice): boolean => (m.kind === "pick" ? m.id === c.id : m.kind === c.id);
 
   const CARDS = [...QUESTION.map(([id, asked]) => [id, asked, SAID] as const), ...Object.entries(IN_ARABIC).map(([id, asked]) => [`${id} in Arabic`, asked, SAID_IN_ARABIC] as const)];
-  it.each(CARDS.filter(([, asked]) => asked.choices.length))("takes that one at %s", (at, asked, said) => {
-    const id = at.split(" ")[0]!;
+  it.each(CARDS.filter(([, asked]) => asked.choices.length))("takes that one at %s", (_at, asked, said) => {
     const labels = asked.choices.flatMap((c) => c.words.map((word) => ({ c, word })));
     const missed = labels
       // "American" is three of the voices
@@ -108,7 +105,7 @@ describe("what stands on a card", () => {
       // sending it once more is what a yes means there, and a yes sends nothing
       .filter(({ c }) => c.id !== "again")
       .flatMap(({ c, word }) => said.map((how) => ({ c, text: how(word) })))
-      .filter(({ c, text }) => !LEFT(id, text) && !takes(read(text, asked), c))
+      .filter(({ c, text }) => !takes(read(text, asked), c))
       .map(({ c, text }) => `"${text}" is "${say(read(text, asked))}" and not "${c.id}"`);
     expect(missed).toEqual([]);
   });

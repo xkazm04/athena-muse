@@ -344,7 +344,7 @@ describe("speaking", () => {
   });
 
   const did: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
-  it.each(["name", "wish", "engine", "pace", "voice", "light", "form", "manner", "candour", "hear", "twin"] as const)("lets nothing out at %s", async (at) => {
+  it.each(["name", "wish", "engine", "pace", "voice", "light", "form", "manner", "candour", "hear"] as const)("lets nothing out at %s", async (at) => {
     const awake = !["name", "wish", "engine"].includes(at);
     const room = await begun({ ears: "here", kept: { ...known, at, awake, did: awake ? did.slice(0, Math.max(1, did.indexOf(at as never))) : [] } });
     await room.asked(at);

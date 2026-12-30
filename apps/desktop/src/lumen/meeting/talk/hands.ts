@@ -2,8 +2,6 @@
 // writes into the field. The pen on the line is signature.ts, the keys are keys.ts.
 
 import { nameOf } from "../understand";
-import { holdsKey } from "./hear";
-import { pastedLetters } from "./letters";
 import type { LineId, Meet } from "./meet";
 import { capital, pitchOf, spell } from "./names";
 import type { Opening } from "./opening";
@@ -18,8 +16,6 @@ export interface Hands {
   typed(text: string): void;
   /** The field was sent off. */
   send(text: string): void;
-  /** Something is being pasted into the field. True: it was a message for their twin, and the field stays empty. */
-  pasted(text: string): boolean;
   /** The dot that shows the open microphone. */
   dot(): void;
 }
@@ -83,14 +79,6 @@ export function createHands(m: Meet, opening: Opening): Hands {
       spell(m, name, true);
       if (name.length > letters) sound.pluck(pitchOf(name.slice(-1)), 0.45);
       letters = name.length;
-    },
-    pasted(text) {
-      const q = m.asks.waiting ? m.asks.now : null;
-      const texts = q?.letters && !holdsKey(text) ? pastedLetters(text) : [];
-      if (!texts.length) return false;
-      m.mind.stir();
-      q!.letters!(texts);
-      return true;
     },
     send(text) {
       page.field.set("");

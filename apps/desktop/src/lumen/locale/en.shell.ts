@@ -22,7 +22,7 @@ export const shell = {
   "project.delivered": "Delivered",
   "project.closed": "Closed",
   "chip.simulated": "Simulated",
-  "chip.simulated.title": "Her replies come from a scripted engine. The projects, records and cards are your own.",
+  "chip.simulated.title": "Her replies come from a scripted engine, not from a model. In a sample world everything else is made up too.",
   "update.out": "Athena {version} is out",
   "update.open": "Open its page in your browser",
   "update.away": "Put the notice of version {version} away",
@@ -58,10 +58,11 @@ export const shell = {
   "look.dune": "Dune",
   "look.dune.sub": "The desert at night: gold, turquoise, serif headings",
 
-  // the pages beside the projects (ADR 0099): the twins, devices and Settings, each a place in Lumen
+  // the pages beside the projects (ADR 0099): devices, Setup and Settings, each a place in Lumen
   "pages.head": "Pages",
   "pages.sub": "The pages beside your projects: what Athena keeps, what she can do, and how she is set.",
-  "pages.twins": "Twins",
+  "pages.beside": "Devices and Settings",
+  "pages.beside.line": "Your devices and Settings, each on a page of its own.",
   "pages.setup": "Setup",
   "pages.devices": "Devices",
   "pages.monitoring": "Monitoring",
@@ -304,6 +305,7 @@ export const shell = {
   "sheet.field.replaced": "It replaces (as the card's title has it)",
   "sheet.field.replaced.whole": "It replaces",
   "sheet.field.asked": "Asked by",
+  "sheet.field.writes_in": "Where it would write",
   "sheet.field.read": "It came from",
   "sheet.field.setting": "Setting",
   "sheet.field.now": "Now",

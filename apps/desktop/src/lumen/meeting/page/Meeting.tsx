@@ -102,11 +102,11 @@ export function MeetingPage() {
     const soon = setTimeout(() => {
       dress(el, start.light);
       const calm = motionStilled();
-      const [stage, twin, line] = [canvasIn(behind.current!), canvasIn(behind.current!), canvasIn(string.current!)];
+      const [stage, line] = [canvasIn(behind.current!), canvasIn(string.current!)];
       const sound = createSound();
       const live = createLive(sound);
       const scene = createScene(
-        { root: el, stage, line, twin, labels: labels.current!, wires: wires.current! },
+        { root: el, stage, line, labels: labels.current!, wires: wires.current! },
         { light: start.light, calm, sound, ears: () => live.now() },
       );
       const meeting = createMeeting(
@@ -134,7 +134,7 @@ export function MeetingPage() {
         firstPicture(false);
         setMade(null);
         meeting.dispose();
-        for (const canvas of [stage, twin, line]) canvas.remove();
+        for (const canvas of [stage, line]) canvas.remove();
       };
     }, 0);
     return () => {

@@ -14,7 +14,7 @@ ctx.window = ctx;
 vm.createContext(ctx);
 for (const f of ["engine.js", "paths.js", "intakes.js"]) vm.runInContext(readFileSync(join(DIR, f), "utf8"), ctx);
 const intakes = ctx.W.goldenIntakes;
-// The twin a path proposes (ADR 0205). The concept is older than that, so it is said here, for the
+// The twin a path proposes (ADR 0207). The concept is older than that, so it is said here, for the
 // paths that write to people as the person time and again.
 const twins = {
   "support-inbox": {

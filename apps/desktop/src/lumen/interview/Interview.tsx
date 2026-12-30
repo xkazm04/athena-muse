@@ -6,14 +6,13 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import * as api from "../../lib/api";
 import { BUILDUP_SENTENCE_MAX, CORE, type BuildUp } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { useAppEvents } from "../../ui/useAppEvents";
 import { ConsultButton } from "../consult/ConsultButton";
 import { Discard } from "../journey/Discard";
 import { Planned, Problem } from "../journey/SentenceForm";
 import { consultRef, decideRest, openSigned, readBuildUp, refreshBuildUp, startBuildUp, useSession } from "../journey/session";
-import { admit } from "../journey/sign";
+import { admit, goOn, signed } from "../journey/sign";
 import { t } from "../locale/t";
 import { useHer } from "../her/store";
 import { LIGHT_OF } from "../meeting/lights";
@@ -140,10 +139,10 @@ export function Interview({ b, onGone }: { b: BuildUp; onGone?: () => void }) {
   const onSign = async () => {
     setRefused("");
     try {
-      const signed = await api.signBuildUp(b.id, b.signature!.rev);
-      admit(signed.space);
-      openSigned(signed.space.id, () => navigate(lumenRoute(signed.space.id, "use")));
-      useSession.setState({ buildup: signed.buildup });
+      const made = await signed(b, b.signature!.rev);
+      admit(made.space);
+      openSigned(made.space.id, () => goOn(made));
+      useSession.setState({ buildup: made.buildup });
     } catch (e) {
       const stale = e instanceof DaemonError && e.error === "review_stale";
       if (stale) void refreshBuildUp();

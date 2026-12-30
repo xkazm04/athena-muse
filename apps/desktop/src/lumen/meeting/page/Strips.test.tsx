@@ -130,7 +130,7 @@ describe("the blueprint", () => {
     show({ labels: labels({ mind: { at: "set", value: "Claude", mark: "claude" }, light: { at: "open" } }) });
     expect(label("mind").textContent).toBe("MindClaude");
     expect(label("light").textContent).toBe("Light");
-    expect([label("mind").getAttribute("aria-hidden"), label("twin").getAttribute("aria-hidden")]).toEqual([null, "true"]);
+    expect([label("mind").getAttribute("aria-hidden"), label("voice").getAttribute("aria-hidden")]).toEqual([null, "true"]);
   });
 
   it("can be touched only while it is open, and only where something was asked already", () => {

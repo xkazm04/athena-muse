@@ -28,7 +28,7 @@ let scenes: Scene[] = [];
 
 function open(more: Partial<SceneHow> = {}): Scene {
   const at = <T extends Element>(name: string) => document.querySelector<T>(`#${name}`)!;
-  const parts = { root: at<HTMLElement>("root"), stage: at<HTMLCanvasElement>("stage"), line: at<HTMLCanvasElement>("line"), twin: at<HTMLCanvasElement>("twin"), labels: at<HTMLElement>("labels"), wires: at<SVGSVGElement>("wires") };
+  const parts = { root: at<HTMLElement>("root"), stage: at<HTMLCanvasElement>("stage"), line: at<HTMLCanvasElement>("line"), labels: at<HTMLElement>("labels"), wires: at<SVGSVGElement>("wires") };
   const scene = createScene(parts, { ...how, ...more });
   scenes.push(scene);
   return scene;
@@ -44,7 +44,7 @@ beforeEach(() => {
   });
   vi.stubGlobal("cancelAnimationFrame", (id: number) => pictures.delete(id));
   document.body.innerHTML =
-    '<div id="root"><canvas id="stage"></canvas><canvas id="twin"></canvas><svg id="wires"></svg><div id="labels"><button data-label="mind" data-at="set"></button></div><canvas id="line"></canvas></div>';
+    '<div id="root"><canvas id="stage"></canvas><svg id="wires"></svg><div id="labels"><button data-label="mind" data-at="set"></button></div><canvas id="line"></canvas></div>';
 });
 afterEach(() => {
   for (const s of scenes) s.dispose();

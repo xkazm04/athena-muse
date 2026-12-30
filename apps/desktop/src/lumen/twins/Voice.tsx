@@ -1,4 +1,4 @@
-// A twin's voice (`#twin/<id>/voice`): how it sounds now (one message from the other side and its reply,
+// A twin's voice (`#projects/<id>/twin/voice`): how it sounds now (one message from the other side and its reply,
 // written by the daemon and kept until the voice changes), the traits Athena read from the messages
 // picked (each with the messages it came from), the style dials, and the samples per channel, which the
 // person may pick again or read again from the line they were sent on.
@@ -8,41 +8,34 @@ import * as api from "../../lib/api";
 import type { ChannelKind, Sample, TwinDetail } from "../../lib/contract";
 import { semicolon } from "../locale/format";
 import { t } from "../locale/t";
-import { usePrompts, useStageHead } from "../shell/api";
+import { useLumen, usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { drill, type HeadSpec } from "../shell/state";
 import type { PanelDef } from "../shell/types";
 import { channelName, day } from "./format";
-import { Chip, go, Problem, stateOf, TwinGate, useTwin } from "./parts";
+import { Chip, nameIn, Problem, stateOf, ToTwin } from "./parts";
 import { change, loadPreview, useTwinsData } from "./store";
 
 const READ_AGAIN: ChannelKind[] = ["gmail", "outlook", "slack"];
 
-export function VoicePage({ id }: { id: string }) {
-  const r = useTwin(id);
-  if (!r.value) return <TwinGate id={id} r={r} spans={[5, 7, 5, 7]} />;
-  return <Voice twin={r.value} />;
-}
-
 const lineOf = (s: Sample): ChannelKind => s.channel ?? "gmail";
 
-function Voice({ twin }: { twin: TwinDetail }) {
+export function VoicePage({ twin }: { twin: TwinDetail }) {
   const preview = useTwinsData((s) => s.previews[twin.id]);
   useEffect(() => {
     if (twin.state !== "setting_up") void loadPreview(twin.id);
   }, [twin.id, twin.state]);
-  const name = twin.name || t("twins.unnamed");
+  const { project } = useLumen();
+  const name = nameIn(project, twin);
   const head = useMemo<HeadSpec>(
     () => ({
-      kicker: [t("twins.kicker"), name, t("twins.voice.kicker")],
+      kicker: [project?.name ?? "", name, t("twins.voice.kicker")],
       title: t("twins.voice.title"),
       tools: (
-        <button type="button" className="lm-btn" onClick={() => go({ view: "twin", id: twin.id })}>
-          {t("twins.back", { name })}
-        </button>
+        <ToTwin twin={twin} />
       ),
     }),
-    [name, twin.id],
+    [project, name, twin],
   );
   useStageHead(head);
   usePrompts(null);
@@ -157,7 +150,7 @@ function Voice({ twin }: { twin: TwinDetail }) {
       more: () => <PickAgain twin={twin} />,
     },
   ];
-  return <PanelGrid panels={panels} label={t("twins.panels")} />;
+  return <PanelGrid panels={panels} label={t("twins.twin")} />;
 }
 
 function SampleRow({ s }: { s: Sample }) {

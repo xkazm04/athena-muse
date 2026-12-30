@@ -1,6 +1,6 @@
 // The stage of the first meeting (ADR 0113): her, the oval around her, and the lines she comes out of. This file
 // keeps the numbers and says where things are; who stands there is decided in cast.ts and painted by painter.ts.
-// The numbers go on without a graphics card, so the labels, the twin and the words keep their places when nothing
+// The numbers go on without a graphics card, so the labels and the words keep their places when nothing
 // can be drawn: then only she is missing.
 
 import { placeFor } from "../../athenas/known";

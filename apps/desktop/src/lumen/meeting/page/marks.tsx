@@ -55,7 +55,6 @@ const MARKS: Record<Exclude<MarkId, BrandId>, ReactNode> = {
   list: line("M4 5h18v16H4zM4 10.4h18M4 15.7h18M11 5v16"),
   check: line("M4 7.6l2 2 3.4-3.8M4 17.6l2 2 3.4-3.8M13 8h9M13 18h9"),
   time: line("M3 15h20M6 15v.1M13 15v.1M20 15v.1M6 11.4V7M13 11.4V5M20 11.4V8.4", [6, 13, 20].map((x) => <circle key={x} cx={x} cy={15} r="2.1" />)),
-  paste: line("M8 5H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 3h8v4H9zM8.5 13h9M8.5 17.5h6"),
 };
 
 const isBrand = (id: MarkId): id is BrandId & MarkId => !(id in MARKS);

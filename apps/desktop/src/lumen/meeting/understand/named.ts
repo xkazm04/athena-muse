@@ -49,8 +49,7 @@ function knownOf(step: StepId, choices: readonly Choice[]): Known {
   if (before?.step === step) return before;
   const ways = choices
     .flatMap((c) => [...c.words.map((w) => ({ id: c.id, words: plain(w).split(" "), alone: false })), ...otherWays(step, c.id).map((w) => ({ id: c.id, ...w }))])
-    // "Gmail" is a mailbox, but not where Gmail has a card of its own
-    .filter((w) => w.words[0] && (w.words.length > 1 || !choices.some((c) => c.id !== w.id && c.id === w.words[0])));
+    .filter((w) => w.words[0]);
   const now = { step, ways, whole: new Set(ways.map((w) => w.words.join(" "))) };
   known.set(choices, now);
   return now;

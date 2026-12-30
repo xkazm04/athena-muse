@@ -58,6 +58,7 @@ from athena.engine.scripted import ScriptedEngine  # noqa: E402
 from athena.server import create_app  # noqa: E402
 from athena.twins import missions as missions_mod  # noqa: E402
 from athena.twins import rehearse as rehearse_mod  # noqa: E402
+from athena.twins import setup as setup_mod  # noqa: E402
 from athena.twins import view as view_mod  # noqa: E402
 from missions_kit import MissionWorld, mine, theirs  # noqa: E402
 from twins_kit import FRAMES, NEED, PAGES, events  # noqa: E402
@@ -290,7 +291,7 @@ class Drive:
         return events(r.text)
 
     def new(self, project: str) -> str:
-        space = self.call("POST", "spaces", {"name": project}, status=201)["id"] if project else ""
+        space = self.call("POST", "spaces", {"name": project}, status=201)["id"]
         return str(self.call("POST", "twins", {"space_id": space}, status=201)["id"])
 
 
@@ -450,7 +451,7 @@ def _build(d: Drive) -> dict[str, Any]:
 
     # --- Partnerships: the setup the page plays, from a blank twin in a Project of its own ---
     clock.set(SETUP_START)
-    partners = d.new("")
+    partners = d.new(setup_mod.NEW_TWIN)  # a project the setup may still name
     created = d.twin(partners)
     frames = set_up(d, partners, NEED, GOAL, own_name=True, gap_s=20)
     setup_done = frames[-1]["twin"]

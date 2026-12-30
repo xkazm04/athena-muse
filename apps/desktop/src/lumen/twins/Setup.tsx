@@ -1,4 +1,4 @@
-// A twin being issued (`#twin/new`, then `#twin/<id>` while it is set up), in conversation with Athena:
+// A project's twin being issued (`#projects/<id>/twin` until it is live), in conversation with Athena:
 // her question with its suggestions, the document taking shape place by place (her pieces in pencil until
 // the person keeps them, theirs in ink), the slip her question needs, and the dress rehearsal on a Notion
 // practice page, each draft marked as the person or not. Going live is signed in the trusted frame.
@@ -6,22 +6,22 @@
 
 import { useMemo, useState } from "react";
 import * as api from "../../lib/api";
-import type { MissionTurn, Piece, TwinDetail } from "../../lib/contract";
+import type { MissionTurn, Piece, SpaceSummary, TwinDetail } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
-import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
+import { useAskHandler, useLumen, usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { openSheet, sign, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
-import { rehearse, sayToTwin, useConverse, useRehearsal } from "./converse";
+import { beginSetup, rehearse, sayToTwin, useConverse, useRehearsal } from "./converse";
 import { channelLevel, channelName, PLACES, placeName } from "./format";
-import { Chip, go, Problem, Turn } from "./parts";
+import { Chip, nameIn, Problem, ToProject, Turn } from "./parts";
 import { Slip } from "./Slips";
 import { change, keepTwin } from "./store";
 
 // ---------- a new twin ----------
 
-export function NewTwin() {
+export function NewTwin({ project }: { project: SpaceSummary }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -31,10 +31,9 @@ export function NewTwin() {
     setBusy(true);
     setProblem("");
     try {
-      const made = await api.createTwin("");
+      const made = await api.createTwin(project.id);
       if (!made?.id) throw new Error(t("twins.problem.unreachable"));
       keepTwin(made);
-      go({ view: "twin", id: made.id });
       void sayToTwin(made.id, { text: words }, words);
     } catch (e) {
       setProblem(reasonOf(e, t("twins.problem.unreachable")));
@@ -46,7 +45,7 @@ export function NewTwin() {
     return true;
   });
   usePrompts(null);
-  const head = useMemo<HeadSpec>(() => ({ kicker: [t("twins.kicker"), t("twins.new")], title: t("twins.new.title") }), []);
+  const head = useMemo<HeadSpec>(() => ({ kicker: [project.name, t("twins.new")], title: t("twins.new.title"), tools: <ToProject project={project} /> }), [project]);
   useStageHead(head);
   const panels: PanelDef[] = [
     {
@@ -96,7 +95,7 @@ export function NewTwin() {
       ),
     },
   ];
-  return <PanelGrid panels={panels} label={t("twins.panels")} />;
+  return <PanelGrid panels={panels} label={t("twins.twin")} />;
 }
 
 // ---------- a twin being set up ----------
@@ -111,15 +110,16 @@ function goalOf(twin: TwinDetail): string {
 }
 
 export function SetupView({ twin }: { twin: TwinDetail }) {
+  const { project } = useLumen();
   const busy = useConverse((s) => s.busy && s.twinId === twin.id);
   const problem = useConverse((s) => (s.twinId === twin.id ? s.problem : ""));
   const failed = useConverse((s) => (s.twinId === twin.id ? s.failed : null));
   const ask = twin.ask;
-  const name = twin.name || t("twins.unnamed");
+  const name = nameIn(project, twin);
 
   const head = useMemo<HeadSpec>(
-    () => ({ kicker: [t("twins.kicker"), name, t("twins.readiness", { n: twin.readiness })], title: busy ? t("twins.setup.thinking") : (ask?.text ?? (twin.ready ? t("twins.setup.ready") : t("twins.setup.title"))) }),
-    [name, twin.readiness, busy, ask?.text, twin.ready],
+    () => ({ kicker: [project?.name ?? "", name, t("twins.readiness", { n: twin.readiness })], title: busy ? t("twins.setup.thinking") : (ask?.text ?? (twin.ready ? t("twins.setup.ready") : t("twins.setup.title"))), tools: project ? <ToProject project={project} /> : null }),
+    [project, name, twin.readiness, busy, ask?.text, twin.ready],
   );
   useStageHead(head);
   const prompts = useMemo<Prompt[]>(() => (ask?.suggestions ?? []).map((s) => ({ label: s, run: () => sayToTwin(twin.id, { text: "", choice: s }, s) })), [ask?.suggestions, twin.id]);
@@ -151,7 +151,15 @@ export function SetupView({ twin }: { twin: TwinDetail }) {
               ))}
             </div>
           ) : null}
-          <p className="lm-tw-note">{t("twins.setup.box")}</p>
+          {ask || twin.ready ? (
+            <p className="lm-tw-note">{t("twins.setup.box")}</p>
+          ) : (
+            <div className="lm-tw-acts">
+              <button type="button" className="lm-btn" data-primary="" disabled={busy} onClick={() => beginSetup(twin.id)}>
+                {t("twins.setup.begin")}
+              </button>
+            </div>
+          )}
         </div>
       ),
     },
@@ -190,7 +198,7 @@ export function SetupView({ twin }: { twin: TwinDetail }) {
       more: () => <RehearsalFull twin={twin} />,
     },
   ];
-  return <PanelGrid panels={panels} label={t("twins.panels")} />;
+  return <PanelGrid panels={panels} label={t("twins.twin")} />;
 }
 
 /** The document: each place with its pieces; her pencil kept or dropped by the person. */

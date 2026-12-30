@@ -56,12 +56,4 @@ export const ASKED: Table = {
     ask how: How do I do this? | What do these dots mean? | What does warm mean?
     ask candid: Will you be rude? | Will you always agree with me? | Will you tell me when I'm wrong?
   `,
-  twin: `
-    ask see: Do you read all my mail? | Which mails do you read?
-    ask twin: What does it do? | Does it send things by itself? | Will it answer people for me?
-    ask paste: How many messages do you need? | What kind of messages? | How do I paste them? | What do I paste? | Do I need an account?
-    ask trust: What if it writes something wrong?
-    ask safe: Do you keep my messages? | What happens with my messages? | Who sees the messages?
-    ask: Will people know?
-  `,
 };

@@ -10,10 +10,9 @@ export type Phase = "build" | "use" | "develop";
  *  Athena's own, Think lab (a design stands on that stage too, at its project's address),
  *  the page where she is chosen, and the one where an Athena of one's own is made (the same as a design). */
 export type PlaceKey = "home" | "projects" | "many" | "project" | "athena" | "lab" | "avatar" | "making" | "devices" | "monitoring";
-export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "many", "project", "athena", "lab", "avatar", "making", "devices", "monitoring"];
 
-/** What can own the stage: one of a project's phases, the first-run setup, Settings, the twins (no project), or a place. */
-export type StageKey = Phase | "setup" | "settings" | "twins" | PlaceKey;
+/** What can own the stage: one of a project's phases, its twin, the first-run setup, Settings, or a place. */
+export type StageKey = Phase | "setup" | "settings" | "twin" | PlaceKey;
 
 /**
  * A panel's state. `pending` is the dashed outline reserved before anything is asked; `loading` is
@@ -113,7 +112,7 @@ export interface SignItem {
   /** One line on the dock's card. */
   meta: string;
   /** Label and value rows at the sheet's top. */
-  fields?: [string, string][];
+  fields?: [string, ReactNode][];
   /** Words the person may edit before signing. */
   body?: string;
   /** What was checked; `warn` marks what the person should know before signing. */
@@ -218,7 +217,7 @@ export interface StageProps {
   step: string | null;
 }
 
-/** One step of a stage that names its own steps (the setup: engine, tone, twin, ready). */
+/** One step of a stage that names its own steps (the setup: engine, tone, ready). */
 export interface StageStep {
   id: string;
   label: string;

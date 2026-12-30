@@ -48,14 +48,6 @@ const YOUR_VOICE: Stroke = { who: "yours", as: "wave", d: wave(-1, [6, 11, 15, 7
 const HER_WORDS: Stroke = { who: "hers", as: "words", d: words(LINE - 8.5, [12, 6, 10, 15, 6, 9]) };
 const YOUR_WORDS: Stroke = { who: "yours", as: "words", d: words(LINE + 8.5, [9, 14, 6, 11, 5, 13]) };
 
-/** The rows of three short messages. */
-const LETTERS = [
-  [5, [8, 11], [13, 5]],
-  [37, [12, 7], [6, 12]],
-  [69, [6, 13], [10, 6]],
-] as const;
-const letters = (side: 1 | -1): string => LETTERS.map(([x, first, second]) => words(LINE - side * 6.5, first, x, 3.4) + words(LINE - side * 12, second, x, 3.4)).join("");
-
 const MOST = 6;
 const places = (of: number): number[] => Array.from({ length: Math.min(of, MOST) }, (_, i) => 4 + ((i + 0.5) * (WIDE - 8)) / MOST);
 const STEP = (WIDE - 8) / MOST;
@@ -99,9 +91,6 @@ const SCORES: Record<ScoreId, (count: number) => readonly Stroke[]> = {
     { who: "yours", d: `M2 ${LINE}H${WIDE - 2}` },
     { who: "hers", d: `M2 ${LINE - 6}H${WIDE - 2}` },
   ],
-  // what you wrote, and hers after it; or only her own even hand
-  copy: () => [THE_LINE, { who: "yours", as: "words", d: letters(-1) }, { who: "hers", as: "words", d: letters(1) }],
-  own: () => [THE_LINE, { who: "hers", as: "words", d: words(LINE - 6.5, [18, 18, 18]) + words(LINE - 12, [18, 18, 18]) }],
   // your words go up to her, and hers come back; it is still to come; once more; from another place; not now
   send: () => [THE_LINE, { who: "yours", as: "words", d: words(LINE + 8.5, [9, 13]) }, { who: "yours", d: `M40 ${LINE + 8.5}C52 ${LINE + 8.5} 50 ${LINE - 8} 62 ${LINE - 8}` }, { who: "hers", as: "dots", d: dots(LINE - 8, [71, 80, 89]) }],
   awaits: () => [THE_LINE, { who: "yours", as: "words", d: words(LINE + 8.5, [9, 13]) }, { who: "hers", as: "maybe", d: leap(42, WIDE - 4, 13) }],

@@ -750,7 +750,7 @@ def _door(
         if not core:
             return Dispatched(NOT_OFFERED, refused=True)
         return goal_done.act(daemon, space_id, call.arguments, source)
-    if name in propose.NAMES:  # ADR 0205: a twin for the project, in a turn of hers there only
+    if name in propose.NAMES:  # ADR 0207: a twin for the project, in a turn of hers there only
         if space_id == "" or not _hers(source, core):
             return Dispatched(NOT_OFFERED, refused=True)
         return propose.act(daemon, space_id, call.arguments, source)

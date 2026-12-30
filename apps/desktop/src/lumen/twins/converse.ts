@@ -7,10 +7,10 @@
 import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { MissionState, MissionTurn, TwinSayBody } from "../../lib/contract";
-import { reasonOf } from "../../main/store";
+import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { beginTurn, endTurn, turnDoing, turnSimulated, turnText } from "../shell/words";
-import { loadTwin } from "./store";
+import { idIn, loadPage, loadTwin, useTwinsData } from "./store";
 
 interface Converse {
   /** The twin she is talking about now. */
@@ -43,6 +43,20 @@ export async function sayToTwin(id: string, body: TwinSayBody, words: string): P
   endTurn(problem || undefined);
   await loadTwin(id);
   useConverse.setState({ busy: false, problem, failed: problem ? { body, words } : null });
+}
+
+/** Begins with a twin that was signed for: she asks her first question once somebody has said a word to her. */
+export function beginSetup(id: string): void {
+  const words = t("twins.setup.begin");
+  void sayToTwin(id, { text: words }, words);
+}
+
+/** A twin was just signed for: its setup opens in the project, with her first question. */
+export async function openSetup(space: string, id?: string): Promise<void> {
+  useMain.getState().navigate({ view: "twin", space });
+  if (!id) await loadPage();
+  const made = id ?? idIn(useTwinsData.getState(), space);
+  if (made) beginSetup(made);
 }
 
 interface Rehearsal {

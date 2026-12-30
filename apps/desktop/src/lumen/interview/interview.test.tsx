@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { BuildUp, BuildUpPlan, Question } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
+import { lumenRoute } from "../../main/route";
 import { useMain } from "../../main/store";
 import { aProject } from "../../testing/made";
 import { openShell } from "../../testing/shell";
@@ -20,6 +21,7 @@ import { changedBy, shownOf } from "./Beside";
 import { partsOf } from "./Paper";
 import { standIn } from "./Room";
 import { actOf, stepOf, talks, turnsOf } from "./steps";
+import { useTwinOut } from "./twinOut";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -184,6 +186,44 @@ describe("the talk", () => {
     await act(async () => setLocale("ar"));
     await pass(1000);
     expect(screen.getByRole("button", { name: "هذا يكفي" })).toBeTruthy();
+  });
+});
+
+describe("a paper that proposes a twin", () => {
+  const WHY = "It would write to the parents who still owe a lesson.";
+  beforeEach(() => useTwinOut.setState({ of: new Set() }));
+  async function paper(): Promise<void> {
+    fake = wireEngine(new FakeEngine({ talk: true, plans: [{ ...PLAN, twin: { why: WHY, channels: ["gmail", "whatsapp"] } }], sentences: [SAID] }));
+    await asked();
+    await press("That is enough");
+  }
+  const sign = async () => {
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Hold to sign/ }));
+    await pass(1500);
+  };
+
+  it("says why and where it would write, and its setup opens once it is signed as it stands", async () => {
+    await paper();
+    const line = screen.getByText(WHY).closest("li")!;
+    expect(line.textContent).toContain("Gmail and WhatsApp");
+    await sign();
+    expect(vi.mocked(api.signBuildUp).mock.calls).toEqual([["bld_fake1", expect.any(Number)]]);
+    await pass(1000);
+    expect(useMain.getState().route).toEqual({ view: "twin", space: "sp_fake1" });
+    expect(vi.mocked(api.twinSay).mock.calls.map(([id, body]) => [id, body])).toEqual([["twn_fake1", { text: "Let's set it up" }]]);
+  });
+
+  it("is signed without it once it was left out, and leads to the project", async () => {
+    await paper();
+    await press("Leave it out");
+    expect(screen.queryByText(WHY)).toBeNull();
+    await press("Put it back");
+    expect(screen.getByText(WHY)).toBeTruthy();
+    await press("Leave it out");
+    await sign();
+    expect(vi.mocked(api.signBuildUp).mock.calls).toEqual([["bld_fake1", expect.any(Number), false]]);
+    await pass(1000);
+    expect(useMain.getState().route).toEqual(lumenRoute("sp_fake1", "use"));
   });
 });
 

@@ -1,4 +1,4 @@
-// Giving a twin a mission (`#twin/<id>/entry`): the line it works on (each with what the one send rule
+// Giving a twin a mission (`#projects/<id>/twin/entry`): the line it works on (each with what the one send rule
 // lets it do there), the conversation (a recent one, or someone new by address; WhatsApp only a chat the
 // person dropped in), and the goal (her suggestions in pencil, or the person's own words). It starts on
 // `POST /twins/{id}/missions` and opens the mission.
@@ -8,27 +8,21 @@ import * as api from "../../lib/api";
 import type { ChannelKind, ConnectorKind, ThreadSummary, TwinChannel, TwinDetail } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
 import { t } from "../locale/t";
-import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
+import { useAskHandler, useLumen, usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, PanelState } from "../shell/types";
 import { byHand, channelLevel, channelName, levelSays, when } from "./format";
-import { go, Problem, TwinGate, useTwin } from "./parts";
+import { go, nameIn, Problem, ToTwin } from "./parts";
 import { loadMission } from "./store";
 
 type Line = Exclude<ConnectorKind, "notion">;
 const LINES: Line[] = ["gmail", "outlook", "slack", "whatsapp"];
 const isLine = (k: ChannelKind): k is Line => (LINES as ChannelKind[]).includes(k);
 
-export function EntryPage({ id }: { id: string }) {
-  const r = useTwin(id);
-  if (!r.value) return <TwinGate id={id} r={r} spans={[3, 5, 4]} />;
-  return <Entry twin={r.value} />;
-}
-
 type Pick = { thread: string; with: string } | { to: string };
 
-function Entry({ twin }: { twin: TwinDetail }) {
+export function EntryPage({ twin }: { twin: TwinDetail }) {
   const lines = twin.channels.filter((c): c is TwinChannel & { kind: Line } => isLine(c.kind));
   const [line, setLine] = useState<Line | null>(lines[0]?.kind ?? null);
   const [threads, setThreads] = useState<{ list: ThreadSummary[]; state: PanelState; problem: string }>({ list: [], state: "loading", problem: "" });
@@ -38,7 +32,8 @@ function Entry({ twin }: { twin: TwinDetail }) {
   const [goal, setGoal] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const name = twin.name || t("twins.unnamed");
+  const { project } = useLumen();
+  const name = nameIn(project, twin);
   const channel = lines.find((c) => c.kind === line) ?? null;
 
   const readThreads = (l: Line) => {
@@ -74,7 +69,7 @@ function Entry({ twin }: { twin: TwinDetail }) {
       const m = await api.startMission(twin.id, { thread: "thread" in pick ? pick.thread : pick.to, goal: words.trim(), ...(line !== "gmail" ? { channel: line } : {}) });
       if (m?.id) {
         await loadMission(twin.id, m.id);
-        go({ view: "twin_mission", id: twin.id, mission: m.id });
+        go({ view: "twin_mission", space: twin.space_id, mission: m.id });
       }
     } catch (e) {
       setProblem(reasonOf(e, t("twins.problem.unreachable")));
@@ -93,15 +88,13 @@ function Entry({ twin }: { twin: TwinDetail }) {
 
   const head = useMemo<HeadSpec>(
     () => ({
-      kicker: [t("twins.kicker"), name, t("twins.entry.kicker")],
+      kicker: [project?.name ?? "", name, t("twins.entry.kicker")],
       title: t("twins.entry.title"),
       tools: (
-        <button type="button" className="lm-btn" onClick={() => go({ view: "twin", id: twin.id })}>
-          {t("twins.back", { name })}
-        </button>
+        <ToTwin twin={twin} />
       ),
     }),
-    [name, twin.id],
+    [project, name, twin],
   );
   useStageHead(head);
 
@@ -229,5 +222,5 @@ function Entry({ twin }: { twin: TwinDetail }) {
       ) : null,
     },
   ];
-  return <PanelGrid panels={panels} label={t("twins.panels")} />;
+  return <PanelGrid panels={panels} label={t("twins.twin")} />;
 }

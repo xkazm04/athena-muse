@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Connection, EngineOption, Sample, SettingsView, TwinDetail } from "../../lib/contract";
+import { localKey } from "../../lib/local";
+import type { EngineOption, SettingsView } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
@@ -11,11 +12,11 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice, spokenOf, useVoice as useWords } from "../shell/words";
 import { resetReading, useReading } from "../voice/readout";
 import { resetVoiceStatus } from "../voice/status";
-import { readTwin, useSetupData } from "./daemon";
+import { useSetupData } from "./daemon";
 import { enginePhase, engineSign, keepTest, testFor, testOf } from "./engine";
 import { answer, currentStep, startRun, stepsOf, useRun } from "./run";
 import { useVoice, type VoiceStatus } from "./voice";
-import { blank, useWalk, type Json, type Walk } from "./walk";
+import { blank, rereadWalk, STORE_KEY, useWalk, type Json, type Walk } from "./walk";
 import { tidy } from "../../testing/tidy";
 import { openShell } from "../../testing/shell";
 
@@ -80,7 +81,7 @@ beforeEach(() => {
   setWalk(() => undefined);
   useRun.setState({ phase: null, forced: null, review: false, last: null, busy: false, problem: "" });
   useVoice.setState({ status: null, why: "", loaded: false });
-  useSetupData.setState({ spend: null, spendProblem: "", connections: null, twin: null, twinProblem: "", loaded: false });
+  useSetupData.setState({ spend: null, spendProblem: "", loaded: false });
   vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.settings).mockImplementation(async () => useMain.getState().settings!);
@@ -309,45 +310,16 @@ describe("the setup shows what is in force", () => {
     nothingWritten();
   });
 
-  it("forgets a twin whose project was erased, and keeps one that only could not be read", async () => {
-    const withTwin = () =>
-      setWalk((w) => {
-        w.seen = true;
-        w.twinId = "tw_1";
-        w.done.twin = true;
-        w.signed.twin = "2026-12-20T10:00:00Z";
-        w.a.twin = { channels: "email" };
-      });
-    withTwin();
-    vi.mocked(api.twin).mockRejectedValue(new DaemonError(500, "bad_request", "broke"));
-    await readTwin("tw_1");
-    expect(useWalk.getState().walk.twinId).toBe("tw_1");
-    vi.mocked(api.twin).mockRejectedValue(new DaemonError(404, "unknown_ref", "no such twin"));
-    await readTwin("tw_1");
-    const w = useWalk.getState().walk;
-    expect([w.twinId, w.done.twin, w.signed.twin, w.twinSkipped, w.a.twin]).toEqual([undefined, false, undefined, false, {}]);
-  });
-
-  it("says a twin with its limits signed drafts nothing until it is rehearsed and issued, and opens its page", async () => {
-    setWalk((w) => {
-      w.seen = true;
-      w.twinId = "tw_1";
-      w.done.twin = true;
-      w.a.twin = { channels: "email", "email.acct": "gmail" };
-    });
-    const twin = (over: object) => ({ id: "tw_1", state: "setting_up", ready: true, pieces: [], samples: [], ...over }) as never;
-    vi.mocked(api.twin).mockResolvedValue(twin({}));
-    await open("#setup/ready", chosen("claude_code"));
-    const row = () => card().querySelector<HTMLElement>('[data-id="twin"]')!;
-    expect(row().textContent).toContain("Drafts nothing yet: one rehearsal left");
-    expect(row().hasAttribute("data-done")).toBe(false);
-    expect(card().textContent).not.toContain("Everything is set");
-    act(() => useSetupData.setState({ twin: twin({ state: "live" }) }));
-    expect(row().textContent).toContain("Every draft waits for you");
+  it("somebody who stopped at a step there is no longer goes on from what is done, and answers nothing twice", async () => {
+    const kept = { ...blank(), seen: true, done: { engine: true, tone: true, gone: false }, a: { engine: { account: "anthropic:plan" }, tone: { write: ["a", "a", "a"] }, gone: { of: "email" } }, how: { engine: {}, tone: {}, gone: { of: "assumed" } }, goneId: "x_1" };
+    localStorage.setItem(localKey(STORE_KEY), JSON.stringify(kept));
+    rereadWalk();
+    await open("#setup/twin", chosen("claude_code"));
+    expect(document.querySelector(".lm-su")?.getAttribute("data-view")).toBe("ready");
     expect(card().textContent).toContain("Everything is set");
-    act(() => useSetupData.setState({ twin: twin({}) }));
-    act(() => void fireEvent.click(within(row()).getByRole("button", { name: "Finish it" })));
-    expect(useMain.getState().route).toEqual({ view: "twin", id: "tw_1" });
+    expect(card().textContent).not.toContain("Revisit later");
+    const w = useWalk.getState().walk;
+    expect([w.a.engine.account, w.a.tone.write, Object.keys(w.a), Object.keys(w.done)]).toEqual(["anthropic:plan", ["a", "a", "a"], ["engine", "tone"], ["engine", "tone"]]);
   });
 });
 
@@ -499,104 +471,6 @@ describe("the setup does not trap", () => {
     await open("#setup/engine");
     await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Claude plan/ })));
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Sign in with your Claude plan"));
-  });
-});
-
-describe("the twin's channels (ADR 0097, through channels.ts)", () => {
-  const twin = (samples: Sample[]): TwinDetail => ({ id: "tw_1", samples, pieces: [] }) as unknown as TwinDetail;
-  const sample = (id: string, channel?: Sample["channel"]): Sample => ({ id, to: "", subject: "", date: "2026-12-20T10:00:00Z", words: 9, excerpt: `message ${id}`, suggest: true, picked: false, ...(channel ? { channel } : {}) }) as Sample;
-  const gmail: Connection = { kind: "gmail", status: "connected", writes: false, account: "me@example.com" };
-
-  /** What `GET /connectors` lists; the setup asks nothing else to learn which accounts are here. */
-  function listed(...more: Connection[]) {
-    vi.mocked(api.connections).mockResolvedValue([gmail, ...more]);
-  }
-  const onTwin = (a: Record<string, unknown>) =>
-    setWalk((w) => {
-      w.seen = true;
-      w.done.engine = true;
-      w.done.tone = true;
-      w.a.twin = a as Walk["a"]["twin"];
-    });
-
-  it("offers the accounts GET /connectors lists: one it does not list says so, WhatsApp needs none", async () => {
-    listed();
-    onTwin({ channels: "chat" });
-    await open("#setup/twin");
-    const slack = await waitFor(() => {
-      const b = within(card()).getByRole("button", { name: /Slack/ });
-      expect(b.getAttribute("aria-disabled")).toBe("true");
-      return b;
-    });
-    expect(slack.textContent).toContain("This app does not list that account");
-    expect(within(card()).getByRole("button", { name: /WhatsApp/ }).getAttribute("aria-disabled")).toBeNull();
-    expect(api.connectFlow).not.toHaveBeenCalled();
-  });
-
-  it("Slack connects with its user token; WhatsApp needs nothing and says its drafts are sent by hand", async () => {
-    listed({ kind: "slack", status: "disconnected", writes: false });
-    vi.mocked(api.connect).mockResolvedValue({ state: "done" });
-    onTwin({ channels: "chat" });
-    await open("#setup/twin");
-    await waitFor(() => expect(within(card()).getByRole("button", { name: /WhatsApp/ }).getAttribute("aria-disabled")).toBeNull());
-    expect(card().textContent).toContain("you copy it and send it yourself");
-    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Slack/ })));
-    const token = within(card()).getByPlaceholderText("xoxp-…");
-    await act(async () => void fireEvent.change(token, { target: { value: "slack-token-for-the-test" } }));
-    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Connect Slack" })));
-    expect(api.connect).toHaveBeenCalledWith("slack", { key: "slack-token-for-the-test" });
-    await waitFor(() => expect(useWalk.getState().walk.a.twin["chat.acct"]).toBe("slack"));
-  });
-
-  it("Slack's examples are what the person sent there, read by adding Slack to the twin", async () => {
-    listed({ kind: "slack", status: "connected", writes: false, account: "alex" });
-    vi.mocked(api.createTwin).mockResolvedValue(twin([]));
-    vi.mocked(api.twin).mockResolvedValue(twin([]));
-    vi.mocked(api.twinSay).mockResolvedValue(undefined);
-    vi.mocked(api.twinChannel).mockResolvedValue(twin([sample("g1"), sample("k1", "slack"), sample("k2", "slack"), sample("k3", "slack")]));
-    onTwin({ channels: "chat", "chat.acct": "slack" });
-    await open("#setup/twin");
-    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Find my Slack messages" })));
-    expect(api.twinChannel).toHaveBeenCalledWith("tw_1", "slack");
-    await waitFor(() => expect(within(card()).getByText("message k1")).toBeTruthy());
-    expect(within(card()).queryByText("message g1")).toBeNull();
-  });
-
-  it("WhatsApp learns from an exported chat: who is in it first, then the person's own messages", async () => {
-    listed();
-    const before = twin([sample("s1")]);
-    const after = twin([sample("s1"), sample("w1", "whatsapp"), sample("w2", "whatsapp"), sample("w3", "whatsapp")]);
-    let kept = false;
-    vi.mocked(api.createTwin).mockResolvedValue(before);
-    vi.mocked(api.twin).mockImplementation(async () => (kept ? after : before));
-    vi.mocked(api.importChat).mockImplementation(async (_id, body) => {
-      if (!body.me) return { names: ["Mara", "Sam"], messages: 42 };
-      kept = true;
-      return { names: ["Mara", "Sam"], messages: 42, chat: "chat_1", samples: 3 };
-    });
-    onTwin({ channels: "chat", "chat.acct": "whatsapp" });
-    await open("#setup/twin");
-    const file = new File(["20/12/2026, 10:00 - Sam: hi\n20/12/2026, 10:01 - Mara: hello"], "chat.txt", { type: "text/plain" });
-    const input = card().querySelector<HTMLInputElement>('input[type="file"]')!;
-    await act(async () => void fireEvent.change(input, { target: { files: [file] } }));
-    await waitFor(() => expect(within(card()).getByText("42 messages read.")).toBeTruthy());
-    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Sam/ })));
-    expect(api.importChat).toHaveBeenCalledWith("tw_1", { text: expect.stringContaining("Sam: hi"), me: "Sam" });
-    await waitFor(() => expect(within(card()).getByText("message w1")).toBeTruthy());
-    expect(within(card()).queryByText("message s1")).toBeNull();
-  });
-
-  it("an export the daemon refuses shows its words, and nothing is kept", async () => {
-    listed();
-    vi.mocked(api.createTwin).mockResolvedValue(twin([]));
-    vi.mocked(api.twin).mockResolvedValue(twin([]));
-    vi.mocked(api.importChat).mockRejectedValue(new DaemonError(400, "bad_request", "this is not a chat exported from WhatsApp"));
-    onTwin({ channels: "chat", "chat.acct": "whatsapp" });
-    await open("#setup/twin");
-    const input = card().querySelector<HTMLInputElement>('input[type="file"]')!;
-    await act(async () => void fireEvent.change(input, { target: { files: [new File(["x"], "chat.txt")] } }));
-    await waitFor(() => expect(within(card()).getByRole("alert").textContent).toContain("this is not a chat exported from WhatsApp"));
-    expect(api.twinSamples).not.toHaveBeenCalled();
   });
 });
 

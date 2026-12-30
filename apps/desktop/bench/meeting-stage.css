@@ -110,7 +110,7 @@ body {
 [data-wire][data-at="set"] circle {
   fill: var(--lm-mt-hot);
 }
-:is([data-wire="twin"], [data-wire="habit"]) :is(path, circle) {
+[data-wire="habit"] :is(path, circle) {
   stroke: var(--lm-mt-you);
 }
 [data-of="say"] {

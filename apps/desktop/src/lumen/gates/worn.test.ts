@@ -91,7 +91,7 @@ describe("the person's own colour", () => {
 describe("the light of her form", () => {
   it("is what lies behind the page, and names nothing else", () => {
     const may = ["--lm-aurora-1", "--lm-aurora-2", "--lm-aurora-3", "--lm-dots", "--lm-scroll", "--lm-scroll-hover", "--lm-mt-her", "--lm-mt-her-1", "--lm-mt-her-2"];
-    // the hue of what is quiet in a drawing is said once, for every palette (ADR 0206)
+    // the hue of what is quiet in a drawing is said once, for every palette (ADR 0208)
     const once = ["--lm-quiet-hue", "--lm-quiet-c"];
     for (const p of PALETTES) expect(Object.keys(rule(at(p, "[data-her]"))).sort(), p).toEqual([...may, ...(p === "lumen" ? once : [])].sort());
   });

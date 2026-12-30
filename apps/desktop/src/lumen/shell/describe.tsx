@@ -7,10 +7,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Card, LinkTool, Phrase, PhraseValue } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { comma } from "../locale/format";
+import { andList, comma } from "../locale/format";
 import { said, worded } from "../locale/said";
 import { t, type MessageKey } from "../locale/t";
-import { byHand, reasonName, sureness } from "../twins/format";
+import { byHand, channelName, reasonName, sureness } from "../twins/format";
 import { registerCard } from "./registry";
 import { Signed } from "./signed";
 import type { CardView } from "./types";
@@ -245,7 +245,15 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
   },
 
   // its title says why; what a signature does stands under it
-  twin_add: (card) => view(card.args),
+  twin_add: (card) => {
+    const out = view(card.args);
+    const { why, channels } = card.args;
+    if (typeof why === "string" && card.label.includes(why)) out.shown.push("why");
+    if (Array.isArray(channels) && channels.length) out.add("sheet.field.writes_in", andList(channels.map(channelName)));
+    if (Array.isArray(channels)) out.shown.push("channels");
+    out.arg("sheet.field.read", "read", readFrom(card));
+    return out;
+  },
 
   link_grant: (card) => {
     const a = card.args;

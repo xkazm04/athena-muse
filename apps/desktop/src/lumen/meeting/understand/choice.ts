@@ -16,7 +16,7 @@ import type { Asked, Meaning } from "./types";
 /** Chosen by seeing or hearing it: the bare name of one asks for it, and does not yet keep it. */
 export const SHOWN: ReadonlySet<StepId> = new Set<StepId>(["voice", "form", "manner"]);
 /** A question about one of these is a question: "can I use Claude?" may have the answer no. */
-const ASKED_ABOUT: ReadonlySet<StepId> = new Set<StepId>(["engine", "candour", "hear", "twin"]);
+const ASKED_ABOUT: ReadonlySet<StepId> = new Set<StepId>(["engine", "candour", "hear"]);
 
 type Said = "taken" | "seen" | "liked" | "named" | "refused" | "open";
 
@@ -58,7 +58,7 @@ const IDIOM: Partial<Record<StepId, RegExp>> = {
   hear: / (?:talk|speak) (?:about|of) /,
   engine: / key (?:question|point|issue|word|thing|role|person|is (?:on|in|at|under|not|gone|lost|somewhere)) | (?:computer|machine|laptop|mac|pc) is (?:new|old|slow|fast|broken|full|dead|loud|hot|too|so|very|quite|really|not|only|an?) | my voice /,
   // "you choose the form" leaves the rest to them
-  pace: / (?:voice|voices|form|light|look|looks|colours?|tone|face|shape|twin|name) /,
+  pace: / (?:voice|voices|form|light|look|looks|colours?|tone|face|shape|name) /,
 };
 /** "It's already on this computer" speaks of something else that is there. "The one on this computer" is one of the four. */
 const IS_THERE = / (?:it's|it is|that's|that is|(?<!(?:what|whatever|that|which) )(?:is|are)|(?:have|got) \S+) (?:\S+ ){0,2}(?:(?:on|in) (?:this|my) (?:own )?(?:computer|machine|laptop|mac|pc)|(?:running|installed|open)) /;
@@ -303,7 +303,7 @@ export function choose(s: Sentence, asked: Asked): Meaning | null {
   if (claim.said !== "liked" && reserved(s, claim)) return null;
   // "Claude is already on this computer" says so, and takes nothing yet
   // and "I have ChatGPT" is no leave to send them what the microphone hears
-  const only = claim.said === "liked" || (id === "openai" && asked.step === "hear" && partsOf(s).some(tells)) || (asked.step === "twin" && HAS_ONE.test(s.t)) || (asked.step === "engine" && id !== "there" && onlyTold(s, claim));
+  const only = claim.said === "liked" || (id === "openai" && asked.step === "hear" && partsOf(s).some(tells)) || (asked.step === "engine" && id !== "there" && onlyTold(s, claim));
   return pick(id, sure, only);
 }
 
@@ -318,8 +318,6 @@ function reserved(s: Sentence, claim: Claim): boolean {
   const but = s.words.findIndex((w, i) => i >= claim.to && /^(?:but|although|though|except|لكن|ولكن)$/.test(w));
   return but >= 0 && s.words.slice(but).some((w) => isContent(w) || REFUSES.has(w));
 }
-/** "I use Outlook at work": it is theirs, and whether she may read it is another matter. */
-const HAS_ONE = / (?:i|i've|we|we've) (?:\S+ )?(?:use|have|got|had) /;
 
 const ALREADY = "already|also|usually|normally|mostly|always|often|currently|every|day|daily|all|the|time|a|lot|at|for|my|work|job|school|home|plan|plus|pro|subscription|account|anyway|now|too";
 const USES = new RegExp(`^ (?:(?:well|so|and|yes) )*(?:i|i'm|we|we're)(?: (?:do|am|are|${ALREADY}))* (?:use|using|pay for|paying for|work with|working with|subscribed to)(?: (?:the|my|a))? $`);

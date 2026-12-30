@@ -11,10 +11,12 @@ import { IMPORT_MAX } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
 import { wordsOf } from "../locale/said";
 import { t, type MessageKey } from "../locale/t";
-import { OUTLOOK_REDIRECT } from "../setup/channels";
 import { channelName } from "./format";
 import { Problem } from "./parts";
 import { loadConnections, loadTwin, useTwinsData } from "./store";
+
+/** The redirect the person's own Microsoft app registration names (ADR 0097). */
+const OUTLOOK_REDIRECT = "http://localhost/callback";
 
 /** How long a sign-in in the browser is waited for (ms), and how often it is asked about. */
 const SIGN_IN_MS = 10 * 60 * 1000;

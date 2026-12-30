@@ -7,7 +7,6 @@ import { before, type StepId } from "../kept";
 import type { Expected } from "../types";
 import { answerTo } from "./answers";
 import { plainly, writes } from "./her";
-import { isLetter } from "./letters";
 import type { LineId, Meet, Question } from "./meet";
 import { call, readName, sounds, tune, unspell } from "./names";
 import { isTheirName } from "./signature";
@@ -40,7 +39,6 @@ export interface Hearing {
 const SAID_SO = 0.9;
 /** What a key of a provider looks like. */
 const KEY = /\bsk-[A-Za-z0-9_-]{16,}/;
-export const holdsKey = (text: string): boolean => KEY.test(text);
 /** An answer given while she was still asking counts for the question that opens now. */
 const EARLY_MS = 6000;
 /** "Give me a moment": after so long she goes on by herself. */
@@ -174,8 +172,7 @@ export function createHearing(m: Meet): Hearing {
   async function answer(q: Question, text: string, x: Meaning, spoken: boolean): Promise<void> {
     const { asks, mouth } = m;
     if (q.words?.(text, x, spoken)) return;
-    // where they hand over messages, something written that she cannot answer herself may be one of them
-    const ponder = () => (q.theirs && !spoken ? asks.reply("g.huh") : m.mind.ponder(text));
+    const ponder = () => m.mind.ponder(text);
     const tried = q.tried?.() ?? asks.offered;
     // she knows what they said, and it leaves open which one they mean
     const which: LineId = q.choices.length > 1 ? "g.which" : "g.huh";
@@ -366,9 +363,8 @@ export function createHearing(m: Meet): Hearing {
     goOn();
   }
 
-  /** What is typed can be seen on the line, too. A name is written there anyway, and what others wrote to them is
-   *  nobody's business there. */
-  const stands = (text: string, q: Question | null): boolean => !q || !(q.kind === "name" || q.theirs || (q.kind === "sign" && isTheirName(text, m.kept.name)));
+  /** What is typed can be seen on the line, too. A name is written there anyway. */
+  const stands = (text: string, q: Question | null): boolean => !q || !(q.kind === "name" || (q.kind === "sign" && isTheirName(text, m.kept.name)));
 
   // ---------- the buttons ----------
 
@@ -412,8 +408,7 @@ export function createHearing(m: Meet): Hearing {
       const x = m.out.read(text, m.asks.asked());
       const q = m.asks.waiting ? m.asks.now : null;
       if (!spoken && stands(text, q)) m.ears.typed(text);
-      if (!q?.theirs || spoken) m.mind.heard(text);
-      else if (q.letters && isLetter(text, x)) return q.letters([text]);
+      m.mind.heard(text);
       if (!q) return aside(text, x, spoken);
       await m.run.quiet(answer(q, text, x, spoken));
     },

@@ -1,4 +1,4 @@
-# 0206 - The quiet tones of a drawn scene are in the person's hue, or hers
+# 0208 - The quiet tones of a drawn scene are in the person's hue, or hers
 
 Status: accepted
 Date: 2026-12-30

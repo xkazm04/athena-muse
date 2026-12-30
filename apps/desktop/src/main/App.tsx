@@ -24,7 +24,7 @@ const MeetingPage = lazy(() => import("../lumen/meeting/page/Meeting").then((m) 
 
 /** The stage an address opens on, near enough to have it ready: the shell asks for the right one itself. */
 const stageOf = (r: Route): StageKey =>
-  placeOf(r) ?? (r.view === "setup" ? "setup" : r.view === "buildup" ? "build" : r.view === "settings" ? "settings" : isTwinRoute(r) ? "twins" : r.view === "lumen" ? (r.phase ?? "use") : "home");
+  placeOf(r) ?? (r.view === "setup" ? "setup" : r.view === "buildup" ? "build" : r.view === "settings" ? "settings" : isTwinRoute(r) ? "twin" : r.view === "lumen" ? (r.phase ?? "use") : "home");
 
 type Boot = { phase: "waking" } | { phase: "down"; error: unknown } | { phase: "up" };
 
@@ -114,7 +114,7 @@ export const Shell = memo(function Shell() {
   }, [route]);
 
   // Every page of the main window is a place in Lumen (ADR 0085, ADR 0099): a project's phases, the setup, a
-  // build-up, Settings, the twins and the places, on the same stores and event stream.
+  // build-up, Settings, a project's twin and the places, on the same stores and event stream.
   // The first meeting alone has the window for itself.
   if (route.view === "meet")
     return (

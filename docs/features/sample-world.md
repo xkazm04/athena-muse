@@ -1,7 +1,7 @@
 # The sample world
 
 For developers and for trying things: one command opens the real desktop window on a complete made-up life, so
-that every page has something on it. It stands beside your own Athena and never touches your data (ADR 0207).
+that every page has something on it. It stands beside your own Athena and never touches your data (ADR 0209).
 
 ```
 pnpm app:sample            # opens it; what you did in it last time is still there

@@ -54,8 +54,6 @@ const BEHIND: Record<LabelId, StepId> = {
   form: "form",
   tone: "manner",
   hear: "hear",
-  twin: "twin",
-  habit: "twin",
 };
 
 export function createWalk(m: Meet, steps: Steps): Walk {
@@ -163,7 +161,6 @@ export function createWalk(m: Meet, steps: Steps): Walk {
     line.to({ a: 1, warm: 0, think: 0, dimMid: 0, her: 1, sign: 0, mark: 0 });
     stage.jump({ show: 1, fan: 1, field: 1, ringR: 1, ringA: 1, ringW: 2, crest: 1, think: 0, below: 0.35, eyeX: 0.5, rel: 0, sun: 0, hx: 0 });
     stage.to({ brow: 0, turn: 0, tilt: 0 });
-    scene.twin.to({ a: 0 });
     m.places.lift(0);
     m.places.drop(0);
     page.field.set("");

@@ -82,7 +82,7 @@ function useScene(s: Show) {
   useLayoutEffect(() => {
     const part = <T extends Element>(name: string) => root.current!.querySelector<T>(`[data-of="${name}"]`)!;
     const made = createScene(
-      { root: root.current!, stage: part("stage"), line: part("line"), twin: part("twin"), labels: part("labels"), wires: part("wires") },
+      { root: root.current!, stage: part("stage"), line: part("line"), labels: part("labels"), wires: part("wires") },
       { light: show.light, calm: show.calm, sound, ears: () => ({ on: false, level: 0, wave: null }) },
     );
     scene.current = made;
@@ -125,7 +125,6 @@ function Page() {
   return (
     <div ref={root} data-lumen data-palette={PALETTE_OF[s.light]} data-light={s.light} dir={dirOf(s.lang)} style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
       <canvas data-of="stage" style={layer} />
-      <canvas data-of="twin" style={layer} />
       <svg data-of="wires" style={layer} />
       <div data-of="labels" style={layer} />
       <canvas data-of="line" style={layer} />

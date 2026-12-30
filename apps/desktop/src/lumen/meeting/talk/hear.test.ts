@@ -347,14 +347,14 @@ describe("a way of talking that needs a download", () => {
 
   it("is asked about once more when they had chosen another one, and then she goes on where she was", async () => {
     const did: Kept["did"] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
-    const room = await begun({ kept: { ...awake, did, at: "twin" }, daemon: claude() });
-    await room.asked("twin");
+    const room = await begun({ kept: { ...awake, did, later: ["candour"], at: "summary" }, daemon: claude() });
+    await room.asked("summary");
     await room.type("You talk and I type.");
     await room.asked("hear", "half");
     expect(size(room, "half")).toMatchObject({ suggested: true });
     expect(room.daemon.told("installVoice")).toEqual([]);
     await room.press("text");
-    await room.asked("twin");
+    await room.asked("summary");
     expect(room.daemon.told("installVoice")).toEqual([]);
   });
 });
@@ -453,7 +453,7 @@ describe("the buttons at the foot", () => {
 });
 
 describe("a long silence", () => {
-  const all: Kept["did"] = ["voice", "light", "form", "manner", "candour", "hear", "twin"];
+  const all: Kept["did"] = ["voice", "light", "form", "manner", "candour", "hear"];
   const silences: [string, Kept["at"], Partial<Kept>, string][] = [
     ["can be ended by her", "light", { ...awake, did: ["engine", "voice"] }, "g.idle"],
     ["can wait for another day", "wish", { name: "Alex", wish: null }, "n.idle"],

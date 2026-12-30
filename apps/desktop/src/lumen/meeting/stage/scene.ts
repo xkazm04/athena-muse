@@ -1,5 +1,5 @@
 // All that is drawn in the first meeting, on one clock (ADR 0113). One picture is: what is heard right now, then the
-// line, then the stage behind it, the twin, and the labels on their wires. The line and the typing keep their pace
+// line, then the stage behind it, and the labels on their wires. The line and the typing keep their pace
 // when the machine is slow; only she is drawn less often then. When the page is hidden nothing runs, and `dispose`
 // gives everything back.
 
@@ -10,7 +10,6 @@ import { Detail, SOFT } from "./detail";
 import { Labels } from "./labels";
 import { createLine } from "./line";
 import { createStage } from "./stage";
-import { createTwin } from "./twin";
 
 /** Seconds for one picture beyond which time does not run any further: the page was busy, or away. */
 const LONGEST = 0.1;
@@ -23,16 +22,12 @@ export function createScene(parts: SceneParts, how: SceneHow): Scene {
   const { root } = parts;
   const { light, calm } = how;
   const line = createLine(parts.line, { light, calm });
-  const twin = createTwin(parts.twin, { light, calm });
   const labels = new Labels(parts.labels, parts.wires, calm);
   const daybreak = new Daybreak(calm);
   const stage = createStage(parts.stage, {
     light,
     calm,
-    lit(to) {
-      line.light(to);
-      twin.dress(to);
-    },
+    lit: (to) => line.light(to),
   });
   const detail = new Detail(stage.soft ? SOFT : 0);
   let [width, height, dpr] = [0, 0, 0];
@@ -47,7 +42,6 @@ export function createScene(parts: SceneParts, how: SceneHow): Scene {
     [width, height, dpr] = [root.clientWidth || innerWidth, root.clientHeight || innerHeight, devicePixelRatio || 1];
     const ratio = Math.min(SHARPEST, dpr);
     line.size(width, height, ratio);
-    twin.size(width, height, ratio);
     labels.measure();
     detail.forget();
     settle();
@@ -100,9 +94,8 @@ export function createScene(parts: SceneParts, how: SceneHow): Scene {
       owed = 0;
     }
     const { wordsAt: words } = stage;
-    twin.frame(dt, { unit: stage.unit, css: stage.css, hx: stage.now("hx"), words, veil: stage.now("veil") });
     const box = stage.windowBox();
-    labels.move(dt, { stage, twin, twinShows: twin.shows, words, pane: box && stage.pane ? { ...box, light: stage.pane } : null });
+    labels.move(dt, { stage, words, pane: box && stage.pane ? { ...box, light: stage.pane } : null });
     mark();
   }
 
@@ -120,7 +113,6 @@ export function createScene(parts: SceneParts, how: SceneHow): Scene {
   return {
     stage,
     line,
-    twin,
     dawn: (change, way, from) => daybreak.turn(change, way, from),
     get dawning() {
       return daybreak.now;
@@ -132,7 +124,7 @@ export function createScene(parts: SceneParts, how: SceneHow): Scene {
       cancelAnimationFrame(frame);
       removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", seen);
-      for (const part of [daybreak, labels, twin, stage, line]) part.dispose();
+      for (const part of [daybreak, labels, stage, line]) part.dispose();
       for (const k of ["lite", "pane", "turning"]) delete root.dataset[k];
     },
   };

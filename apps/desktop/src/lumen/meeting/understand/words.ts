@@ -109,21 +109,6 @@ const HEAR = table({
   text: "only text, text only, just text, =text, =i'll type, =i type, =type, =typing, =only type, =just type, =type only, =i'd rather type, i prefer typing, i prefer to type, i prefer writing, i prefer to write, i'd rather write, i'd prefer to type, i'd prefer to write, i'm deaf, i can't hear, i'm hard of hearing, the text one, one with text, we type, we both type, we write, =i write, =writing, =write, =in writing, =keyboard, no microphone, without a microphone, no talking, =no voice, =silent, =silence, =silently, ساكتب, الكتابه, نص فقط, كتابه فقط, =لا اريد ان اتحدث, =لا اريد التحدث, =بدون صوت, =لا صوت",
 });
 
-const MAIL = "mail, email, mails, emails, mailbox, inbox, بريدي, البريد";
-const TWIN = table({
-  paste: "paste, i'll paste, copy and paste, =copy, =copied, my own text, something i wrote, a text i wrote, a letter i wrote, =a few messages, =some messages, لصق, سالصق",
-  gmail: `gmail, google mail, =google, جيميل, ${MAIL}`,
-  outlook: `outlook, =microsoft, hotmail, اوتلوك, ${MAIL}`,
-  slack: "slack, =chat, سلاك",
-  account: `account, gmail, outlook, slack, ${MAIL}`,
-  no: "=nothing, =none, =none of them, =none of these, =neither, no twin, without a twin, i don't want a twin, i don't need a twin, i don't need one, i don't want one, =no thanks, =no thank you, ليس الان, بدون توام",
-  // what she found, and a draft in the person's words
-  right: "=that's me, =that is me, =yes that's me, =that's how i write, =sounds like me, =that sounds like me, =that's right, =you got me, =you got me right",
-  yes: "=that's me, =that is me, =yes that's me, =sounds like me, =that sounds like me, =that's how i'd say it, =i'd say that, =i would say that, =i'd write that, =that could be me",
-  short: "shorter, =short, =make it shorter, =make it short, =keep it short, =a little shorter, =a bit shorter, =too long, =it's too long, =that's too long, =less, =less words, =fewer words",
-  warm: "warmer, friendlier, kinder, nicer, =warm, =make it warmer, =a little warmer, =a bit warmer, =too cold, =it's too cold, =that's too cold, =too dry, =too formal, less formal",
-});
-
 const SUMMARY = table({
   now: "=now, settle them, settle it, =let's settle them, =right now, =let's do it now, =let's do them now, =do it now, =the rest now, الان",
   later: "=another day, =some other day, =some other time",
@@ -149,7 +134,6 @@ const OTHER: Partial<Record<StepId, Ways>> = {
   form: FORM,
   candour: CANDOUR,
   hear: HEAR,
-  twin: TWIN,
   summary: SUMMARY,
 };
 
@@ -179,7 +163,6 @@ const MISHEARD: Partial<Record<StepId, Ways>> = {
   light: table({ dusk: "desk, dust, task, dask, bask, duck, tusk", night: "knight, nigh", sun: "by michael, bye michael" }),
   voice: table({ af_heart: "=hard, hart, =hot, =art", af_bella: "ella", bf_emma: "=am i, ember, sema", am_michael: "mike, michelle", bm_george: "georgie, =judge" }),
   candour: table({ once: "say it vance, say it vans, see it once, say it straighter, say it's straighter, say it's straight, say it is straight, say it strait, =straighter", push: "who's back", along: "=go a long" }),
-  twin: table({ gmail: "jamail, jamailed, demale, =jamal, gym ale", outlook: "out look, outlookie, =outwork", slack: "slacking, =slug, =slugging" }),
 };
 
 export const misheardWays = (step: StepId, id: string): readonly Way[] => MISHEARD[step]?.get(id) ?? [];
@@ -195,5 +178,4 @@ export const STEP_NAMES: ReadonlyMap<StepId, readonly Way[]> = new Map([
   ["manner", ways("tone, manner, manners, style, how you talk, how you put things, الاسلوب, النبره, اسلوبك")],
   ["candour", ways("candour, honesty, disagreement, disagreeing, when you disagree, when i disagree, الصراحه")],
   ["hear", ways("hearing, microphone, how we talk, السمع, الميكروفون")],
-  ["twin", ways("twin, my twin, habits, التوام, توامي")],
 ]);

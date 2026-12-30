@@ -16,7 +16,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   person's signature. First the talk with her that belongs to no project (below), and beside it the six newest
   projects with Start a project, Think lab and All projects, and what waits, opening the signing sheet. Under them
   the needs not kept; her book with
-  what it cost (est.); core memory's counts; and the twins, devices and Settings, each
+  what it cost (est.); core memory's counts; and devices and Settings, each
   a place of its own.
 - **The talk on Home** ([the conversation outside any project](partner.md), ADR 0119). What is typed or
   said on Home goes into it; a need is not started by typing any more.
@@ -39,7 +39,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   ([buildup](buildup.md#decisions)).
 - **Projects** (`#projects`, [ADR 0197](../adr/0197-the-pages-beside-home-show-one-thing-first.md)). A night over a
   horizon, and in it every project a star:
-  - the milky way, its dust and the horizon are in the person's colour, or hers where none was chosen (ADR 0206), and
+  - the milky way, its dust and the horizon are in the person's colour, or hers where none was chosen (ADR 0208), and
     change with it at once; the stars, the kinds and what waits keep theirs;
   - a kind she judged (Home, Work, Garden, ...) is a constellation in the figure of an everyday thing, in its own place from
     day to day (kept on this computer);
@@ -58,6 +58,8 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   - its name and brief, saved on leaving the field; Work here makes it the active project;
   - what Athena does on her own: each routine's last run and spend (est.), pause, resume, run now, an
     address she needs asked in place, and its last runs one layer down;
+  - its [twin](lumen-twins.md): starting one, going on with its setup, or a live one's lines with their levels, what waits,
+    and Pause;
   - its memory's counts, whether core's facts reach it, and whether she may read it when they talk outside
     it (two switches); the second says why it is closed: the person closed it, or the project runs on a model
     on this computer and that talk does not;
@@ -85,7 +87,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 - **Devices** (`#devices`). Everything the person has stands on her line, what is here now large, what was away for long
   small and together. Adding one starts with her: she looks at what is there, does what she can and says the one step
   that is the person's; by hand it is only offered beside a step that came to a stop ([devices](devices.md)).
-  - Metal, light and lines are in the person's colour, or hers where none was chosen (ADR 0206); amber still means that
+  - Metal, light and lines are in the person's colour, or hers where none was chosen (ADR 0208); amber still means that
     something waits for the person.
   - A screen she is in shows what she is made of: swallows, splinters, a brushed ring, northern lights, plates of stone, a
     corona, smoke, cloth, frost, spikes of ink, currents of light, and embers for whoever was made here. One piece of it
@@ -135,7 +137,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   the active project, a filed card, the engine), `turn_done` re-reading the book's costs, the stored
   look painted at boot, the open project's report read again on its own report, records or cards
   events and on a change of its kinds (never another project's), arranged again with a refusal that
-  keeps it, a verdict and the pinned list, the round trips of the old hashes and the twins' nested pages,
+  keeps it, a verdict and the pinned list, the round trips of the old hashes and the pages of a project's twin,
   and `#stage` rewritten to `#start`. `lumen/shell/shell.test.tsx`: the Pages
   menu and the stepper's Its page. `lumen/setup/setup.test.tsx`: the ready step opens the build-up.
 - Driven in Chromium on a scripted daemon seeded with the business fixture (the simulated music channel,
