@@ -122,7 +122,7 @@ which stands on the line and reaches across the page, begins under the bar, so t
 
 | Address | Asks | Kept as |
 |---|---|---|
-| `#avatar/form` | who she is: all eleven forms, in the light the window has | `Look.form` |
+| `#avatar/form` | who she is: all fourteen forms, in the light the window has | `Look.form` |
 | `#avatar/light` | in which light: night, dusk, day, or by the clock | `Look.palette`, `Look.light_by` |
 | `#avatar/colour` | the person's own colour: the line is the wheel of hues, with a bead on it and eight hues that have a name | `Look.accent` |
 
@@ -680,7 +680,7 @@ one costs as much as a seen one. So:
   project's stages, with its hue, and not on the setup.
 - `lumen/gates/worn.test.ts`: the person's colour and her form each set the properties of their layer and no others; the
   accent at every one of 360 hues in the three palettes, on the ground and under words; ink over the light of each of
-  her eleven forms.
+  her fourteen forms.
 - `lumen/avatar/avatar.test.tsx`, `door.test.tsx`: the three questions and their addresses, what is sent, a form that
   cannot be had, a refusal, a colour tried and let go, everything given back, and she herself to the window; the page without her; the way to it from the bar. What
   comes after what: her words once she stands there, the last light that was touched, its card at once,

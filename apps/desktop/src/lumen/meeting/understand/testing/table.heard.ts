@@ -50,6 +50,7 @@ export const NEARLY: Table = {
     said: flogged | Debret | stoned | Starbright | clocked it | clause | a glass
     show breath: breaths
     show breath 0.5: breadth | bread
+    show constellation 0.5: consolation
     show eclipse: the eclipse one
     show eclipse 0.5: eye clips | e clips
     show first 0.5: fast attina | fair stettina
@@ -58,6 +59,8 @@ export const NEARLY: Table = {
     show frost 0.5: Defrost | ic1
     show glass 0.5: class | glas
     show ink 0.5: in k
+    show paper 0.5: pepper
+    show ridge 0.5: bridge
     show narrator: narrator's | the narrator one
     show narrator 0.5: narrow tour
     show sky 0.5: Skye | Disci

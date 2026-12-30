@@ -13,7 +13,7 @@ const ROOMS: readonly Room[] = [
   { width: 739, height: 209 },
   { width: 860, height: 209 },
 ];
-/** From the first beside the eleven to thirty of them and two seats more. */
+/** From one more than always hang side by side to thirty of them and two seats more. */
 const COUNTS = [12, 13, 15, 18, 22, 27, 32];
 const crowds: [Room, Crowd][] = ROOMS.flatMap((room) =>
   COUNTS.flatMap((count) => [0, 2].flatMap((more) => [-1, 0, 7].map((away): [Room, Crowd] => [room, { count, near: -1, away, more }]))),

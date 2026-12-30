@@ -3,7 +3,7 @@
 // file does anything. Lengths are CSS pixels from the window's top left, times are milliseconds unless a
 // name says seconds.
 
-/** Who she is on the screen: one of the eleven, or somebody of the person's own (ADR 0192). What is true of her is
+/** Who she is on the screen: one of the fourteen, or somebody of the person's own (ADR 0192). What is true of her is
  *  asked of lumen/athenas/known.ts, whoever she is. */
 import type { AthenaForm, BuiltInForm } from "../../lib/contract";
 

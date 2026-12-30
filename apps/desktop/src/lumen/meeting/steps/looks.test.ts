@@ -18,9 +18,8 @@ describe("her form", () => {
     const room = await begun(at("form"));
     await room.asked("form");
     expect(room.cards).toEqual([...ALL_FORMS]);
-    expect(room.cards).toHaveLength(11);
     // no line of hers counts them, so one can be taken away without a new recording
-    expect(room.said.join(" ")).not.toMatch(/\beleven\b|11/);
+    expect(room.said.join(" ")).not.toMatch(/\b(eleven|fourteen)\b(?! thousand)|\d/);
   });
 
   it.each([...ALL_FORMS].filter((f) => f !== "flock"))("%s is seen first, says one sentence, and is kept by a second touch", async (form) => {

@@ -1,6 +1,6 @@
 // The page scripts/athenas/row.mjs opens: the row of her forms, hanging from the line of the meeting. No daemon,
 // no sound, no words of hers. In the address: `light`, `count` (so many of the forms), `chosen`, `tried`, `near`,
-// `at`, `calm`, `lang`, `own` (whoever is on this computer beside the eleven stands there too: then `daemon` and `token`
+// `at`, `calm`, `lang`, `own` (whoever is on this computer beside the fourteen stands there too: then `daemon` and `token`
 // say where), `more` (so many seats at the end that are nobody's), `line` and `foot` (where the row begins, as a share of the height, and where it ends, in
 // px from below), and `stage` (she stands there herself, above the row). `window.rowPage` changes the same
 // things in place and says what the row told.

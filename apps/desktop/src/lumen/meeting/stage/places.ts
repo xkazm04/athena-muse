@@ -125,6 +125,35 @@ export const PLACE_OF: Record<BuiltInForm, PlaceOf> = {
     // dark cloth, folded, and a gold leaf on it; a touch, and air gets under the folds
     sleep: { lies: [561, 1270], cutA: 0.66, cutB: 0.54, stir: 0.15, pause: 1300 },
   },
+  paper: {
+    ...eyes([447, 530], [677, 530]),
+    size: 36,
+    gain: 0.9,
+    // nine sheets, one on the other
+    sleep: { lies: [561, 1372], cutA: 0.66, cutB: 0.54, stir: 0.2, pause: 1100 },
+  },
+  constellation: {
+    ...eyes([589, 544], [750, 541]),
+    // the middle of her ring
+    middle: [555, 579],
+    size: 32,
+    gain: 0.9,
+    circle: true,
+    // a river of stars along the line; a touch, and some of them rise
+    sleep: { lies: [561, 1268], cutA: 0.66, cutB: 0.54, stir: 0.32, pause: 1300 },
+  },
+  ridge: {
+    // she looks at one star, and it is all there is of her eyes
+    eyes: [420, 663],
+    tilt: 0,
+    // the middle of the hills and their sky
+    middle: [540, 760],
+    size: 36,
+    gain: 0.9,
+    circle: true,
+    // flat land, and the line is its horizon
+    sleep: { lies: [561, 1190], cutA: 0.66, cutB: 0.54, stir: 0.3, pause: 1300 },
+  },
   first: {
     ...eyes([489, 349], [651, 349]),
     size: 30,

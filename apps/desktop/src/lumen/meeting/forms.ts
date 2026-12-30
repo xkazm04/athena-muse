@@ -1,4 +1,4 @@
-// The eleven forms that come with the app, as the meeting and Settings offer them (ADR 0109). The list is data: a form
+// The fourteen forms that come with the app, as the meeting and Settings offer them (ADR 0109). The list is data: a form
 // is an id of the wire's `BuiltInForm`, a row here, and a folder under `public/athenas/beings/`. Taking one away in
 // these three places is all it needs. The order here is the order of the row the person chooses from: neighbours are as
 // different as they can be, and the one she starts with stands first. Those on this computer beside them have no
@@ -103,6 +103,26 @@ export const FORMS: Record<BuiltInForm, FormInfo> = {
       c.chord([146.83, 220, 277.18], 0.034, 0.9, 3.4, 0.14);
     },
   },
+  // a page that is turned, and the light that comes through it
+  paper: {
+    name: "meet.form.paper",
+    seen: "sheets of cut paper that stand up into a face",
+    herald(c) {
+      const hz = [900, 1040, 1180, 1340, 1520];
+      beats(c, [0, 55, 110, 170, 240], (i) => c.tick(0.3, hz[i]));
+      c.later(380, () => c.chord([392, 587.33, 880], 0.022, 0.6, 2.8));
+    },
+  },
+  // one star after the other, far apart
+  constellation: {
+    name: "meet.form.constellation",
+    seen: "thousands of stars, some of them joined by lines into a face",
+    herald(c) {
+      const hz = [1760, 2637, 1975, 3136, 2349];
+      beats(c, [0, 180, 300, 520, 700], (i) => c.tick(0.26, hz[i]));
+      c.chord([246.94, 369.99, 739.99], 0.024, 1.1, 3.8, 0.22);
+    },
+  },
   // small and dry, like steps on snow
   frost: {
     name: "meet.form.frost",
@@ -111,6 +131,14 @@ export const FORMS: Record<BuiltInForm, FormInfo> = {
       const hz = [3100, 3480, 2870, 3650, 3240, 3900];
       beats(c, [0, 90, 160, 280, 340, 470], (i) => c.tick(0.3, hz[i]));
       c.chord([440, 659.26], 0.02, 0.9, 2.8);
+    },
+  },
+  // wide and low, and nothing after it
+  ridge: {
+    name: "meet.form.ridge",
+    seen: "snowy hills whose outline is somebody lying on her back, looking up",
+    herald(c) {
+      c.chord([98, 146.83, 220], 0.036, 1.8, 4.4, 0.3);
     },
   },
   // something heavy that rises
@@ -134,7 +162,7 @@ export const FORMS: Record<BuiltInForm, FormInfo> = {
 
 export const ALL_FORMS = Object.keys(FORMS) as BuiltInForm[];
 
-/** One of the eleven. */
+/** One of the fourteen. */
 export const isBuiltIn = (v: unknown): v is BuiltInForm => typeof v === "string" && Object.hasOwn(FORMS, v);
 const OWN = /^x-[0-9a-f]{12}$/;
 /** The id of a package. Whether she is on this computer is another question. */

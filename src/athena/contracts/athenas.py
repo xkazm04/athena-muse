@@ -1,4 +1,4 @@
-"""Group `platform`: Athenas beside the eleven built in (ADR 0192): what a package of one holds, those
+"""Group `platform`: Athenas beside the fourteen built in (ADR 0192): what a package of one holds, those
 on this computer, the catalogue they come from, and how a package comes in and goes out."""
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ AthenaEyes = Literal["iris", "slit", "lids", "glow"]
 AthenaHeart = Literal["throat", "chest", "none"]
 #: The recipes there are. `design`, a project's own page, is reserved: a file of that kind is refused.
 RecipeId = Literal["athena"]
-#: What stands behind her. `built_in`: one of the eleven. `signed`: she may bring code, and the owner of the
+#: What stands behind her. `built_in`: one of the fourteen. `signed`: she may bring code, and the owner of the
 #: app signed exactly these files. `pictures`: a picture and numbers, drawn by the app's own code.
 #: `own_code`: a coding agent on this computer wrote her body here; she cannot leave it.
 AthenaTrust = Literal["built_in", "signed", "pictures", "own_code"]
@@ -128,8 +128,8 @@ class AthenaCard(TypedDict):
 
 
 class AthenaShelf(TypedDict):
-    """GET /athenas: the eleven, then the person's own, the newest last. `removed`: those that can be had back
-    until Athena closes."""
+    """GET /athenas: the fourteen, then the person's own, the newest last. `removed`: those that can be had
+    back until Athena closes."""
 
     athenas: list[AthenaCard]
     removed: list[AthenaCard]

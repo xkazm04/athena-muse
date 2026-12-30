@@ -34,6 +34,9 @@ BuiltInForm = Literal[
     "ink",
     "battoulah",
     "first",
+    "paper",
+    "constellation",
+    "ridge",
 ]
 #: ADR 0192: who Athena is on the screen: a BuiltInForm, or the id of a package on this computer, `x-` and
 #: twelve hex digits. One that is not here any more stays chosen, and a window shows the default meanwhile.

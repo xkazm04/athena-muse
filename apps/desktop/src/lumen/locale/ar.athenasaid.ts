@@ -1,4 +1,4 @@
-// Arabic for what the daemon says of the Athenas beside the eleven (`src/athena/codes/athenas.py`, ADR 0192):
+// Arabic for what the daemon says of the Athenas beside the fourteen (`src/athena/codes/athenas.py`, ADR 0192):
 // a draft in Modern Standard Arabic for a native speaker to review (ADR 0089). `ar.codes.ts` takes it in; the
 // English is generated into `en.codes.ts`.
 

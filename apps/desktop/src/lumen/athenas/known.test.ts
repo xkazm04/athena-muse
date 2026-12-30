@@ -99,7 +99,7 @@ describe("what the person reads", () => {
 });
 
 describe("the row", () => {
-  it("has the eleven first and leaves out one who cannot be shown, but not one whose picture turned out to be none", async () => {
+  it("has the fourteen first and leaves out one who cannot be shown, but not one whose picture turned out to be none", async () => {
     for (const more of [{ broken: "no" }, { matter: "glass" as never }, { matter: undefined }]) {
       fakeDaemon([cardFor(), cardFor(manifestFor(OTHER), more)]);
       await readShelf();
@@ -111,7 +111,7 @@ describe("the row", () => {
 });
 
 describe("what is looked up with every picture", () => {
-  it("are the tables of the eleven", () => {
+  it("are the tables of the fourteen", () => {
     for (const id of ALL_FORMS) {
       expect(placeFor(id)).toBe(PLACE_OF[id]);
       expect(toneFor(id, "dusk")).toBe(TONES[id].dusk);

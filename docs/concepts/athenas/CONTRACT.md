@@ -8,6 +8,7 @@ nothing from the network) that works from the disk as well as from a server, and
   w: 1122, h: 1402,                 // size of her picture. All her coordinates are points of it, x right, y down
   picture: 'breath',                // the reference in pictures/, beside this file, she is compared with
   lights: ['night', 'dusk', 'day'], // the lights she can stand in
+  drawn: ['night'],                 // the lights there is a drawing of her for. Missing: all of them
   only: { night: [...], day: [...] }, // files that only one of her two forms needs, see "Two forms". Missing: she draws every light in one form
   face: [x, y, radius],             // a circle around her face, for the instruments and for a small window
   sign: [x, y, radius],             // what 96 and 48 pixels show, if that is not her face

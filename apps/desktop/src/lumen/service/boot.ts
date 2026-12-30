@@ -41,7 +41,7 @@ export function useKeptLook(look: Look | undefined): void {
   useLayoutEffect(() => {
     if (form) keepHer(form, accent);
   }, [form, accent]);
-  // who there is beside the eleven is asked for once the service is there, and the one who is worn is kept ready for
+  // who there is beside the fourteen is asked for once the service is there, and the one who is worn is kept ready for
   // the first picture of the next start
   useEffect(() => {
     if (form) wears(form);

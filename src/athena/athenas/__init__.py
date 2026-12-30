@@ -1,4 +1,4 @@
-"""Athenas beside the eleven built in (ADR 0192): packages on this computer, the catalogue, and who may
+"""Athenas beside the fourteen built in (ADR 0192): packages on this computer, the catalogue, and who may
 bring code.
 
 What a stranger wrote passes four doors, each a file of its own: the file itself (`archive.py`), her picture

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The rule that puts a packaged Athena on the stage, held against the eleven, whose places were found by eye: how far
+// The rule that puts a packaged Athena on the stage, held against the fourteen, whose places were found by eye: how far
 // from them would it have put them? Their chins stand in scripts/athenas/films.mjs.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -50,7 +50,7 @@ const inTheMiddle = (all: readonly number[]) => [...all].sort((a, b) => a - b)[a
 const median = (all: readonly number[]) => inTheMiddle(all.map(Math.abs));
 const middleOf = (all: readonly (readonly [number, number])[]) => [inTheMiddle(all.map((p) => p[0])), inTheMiddle(all.map((p) => p[1]))] as const;
 
-describe("the rule for her place, against the eleven", () => {
+describe("the rule for her place, against the fourteen", () => {
   it("comes near to most of them", () => {
     if (process.env.SHOW) console.table(rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "number" ? v.toFixed(3) : v]))));
     // a sixth larger or smaller than by eye, in the middle of them, on the stage and in the small window
@@ -60,8 +60,8 @@ describe("the rule for her place, against the eleven", () => {
     // them, and less than a quarter of a face away from most
     expect(Math.hypot(...middleOf(rows.map((r) => r.off)))).toBeLessThan(0.05);
     expect(median(rows.map((r) => Math.hypot(...r.off)))).toBeLessThan(0.25);
-    // of four of them the middle is that of a head which is turned aside, and not of its eyes
-    expect(rows.filter((r) => r.middle > 0.01).map((r) => r.form)).toEqual(["glass", "eclipse", "battoulah", "ink"]);
+    // of these the middle is that of a head which is turned aside, of a ring or of hills, and not of eyes
+    expect(rows.filter((r) => r.middle > 0.01).map((r) => r.form)).toEqual(["glass", "eclipse", "battoulah", "constellation", "ridge", "ink"]);
     for (const r of rows) {
       expect(Math.abs(r.tilt), r.form).toBeLessThan(1e-9);
       expect(Math.abs(r.gain), r.form).toBeLessThanOrEqual(0.1);
@@ -71,8 +71,8 @@ describe("the rule for her place, against the eleven", () => {
   it("is far off only where a head is no measure of who she is", () => {
     // the Narrator has a hood without a face in it, and Breath is mostly the smoke around hers
     expect(rows.filter((r) => Math.abs(r.size) > 0.25).map((r) => r.form)).toEqual(["narrator"]);
-    // in the small window the birds are seen from near, and the hood, the smoke and the ink from farther away
-    expect(rows.filter((r) => Math.abs(r.half) > 0.3).map((r) => [r.form, r.half > 0])).toEqual([["flock", true], ["narrator", false], ["breath", false], ["ink", false]]);
+    // in the small window the birds and the hills are seen from near, and the hood, the smoke and the ink from farther away
+    expect(rows.filter((r) => Math.abs(r.half) > 0.3).map((r) => [r.form, r.half > 0])).toEqual([["flock", true], ["narrator", false], ["breath", false], ["ridge", true], ["ink", false]]);
   });
 });
 
@@ -103,7 +103,7 @@ describe("a package", () => {
   });
 
   it("leans as her eyes do", () => {
-    // the eye on the left lies lower: her head leans to the same side as the eleven with such eyes
+    // the eye on the left lies lower: her head leans to the same side as the fourteen with such eyes
     expect(placeOf(placesOf({ tilt: 20 })).tilt).toBeCloseTo(Math.atan2(40, 130), 6);
     expect(placeOf(placesOf()).tilt).toBeCloseTo(0, 6);
   });

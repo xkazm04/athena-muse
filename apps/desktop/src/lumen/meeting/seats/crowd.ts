@@ -1,4 +1,4 @@
-// The row when there are more than the eleven (ADR 0192): up to thirty of them, and two seats at the end that are
+// The row when there are more of them than fit with their names (ADR 0192): up to thirty, and two seats at the end that are
 // nobody's. They still hang side by side in one window, small, and the one under the hand is looked at as through a
 // lens, with her neighbours a little larger. Which one that is, is read off the row at rest and never off the seats as
 // they stand just then: so none of them runs away from a hand, and every one is as far from the next as at rest. Where
@@ -8,7 +8,7 @@
 
 import { lettersOf, type Place, restWidth, type Room, TALL, widthFor } from "./row";
 
-/** So many always hang as they did before there could be more. */
+/** So many always hang side by side, whatever room they have. */
 const EVERYBODY = 11;
 /** Px: in a narrower seat a name has no room, and is only shown for the one who is looked at. This and the two after
  *  LEAST are for a small window: they grow with its letters. */

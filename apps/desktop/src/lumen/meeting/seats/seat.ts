@@ -31,7 +31,7 @@ const SWING = 0.00022;
 const SWING_MOST = 0.045;
 const SWING_SPEED = 9;
 
-/** Of a package: her version, which films there are, and whether she can be had. The eleven never change. */
+/** Of a package: her version, which films there are, and whether she can be had. The fourteen never change. */
 const versionOf = (form: AthenaForm): string => {
   const card = cardOf(form);
   return card ? `${card.digest ?? ""} ${card.films?.join() ?? ""} ${useShelf.getState().trouble[form] ?? ""}` : "";

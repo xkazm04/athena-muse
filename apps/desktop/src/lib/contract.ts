@@ -133,7 +133,7 @@ export type AnswerSource = "you" | "athena" | "assumed" | "note" | "memory";
 export type ChangeWay = "do" | "ask";
 
 // === src/athena/contracts/athenas.py
-// Group `platform`: Athenas beside the eleven built in (ADR 0192): what a package of one holds, those
+// Group `platform`: Athenas beside the fourteen built in (ADR 0192): what a package of one holds, those
 // on this computer, the catalogue they come from, and how a package comes in and goes out.
 
 // --- a package -------------------------------------------------------------------------------------------
@@ -171,7 +171,7 @@ export type AthenaHeart = "throat" | "chest" | "none";
 /** The recipes there are. `design`, a project's own page, is reserved: a file of that kind is refused. */
 export type RecipeId = "athena";
 /**
- * What stands behind her. `built_in`: one of the eleven. `signed`: she may bring code, and the owner of the
+ * What stands behind her. `built_in`: one of the fourteen. `signed`: she may bring code, and the owner of the
  * app signed exactly these files. `pictures`: a picture and numbers, drawn by the app's own code.
  * `own_code`: a coding agent on this computer wrote her body here; she cannot leave it.
  */
@@ -288,8 +288,8 @@ export interface AthenaCard {
 }
 
 /**
- * GET /athenas: the eleven, then the person's own, the newest last. `removed`: those that can be had back
- * until Athena closes.
+ * GET /athenas: the fourteen, then the person's own, the newest last. `removed`: those that can be had
+ * back until Athena closes.
  */
 export interface AthenaShelf {
   athenas: AthenaCard[];
@@ -806,7 +806,10 @@ export type BuiltInForm =
   | "frost"
   | "ink"
   | "battoulah"
-  | "first";
+  | "first"
+  | "paper"
+  | "constellation"
+  | "ridge";
 /**
  * ADR 0192: who Athena is on the screen: a BuiltInForm, or the id of a package on this computer, `x-` and
  * twelve hex digits. One that is not here any more stays chosen, and a window shows the default meanwhile.
@@ -11387,7 +11390,7 @@ export const ROUTES = {
   consult_take: "/consults/{id}/take",
   consult_makers: "/consult/makers",
   consult_maker: "/consult/makers/{maker}",
-  // Athenas beside the eleven, the catalogue and the recipe (ADR 0192). A making's `id` is its project.
+  // Athenas beside the fourteen, the catalogue and the recipe (ADR 0192). A making's `id` is its project.
   // `{file}` may hold a slash: a signed one's files lie in folders.
   // `athena_open`, `athena_film`, `making_picture` and `making_alive` take a file's bytes as the body.
   athenas: "/athenas",

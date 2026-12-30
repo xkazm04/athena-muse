@@ -93,11 +93,11 @@ describe("her films", () => {
     };
     await row("night");
     await row("night");
-    expect([asked.length, files()]).toEqual([11, 11]);
+    expect([asked.length, files()]).toEqual([ALL_FORMS.length, ALL_FORMS.length]);
     // a moment and a small film of each, and no more than that when the light is another one
-    expect(open.size).toBe(22);
+    expect(open.size).toBe(2 * ALL_FORMS.length);
     await row("day");
-    expect([asked.length, files(), open.size]).toEqual([22, 22, 22]);
+    expect([asked.length, files(), open.size]).toEqual(Array(3).fill(2 * ALL_FORMS.length));
   });
 
   it("are not given back while one of them runs", async () => {

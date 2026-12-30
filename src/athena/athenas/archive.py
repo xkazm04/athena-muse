@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 from athena.athenas.refused import Refused, too_big
 
-#: The largest package there is: twice the largest of the eleven (8 MB), for one that brings a program.
+#: The largest package there is: twice the largest of the fourteen (8 MB), for one that brings a program.
 BYTES_MAX = 16_000_000
 FILES_MAX = 64
 #: How much larger a part may be unpacked than packed. A real manifest is about five times, a script eight.

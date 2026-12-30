@@ -493,7 +493,7 @@
 
 /* ---------- the first meeting (meeting/page/meeting.css, ADR 0113) ----------
  * One line across the window, and what stands on either side of it: hers is cool, the person's is warm. The
- * grounds are the ones her eleven forms were drawn on. A light that is about to come glows on the line first
+ * grounds are the ones her forms were drawn on. A light that is about to come glows on the line first
  * (--lm-mt-to-*): bright on a dark page, like ink on paper. */
 [data-lumen] {
   /* what is hers on the map, and the light behind its middle: without a form of hers Home's own cool one, and none */

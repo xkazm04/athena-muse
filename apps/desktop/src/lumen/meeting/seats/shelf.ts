@@ -1,6 +1,6 @@
 // What stays of her films when a row goes (ADR 0109). A person who looks at her light and comes back to her forms would
 // have all of them read and unpacked anew, so what was unpacked is laid down here, and the next row takes it up.
-// There is a bound to it: one light at a time, and of its eleven films the files and the moments she rests at, 7 MB. The
+// There is a bound to it: one light at a time, and of its films the files and the moments she rests at, 7 MB. The
 // small films she comes into her seat with are 40 MB more, as much as they take while all of them come; they are given
 // back when none of them has run for half a minute. A film as large as it was made (14.6 MB) is never kept.
 

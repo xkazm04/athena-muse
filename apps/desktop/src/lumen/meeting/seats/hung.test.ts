@@ -164,7 +164,7 @@ describe("the row as it hangs", () => {
     row.dispose();
   });
 
-  it("lets go of the crowd when the eleven are alone again", async () => {
+  it("lets go of the crowd when the fourteen are alone again", async () => {
     fakeFilms();
     const { row } = hangUp();
     const root = document.body.lastElementChild as HTMLElement;

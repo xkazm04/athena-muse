@@ -5,7 +5,7 @@
 // or Space calls her onto the stage. Where there is a stage, an arrow calls the next one at once, and the
 // keyboard goes with whoever is there or on her way. What moves is in seats/hung.ts.
 //
-// The person's own stand after the eleven, up to thirty together (ADR 0192). After them there is room for seats
+// The person's own stand after the fourteen, up to thirty together (ADR 0192). After them there is room for seats
 // that are nobody's (`more`): they lead to a page, are no part of the choice, and the Tab key finds each of them.
 
 import { type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";

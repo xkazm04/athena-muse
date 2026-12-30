@@ -1,6 +1,6 @@
 # Athenas of one's own
 
-Who stands on the line is a choice, and since ADR 0192 the eleven are not all there is. A person makes an Athena of
+Who stands on the line is a choice, and since ADR 0192 the fourteen are not all there is. A person makes an Athena of
 their own by talking, in rounds of pictures, until she comes alive; and an Athena somebody made can be given to somebody
 else, as a file or through a catalogue. The decision and its reasons: [0192](../adr/0192-an-athena-can-be-made-and-shared-and-a-strangers-is-never-a-program.md).
 
@@ -17,7 +17,7 @@ What stands and what does not, on 28 December 2026:
 | Drawing on an OpenAI key | built, never tried with a real key |
 | Athenas with a program of their own | not shown: no signing key exists, and no frame that would hold them |
 
-**Making is switched off.** The owner accepted it on 28 December 2026 as proof that the way the eleven came about can be
+**Making is switched off.** The owner accepted it on 28 December 2026 as proof that the way the fourteen came about can be
 gone by others, and keeps it out of sight until the app is released. `MAKING_OPEN` in `src/athena/contracts/makings.py`
 is the one switch for the daemon and the window. Off, the row on her page and in Settings has no "Make your own", `#make`
 leads home, and the limits of a making stand in no list of settings. The routes answer all the same, and an Athena that
@@ -177,7 +177,7 @@ removes them, reads the catalogue, and decides whose code may run.
 
 | Route | Does |
 |---|---|
-| `GET /athenas` | the eleven, then those added, the newest last; `removed`: those that can be had back |
+| `GET /athenas` | the fourteen, then those added, the newest last; `removed`: those that can be had back |
 | `POST /athenas/open` | reads and checks a file (at most 16 MB); answers an offer, installs nothing |
 | `POST /athenas/offers/{offer}/take` | installs what was offered: the bytes that were checked |
 | `DELETE /athenas/{id}`, `POST /athenas/{id}/restore` | takes one away; brings her back until Athena closes |

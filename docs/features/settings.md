@@ -45,7 +45,7 @@ and the stored choice is shown again.
   asking for Modern Standard Arabic; a twin's never do ([Arabic](arabic.md), ADR 0089).
 - **Effects (ADR 0120).** The look's row `effects`, `auto` by default, `full` or `light`: how much the main window draws.
   With `auto` each window goes by how fast its own computer draws ([Lumen](lumen.md), "How much the window draws").
-- **Her form, and light by the clock (ADR 0109).** The look has two more rows: `form`, which of her eleven forms she
+- **Her form, and light by the clock (ADR 0109).** The look has two more rows: `form`, which of her fourteen forms she
   has (`flock` by default; one this version does not know reads as `flock` and stays in its row), and `light_by`, `hand`
   or `clock`. By the clock the windows paint Pearl from 7, Dune from 17 and Lumen from 21 (`lumen/theme/clock.ts`), and
   `palette` stays what the person chose, so going back to the hand brings it back.

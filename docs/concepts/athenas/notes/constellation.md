@@ -15,9 +15,12 @@ the lines between them, drawn by formula, and so is the ring.
 
 **Still wrong.** The dust is softer than drawn: fine detail .70, middle .87.
 
-**Not there yet.** A form for the day; films for the row of the first meeting; a place in the app. The owner has not
-judged her. Flicker is measured at 960 x 540, limit 25 %, worst of all states by night / at dusk: 14 % / 17 %, waking. One frame at
-1920 x 1080 on an RTX Spark N1X, an empty page alone .5 to .6 ms: 0.9 to 1.1 ms. Weak cards are not measured.
+**By day.** By day everything that was light is indigo ink, as an old star atlas is printed; amber stays the person's. Stars on their way are pale,
+because dark points that fly over a bright page flickered on all of ten degrees.
+There is no drawing of her by day, so nothing says how true this form is.
 
-**Remake.** `ATHENA_IDEAS=<folder of the ideas> python scripts/athenas/from-drawings/six/constellation.py` writes `data/`
+**Measured.** 30 December 2026. Flicker at 960 x 540, limit 25 %, worst of all states by night / at dusk / by day: 14 % / 17 % / 20 %, waking. One
+frame at 1920 x 1080 on an RTX Spark N1X, an empty page alone .5 to .6 ms: 0.9 to 1.1 ms by night, 1.3 ms by day. Weak cards are not measured.
+
+**Remake.** `ATHENA_IDEAS=<folder of the ideas> python scripts/athenas/from-drawings/three/constellation.py` writes `data/`
 from the owner's drawing, which is not in the repository.

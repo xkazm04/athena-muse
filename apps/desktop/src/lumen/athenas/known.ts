@@ -1,4 +1,4 @@
-// The one place that knows who there is and what is true of her (ADR 0192): the eleven, whose tables were found by
+// The one place that knows who there is and what is true of her (ADR 0192): the fourteen, whose tables were found by
 // eye (meeting/forms.ts, meeting/stage/places.ts, avatar/tones.ts, meeting/films.json), and those
 // on this computer, whose answers come out of their manifests by the rules beside this file. Everything else asks
 // here by her id, so another kind of Athena needs this one place.
@@ -27,7 +27,7 @@ export { readShelf, standOf, useStand, wears, type Stand } from "./shelf";
  *  her is told why somebody else comes. */
 const isWell = (c: AthenaCard): boolean => !neverHere(c);
 
-/** Everybody the person can choose from: the eleven, then their own. */
+/** Everybody the person can choose from: the fourteen, then their own. */
 export const everyone = (): AthenaForm[] => [...ALL_FORMS, ...useShelf.getState().cards.filter(isWell).map((c) => c.id)];
 
 /** The same for a component, with their names: another list only when somebody came, went, or is called something else,

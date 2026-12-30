@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe("who stands there", () => {
-  it("is one of the eleven whatever the service says", async () => {
+  it("is one of the fourteen whatever the service says", async () => {
     fakeDaemon().away = true;
     await opens("glass");
     expect(standOf("glass")).toEqual({ who: "glass" });
@@ -192,7 +192,7 @@ describe("the next start", () => {
     expect(standOf(ID)).toEqual({ who: ID });
   });
 
-  it("does not remember her any more once one of the eleven is worn", async () => {
+  it("does not remember her any more once one of the fourteen is worn", async () => {
     fakeDaemon();
     await opens();
     wears("glass");
@@ -210,7 +210,7 @@ describe("the next start", () => {
   });
 });
 
-it("tells once that there is anybody beside the eleven", async () => {
+it("tells once that there is anybody beside the fourteen", async () => {
   const daemon = fakeDaemon([]);
   const go = vi.fn();
   whenSomebody(go);

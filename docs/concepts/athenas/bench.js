@@ -1,7 +1,7 @@
 // The bench: plays every state at exact times, and measures. For people: keys, see the bottom line. For tools: window.BENCH.
 (function () {
   'use strict';
-  const q = Object.fromEntries(new URLSearchParams(location.hash.slice(1))), $ = s => document.querySelector(s), capture = 'capture' in q, NAMES = ['flock', 'breath', 'narrator', 'stone', 'sky', 'glass', 'eclipse', 'frost', 'ink', 'battoulah', 'first', 'paper', 'constellation', 'ridge', 'helm', 'city', 'storm'];
+  const q = Object.fromEntries(new URLSearchParams(location.hash.slice(1))), $ = s => document.querySelector(s), capture = 'capture' in q, NAMES = ['flock', 'breath', 'narrator', 'stone', 'sky', 'glass', 'eclipse', 'frost', 'ink', 'battoulah', 'first', 'paper', 'constellation', 'ridge'];
   const cv = $('#gl'), host = window.makeHost(cv, { capture }), gl = host.gl, sig = window.makeSignal(7), T = window.TRACKS, F = 1 / 60;
   let cur = null, pic = null, ink = null, looks = 'night';
 
@@ -27,7 +27,7 @@
   const COL = { night: { bg: '#04060c', ink: '#eff4ff', cool: '#aac4ff', hot: '#f3f7ff', you: '#ffbe7a' }, dusk: { bg: '#120b0b', ink: '#fbeee2', cool: '#a5e6dd', hot: '#f2fffb', you: '#ffb858' }, day: { bg: '#f4f0e8', ink: '#0b2227', cool: '#0d5d64', hot: '#052f35', you: '#a04f12' } }, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   const form = () => looks === 'day' ? 'day' : 'night', paper = () => looks === 'day' ? sig.s.col.bg.reduce((a, c, i) => a + c * 255 * [.3, .59, .11][i], 0) : null; // paper: how bright the ground is by day, for the instruments
   async function light(l) { looks = l; for (const k in COL[l]) sig.s.col[k] = rgb(COL[l][k]); for (const k of ['night', 'dusk', 'day']) sig.s.light[k] = k === l ? 1 : 0; if (cur) await (cur.def.only && cur.look !== form() ? open(cur.name) : picture()); }
-  async function picture() { const d = cur.def, key = d.lights && d.lights.includes(looks) && looks !== 'night' && (looks === 'day' || /^flock/.test(d.picture)) /* only the birds have a drawing for dusk */ ? d.picture + '-' + looks : d.picture; try { pic = await host.still(key, looks !== 'day' || !key.endsWith('-day') ? 0 : /^flock/.test(key) ? 1 : 2); } catch (e) { pic = await host.still(d.picture); } }
+  async function picture() { const d = cur.def, key = (d.drawn || d.lights || []).includes(looks) && looks !== 'night' && (looks === 'day' || /^flock/.test(d.picture)) /* only the birds have a drawing for dusk */ ? d.picture + '-' + looks : d.picture; try { pic = await host.still(key, looks !== 'day' || !key.endsWith('-day') ? 0 : /^flock/.test(key) ? 1 : 2); } catch (e) { pic = await host.still(d.picture); } }
   async function open(name) { if (cur) { try { cur.live.free && cur.live.free(); } catch (e) { console.warn('free: ' + e.message); } cur = null; } host.clean(); cur = await host.load(name, form()); await picture(); reset('idle'); return { bytes: cur.bytes, ms: cur.ms, w: cur.w, h: cur.h }; }
 
   /** Where the picture goes. o: { w, h, dpr, at: 'fit' whole picture | 'one' one picture point is one pixel | 'face' her face fills it | 'sign' what small sizes show, zoom, cx, cy (picture points that go to the middle) } */

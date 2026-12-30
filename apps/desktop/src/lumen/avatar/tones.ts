@@ -2,7 +2,7 @@
 // lights of the aurora, and how strongly they are coloured, read off each form in each light by eye. How dark
 // or bright a light is stays with the palette (theme/palettes.css), so no form makes the app darker, and none
 // touches words, buttons or what a colour means. The first form keeps every palette as it was before. Whoever is not
-// one of the eleven brings her hues in her package (lumen/athenas/light.ts).
+// one of the fourteen brings her hues in her package (lumen/athenas/light.ts).
 
 import type { BuiltInForm, Light } from "../meeting/types";
 
@@ -20,6 +20,9 @@ export const TONES: Record<BuiltInForm, Record<Light, Tone>> = {
   frost: { night: [286, 62, 252, 0.25], dusk: [66, 288, 60, 0.3], day: [286, 66, 252, 0.2] },
   ink: { night: [20, 8, 28, 0.85], dusk: [22, 10, 30, 0.9], day: [18, 8, 26, 0.75] },
   battoulah: { night: [290, 320, 302, 1], dusk: [302, 326, 314, 0.9], day: [286, 320, 302, 0.75] },
+  paper: { night: [222, 236, 200, 0.8], dusk: [204, 190, 72, 0.8], day: [208, 196, 218, 0.7] },
+  constellation: { night: [278, 290, 262, 0.95], dusk: [290, 304, 276, 0.9], day: [272, 282, 260, 0.7] },
+  ridge: { night: [250, 238, 66, 0.75], dusk: [246, 62, 232, 0.7], day: [240, 230, 68, 0.6] },
   first: { night: [216, 200, 226, 1], dusk: [192, 206, 72, 0.9], day: [206, 194, 214, 0.9] },
 };
 

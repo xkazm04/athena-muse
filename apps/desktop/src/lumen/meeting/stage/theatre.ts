@@ -198,7 +198,7 @@ export class Theatre {
     this.cast.wear(this.instead.get(form) ?? form, { show, calm: this.calm });
   }
 
-  /** She broke while she stood there. One of the eleven leaves the page without her; for a package the other one
+  /** She broke while she stood there. One of the fourteen leaves the page without her; for a package the other one
    *  comes. */
   private left_(form: AthenaForm, e: Error): void {
     console.warn(`${form} left the stage:`, e);

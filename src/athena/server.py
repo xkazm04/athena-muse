@@ -172,7 +172,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
         *routes_lab.routes(daemon),  # ADR 0101: Think lab, a large design from one sentence
         *routes_consult.routes(daemon),  # ADR 0135: a question put to other makers' models
-        *routes_athenas.routes(daemon),  # ADR 0192: Athenas beside the eleven, and the catalogue
+        *routes_athenas.routes(daemon),  # ADR 0192: Athenas beside the fourteen, and the catalogue
         *routes_makings.routes(daemon),  # ADR 0192: an Athena of one's own, by a recipe
         *routes_develop.routes(daemon),  # ADR 0081, ADR 0094: after delivery, and the Reuse playbooks
         # How a page comes together (COMPOSITION.md): each package serves its own, none until it does.

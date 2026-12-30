@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The light behind the app while a package is worn. A stranger chooses its three hues, so it is held here at every hue
-// there is, and not only at those of the eleven (gates/worn.test.ts): no word may be taken away from the page. The
+// there is, and not only at those of the fourteen (gates/worn.test.ts): no word may be taken away from the page. The
 // other half takes the hues out of a picture; the pictures are painted here.
 
 import { readFileSync } from "node:fs";

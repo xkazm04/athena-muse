@@ -54,7 +54,7 @@ def test_each_form_is_kept_and_both_windows_hear_it(client: TestClient, daemon: 
         look = client.post("/settings/look", json={"form": form}).json()["look"]
         assert look["form"] == form and look["palette"] == "lumen"
         assert seen[-1] == {"type": "settings", "look": look}
-    assert client.get("/settings").json()["look"]["form"] == "first"
+    assert client.get("/settings").json()["look"]["form"] == typing.get_args(BuiltInForm)[-1]
 
 
 def test_a_form_that_was_taken_away_reads_as_the_default(client: TestClient, daemon: Daemon) -> None:

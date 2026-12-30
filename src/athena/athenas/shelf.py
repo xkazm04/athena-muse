@@ -2,7 +2,7 @@
 
 One lock lies over everything that reads or changes her folder; what waits for the network waits outside it.
 Nothing is read, made or cleared up before the first question, so a daemon starts as it did, and one without
-a data folder has the eleven and says so when it is asked to keep another.
+a data folder has the fourteen and says so when it is asked to keep another.
 """
 
 from __future__ import annotations

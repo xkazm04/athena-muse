@@ -51,7 +51,7 @@ def _why(work: Callable[[], Any]) -> str:
 # --- coming ----------------------------------------------------------------------------------------------
 
 
-def test_the_eleven_stand_first_and_the_newest_last(disk: Daemon) -> None:
+def test_the_built_in_stand_first_and_the_newest_last(disk: Daemon) -> None:
     on = shelf(disk)
     assert [c["id"] for c in on.all()["athenas"]] == list(typing.get_args(BuiltInForm)) == list(BUILT_IN)
     install(on, packed(about(id=OTHER_ID, name="First")))
@@ -293,12 +293,12 @@ def test_a_shelf_touches_nothing_before_it_is_asked(
 
 
 @pytest.mark.parametrize("found", ["missing", "a file"])
-def test_a_folder_nobody_can_use_leaves_the_eleven(disk: Daemon, tmp_path: Path, found: str) -> None:
+def test_a_folder_nobody_can_use_leaves_the_built_in(disk: Daemon, tmp_path: Path, found: str) -> None:
     root = tmp_path / "data" / "athenas"
     if found == "a file":
         root.write_bytes(b"in the way")
     on = shelf(disk)
-    assert len(on.all()["athenas"]) == 11 and on.catalogue()["state"] == "shipped"
+    assert len(on.all()["athenas"]) == len(BUILT_IN) and on.catalogue()["state"] == "shipped"
     if found == "a file":
         offer = on.open(packed())["offer"]
         assert _why(lambda: on.take(offer)) == "not_kept"
@@ -308,7 +308,7 @@ def test_a_folder_nobody_can_use_leaves_the_eleven(disk: Daemon, tmp_path: Path,
 
 def test_without_a_data_folder_she_says_there_is_no_place(daemon: Daemon) -> None:
     on = shelf(daemon)
-    assert len(on.all()["athenas"]) == 11
+    assert len(on.all()["athenas"]) == len(BUILT_IN)
     assert _why(lambda: on.open(packed())) == "nowhere"
     assert _why(lambda: on.remove(ID)) == "none" and _why(lambda: on.restore(ID)) == "not_restored"
     on.close()
@@ -422,7 +422,7 @@ def test_one_taken_away_before_an_end_is_gone_at_the_next_start(disk: Daemon, tm
     assert not shelf(disk).all()["removed"] and not left(tmp_path / "data")
 
 
-def test_one_of_the_eleven_stays(disk: Daemon) -> None:
+def test_one_of_the_built_in_stays(disk: Daemon) -> None:
     on = shelf(disk)
     assert _why(lambda: on.remove("flock")) == "built_in"
     for other in ("..", "x-0123456789ab/..", "aside", "catalogue", "x-ffffffffffff", ""):

@@ -87,7 +87,7 @@ class Daemon:
     spend: Spend  # a project's spending limits, checked and held before each model call (ADR 0043)
     voice: Voice  # hearing the person and reading her words out (ADR 0069)
     usage: Usage  # plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072)
-    athenas: Shelf  # Athenas beside the eleven, and the catalogue (ADR 0192)
+    athenas: Shelf  # Athenas beside the fourteen, and the catalogue (ADR 0192)
     peers: PeerHost | None = None  # other devices (ADR 0017); None = off (tests, --no-peer, no data dir)
     mcp_url: str | None = None  # set once the server knows its port; None = no MCP (tests, unless set)
     app_clients: AppClients = field(default_factory=AppClients)  # live app connections (ADR 0025)

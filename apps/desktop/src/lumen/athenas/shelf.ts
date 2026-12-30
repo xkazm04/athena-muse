@@ -1,4 +1,4 @@
-// Who is on this computer beside the eleven, and whether she can stand there (ADR 0192). The daemon keeps them
+// Who is on this computer beside the fourteen, and whether she can stand there (ADR 0192). The daemon keeps them
 // (`GET /athenas`); this window reads them when it starts and whenever it hears `athenas_changed` (main/store.ts).
 //
 // Whoever is worn is also remembered here, with her manifest: the next start puts the light behind the app and her
@@ -23,7 +23,7 @@ export type Why = "gone" | "broken" | "later" | "away";
 interface Shelf {
   /** Nobody has answered yet, the last reading stands, or the service did not answer. */
   reading: "not_yet" | "here" | "away";
-  /** Those beside the eleven, in the order the daemon has them. */
+  /** Those beside the fourteen, in the order the daemon has them. */
   cards: readonly AthenaCard[];
   manifests: Readonly<Record<string, AthenaManifest>>;
   /** Her own files could not be had or drawn, though she is on the shelf. */
@@ -228,7 +228,7 @@ export function keepShelf(): () => void {
   };
 }
 
-/** Calls `go` once, as soon as there is anybody beside the eleven. Answers how it is called off. */
+/** Calls `go` once, as soon as there is anybody beside the fourteen. Answers how it is called off. */
 export function whenSomebody(go: () => void): () => void {
   if (useShelf.getState().cards.length) {
     go();

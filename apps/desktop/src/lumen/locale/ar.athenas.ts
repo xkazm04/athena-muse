@@ -1,4 +1,4 @@
-// Arabic for the Athenas beside the eleven (docs/features/athenas.md): a draft in Modern Standard Arabic for a native
+// Arabic for the Athenas beside the fourteen (docs/features/athenas.md): a draft in Modern Standard Arabic for a native
 // speaker to review (ADR 0089).
 
 import type { athenas as en } from "./en.athenas";

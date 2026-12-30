@@ -111,7 +111,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "alone": alone.CODES,  # what she did on her own
     "portfolio": portfolio.CODES,  # why a project was not read or a day not written
     "devices": devices.CODES,  # why setting up the devices came to a stop
-    "athenas": athenas.CODES,  # those beside the eleven, and the catalogue
+    "athenas": athenas.CODES,  # those beside the fourteen, and the catalogue
     "makings": makings.CODES,  # one of the person's own, being made
 }
 

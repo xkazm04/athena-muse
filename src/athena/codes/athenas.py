@@ -1,4 +1,4 @@
-"""The words of the Athenas beside the eleven (`athena.athenas`, ADR 0192): why a file was not taken, why
+"""The words of the Athenas beside the fourteen (`athena.athenas`, ADR 0192): why a file was not taken, why
 one cannot be shown, and how the catalogue stands. Each says what is wrong in words anybody knows, and where
 there is a way on, names it. An Athena out of a file may be a he, a she or a tree, so no sentence has a
 pronoun for them (`tests/test_athenas_package.py`)."""

@@ -3,7 +3,7 @@
 // next one wakes up out of it and says one sentence in this form. The seat of the one on the stage is empty;
 // touching it keeps her.
 //
-// Who there is, is known in one place (lumen/athenas/known.ts): the eleven, and whoever else is on this computer.
+// Who there is, is known in one place (lumen/athenas/known.ts): the fourteen, and whoever else is on this computer.
 // Nothing here, and no line she says, counts them.
 
 import { calledBy, everyone, herald, nameOf, toldOf } from "../../athenas/known";

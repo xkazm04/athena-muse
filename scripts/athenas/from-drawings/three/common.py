@@ -1,4 +1,4 @@
-"""What the six share: reading a drawing, and writing data files a being can load."""
+"""What the three share: reading a drawing, and writing data files a being can load."""
 import base64, gzip, io, os, sys
 from pathlib import Path
 import numpy as np

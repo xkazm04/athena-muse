@@ -49,6 +49,21 @@
       "dusk": 23,
       "day": 23
     },
+    "paper": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "constellation": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "ridge": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
     "ink": {
       "night": 23,
       "dusk": 23,

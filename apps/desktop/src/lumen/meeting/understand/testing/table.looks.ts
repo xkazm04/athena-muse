@@ -132,7 +132,10 @@ export const LOOKS: Table = {
     show ink: the second from the right | second to last
     show battoulah: the one with the mask | Battoulah | the golden mask | number eight
     show narrator: no. 3 | number three | the third form | the one with the hood | who's the one with the hood? | third
-    show sky: I'd like to look at the sky | do you have something with stars? | something with stars
+    show sky: I'd like to look at the sky
+    show constellation: do you have something with stars? | something with stars | Constellation | the star map | number ten
+    show paper: Paper | the paper one | the one made of paper | number nine
+    show ridge: Ridge | the mountains | the hills | the one with the mountain | number twelve
     show sky 0.7: I like the third one but the fourth is better
     show stone: I take back the stone | could you turn into a statue? | be a statue | rather the stone than the ice | no, the stone | no the stone | the stone for now
     show stone: go back to the stone | show me the stone again

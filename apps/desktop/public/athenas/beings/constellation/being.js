@@ -1,18 +1,20 @@
 // Constellation: fourteen thousand stars, dust between them, and a face of thirty-nine stars that lines join. What her signals do: docs/concepts/athenas/notes/constellation.md.
 (window.AVATAR = window.AVATAR || {}).constellation = {
-  w: 1122, h: 1402, picture: 'constellation', lights: ['night', 'dusk'], face: [645, 570, 270], sign: [640, 575, 290], eyes: [[589, 544, 60, 40], [750, 541, 50, 40]], mouth: [702, 688],
+  w: 1122, h: 1402, picture: 'constellation', lights: ['night', 'dusk', 'day'], only: { night: [], day: [] }, drawn: ['night'], face: [645, 570, 270], sign: [640, 575, 290], eyes: [[589, 544, 60, 40], [750, 541, 50, 40]], mouth: [702, 688],
   data: ['data/stars.js', 'data/dust.js'],
-  async make(gl, { data, Kit, random }) {
+  async make(gl, { data, Kit, random, look }) {
     const PIVOT = [610, 800], PLACES = new Float32Array([600, 320, 190, 665, 545, 130, 702, 690, 110, 660, 1120, 220, 330, 640, 230, 520, 1040, 420]);
     // turning in depth, the light of the parts that are decided, dusk, and the voice that runs outwards from her mouth
-    const COMMON = `uniform vec3 uPose,uPart[6];uniform vec2 uPivot;uniform float uP[6],uT,uWake,uDusk,uH[64],uE[64],uThink,uHear,uCalm;uniform vec3 uYou;
+    const DAY = look === 'day', COMMON = `const bool DAY=${DAY};uniform vec3 uPose,uPart[6];uniform vec2 uPivot;uniform float uP[6],uT,uWake,uDusk,uH[64],uE[64],uThink,uHear,uCalm;uniform vec3 uYou;
 vec2 pose(vec2 p,float z,float w){vec2 d=p-uPivot;vec3 a=uPose*w;d=vec2(d.x*cos(a.x)+z*sin(a.x),d.y*cos(a.y)-z*sin(a.y));float c=cos(a.z),s=sin(a.z);return uPivot+vec2(d.x*c-d.y*s,d.x*s+d.y*c);}
 float parts(vec2 p){float a=1e-4,b=0.;for(int i=0;i<6;i++){float d=length(p-uPart[i].xy)/uPart[i].z,w=exp(-d*d*1.4);a+=w;b+=w*uP[i];}return mix(.16,1.,b/a+1e-4/a);}
 vec3 dusk(vec3 c){return mix(c,vec3(c.r*1.08+c.b*.10,c.g*.98+c.r*.02,c.b*.70+c.g*.08),uDusk);}
 float said(float d){d=clamp(d,0.,62.);int i=int(d);return mix(uH[i],uH[i+1],fract(d));}
 float heard(float d){d=clamp(d,0.,62.);int i=int(d);return mix(uE[i],uE[i+1],fract(d));}
 float sq(float x){return x*x;}
-float hash1(float n){return fract(sin(n*12.9898)*43758.5453);}\n`;
+float hash1(float n){return fract(sin(n*12.9898)*43758.5453);}
+// what is light by night is ink by day: as much of it as there was light, and amber stays the person's
+vec4 shed(vec3 c,vec3 ink,float k){if(!DAY)return vec4(dusk(c),0.);c=max(c,0.);float m=max(c.r,max(c.g,c.b)),a=1.-exp(-m*k),warm=smoothstep(.15,.55,(c.r-c.b)/max(m,1e-4));return vec4(mix(ink,uYou,warm)*a,a);}\n`;
     const now = { T: 0, calm: 1, wake: 0, dusk: 0, think: 0, hear: 0, pose: new Float32Array(3), parts: new Float32Array(6), H: new Float32Array(64), E: new Float32Array(64), you: new Float32Array(3) }, NAMES = ['mind', 'eyes', 'voice', 'tone', 'hear', 'draw'], ss = Kit.smooth, mix = Kit.mix;
     function read(s) { now.calm += ((s.calm ? 0 : 1) - now.calm) * Math.min(1, s.dt * 3); now.T += s.dt * (.12 + .88 * now.calm); now.wake = s.wake; now.dusk = s.light.dusk; now.think = s.think; now.hear = s.hear.on; now.pose[0] = s.head.yaw * .0174533; now.pose[1] = s.head.pitch * .0174533; now.pose[2] = s.head.roll * .0174533; for (let i = 0; i < 6; i++) now.parts[i] = s.parts[NAMES[i]]; now.H.set(s.voice.hist); now.E.set(s.hear.hist); now.you.set(s.col.you); }
     function tell(P, v) { const u = P.u; gl.useProgram(P.p); Kit.place(gl, u, v); gl.uniform3fv(u.uPose, now.pose); gl.uniform2f(u.uPivot, PIVOT[0], PIVOT[1]); gl.uniform3fv(u.uPart, PLACES); gl.uniform1fv(u.uP, now.parts); gl.uniform1f(u.uT, now.T); gl.uniform1f(u.uWake, now.wake); gl.uniform1f(u.uDusk, now.dusk); gl.uniform1fv(u.uH, now.H); gl.uniform1fv(u.uE, now.E); gl.uniform1f(u.uThink, now.think); gl.uniform1f(u.uHear, now.hear); gl.uniform1f(u.uCalm, now.calm); gl.uniform3fv(u.uYou, now.you); return u; }
@@ -32,7 +34,7 @@ vec3 at(vec2 q){return texture(A,q/vec2(1122,1402)).rgb;}
 
 void main(){vec3 c;float h=hair(p);if(uFlow>.5){vec2 d=river(p)*h*22.+(1.-h)*vec2(gnoise(p*.006+uT*.02),gnoise(p*.006+9.-uT*.017))*16.;float a=fract(uT*.035),b=fract(a+.5);c=mix(at(p-d*(a-.5)),at(p-d*(b-.5)),abs(a*2.-1.));float n=gnoise(p*.011-river(p)*uT*.16)+.5*gnoise(p*.027-river(p)*uT*.3);c*=1.12+.34*n*uCalm;}else c=at(p);
 float d=length(p-vec2(702,690));c*=1.+1.1*said(d*.075)*exp(-d*.0022)+.25*uThink*exp(-length(p-vec2(610,330))*.006);c*=1.-.3*uHear;
-float rise=smoothstep(0.,1.,(uWake*1.9-.55-.75*(1.-p.y/1402.))/.45);o=vec4(dusk(c)*rise*parts(p),0.);
+float rise=smoothstep(0.,1.,(uWake*1.9-.55-.75*(1.-p.y/1402.))/.45);o=shed(c*rise*parts(p),vec3(.20,.27,.50),.85);
 vec2 e=smoothstep(vec2(0),vec2(70,40),p)*smoothstep(vec2(1122,1402),vec2(1052,1362),p);o*=e.x*e.y;}`, 'dust');
 
     // ---------- stars ----------
@@ -46,11 +48,11 @@ vec2 at=p+river(p)*way+vec2(sin(uT*.5+r*40.),cos(uT*.43+r2*40.))*1.3*uCalm;at=po
 float t=clamp((uWake*1.75-.10-.55*(1.-p.y/1402.)-.18*r)/.72,0.,1.);t=t*t*(3.-2.*t);vec2 bed=vec2(561.+(p.x-561.)*1.02+(r-.5)*120.,${LINE}.+(r2-.5)*(r2-.5)*(r2-.5)*90.);bed.x+=sin(uT*.13+r*6.)*10.;
 vec2 arc=vec2(sin(t*3.14159)*(150.*(r-.5)+(p.x>640.?90.:-90.)),-sin(t*3.14159)*70.*r2);vec2 z=mix(bed,at,t)+arc;
 float tw=1.+.55*sin(uT*(.7+2.1*r2)+r*60.)*uCalm*smoothstep(1.2,.4,size)*(1.-.4*h),d=length(p-vec2(702,690));float light=a.w*tw*seen;
-light*=mix(1.5*smoothstep(.25,.9,r2),1.,t);light*=mix(1.,parts(p),t);light*=1.+1.5*said(d*.075)*exp(-d*.002)*t;light*=1.-.35*uHear*t;
-c.rgb=dusk(b.rgb)*light;c.rgb=mix(c.rgb,dusk(vec3(.75,.85,1.))*light,.25);
+light*=mix(1.5*smoothstep(.25,.9,r2),1.,t);if(DAY)light*=1.-.93*smoothstep(0.,.10,t)*smoothstep(1.,.93,t)-3.*(smoothstep(0.,.10,t)-1.);light*=mix(1.,parts(p),t);light*=1.+1.5*said(d*.075)*exp(-d*.002)*t;light*=1.-.35*uHear*t;
+vec3 tint=mix(b.rgb,vec3(.75,.85,1.),.25);c.rgb=(DAY?tint:dusk(tint))*light;
 float px=size*uTo.z*1.72,real=max(px,1.05);c.a=1.;c.rgb*=min(1.,px*px/(real*real)*1.9)*uMore;soft=step(1.9,size);float R=real*(soft>.5?3.4:1.5);
 int v=gl_VertexID;q=(vec2(v&1,v>>1)*2.-1.)*(soft>.5?3.4:1.5);vec2 s=uTo.xy+z*uTo.z+q/(soft>.5?3.4:1.5)*R;gl_Position=vec4(s.x*2./uRes.x-1.,1.-s.y*2./uRes.y,0.,1.);}`, `#version 300 es
-precision highp float;in vec2 q;in vec4 c;flat in float soft;out vec4 o;void main(){float d=dot(q,q);float l=exp(-d*1.6)*1.15;if(soft>.5)l+=.16*exp(-d*.42);o=vec4(c.rgb*l,0.);}`, 'stars');
+precision highp float;in vec2 q;in vec4 c;flat in float soft;out vec4 o;void main(){float d=dot(q,q);float l=exp(-d*1.6)*1.15;if(soft>.5)l+=.16*exp(-d*.42);${DAY ? 'float a=1.-exp(-max(c.r,max(c.g,c.b))*l*1.9);o=vec4(vec3(.09,.13,.34)*a,a);' : 'o=vec4(c.rgb*l,0.);'}}`, 'stars');
     const buf = Kit.buffer(gl, raw), va = gl.createVertexArray(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (let i = 0; i < 2; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.UNSIGNED_SHORT, true, 16, i * 8); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null);
 
     // ---------- the face: stars and the lines that join them ----------
@@ -82,14 +84,14 @@ precision highp float;in vec2 q;in vec4 c;flat in float soft;out vec4 o;void mai
     const LINES = Kit.program(gl, `#version 300 es
 precision highp float;${Kit.GLSL.place}${COMMON}layout(location=0)in vec4 a;layout(location=1)in vec4 b;out float x,l;out vec2 p;flat out float w;
 void main(){vec2 u=vec2(gl_VertexID&1,gl_VertexID>>1),d=a.zw-a.xy;float n=length(d);d=n>.01?d/n:vec2(1,0);w=max(.62*uTo.z,.5);float half_=w+1.2;x=(u.y*2.-1.)*half_;p=mix(a.xy,a.zw,u.x);l=b.x*min(1.,.9*uTo.z/w+.25);vec2 s=uTo.xy+p*uTo.z+vec2(-d.y,d.x)*x;gl_Position=vec4(s.x*2./uRes.x-1.,1.-s.y*2./uRes.y,0.,1.);if(n<.01)gl_Position=vec4(2);}`, `#version 300 es
-precision highp float;${COMMON}in float x,l;in vec2 p;flat in float w;out vec4 o;void main(){float a=clamp(w+.5-abs(x),0.,1.);o=vec4(dusk(vec3(.74,.76,1.))*a*l*parts(p),0.);}`, 'lines');
+precision highp float;${COMMON}in float x,l;in vec2 p;flat in float w;out vec4 o;void main(){float a=clamp(w+.5-abs(x),0.,1.);o=shed(vec3(.74,.76,1.)*a*l*parts(p),vec3(.10,.14,.36),1.8);}`, 'lines');
     const DOTS = Kit.program(gl, `#version 300 es
 precision highp float;${Kit.GLSL.place}${COMMON}layout(location=0)in vec4 a;layout(location=1)in vec4 b;out vec2 q;out vec4 c;out vec2 p;
 void main(){float R=b.x>.5?13.5:6.5;q=(vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.)*R;p=a.xy;c=vec4(a.w,b.xy,b.z);vec2 s=uTo.xy+(a.xy+q*a.z)*uTo.z;gl_Position=vec4(s.x*2./uRes.x-1.,1.-s.y*2./uRes.y,0.,1.);}`, `#version 300 es
 precision highp float;${COMMON}in vec2 q,p;in vec4 c;out vec4 o;
 void main(){float d=length(q),l;vec3 k;if(c.y>.5){float open=c.z;vec2 z=vec2(q.x,q.y/mix(.14,1.,open));float r=length(z);l=2.4*exp(-r*r*2.1)+.30*exp(-r*.95);
 float sx=exp(-abs(q.y)*mix(14.,9.,open))*pow(max(0.,1.-abs(q.x)/13.),2.2),sy=exp(-abs(q.x)*9.)*pow(max(0.,1.-abs(q.y)/(1.+10.*open)),2.2)*open;vec2 g=abs(vec2(q.x+q.y,q.x-q.y))*.7071;float dg=(exp(-g.x*9.)*max(0.,1.-g.y/3.4)+exp(-g.y*9.)*max(0.,1.-g.x/3.4))*open;l+=1.25*sx+1.15*sy+.35*dg;k=mix(vec3(.70,.66,1.),vec3(1.),smoothstep(.25,1.1,l));k=mix(k,uYou,.28*uHear*smoothstep(.9,.2,l));l*=mix(.35,1.,open);}
-else{l=2.*exp(-d*d*1.15)+.22*exp(-d*.85);float s=exp(-abs(q.y)*8.)*max(0.,1.-abs(q.x)/5.5)+exp(-abs(q.x)*8.)*max(0.,1.-abs(q.y)/5.5);l+=.32*s*s;k=mix(vec3(.66,.64,1.),vec3(1.),smoothstep(.2,1.,l));}l*=smoothstep(0.,1.5,(c.y>.5?13.4:6.4)-d);o=vec4(dusk(k)*l*c.x*parts(p),0.);}`, 'dots');
+else{l=2.*exp(-d*d*1.15)+.22*exp(-d*.85);float s=exp(-abs(q.y)*8.)*max(0.,1.-abs(q.x)/5.5)+exp(-abs(q.x)*8.)*max(0.,1.-abs(q.y)/5.5);l+=.32*s*s;k=mix(vec3(.66,.64,1.),vec3(1.),smoothstep(.2,1.,l));}l*=smoothstep(0.,1.5,(c.y>.5?13.4:6.4)-d);o=shed(k*l*c.x*parts(p),vec3(.06,.09,.28),2.2);}`, 'dots');
 
     // ---------- the ring: an astrolabe. Its marks are what she has heard, its turning is thought ----------
     const RING = Kit.program(gl, `#version 300 es
@@ -100,7 +102,7 @@ void main(){float r=length(q),a=atan(q.x,-q.y),k=uTo.z;if(r<270.)discard;float u
 float at=abs(a)*62./2.1,ear=heard(at)*uHear;float len=9.+58.*ear;float l=.95*ln(r-361.,1.05)+.75*ln(r-355.,.55);float tick=ln(f,.55)*step(355.-len,r)*step(r,356.);float major=6.2831853/12.,g=(fract(A/major+.5)-.5)*major*r;tick=max(tick,ln(g,.9)*step(341.,r)*step(r,379.));tick*=smoothstep(.10,.5,k)*.75+.25*step(341.,r);
 vec3 c=vec3(.80,.86,1.)*(l+tick*.85);c=mix(c,uYou*(l*.8+tick*(1.+ear)),uHear*(.35+.65*smoothstep(0.,.12,ear)));
 float o1=0.;for(int i=0;i<4;i++){float R=312.+float(i)*13.,w=uSpin*(3.-float(i)*.9)+float(i)*2.1;vec2 s=vec2(sin(w),-cos(w))*R;float d=length(q-s);o1+=(exp(-d*d*.09)*1.3+.2*exp(-d*.14)+.16*ln(r-R,.5)*smoothstep(.9,0.,mod(w-a,6.2831853)));}c+=vec3(.72,.82,1.)*o1*uThink;
-o=vec4(dusk(c)*.86*up*grow*mix(.25,1.,(uP[0]+uP[4])*.5),0.);}`, 'ring');
+o=shed(c*.86*up*grow*mix(.25,1.,(uP[0]+uP[4])*.5),vec3(.16,.22,.46),1.5);}`, 'ring');
     const dust = await Kit.image(gl, data.dust), bare = gl.createVertexArray(); let spin = 0;
     return {
       step(s) { read(s); spin += s.dt * (.010 + .16 * s.think) * (.2 + .8 * now.calm); face(s); },

@@ -16,9 +16,12 @@ are drawn anew.
 
 **Still wrong.** In small sizes there is no face to read, only hills and a star. Light .85 of the drawing.
 
-**Not there yet.** A form for the day; films for the row of the first meeting; a place in the app. The owner has not
-judged her. Flicker is measured at 960 x 540, limit 25 %, worst of all states by night / at dusk: 2.5 % / 2.5 %, speaking. One frame at
-1920 x 1080 on an RTX Spark N1X, an empty page alone .5 to .6 ms: 0.8 to 0.9 ms. Weak cards are not measured.
+**By day.** By day it is a winter morning: snow with blue shadows, and the star is the sun, a white disc in the ring that ice crystals draw. The
+stars are those crystals. When she blinks the disc closes to a line. Below, the land ends in mist and not in an edge.
+There is no drawing of her by day, so nothing says how true this form is.
 
-**Remake.** `ATHENA_IDEAS=<folder of the ideas> python scripts/athenas/from-drawings/six/ridge.py` writes `data/`
+**Measured.** 30 December 2026. Flicker at 960 x 540, limit 25 %, worst of all states by night / at dusk / by day: 2.5 % / 2.5 % / 4 %, speaking. One
+frame at 1920 x 1080 on an RTX Spark N1X, an empty page alone .5 to .6 ms: 0.8 to 0.9 ms by night, 1.0 to 1.2 ms by day. Weak cards are not measured.
+
+**Remake.** `ATHENA_IDEAS=<folder of the ideas> python scripts/athenas/from-drawings/three/ridge.py` writes `data/`
 from the owner's drawing, which is not in the repository.

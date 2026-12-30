@@ -1,4 +1,4 @@
-// English for the Athenas beside the eleven (docs/features/athenas.md): what one of them says of herself when no line
+// English for the Athenas beside the fourteen (docs/features/athenas.md): what one of them says of herself when no line
 // came with her, and why somebody else stands where one was chosen. Keys start with "athenas.".
 
 import type { Entry } from "./entry";
