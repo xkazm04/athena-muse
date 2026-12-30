@@ -9,7 +9,7 @@
 **Weak at.**
 - At 1280x592 one or two clash reasons end in dots (whole when pointed at), and some touched places are only bright lines.
 - Of 16 changes, 9 show their reasons at once at 1440x772.
-- Two areas side by side have nothing to do with each other.
+- Areas side by side are not related.
 - With 2,408 places about 70 have names at 1440x772; the rest when pointed at, or one level in.
 - More than twice as many areas as columns fall back to one list (`data=full`).
 
@@ -22,6 +22,6 @@
 
 **What the lab must give it.**
 - The band has its own field, so CSS from here hides the app's dock. The microphone and the card for signing are in that dock: both need a place before this ships.
-- Never hide that dock with `display: none`: she sits in it, and without a size her first drawing froze the window for 5 seconds. It is `visibility: hidden` here. Why it takes so long I did not find out.
+- Never hide that dock with `display: none`: she sits in it, and without a size her first drawing froze the window for 5 seconds. It is `visibility: hidden` here. Why, I did not find out.
 - A steady `impact.id` while she refines a finding.
 - An answer to `ask` goes through `onSay` without places, and looks like a new wish. It needs a call of its own.
