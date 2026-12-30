@@ -116,9 +116,6 @@ export function Foot({ view, meeting, live, field }: Part & { live: Live | null;
           placeholder={foot ? t(INVITE[foot.invite]) : ""}
           aria-label={t("meet.field")}
           onInput={(e) => meeting?.hands.typed(e.currentTarget.value)}
-          onPaste={(e) => {
-            if (meeting?.hands.pasted(e.clipboardData.getData("text/plain"))) e.preventDefault();
-          }}
         />
       </form>
       <div className="lm-mt-foot__end" onMouseDown={noFocus}>

@@ -1,5 +1,5 @@
-// What people say to the questions about every day: how many questions, how she disagrees, how they talk with each other,
-// and the twin. The notation is explained in asked.ts.
+// What people say to the questions about every day: how many questions, how she disagrees, and how they talk
+// with each other. The notation is explained in asked.ts.
 
 import type { Table } from "./asked";
 
@@ -90,86 +90,6 @@ export const DAILY: Table = {
     said: when I'm alone we can talk | I have headphones | as we do now | I have an accent
     said praise: I like your voice
     nothing: I hear you | here you go | I'm here | come here | both of us
-  `,
-  twin: `
-    gmail: gmail | g mail | my gmail | from my gmail | take gmail | only gmail | yes, from gmail
-    gmail 0.7: copy, no, google | gmail because that's where I write
-    no 0.7: not now, because I'm in a hurry
-    outlook: outlook
-    outlook 0.7: not gmail, outlook
-    paste: paste | I'll paste a few | I'll paste some | I paste something | the first one | I could paste something | yes, I'll paste some
-    slack: slack please | no, slack
-    show gmail: my emails | read my emails | will you read all my emails? | I have a gmail account | mail | my mails | you can read my mails
-    show outlook: I use outlook at work
-    decide: you choose
-    no: no | no thanks | not now | the last one | none of these | never | don't
-    yes: okay | yes | sure | sure, why not | sounds good | good idea | great, do it
-    later: another day | maybe later | later | not today | some other day | tomorrow maybe | I'll do it later
-    skip: skip | skip it | next
-    ask: do you send emails? | what does it learn from? | can you learn from my book? | can I just write something? | paste what?
-    ask safe: are my emails sent to claude? | is it safe? | does it leave my computer? | is gmail safe? | will google see it?
-    ask see: which emails do you read? | do you read all of them?
-    ask trust: that's a bit creepy | that's creepy | I don't trust that
-    ask twin: what's a twin | what is a twin?
-    ask safe: what do you do with it?
-    ask paste: what should I paste?
-    ask why: why do you need a twin? | why would I do that?
-    said: I don't have gmail | go on | continue | I get too many emails | I have gmail but I don't want you to read it | don't read my emails | I have a twin | from whatsapp | female
-    said: my texts | my website | I never write emails | I have an account | anything but gmail | sent mails | I'll write something now | I can't copy it
-    said: I don't want you to write like me | write like yourself | cut me some slack
-    said praise: cool
-  `,
-  twinAlone: `
-    account: my mailbox | mailbox | gmail | email | my account
-    paste: paste
-    no: not now
-  `,
-  pasting: `
-    yes: ok
-    back: back
-    later: I have nothing | later
-    skip: skip
-    ask: what do you want?
-    ask paste: how much do you need?
-    said: Hello, my name is Tom Novak and I would like to ask you about the flat in Prague, please call me tomorrow. | done
-    said: Hi Tom, thanks for the numbers. I will look at them on Monday. Cheers, R. | dear mr novak, please find attached the invoice
-    nothing: here you go | that's all
-  `,
-  habits: `
-    h1: the first one is wrong | the first one isn't me | the first one is not me | I don't write short sentences | short sentences | only the first one is wrong
-    h1: the first one is wrong, because I write long sentences
-    h2: the second one is wrong | not the second one | no greeting is wrong | delete the second one | the second one | the second one isn't true | no, the second one
-    h2: that's me, except the second one | the second is wrong, the rest is right
-    h3: the last one
-    right: that's me | that's right
-    show h1: short sentences?
-    many light=night: make it dark
-    many manner=10: keep it short
-    many twin=h1 light=night: short sentences and make it dark
-    no: that's not me | no | that's wrong | none of them | not at all
-    yes: yes | go on
-    repeat: all of them
-    skip: next
-    ask: how do you know?
-    said: the first one is right | the first one is me | yes, the first one | only the first one | keep the first one | I like the first one | the first and the third are right
-    said: I do greet people | I never say cheers | almost | just the first one | only the first one is right | Let's take short sentences | keep the short sentences
-    said: I like short sentences | I talk in short sentences | short sentences please | the second one, please | in short sentences
-    said praise: funny
-  `,
-  draft: `
-    short: shorter | make it shorter | a bit shorter | too long | keep it short
-    short 0.7: shorter, because I'm lazy
-    warm: warmer | a little warmer | too formal | less formal | too cold | be warmer
-    keep: I like it
-    next: another one
-    no: that's not me | I'd never write that | I don't write like that | no | not at all | don't send it | no, because I'm never that polite
-    yes: that's me | yes | yes that's me | sounds like me | perfect | the first one | it's fine
-    back: back
-    later: later
-    repeat: again | try again
-    skip: skip
-    ask safe: will you send it?
-    said: I would never say cheers | almost | send it | shorter and warmer | say hello instead of hi
   `,
   wake: `
     no 0.7: not today, because I'm tired

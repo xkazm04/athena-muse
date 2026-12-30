@@ -8,6 +8,7 @@ export const service = {
   "service.slow": "This is taking longer than usual. Athena is still waiting for her background service.",
   "service.retry": "Try again",
   "service.reconnecting": "Reconnecting to Athena. What you see may be out of date.",
+  "service.renewing": "Athena is renewing herself. She will be back in a moment and goes on with her work.",
   "service.why.folder": "Athena could not prepare her data folder.",
   "service.why.runtime": "A part of Athena that came with the installer is missing or does not start. Install Athena again; what you have with her stays.",
   "service.why.spawn": "Athena's background service could not start. Is uv installed and on the path?",

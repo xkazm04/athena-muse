@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Card } from "../../lib/contract";
 import { setLocale } from "../locale/t";
 import { useRegistry } from "../shell/registry";
+import { doesOf } from "../shell/describe";
 import { describeRunCard } from "./card";
 import { registerRuns } from "./register";
 
@@ -56,6 +57,22 @@ describe("the merge card", () => {
     const view = describeRunCard(card({ objections: ["Write the ZIP: a read-only folder fails."] }))!;
     expect(view.checks).toContainEqual({ text: expect.stringMatching(/^The tests pass, but the reviewer still has something against it\. .*a read-only folder fails\./), warn: true });
     expect(view.shown).toContain("objections");
+  });
+
+  it("says before the hold where a signature sends it, and nothing of the kind when it is sent nowhere", () => {
+    const view = describeRunCard(card({ sends: "github.com/x/y.git" }))!;
+    expect(view.fields[1]![0]).toBe("Sent to");
+    expect(String(view.fields[1]![1]).replace(/[\u2066-\u2069]/g, "")).toMatch(/^github\.com\/x\/y\.git, as well as into your folder\. Whoever can see it there can read it/);
+    expect(view.action).toBe("Hold to put it in and send it");
+    expect(doesOf(card({ sends: "github.com/x/y.git" }))!.replace(/[\u2066-\u2069]/g, "")).toBe("Sends a finished piece to github.com/x/y.git and puts it into your project, as a new version.");
+    expect(view.shown).toContain("sends");
+    setLocale("ar");
+    expect(describeRunCard(card({ sends: "github.com/x/y.git" }))!.action).toBe("اضغط مطولًا لإدخاله وإرساله");
+    setLocale("en");
+    for (const none of [{}, { sends: null }]) {
+      const plain = describeRunCard(card(none))!;
+      expect([plain.fields.map(([k]) => k).includes("Sent to"), plain.action]).toEqual([false, "Hold to put it in"]);
+    }
   });
 
   it("says which check passed only when it was run again", () => {

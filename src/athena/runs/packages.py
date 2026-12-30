@@ -21,7 +21,7 @@ _INSTALLS = (
 )
 _MOVE = (_INSTALLS[0], _INSTALLS[2])
 #: Scripts of a project's own that its package manager runs by itself after an install.
-_OWN_STEPS = ("preinstall", "install", "postinstall", "prepublish", "preprepare", "prepare", "postprepare")
+OWN_STEPS = ("preinstall", "install", "postinstall", "prepublish", "preprepare", "prepare", "postprepare")
 _NAMES = frozenset(
     {
         ".npmrc",
@@ -89,6 +89,6 @@ def _builds(folder: Path, *, python: bool) -> bool:
         if (folder / "pnpm-workspace.yaml").exists():  # each package of it may have steps of its own
             return True
         named = json.loads((folder / "package.json").read_text(encoding="utf-8"))
-        return bool(named.get("workspaces")) or any(step in named.get("scripts", {}) for step in _OWN_STEPS)
+        return bool(named.get("workspaces")) or any(step in named.get("scripts", {}) for step in OWN_STEPS)
     except (OSError, ValueError, AttributeError, TypeError):
         return True

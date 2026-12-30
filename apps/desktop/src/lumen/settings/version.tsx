@@ -2,8 +2,9 @@
 // and how often are controls of the page (ask/controls.tsx). Nothing is downloaded or installed here: a newer version's page opens in the browser.
 
 import { useEffect } from "react";
-import type { UpdateState, UpdateView } from "../../lib/contract";
+import type { RenewalView, UpdateState, UpdateView } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
+import { followRenewal } from "../renewal/read";
 import { followUpdates, readUpdates, useUpdates } from "../shell/updates";
 import { panelState } from "./reads";
 import type { ItemDef } from "./types";
@@ -19,12 +20,16 @@ const SAYS: Record<Exclude<UpdateState, "newer">, MessageKey> = {
 /** The states in which nobody is asked, so there is nothing to press. */
 export const QUIET: readonly UpdateState[] = ["development", "off", "local_only"];
 
+/** She looks for newer versions of herself where a copy from its source asks nobody else. */
+export const renews = (r: RenewalView | null) => !!r?.on && r.state !== "cannot";
+
 /** What the last look for a newer one said. */
 export const says = (v: UpdateView) => (v.state === "newer" ? t("update.out", { version: v.latest ?? "" }) : t(SAYS[v.state]));
 
 export function useVersionItem(): ItemDef {
   const read = useUpdates();
   useEffect(followUpdates, []);
+  useEffect(followRenewal, []);
   return {
     id: "version",
     title: t("settings.version.title"),
@@ -34,6 +39,7 @@ export function useVersionItem(): ItemDef {
     about: () => (
       <>
         <p>{t("settings.version.about")}</p>
+        <p>{t("renewal.about")}</p>
       </>
     ),
   };

@@ -21,7 +21,7 @@ describe("an answer she has ready", () => {
   });
 
   it("is always a line that exists", () => {
-    const places: (Question | null)[] = [null, PAPER, at("ears", { line: "m.ear", why: "y.ear" }), at("engine", { line: "e.q", why: "y.e" }), at("hear", { line: "h.q", why: "y.h" }), at("twin", { line: "w.q", why: "y.w" })];
+    const places: (Question | null)[] = [null, PAPER, at("ears", { line: "m.ear", why: "y.ear" }), at("engine", { line: "e.q", why: "y.e" }), at("hear", { line: "h.q", why: "y.h" })];
     for (const q of places)
       for (const awake of [false, true])
         for (const about of ABOUT) {
@@ -36,7 +36,6 @@ describe("an answer she has ready", () => {
     expect(said("without", PAPER)).toBe("a.unsigned");
     expect(said("without", PAPER, { awake: true })).toBe("s.no");
     expect(said("without", at("engine"))).toBe("e.need");
-    expect(said("without", at("twin"))).toBe("w.no.h");
     expect(said("without", at("light"))).toBe("a.long");
     expect(said("without", at("light"), { awake: true })).toBe("a.long.on");
     // what goes out
@@ -58,13 +57,6 @@ describe("an answer she has ready", () => {
     expect(answerTo(her({ engine: "local" }), "theirs", PAPER)).toBe("e.local.h");
     expect(answerTo(her({ engine: "local" }), "safe", at("voice"))).toBe("e.local.h");
     expect(answerTo(her({ engine: "claude" }), "theirs", PAPER)).toBe("a.theirs");
-  });
-
-  it("is about their own messages where she asks for them", () => {
-    expect(answerTo(her(), "safe", at("twin", { line: "w.paste.q", why: "y.ws" }))).toBe("y.ws");
-    expect(answerTo(her(), "safe", at("twin", { line: "w.q", why: "y.w" }))).toBe("a.safe");
-    expect(answerTo(her(), "paste", at("twin", { line: "w.paste.q", why: "y.ws" }))).toBe("w.paste.q");
-    expect(answerTo(her(), "paste", at("twin", { line: "w.q", why: "y.w" }))).toBe("w.paste.h");
   });
 
   it("says about the microphone what is true right now", () => {

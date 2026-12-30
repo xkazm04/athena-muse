@@ -72,7 +72,9 @@ def may_begin(daemon: Daemon) -> bool:
     model, agent or turn is at work."""
     if daemon.store.read_only or not Params(daemon.settings).on("memory_tidy"):
         return False
-    if not daemon.quiet.rested() or daemon.busy.any_running() or daemon.spend.calling():
+    if daemon.renewal.holds() or not daemon.quiet.rested():
+        return False
+    if daemon.busy.any_running() or daemon.spend.calling():
         return False
     return not daemon.runs.working() and not _state(daemon, today(daemon))["done"]
 

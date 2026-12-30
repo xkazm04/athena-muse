@@ -411,10 +411,12 @@ SELECT r.space_id, r.n, r.at, w.sketch FROM (
   WHERE at >= ? AND actor = 'twin' AND outcome = 'ok' AND card_id IS NULL GROUP BY +space_id) r
 LEFT JOIN twins w ON w.space_id = r.space_id GROUP BY r.space_id
 """
-#: The cards signed since a time whose action was done: one that broke waits again, one that runs is not yet.
+#: The cards the person signed since a time whose action was done: one that broke waits again, one that runs
+#: is not yet.
 SIGNED = """
 SELECT c.space_id, c.label, c.label_code, c.resolved FROM cards c LEFT JOIN operations o ON o.key = c.id
 WHERE c.resolved >= ? AND c.state = 'approved' AND COALESCE(o.state, 'confirmed') = 'confirmed'
+  AND CASE WHEN json_valid(c.args) THEN json_extract(c.args, '$.by_word') END IS NULL
 """
 
 

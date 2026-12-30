@@ -1,6 +1,6 @@
 # 0197 - The pages beside Home each show one thing first
 
-Status: accepted
+Status: accepted; §5 amended by [0211](0211-a-page-beside-home-stands-in-what-she-is-made-of.md) on 2026-12-30 (she is in the screens of the devices, not beside them)
 Date: 2026-12-29
 
 ## Context

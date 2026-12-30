@@ -240,6 +240,7 @@ export const swarm = {
   "swarm.over.waits": "ينتظر هذا الفصل توقيعك.",
   "swarm.over.preparing": "يُجهَّز هذا الفصل لتوقيعك.",
   "swarm.over.done": "وقّعت هذا الفصل. وهو في نسختك.",
+  "swarm.over.done.word": "أدخلت Athena هذا الفصل بناءً على إذنك. وهو في نسختك.",
   "swarm.over.other": "هذا الفصل: {status}",
   "swarm.over.notRead": "لا يُعرف هل ينتظرك هذا الفصل: لم تُقرأ التشغيلات.",
   "swarm.over.gone": "لم يعد تشغيل هذا الفصل في القائمة.",

@@ -1,6 +1,6 @@
 // How her world lies on the window (ADR 0113). Her world has its own unit, about a centimetre of a head as
 // large as life, x to the right and y up; her eyes are at the height EYES. Everything that has a place on the
-// page and a place on her goes through here: the labels, the twin, the pointer, the picture in the lines. It is
+// page and a place on her goes through here: the labels, the pointer, the picture in the lines. It is
 // arithmetic only, so it stands right even where nothing can be drawn.
 
 import type { Point, StageGoals } from "../types";

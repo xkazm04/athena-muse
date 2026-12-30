@@ -251,6 +251,14 @@ describe("read what you sign", () => {
     expect(exact().textContent).toContain("mem_1");
   });
 
+  it("says where a proposed twin would write, and its reason once: in the title", async () => {
+    const why = "It would write to artists.";
+    await show(filedAs("twin_add", { why, channels: ["gmail"] }, { label: `Add a twin that writes to people as you in this project: ${why}` }));
+    expect(sheet().textContent!.split(why)).toHaveLength(2);
+    expect(facts()).toMatchObject({ "Where it would write": "Gmail" });
+    expect(sheet().textContent).toContain("It writes to nobody until you have set it up together.");
+  });
+
   it("lets a twin's note be read and edited as words", async () => {
     await show(filedAs("twin_note", { twin_id: "t1", where: "Notion: Outcomes", subject: "Outcome: call", text: "They said yes.", confidence: 90, risks: [] }));
     expect(text().value).toBe("They said yes.");

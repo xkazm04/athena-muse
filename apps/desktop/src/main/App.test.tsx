@@ -6,7 +6,7 @@ import * as daemon from "../lib/daemon";
 import { DaemonError } from "../lib/daemon";
 import { App } from "./App";
 import { SKIP_KEY } from "./firstRun";
-import { isRedirected, parseHash, toHash } from "./route";
+import { isRedirected, parseHash, routeSpace, toHash } from "./route";
 import { resetHer } from "../athena/store";
 import { resetMain, useMain } from "./store";
 import { DEFAULT_LOOK } from "../ui/look";
@@ -365,21 +365,27 @@ describe("routes", () => {
     "#athena",
     "#lab",
     "#start",
-    "#twins",
-    "#twin/new",
-    "#twin/tw_1",
-    "#twin/tw_1/voice",
-    "#twin/tw_1/entry",
-    "#twin/tw_1/mission/ms_1",
+    "#projects/spc_a/twin",
+    "#projects/spc_a/twin/voice",
+    "#projects/spc_a/twin/entry",
+    "#projects/spc_a/twin/mission/ms_1",
+    "#projects/spc_a/twin/draft/dr_1",
     "#twin/tw_1/draft/dr_1",
   ])("%s round-trips", (hash) => expect(toHash(parseHash(hash))).toBe(hash));
 
-  it("reads a twin's nested pages and a new twin; a nested page with nothing after it is the twin itself", () => {
-    expect(parseHash("#twin/new")).toEqual({ view: "twin", id: null });
-    expect(parseHash("#/twin/tw_1/mission/ms_3")).toEqual({ view: "twin_mission", id: "tw_1", mission: "ms_3" });
-    expect(parseHash("#twin/tw_1/draft/dr_2")).toEqual({ view: "twin_draft", id: "tw_1", draft: "dr_2" });
-    expect(parseHash("#twin")).toEqual({ view: "twins" });
-    expect(parseHash("#twin/tw_1/mission")).toEqual({ view: "twin", id: "tw_1" });
+  it("reads the pages of a project's twin; a nested page with nothing after it is the twin itself", () => {
+    expect(parseHash("#/projects/spc_a/twin/mission/ms_3")).toEqual({ view: "twin_mission", space: "spc_a", mission: "ms_3" });
+    expect(parseHash("#projects/spc_a/twin/mission")).toEqual({ view: "twin", space: "spc_a" });
+    expect(routeSpace(parseHash("#projects/spc_a/twin/voice"))).toBe("spc_a");
+  });
+
+  it("keeps a twin's old address until its project is found, and sends the twins page and a new twin to the projects (ADR 0210)", () => {
+    expect(parseHash("#/twin/tw_1/mission/ms_3")).toEqual({ view: "twin_moved", id: "tw_1", page: { view: "twin_mission", mission: "ms_3" } });
+    expect(isRedirected("#twin/tw_1/voice")).toBe(false);
+    for (const hash of ["#twins", "#/twins", "#twin", "#twin/", "#twin/new"]) {
+      expect(parseHash(hash)).toEqual({ view: "projects" });
+      expect(isRedirected(hash)).toBe(true);
+    }
   });
 
   it.each(["#chores", "#/chores", "#chores/care-circle", "#chores/a%20b"])("sends %s, kept from before the chores went, to the list of projects", (hash) => {

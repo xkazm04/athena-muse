@@ -269,8 +269,7 @@ describe("another mind for somebody who is awake", () => {
     await room.press("once");
     await room.asked("hear");
     await room.press("text");
-    // she is awake, so she can still learn to write like them
-    await room.asked("twin");
+    await room.until(() => room.kept.did.includes("hear"), "the last short question");
     expect(room.daemon.told("send")).toEqual([]);
     expect(room.kept.awake).toBe(true);
   });

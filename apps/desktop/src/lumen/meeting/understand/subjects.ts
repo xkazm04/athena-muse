@@ -28,7 +28,6 @@ export const ABOUT = [
   "cost",
   "offline",
   "change",
-  "twin",
   "key",
   "claude",
   "chatgpt",
@@ -43,7 +42,6 @@ export const ABOUT = [
   "others",
   "local",
   "server",
-  "paste",
   "candid",
   "why",
   "how",
@@ -123,19 +121,6 @@ export const HERE: Partial<Record<StepId, readonly Subject[]>> = {
   ],
   hear: [
     about("listen", ["wake ?words?|wake (?:\\S+ )?(?:up|on)|(?:all|the whole) (?:the )?(?:time|day)|always (?:on|listening|there)", "كلمه التنبيه|طوال الوقت"]),
-    theirs("(?:they|those)"),
-  ],
-  twin: [
-    about("see", ["(?:do|will|can|could|did) you (?:\\S+ ){0,2}?(?:read|see|look at|open) (?:all|my|the|every|any)", "(?:which|what) (?:\\S+ )?(?:mails?|emails?|messages?) (?:do|will|can|would) you (?:read|see|take|use|look)", "هل تقراين"]),
-    about("paste", [
-      "(?:what|which|how) (?:\\S+ ){0,3}?(?:paste|copy)|how (?:many|much)(?= $| (?:messages|mails|emails|texts|examples|of them|of those|do you need|should i|must i|do i) )",
-      "(?:what|which) (?:(?:kind|sort|type)s? of )?(?:messages|texts|emails|mails)(?= $| (?:do i|should|can i|are|work) )",
-      "(?:do|will|would) i need (?:an? )?(?:\\S+ )?account",
-      "كم رساله|اي رسائل|ماذا الصق|كيف الصق",
-    ]),
-    about("twin", ["(?:sends?|answers?|reply|replies|writes?|acts?|works?) (?:\\S+ ){0,3}?(?:by itself|on its own|by yourself|on your own|for me|without me|alone|automatically)|what (?:does|will|would|can) it do(?= $)"]),
-    about("trust", ["what (?:happens )?if (?:it|you|she|the twin) (?:\\S+ ){0,3}?(?:wrong|mistakes?|nonsense|stupid|embarrassing)"]),
-    about("safe", ["(?:do|will|would) you (?:\\S+ )?(?:keep|store|save) (?:my|the|them|these|those|it|any)|what (?:happens|do you do|will you do) (?:with|to) (?:my|the|them|these|those|it)"]),
     theirs("(?:they|those)"),
   ],
   manner: [
@@ -260,7 +245,6 @@ export const SUBJECTS: readonly Subject[] = [
     ],
     ["change|changed|undo|undone|switch|final|permanent|forever", "اغير|تغيير|التغيير"],
   ),
-  about("twin", ["(?:a|the|my|this|your) twins?|(?:write|writes|sound|sounds) (?:like|as) me|in my name"], ["twins?", "التوام|توام|توامي"]),
   about("key", ["(?:an?|the|my|this|that) (?:api )?key|api key"], ["keys?|api", "المفتاح|مفتاح"]),
   about("claude", [], ["claude|anthropic", "كلود"]),
   about("chatgpt", [], ["chatgpt|openai|gpt|codex"]),

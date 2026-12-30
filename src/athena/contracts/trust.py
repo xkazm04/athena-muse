@@ -123,6 +123,7 @@ ActionName = Literal[
     "search_projects",
     "hand_over",
     "begin",
+    "twin_add",
 ]
 
 # The closed action catalog. The daemon is its only author; the class decides whether it runs or
@@ -223,6 +224,9 @@ CATALOG: dict[ActionName, ActionClass] = {
     "search_projects": "auto",
     "begin": "auto",
     "hand_over": "gated",
+    # A twin for this project (a clone that writes to people as the person): offered in a project's own turn,
+    # never to an outside client. Signing makes it, still to be set up; it writes to nobody before it is live.
+    "twin_add": "gated",
 }
 
 

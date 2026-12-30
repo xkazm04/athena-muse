@@ -13,6 +13,7 @@ import { toHash } from "../../main/route";
 import { motionStilled } from "../../ui/look";
 import { lineOf, nameOf, readShelf, useStand } from "../athenas/known";
 import { WhyNot } from "../athenas/WhyNot";
+import { Material } from "../her/Material";
 import { useHer } from "../her/store";
 import { t, type MessageKey } from "../locale/t";
 import { LIGHT_OF, lightAt, PALETTE_OF } from "../meeting/lights";
@@ -251,6 +252,7 @@ export function AvatarPlace({ step: address }: StageProps) {
         <i />
       </div>
       <div ref={behind} className="lm-mt-behind" aria-hidden="true" />
+      <Material />
       <div ref={string} className="lm-mt-string" aria-hidden="true" />
       <Words view={view} meeting={null} scene={her?.scene ?? null} root={root} />
       {shown === "form" ? <FormDeck her={her} light={light} hang={hang} form={who} calls={calls === who ? null : calls} calm={calm} onChoose={chooseForm} /> : null}

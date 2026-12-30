@@ -16,7 +16,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   person's signature. First the talk with her that belongs to no project (below), and beside it the six newest
   projects with Start a project, Think lab and All projects, and what waits, opening the signing sheet. Under them
   the needs not kept; her book with
-  what it cost (est.); core memory's counts; and the twins, devices and Settings, each
+  what it cost (est.); core memory's counts; and devices and Settings, each
   a place of its own.
 - **The talk on Home** ([the conversation outside any project](partner.md), ADR 0119). What is typed or
   said on Home goes into it; a need is not started by typing any more.
@@ -39,6 +39,8 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   ([buildup](buildup.md#decisions)).
 - **Projects** (`#projects`, [ADR 0197](../adr/0197-the-pages-beside-home-show-one-thing-first.md)). A night over a
   horizon, and in it every project a star:
+  - the milky way, its dust and the horizon are in the person's colour, or hers where none was chosen (ADR 0208), and
+    change with it at once; the stars, the kinds and what waits keep theirs;
   - a kind she judged (Home, Work, Garden, ...) is a constellation in the figure of an everyday thing, in its own place from
     day to day (kept on this computer);
   - a star is as bright as its project is alive, has rays when it moved this week, and its road goes round it as far as it
@@ -56,6 +58,8 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   - its name and brief, saved on leaving the field; Work here makes it the active project;
   - what Athena does on her own: each routine's last run and spend (est.), pause, resume, run now, an
     address she needs asked in place, and its last runs one layer down;
+  - its [twin](lumen-twins.md): starting one, going on with its setup, or a live one's lines with their levels, what waits,
+    and Pause;
   - its memory's counts, whether core's facts reach it, and whether she may read it when they talk outside
     it (two switches); the second says why it is closed: the person closed it, or the project runs on a model
     on this computer and that talk does not;
@@ -80,9 +84,18 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   person allows, est.), and with each the devices at work on it. A lane pressed has the whole of it; what the months cost
   and where it went is a view of its own. **What can wait** lists everything she does on her own, in all projects: its
   project, when it runs next, and whether it is held while there is little room ([usage](usage.md)).
-- **Devices** (`#devices`). Everything the person has stands on her line, what is here now large, what was away for long
+- **Devices** (`#devices`). Everything the person has stands on one line, what is here now large, what was away for long
   small and together. Adding one starts with her: she looks at what is there, does what she can and says the one step
   that is the person's; by hand it is only offered beside a step that came to a stop ([devices](devices.md)).
+  - Metal, light and lines are in the person's colour, or hers where none was chosen (ADR 0208); amber still means that
+    something waits for the person.
+  - Athena is in the screens that are lit, as she was chosen, and nowhere else on the page (ADR 0211). A piece of what she
+    is made of waits at the door of a device that asks.
+  - A thread leads from this computer to each of the others; while one is added it shows how far that has come.
+- **The ground of these pages** (ADR 0211). Projects, Athena, Monitoring, Devices, Settings and Theming have what she is made
+  of behind them, very quietly: swallows, splinters, a brushed ring, northern lights, plates of stone, a corona, smoke,
+  cloth, frost, spikes of ink, currents of light, and embers for whoever was made here. It has the quiet tone of the
+  person's colour, or hers, and does not move (`lumen/her/Material.tsx`, `lumen/her/motifs.ts`).
 - **Theming** (`#avatar`): her form, the palette and the light ([Lumen](lumen.md#her-page)).
 - **Old addresses.** Every hash of the older views lands on its home; `#stage...` is rewritten to
   `#start`, and `#chores...` to `#projects` (ADR 0132). The setup's "Start your first project" opens the build-up.
@@ -112,7 +125,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 
 - `lumen/places/places.test.tsx` (36 tests): every old hash lands on its home with its title;
   home's projects newest first,
-  its waiting title and Start a project; the bar's All projects and the empty rail's Start a project; a missing project;
+  its waiting title and Start a project; the bar's All projects and a rail with nothing in it before the first project; a missing project;
   the name kept when emptied and saved on blur; erasing a busy project refused in plain words; a routine run now, and a
   failed run with its refusal; a fact
   kept, opened and made core; memory's refusal and retry; the book's pages newest first and one opened
@@ -126,7 +139,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   the active project, a filed card, the engine), `turn_done` re-reading the book's costs, the stored
   look painted at boot, the open project's report read again on its own report, records or cards
   events and on a change of its kinds (never another project's), arranged again with a refusal that
-  keeps it, a verdict and the pinned list, the round trips of the old hashes and the twins' nested pages,
+  keeps it, a verdict and the pinned list, the round trips of the old hashes and the pages of a project's twin,
   and `#stage` rewritten to `#start`. `lumen/shell/shell.test.tsx`: the Pages
   menu and the stepper's Its page. `lumen/setup/setup.test.tsx`: the ready step opens the build-up.
 - Driven in Chromium on a scripted daemon seeded with the business fixture (the simulated music channel,

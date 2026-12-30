@@ -228,7 +228,7 @@ export const settings = {
   "settings.manner.name.keep": "حفظ الاسم",
   "settings.manner.about.lead": "أربع أدوات ضبط تحدد طريقة كتابتها: الدفء، والإيجاز، والاعتراض، والمبادرة.",
   "settings.manner.about.never": "لا تبادر Athena أبدًا بالسؤال عن مشاعرك، أيًا كانت أدوات الضبط.",
-  "settings.manner.about.twins": "لكل توأم أدوات ضبط خاصة به، تُضبط في صفحة التوأم.",
+  "settings.manner.about.twins": "لكل توأم أدوات ضبط خاصة به، تُضبط في صفحته داخل المشروع.",
   "settings.manner.about.voice": "أما مقدار ما تقوله بصوت مسموع فيُضبط في قسم «الصوت».",
 
   // voice

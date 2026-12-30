@@ -10,6 +10,7 @@ import { oldestOf } from "../../around/model";
 import { readAgain, useAround } from "../../around/store";
 import { agoOf, nameOf, whenWord } from "../../around/words";
 import { useNow } from "../../home/now";
+import { Material } from "../../her/Material";
 import { frameOf } from "../../home/poses";
 import { useHome } from "../../home/store";
 import { andList } from "../../locale/format";
@@ -170,6 +171,7 @@ export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; sea
       <h1 className="lm-monitoring__title">{t("monitoring.title")}</h1>
       <div className="lm-monitoring__face">
         {seat}
+        <Material />
         {ways ? <Face across={ways} atOnce={atOnce} w={w} h={h} grown={grown} bottom={h - dock - FOOT_AT - foot} mirror={mirror} /> : old ? <Refused /> : <Reading />}
       </div>
       {open && ways ? (

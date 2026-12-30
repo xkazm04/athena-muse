@@ -1,7 +1,7 @@
 // A project's own page (ADR 0099), beside its phases on the stepper: everything about the project that is
 // not its report. Its name and brief (saved as they are left), whether Athena works here, what she does on
 // her own, what she keeps, whether core's facts reach it and whether she may read it when they talk outside
-// it (ADR 0119), the engine it runs on, the sites she opens, the apps and the outside
+// it (ADR 0119), its twin, the engine it runs on, the sites she opens, the apps and the outside
 // agents it lets in, and erasing it, held, with the daemon's own words for what that takes. The report and
 // its records are Use's; the delivery and what comes next are Develop's.
 
@@ -28,6 +28,7 @@ import { useAppsPanel } from "./Apps";
 import { useEnginePanel } from "./Engine";
 import { useRoutinesPanel } from "./Routines";
 import { useSitesPanel } from "./Sites";
+import { useTwinPanel } from "./Twin";
 
 export function ProjectPlace({ project }: StageProps) {
   const route = useShownRoute();
@@ -79,9 +80,10 @@ function Page({ project }: { project: SpaceSummary }) {
   const agents = useAgentsPanel(project);
   const schedules = useSchedulesPanel(project);
   const both = useBothPanel(project);
-  const standing = project.life === "once" ? [] : [schedules]; // nothing runs for a need answered once
+  const twin = useTwinPanel(project);
+  const standing = project.life === "once" ? [] : [twin ? { ...schedules, span: 12 - twin.span!, rows: twin.rows } : schedules]; // nothing runs for a need answered once
   // memory and engine stand two rows high, with the sites and erasing it beside them
-  return <PanelGrid panels={[about, routines, ...standing, memory, { ...engine, rows: 2 }, sites, erase, ...(both ? [both] : []), apps, agents]} label={t("places.page.panels")} />;
+  return <PanelGrid panels={[about, routines, ...(twin ? [twin] : []), ...standing, memory, { ...engine, rows: 2 }, sites, erase, ...(both ? [both] : []), apps, agents]} label={t("places.page.panels")} />;
 }
 
 // ---------- its name and brief ----------

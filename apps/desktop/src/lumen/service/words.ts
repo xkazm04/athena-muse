@@ -9,6 +9,8 @@ import { t } from "../locale/t";
 export const SLOW_AFTER_MS = 20_000;
 /** Events have been gone this long before the line says so. */
 export const LINE_AFTER_MS = 3_000;
+/** She said that she starts again as another version: so long her absence is that, and nothing broke. */
+export const RENEWING_MAX_MS = 5 * 60_000;
 
 /** What the service said itself about the data it would not open comes first; a code this window does not know is
  *  the general reason. */

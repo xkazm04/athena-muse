@@ -5,7 +5,7 @@
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent } from "react";
 import type { SpaceSummary } from "../../lib/contract";
-import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
+import { isTwinRoute, lumenRoute, routeSpace, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
 import { onboards } from "../journey/rules";
 import { useSession } from "../journey/session";
@@ -49,6 +49,7 @@ import { Ways } from "../around/Ways";
 import { Distance } from "../home/Distance";
 import { useHomeKind } from "../home/kind";
 import { useFresh } from "../many/fresh";
+import { useTwinAdded } from "../twins/added";
 import "./frame.css";
 import "./stage.css";
 import "./dock.css";
@@ -85,11 +86,10 @@ export function placeOf(route: Route): PlaceKey | null {
 
 const isPlaceRoute = (r: Route): r is PlaceRoute => placeOf(r) !== null;
 
-/** The routes the Lumen shell draws: a project, the setup, a build-up, Settings, the twins with their pages,
- *  and the places. */
+/** The routes the Lumen shell draws: a project, its twin's pages, the setup, a build-up, Settings, and the places. */
 export type LumenRouteT =
   | PlaceRoute
-  | Extract<Route, { view: "lumen" | "setup" | "buildup" | "settings" | "twins" | `twin${string}` }>;
+  | Extract<Route, { view: "lumen" | "setup" | "buildup" | "settings" | `twin${string}` }>;
 
 export const isLumenRoute = (r: Route): r is LumenRouteT =>
   r.view === "lumen" || r.view === "setup" || r.view === "buildup" || r.view === "settings" || isTwinRoute(r) || isPlaceRoute(r);
@@ -144,6 +144,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // A palette or language chosen here is kept by the daemon, so both windows and the next run agree.
   useEffect(() => setPrefsPersist(persistToSettings), []);
   useFresh();
+  useTwinAdded();
 
   const setup = route.view === "setup";
   // She is made for the first page that has a seat for her, and never twice (ADR 0116).
@@ -155,10 +156,10 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const building = route.view === "buildup";
   // work in a folder is becoming a project that is never delivered: its steps end at Use
   const adopting = useSession((s) => onboards(s.buildup)) && building;
-  // The twins and their pages stand on a stage of their own: a twin is not a project's phase.
-  const twins = isTwinRoute(route);
+  // A project's twin and its pages stand on a stage of their own beside the project's page: a twin is not a phase.
+  const twin = isTwinRoute(route);
   const place = placeOf(route);
-  const id = route.view === "lumen" ? route.id : isPlaceRoute(route) ? placeProject(route) : null;
+  const id = route.view === "lumen" ? route.id : isPlaceRoute(route) ? placeProject(route) : twin ? (routeSpace(route) ?? null) : null;
   // A need not kept yet stands on the Use stage like a project, but is in none of the projects' lists.
   const needsLoad = useNeeds((s) => s.load);
   // The one project, never the list: a change in any other draws nothing here.
@@ -187,8 +188,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
     if (unknown && useNeeds.getState().load === "idle") void loadNeeds();
   }, [unknown]);
   const phase: Phase | null =
-    setup || inSettings || twins || place || own ? null : building ? "build" : once ? "use" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
-  const stage: StageKey = place ?? own ?? (setup ? "setup" : inSettings ? "settings" : twins ? "twins" : (phase ?? "use"));
+    setup || inSettings || twin || place || own ? null : building ? "build" : once ? "use" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
+  const stage: StageKey = place ?? own ?? (setup ? "setup" : inSettings ? "settings" : twin ? "twin" : (phase ?? "use"));
   const owner = useStageOwner(stage);
   const step = route.view === "setup" ? (route.step ?? SETUP_FIRST) : route.view === "settings" ? route.item : isPlaceRoute(route) ? placeStep(route) : null;
 
@@ -250,14 +251,14 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const keyOwner: KeyboardOwner = useMemo(
     () => ({
       onPhase:
-        setup || inSettings || twins || !project || ownWords
+        setup || inSettings || !project || ownWords
           ? null
           : (p: Phase) => {
               if (p !== "develop" || hasDevelop) navigate(lumenRoute(project.id, p));
             },
       focusAsk: () => askRef.current?.focus(),
     }),
-    [setup, inSettings, twins, project, ownWords, hasDevelop, navigate],
+    [setup, inSettings, project, ownWords, hasDevelop, navigate],
   );
   useKeyboardOwner(keyOwner);
   // Her voice (ADR 0096): the voice is read once, and her replies are read out while speaking is on.
@@ -339,15 +340,15 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
     ? { kicker: [t("setup.kicker")], title: t("setup.title") }
     : inSettings
       ? { kicker: [t("settings.kicker")], title: t("settings.title") }
-      : twins
-        ? { kicker: [t("pages.twins")], title: t("shell.reading") }
+      : twin
+        ? { kicker: [...(project ? [project.name] : []), t("twins.twin")], title: t("shell.reading") }
     : project
       ? { kicker: [project.name, phaseLabel(phase ?? "use")], title: project.brief || project.name }
       : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : noProjects ? t("shell.noProjects") : t("shell.reading") };
 
   const Stage = owner?.Component;
   // A place draws its own reading, missing and refused states; a phase needs its project first.
-  const showStage = setup || inSettings || building || twins || !!place || !!project;
+  const showStage = setup || inSettings || building || twin || !!place || !!project;
   // a talk that begins a project has the window for itself (interview/here.ts)
   const talking = useTalking((s) => s.on > 0) && stage === "build";
   const paged = usePaged((s) => s.on > 0) && stage === "use";
@@ -365,7 +366,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         data-home={home ?? (owner?.open ? "page" : undefined)}
         data-talking={talking ? "" : undefined}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
-        // tints each project; the setup, Settings, the twins and the other places wear the person's own colour
+        // tints each project; the setup, Settings and the other places wear the person's own colour
         // and the light of her form instead (ADR 0127).
         // A need's or a project's character is worn there too, on six axes and its own hue (ADR NEXT-a).
         data-tint={tinted ? "" : undefined}

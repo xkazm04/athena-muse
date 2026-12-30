@@ -1,7 +1,7 @@
 // The bar: the brand and her seal, which lead home; the person's projects, the open one named, the rest
 // under "N more" with every project at its foot; her island when replies stand in the header; and the
-// chips: Simulated whenever the engine is scripted, Setup, Blueprint, Replies, Look (only while the setup
-// is on the stage, as in the prototype), her page beside Setup, and Pages: every place that is not one project.
+// chips: Simulated whenever the engine is scripted, Blueprint, Replies, Look (only while the setup is on the
+// stage, as in the prototype), and Pages: every place that is not one project, the setup and Settings among them.
 
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
@@ -18,8 +18,9 @@ import { Icon, Seal, type SealState } from "./parts";
 import { Pop } from "./Pop";
 import { keepRail, readRail, settled } from "./rail";
 import { closePop, setBlueprint, togglePop, useLayers, usePop } from "./state";
-import { PLACE_KEYS, type StageKey } from "./types";
+import type { StageKey } from "./types";
 import { UpdateLine } from "./UpdateLine";
+import { RenewalLine } from "../renewal/RenewalLine";
 import { Island } from "./Voice";
 
 const REPLY_WORDS: Record<ReplyPlacement, [MessageKey, MessageKey]> = {
@@ -46,7 +47,6 @@ export interface BarProps {
 export const Bar = memo(function Bar({ project, stage, reply, middle, before, after, palette, seal, blueprint, onBlueprintKey }: BarProps) {
   const engine = useMain((s) => s.engine);
   const locale = useLocale();
-  const navigate = useMain((s) => s.navigate);
   const bpOn = useLayers((s) => s.blueprint);
   const setup = stage === "setup";
   const hers = stage === "avatar";
@@ -73,6 +73,7 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
         {after}
         <div className="lm-status">
           <UpdateLine />
+          <RenewalLine />
           {engine?.simulated ? (
             <span className="lm-chip" title={t("chip.simulated.title")}>
               <span className="lm-dot" aria-hidden="true" />
@@ -81,24 +82,12 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
           ) : null}
           <button
             type="button"
-            className="lm-chip lm-chip--setup"
-            aria-pressed={setup}
-            title={t("chip.setup.title")}
-            onClick={() => !setup && navigate({ view: "setup", step: null })}
-          >
-            {Icon.gear}
-            <span>{t("chip.setup")}</span>
-          </button>
-          <button
-            type="button"
             className="lm-chip lm-chip--bp"
             aria-pressed={blueprint === "panels" ? bpOn : false}
             disabled={bpDisabled}
             title={
               bpDisabled
-                ? (PLACE_KEYS as readonly string[]).includes(stage)
-                  ? t("places.blueprint.none")
-                  : t("chip.blueprint.none")
+                ? t(stage === "develop" ? "chip.blueprint.none" : "places.blueprint.none")
                 : blueprint === "key"
                   ? t("chip.blueprint.key")
                   : t("chip.blueprint.title")
@@ -208,11 +197,6 @@ function Projects({ project }: { project: SpaceSummary | null }) {
               </Pop>
             ) : null}
           </span>
-        ) : null}
-        {spacesLoad === "ready" && !spaces.length ? (
-          <button type="button" className="lm-rail__none" onClick={() => navigate({ view: "buildup", id: null })}>
-            {t("places.start")}
-          </button>
         ) : null}
       </div>
     </nav>
@@ -377,10 +361,10 @@ function Pages() {
     ["places.projects", { view: "projects" }],
     ["brand.name", { view: "athena" }],
     ["lab.title", { view: "lab" }],
-    ["pages.twins", { view: "twins" }],
     ["pages.devices", { view: "devices" }],
     ["pages.monitoring", { view: "monitoring" }],
     ["pages.theming", { view: "avatar", step: null }],
+    ["pages.setup", { view: "setup", step: null }],
     ["pages.settings", { view: "settings", item: null }],
   ];
   return (

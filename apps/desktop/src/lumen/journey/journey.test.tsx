@@ -314,6 +314,28 @@ describe("the access signature", () => {
     expect(accessItem(b, vi.fn(), vi.fn(), "Relay")!.fields![0]).toEqual(["Project", "Relay"]);
   });
 
+  it("shows the twin its plan calls for, and once signed leads to that twin's setup", async () => {
+    const twin = { why: "It would write to artists as you.", channels: [] };
+    const signature = { rev: 3, grants: [], checks: [], gates: [], assumptions: [] };
+    const b = { id: "bld_x", state: "ready", rev: 3, simulated: true, sentence: "Book artists", plan: { title: "Artists", twin }, blueprint: { parts: [], links: [] }, signature } as unknown as BuildUp;
+    const space = { id: "spc_new", name: "Artists" };
+    vi.mocked(api.signBuildUp).mockResolvedValue({ buildup: b, space, twin: "twn_1" } as never);
+    const [onSigned, item] = [vi.fn(), () => accessItem(b, onSigned, vi.fn())!];
+    render(<>{item().fields!.map(([, v]) => v)}</>);
+    expect(screen.getByText(twin.why)).toBeTruthy();
+    vi.useFakeTimers();
+    await item().onSign(item());
+    expect(api.signBuildUp).toHaveBeenLastCalledWith("bld_x", 3);
+    expect(onSigned).toHaveBeenCalledOnce();
+    act(() => void vi.advanceTimersByTime(1000));
+    vi.useRealTimers();
+    expect(useMain.getState().route).toEqual({ view: "twin", space: "spc_new" });
+    fireEvent.click(screen.getByRole("button", { name: "Leave it out" }));
+    expect(screen.queryByText(twin.why)).toBeNull();
+    await item().onSign(item());
+    expect(api.signBuildUp).toHaveBeenLastCalledWith("bld_x", 3, false);
+  });
+
   it("says in one line that a brief the person changed stays as they wrote it", () => {
     const signature = { rev: 3, grants: [], checks: [], gates: [], assumptions: [] };
     const b = { id: "bld_x", state: "ready", rev: 3, simulated: true, sentence: "Grow it", blueprint: { parts: [], links: [] }, signature } as unknown as BuildUp;

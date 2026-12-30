@@ -4,7 +4,7 @@
 // and its value; anything more opens with a click (L1). Pearl and Dune draw the grid as an eight-point
 // star lattice, and Dune lays dunes along its foot; both are drawn from palette tokens.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { motionStilled } from "../../ui/look";
 import { t } from "../locale/t";
 import { Seal, useCutTip } from "../shell/parts";
@@ -21,7 +21,6 @@ export function World({
   links,
   center,
   ghost,
-  view,
   onOpen,
 }: {
   mode: Mode;
@@ -31,8 +30,6 @@ export function World({
   center: boolean;
   /** Behind the greeting: every part dashed and quiet. */
   ghost: boolean;
-  /** A larger view in place of parts (the twin's mirror). */
-  view?: ReactNode;
   onOpen: (p: PartDef, el: HTMLElement) => void;
 }) {
   const area = useRef<HTMLDivElement>(null);
@@ -44,14 +41,6 @@ export function World({
   const shownLinks = links.filter((l) => l.modes.includes(mode));
   const sig = `${mode}|${center}|${exposed}`;
   useWires(area, svg, shownLinks, sig);
-  // An answer that lands inside a larger view lights the slot it changed there.
-  useEffect(() => {
-    const el = pulseAt && !motionStilled() ? area.current?.querySelector<HTMLElement>(`[data-slot="${pulseAt.slot}"]`) : null;
-    if (!el) return;
-    el.dataset.land = "";
-    const id = setTimeout(() => delete el.dataset.land, 1000);
-    return () => clearTimeout(id);
-  }, [pulseAt]);
   return (
     <div className="lm-su-world" data-mode={mode} data-ghost={ghost ? "" : undefined}>
       <Lattice />
@@ -62,7 +51,6 @@ export function World({
         {placed.map(({ p, at }) => (
           <Part key={p.id} p={p} at={at} mode={mode} pulse={pulseAt?.slot === p.id ? pulseAt.n : 0} onOpen={onOpen} />
         ))}
-        {view ? <div className="lm-su-viewbox">{view}</div> : null}
       </div>
     </div>
   );

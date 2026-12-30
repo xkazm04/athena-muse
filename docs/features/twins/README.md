@@ -25,6 +25,15 @@ when unsure, and files the outcome to Notion when resolved.
 
 ## How it works
 
+**A twin belongs to a project ([ADR 0207](../../adr/0207-twins-belong-to-projects.md)).** Athena
+proposes one where the project means writing to people as the person, and one signature makes it, at
+`setting_up`, in that project. Two doors: the paper of a build-up whose plan carries `twin`
+([buildup.md](../buildup.md)), and `twin_add` in the project's chat (`twins/propose.py`), which always files
+a card. The tool is offered only in her own turn, in an open, kept project without a twin. A project has one
+twin: a second signature is set aside with a plain word. The setup begins with what was signed (`setup.begun`):
+her sentence is the purpose, each channel a proposal until its account is connected, and she asks for neither
+again. Tests: `tests/test_twins_propose.py`.
+
 **The send rule (ADR 0009).** `decide(channel, draft)` is one pure function used by the interactive
 path, the poller and the rehearsal. A draft sends alone only when the channel is connected and the
 twin live, the level is `auto` (or the `split` level for that kind of message is) within its signed
@@ -116,7 +125,7 @@ are erased with the Project.
 | purpose | routes |
 |---|---|
 | Overview | `GET /twins` -> `TwinPage` |
-| Create / one twin | `POST /twins {space_id}` (`""` makes its own Project); `GET /twins/{id}`; `GET /twins/{id}/preview` |
+| Create / one twin | `POST /twins {space_id}`, 409 with a plain word when the project is closed, not kept yet or has a twin; `GET /twins/{id}`; `GET /twins/{id}/preview` |
 | Setup | `POST /twins/{id}/say` (NDJSON), `/confirm`, `/drop`, `/paste`, `/samples`, `/dials`, `/pages`, `/chores`, `/autonomy`, `/rules`, `/memory`, `/channels`, `/import`; `DELETE /twins/{id}/paste/{sample}`; `GET /sent-messages?channel=` |
 | Rehearsal | `POST /twins/{id}/rehearse {goal}` (one stream for the whole conversation), `/rehearse/mark` |
 | Live | `POST /twins/{id}/golive`, `/pause` |

@@ -282,6 +282,8 @@ export function createMind(m: Meet): Mind {
         await m.run.keep(Promise.race([x.end, m.run.real(ms)]));
       }
       for (const y of late.splice(0)) if (y.kind === "question") await bring(y);
+      // no quiet moment comes after this one, and nothing is asked that a microphone would be for
+      for (const line of lines.splice(0)) if (!line.startsWith("ear.")) await m.mouth.speak(line, { hold: 320 });
       stop();
     },
     heard(text) {

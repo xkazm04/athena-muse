@@ -15,6 +15,7 @@ and what follows is a folder's onboarding (adopt.py), or a plan that promises no
 from __future__ import annotations
 
 import json
+import logging
 import typing
 from collections.abc import Iterable, Iterator, Mapping
 from typing import Any, cast
@@ -41,6 +42,7 @@ from athena.contracts import (
     BuildUpSigned,
     EngineId,
     KindPayload,
+    PlanTwin,
     Profile,
     Question,
     RecordKind,
@@ -54,9 +56,12 @@ from athena.keys import KeyStore
 from athena.needs import lifecycle
 from athena.report import vocab
 from athena.settings import ACTIVE_SPACE_KEY
+from athena.twins import propose
 
 if typing.TYPE_CHECKING:
     from athena.app import Daemon
+
+log = logging.getLogger(__name__)
 
 NOTE_MAX = 600  # the person's own words on an answer
 PAYLOAD_MAX = 20_000  # what a registered kind sends, as JSON
@@ -79,6 +84,14 @@ def _answers(kept: Kept) -> list[Answer]:
 def _current(plan: BuildUpPlan, answers: list[Answer]) -> Question | None:
     given = bp.given_of(answers)
     return next((q for q in bp.applicable(plan, given) if q["id"] not in given), None)
+
+
+def _twin(daemon: Daemon, kept: Kept) -> PlanTwin | None:
+    """The twin its paper proposes: the plan's, as long as the project it grows has none of its own."""
+    plan, grows = _plan(kept), kept.get("grows")
+    if grows and kept.get("state") != "signed" and daemon.twins.of_space(grows) is not None:
+        return None
+    return plan.get("twin") if plan is not None else None
 
 
 def _onboards(kept: Kept) -> bool:
@@ -139,6 +152,8 @@ def view(daemon: Daemon, kept: Kept) -> BuildUp:
         if q is not None and how.get(qid) == "athena":
             picture["does"].append(f"{why}: {q.get('short') or q['ask']}")
     shown = {**plan, "develop": bp.develop_of(plan, answers)}  # their answer about afterwards stands
+    if _twin(daemon, kept) is None:
+        shown.pop("twin", None)
     out.update(plan=shown, blueprint=blue, picture=picture, carry=bp.carry(plan, answers))
     current = _current(plan, answers)
     if current is not None and not signed:
@@ -352,11 +367,13 @@ def _apply_plan(kept: Kept, result: plans.Read, keep: list[str], engine: Engine)
     if result.decided:
         n = len(result.decided)
         line += f" I decided {n} myself; you can change {'them' if n > 1 else 'it'}."
-    kept["says"] = result.reading
+    # she says in one sentence that a twin could write there; the paper holds it, and nothing is asked
+    says = f"{result.reading} {plan['twin']['why'] if 'twin' in plan else ''}".strip()
+    kept["says"] = says
     remember(kept, result.heard, "", kept["sentence"])
     if result.dropped:
         line += f" {len(result.dropped)} changed nothing in the blueprint, so I won't ask."
-    return f"{result.reading} {line}".strip()
+    return f"{says} {line}".strip()
 
 
 def remember(kept: Kept, facts: Iterable[Mapping[str, str]], question: str, words: str) -> None:
@@ -496,6 +513,8 @@ def _read(
                 kept.pop("stopped", None)
                 narration = f"{result.reading} Before I plan anything: where is it built?".strip()
             else:
+                if result.plan is not None and grows and daemon.twins.of_space(grows) is not None:
+                    result.plan.pop("twin", None)  # it has one
                 narration = _apply_plan(kept, result, keep, engine)
             kept = store(daemon).put(kept)
         behind.go_on(daemon, kept)
@@ -762,9 +781,11 @@ def _kinds(plan: BuildUpPlan, view_now: BuildUp, had: list[RecordKind]) -> list[
     return kinds
 
 
-def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSigned:
+def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any, *, twin: bool = True) -> BuildUpSigned:
     """The one signature: on the revision the person was shown (another is 409 `review_stale` and builds
-    nothing), creates the project or updates the one it grows, and keeps its workspace spec."""
+    nothing), creates the project or updates the one it grows, and keeps its workspace spec. The twin its
+    paper proposes is made in the same step, unless the person took it off (`twin` false). When it cannot be
+    made the project is signed all the same, and a card in it holds the twin for another try."""
     if not isinstance(rev, int) or isinstance(rev, bool):
         raise ApiError("bad_request", "send the revision you signed, as a whole number")
     kept = store(daemon).get(buildup_id)
@@ -805,6 +826,9 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
                 space = daemon.spaces.keep_talk(place, named)
             else:  # a talk begun before its page had a place
                 space = daemon.spaces.create(named)
+        proposed = _twin(daemon, kept) if twin else None
+        if proposed is None:
+            plan.pop("twin", None)  # what is kept as signed is the paper as they signed it
         # what this signature wrote of its own: None when the brief is the person's, for good
         kept["brief_signed"] = None if theirs is not None else space["brief"]
         kept["brief_kept"] = theirs is not None
@@ -846,12 +870,30 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
             spec["domain"] = plan["domain"]  # the head's role
         store(daemon).put_workspace(spec)
         daemon.settings.set(ACTIVE_SPACE_KEY, space_id)
+        made = _make_twin(daemon, space_id, proposed) if proposed is not None else ""
     daemon.events.publish({"type": "space_changed", "space_id": space_id})
     daemon.events.publish({"type": "active_space", "space_id": space_id})
+    if made:
+        daemon.events.publish({"type": "twin_changed", "twin_id": made})
+    elif proposed is not None and not propose.waits(daemon, space_id):
+        propose.file(daemon, space_id, proposed["why"], proposed["channels"])
     # With no records there is nothing to arrange: the first one composes the page (`on_records_changed`).
     if not kept["simulated"] and any(daemon.records.count(space_id, k) for k in kinds):
         _compose(daemon, keys, space_id, plan)
-    return {"buildup": signed, "space": daemon.spaces.get(space_id), "workspace": spec}
+    out: BuildUpSigned = {"buildup": signed, "space": daemon.spaces.get(space_id), "workspace": spec}
+    if made:
+        out["twin"] = made
+    return out
+
+
+def _make_twin(daemon: Daemon, space_id: str, twin: PlanTwin) -> str:
+    """The signed twin's id, or "" when it could not be made: that never takes the signed project along. It is
+    one row, so nothing of a twin that failed is left in the signature's transaction."""
+    try:
+        return propose.make(daemon, space_id, twin["why"], twin["channels"])
+    except Exception as e:
+        log.warning("the twin signed with a build-up was not made (%s)", type(e).__name__)
+        return ""
 
 
 def _compose(daemon: Daemon, keys: KeyStore, space_id: str, plan: BuildUpPlan) -> None:

@@ -31,7 +31,9 @@ import { CHECKINS, Name, Style } from "../manner";
 import { when } from "../parts";
 import { inIt, useProjects } from "../people/item";
 import type { Item, ItemDef } from "../types";
-import { QUIET, says } from "../version";
+import { QUIET, renews, says } from "../version";
+import { Renewal } from "../../renewal/Renewal";
+import { useRenewal } from "../../renewal/read";
 import { sideLine, VoiceSide } from "../voice";
 import { CALM, toneName } from "../../setup/tone";
 import { lookNow, readUpdates, useUpdates } from "../../shell/updates";
@@ -221,6 +223,7 @@ export function useSettings(): Settings {
   const projects = useMain((s) => s.spaces.length);
   const open = useMain((s) => s.spaces.filter((x) => !isClosed(x)).length);
   const update = useUpdates((s) => s.value);
+  const renewal = useRenewal();
   const catalogue = useLabSettings();
   const voice = useVoiceStatus((s) => s.status);
   const accounts = useConnections((s) => s.value);
@@ -370,6 +373,20 @@ export function useSettings(): Settings {
       make("data", { id: "erase", title: t("settings.data.erase"), value: t("settings.data.projects", { n: projects }), way: panel(() => <Erase />) }),
     );
 
+    const herself = renewal.value;
+    if (renewal.state !== "none" && (herself || renewal.state === "error"))
+      out.push(
+        make("version", {
+          id: "renewal",
+          topic: "version",
+          title: t("renewal.title"),
+          hint: t("renewal.hint"),
+          value: herself ? t(`renewal.is.${herself.state}`) : null,
+          raw: herself ? String(herself.on) : null,
+          way: panel(() => <Renewal />),
+        }),
+      );
+
     if (update) {
       const { url } = update;
       const last = update.checked_at ? t("settings.version.when", { when: when(update.checked_at) }) : undefined;
@@ -378,7 +395,7 @@ export function useSettings(): Settings {
           id: "version",
           topic: "version",
           title: t("settings.version.this"),
-          hint: last ? `${says(update)} ${last}.` : says(update),
+          hint: update.state === "development" && renews(herself) ? undefined : last ? `${says(update)} ${last}.` : says(update),
           value: update.version,
           way: update.state === "newer" && url ? { kind: "act", label: t("update.open"), does: () => openExternal(url) } : { kind: "fact" },
         }),
@@ -393,7 +410,7 @@ export function useSettings(): Settings {
       // what one does with a device is on its own page; what stands between them (messages, apps, what each may do) is here
       make("devices", { id: "devices", item: null, title: t("settings.devices.title"), hint: t("settings.h.devices"), way: { kind: "away", go: () => navigate({ view: "devices" }) } }),
       make("devices", { id: "between", title: t("settings.t.between"), hint: t("settings.h.between"), needs: missing("devices"), way: panel(() => def("devices")?.detail?.()) }),
-      make("accounts", { id: "twins", item: null, title: t("settings.prompt.twins"), hint: t("settings.h.twins"), way: { kind: "away", go: () => navigate({ view: "twins" }) } }),
+      make("accounts", { id: "twins", item: null, title: t("settings.prompt.twins"), hint: t("settings.h.twins"), way: { kind: "away", go: () => navigate({ view: "projects" }) } }),
       make("manner", { id: "welcome", item: null, title: t("settings.t.welcome"), hint: t("settings.h.welcome"), way: { kind: "away", go: () => navigate({ view: "meet" }) } }),
       make("manner", { id: "window", item: null, title: t("settings.t.window"), way: { kind: "act", label: t("settings.prompt.her"), does: toggleAthena } }),
     );
@@ -404,7 +421,7 @@ export function useSettings(): Settings {
       if (detail && !out.some((c) => c.item === i.id)) out.push(make(i.id, { id: i.id, title: i.title, needs: missing(i.id), way: panel(detail) }));
     }
     return out;
-  }, [def, items, view, voice, accounts, links, shared, projects, update, navigate, trial, trialHint]);
+  }, [def, items, view, voice, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
 
   const controls = useMemo(() => [...own, ...look, ...chosen], [own, look, chosen]);
   const problems = useMemo(() => {

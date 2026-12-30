@@ -25,6 +25,8 @@ export function ClosingAsk() {
   const runs = [
     ...(asks.schedules ? [t("standing.closing.schedules", { n: asks.schedules })] : []),
     ...(asks.projects ? [t("standing.closing.projects", { n: asks.projects })] : []),
+    ...(asks.both ? [t("standing.closing.both", { n: asks.both })] : []),
+    ...(asks.renews ? [t("standing.closing.renews")] : []),
   ];
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation(); // no key of the page behind it

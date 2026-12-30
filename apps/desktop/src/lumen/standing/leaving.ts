@@ -43,7 +43,7 @@ const act = (choice: Choice) => tell(choice === "quit" ? "quit" : "away");
 interface Closing {
   choice: Choice | null;
   /** What still runs, while the question stands. */
-  asks: { schedules: number; projects: number } | null;
+  asks: { schedules: number; projects: number; both?: number; renews?: boolean } | null;
   /** The window was asked to close. Asked again while the question stands, it closes and she goes on. */
   asked: () => Promise<void>;
   choose: (choice: Choice) => void;
@@ -65,7 +65,8 @@ export const useClosing = create<Closing>((set, get) => ({
     void tell("heard");
     try {
       const view = await api.standing();
-      if (view.active || view.night) return set({ asks: { schedules: view.active, projects: view.night } });
+      const { active, night, both = 0, renews = false } = view;
+      if (active || night || both || renews) return set({ asks: { schedules: active, projects: night, both, renews } });
     } catch {
       // busy or coming back: nothing can be said of what runs, and nothing of it is ended
     }

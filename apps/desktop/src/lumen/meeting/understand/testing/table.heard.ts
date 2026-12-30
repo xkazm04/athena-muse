@@ -99,10 +99,6 @@ export const NEARLY: Table = {
     said: we talked | I type, you talked
     text: only texts
   `,
-  twin: `
-    gmail: g-mail
-    said: jimmy
-  `,
   pace: `
     auto: you chose
   `,

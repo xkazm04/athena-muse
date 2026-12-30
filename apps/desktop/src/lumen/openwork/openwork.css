@@ -453,6 +453,21 @@
   line-height: 1.45;
 }
 
+[data-lumen] .ow-puts {
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-puts:focus {
+  outline: none;
+}
+
+[data-lumen] .ow-puts__send {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--lm-fs-body);
+}
+
 [data-lumen] .ow-agent {
   display: flex;
   align-items: center;

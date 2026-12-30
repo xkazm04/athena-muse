@@ -64,6 +64,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
 from athena.clock import mint
+from athena.codes import said
 from athena.contracts import LINK_LABEL_MAX
 from athena.errors import ApiError
 from athena.peer.client import CALL_TIMEOUT_S, MAX_ANSWER_BYTES, call
@@ -441,12 +442,18 @@ def peer_turn(turns: RemoteTurns, request: PeerRequest) -> Reply | EventStream:
     return EventStream(turns.frames(turn, resume_index(request.query)))
 
 
+def _sends(card: Card) -> list[str]:
+    """That a signature sends a finished piece somewhere, said before it is signed (ADR 0213)."""
+    to = card["args"].get("sends") if card["action"] == "run_merge" else None
+    return [said("runs.card_sends", remote=str(to)).text] if to else []
+
+
 def card_view(card: Card) -> dict[str, Any]:
     """A waiting card as the phone draws it: what, why (the gate's label), and the details."""
     return {
         "id": card["id"],
         "action": card["action"],
-        "rationale": card["label"],
+        "rationale": " ".join([card["label"], *_sends(card)]),
         "params": card["args"],
         "created": card["created"],
     }

@@ -6,7 +6,8 @@
   "description": "Athena, a personal AI agent as a desktop app",
   "scripts": {
     "preflight": "node scripts/preflight.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "app:sample": "node apps/desktop/scripts/app.mjs sample"
   },
   "engines": { "node": ">=20" }
 }

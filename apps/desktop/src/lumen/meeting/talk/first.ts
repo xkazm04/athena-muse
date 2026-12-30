@@ -87,10 +87,7 @@ export function createFirst(m: Meet): First {
   }
 
   /** Only she, in the middle. */
-  const alone = () => {
-    scene.stage.to({ eyeX: 0.5, hx: 0, turn: 0 });
-    scene.twin.to({ a: 0 });
-  };
+  const alone = () => scene.stage.to({ eyeX: 0.5, hx: 0, turn: 0 });
 
   async function opens(): Promise<void> {
     const { stage, line } = scene;

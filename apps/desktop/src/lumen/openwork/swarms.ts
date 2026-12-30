@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { Goal, Helping, RunUsed, Swarm, SwarmPiece, Swarms, SwarmStatus, UsageSetting } from "../../lib/contract";
-import { DaemonError } from "../../lib/daemon";
+import { isNoRoute } from "../../lib/daemon";
 import { createMirror } from "../../lib/mirror";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
@@ -19,9 +19,6 @@ const WORKING_EVERY_MS = 5000;
 
 /** `none`: this version of the daemon has no such route, so nothing is offered. */
 export type Mirrored<T> = Load<T> | { state: "none" };
-
-/** A daemon from before a route answers it with a bare 404; one that has it names what it did not find. */
-const isNoRoute = (e: unknown): boolean => e instanceof DaemonError && e.status === 404 && e.error !== "unknown_ref";
 
 /** One answer about a project, read again whenever the project changes. `put` shows what a change answered. */
 export function useMirrored<T>(id: string, read: () => Promise<T>, fallback: string, on: boolean): { load: Mirrored<T>; reload: () => void; put: (change: (was: T) => T) => void; look: () => void } {

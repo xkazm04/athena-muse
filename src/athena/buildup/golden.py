@@ -110,7 +110,7 @@ def draft(path: dict[str, Any]) -> dict[str, Any]:
             if "when" in it:
                 part["when"] = _conditions(it["when"])
             parts.append(part)
-    return {
+    out = {
         "title": path["title"],
         "request": path["request"],
         "domain": path["domain"],
@@ -125,6 +125,9 @@ def draft(path: dict[str, Any]) -> dict[str, Any]:
         "done": path["done"],
         "example": {"n": path["n"], "id": path["id"], "persona": path["persona"], "basis": path["basis"]},
     }
+    if "twin" in path:
+        out["twin"] = path["twin"]
+    return out
 
 
 def _cut(text: str, n: int) -> str:

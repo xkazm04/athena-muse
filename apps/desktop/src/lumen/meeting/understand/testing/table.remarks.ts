@@ -179,11 +179,10 @@ export const REMARKS: Table = {
     wait: no, one moment
     yes: no, I'll talk | number one | option a
   `,
-  habits: `
-    h2: remove the second one please
-    said: in short sentences | short sentences please | the second one, please
-  `,
   hear: `
+    go voice: I'd like a man's voice | a female voice
+    said: I like the female voice | I'm female | black | female | look out | the black one
+    said praise: I like your voice
     here: on this computer
     openai: ChatGPT | I prefer OpenAI | through OpenAI | use OpenAI
     said: I want to talk through OpenAI | it's already on this computer
@@ -225,14 +224,6 @@ export const REMARKS: Table = {
   `,
   pace: `
     said: the first and the third are right
-  `,
-  twin: `
-    ask: is it a female voice?
-    go voice: I'd like a man's voice | a female voice
-    said: I like the female voice | I'm female | black | female | look out | the black one
-    said praise: I like your voice
-    show gmail 0.5: jamail
-    show slack 0.5: slacking
   `,
   voice: `
     ask loud: could you lower your voice? | lower your voice | raise your voice | speak more quietly

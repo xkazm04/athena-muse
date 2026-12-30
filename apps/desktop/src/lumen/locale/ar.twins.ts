@@ -5,8 +5,6 @@ import type { twins as en } from "./en.twins";
 import type { ArEntry } from "./entry";
 
 export const twins = {
-  "twins.kicker": "التوائم",
-  "twins.panels": "التوائم",
   "twins.twin": "التوأم",
   "twins.reading": "جارٍ القراءة…",
   "twins.unnamed": "توأم جديد",
@@ -39,7 +37,6 @@ export const twins = {
   },
   "twins.problem.unreachable": "تعذّر الوصول إلى التوائم. لم يتغير شيء.",
   "twins.new": "توأم جديد",
-  "twins.all": "كل التوائم",
   "twins.back": "العودة إلى {name}",
   "twins.sign": "توقيع",
   "twins.copy": "نسخ",
@@ -51,29 +48,22 @@ export const twins = {
   "twins.sure": "ثقة {n}%",
   "twins.sure.bar": "ثقة {n}%، مقابل عتبة {bar}%",
 
-  // the overview
-  "twins.overview.title": {
-    zero: "لا توأم يتحدث باسمك",
-    one: "يتحدث باسمك توأم واحد",
-    two: "يتحدث باسمك توأمان",
-    few: "يتحدث باسمك {n} توائم",
-    many: "يتحدث باسمك {n} توأمًا",
-    other: "يتحدث باسمك {n} توأم",
-  },
-  "twins.overview.title.none": "توأم يتحدث باسمك، بأسلوبك",
+  // on the project's page
+  "twins.none": "التوأم يكتب إلى الناس باسمك وبأسلوبك.",
+  "twins.none.closed": "هذا المشروع مغلق، ولا توأم فيه.",
+  "twins.start": "بدء توأم",
+  "twins.proposed": "تقترح Athena توأمًا لهذا المشروع، وهو بانتظار توقيعك.",
+  "twins.proposed.sub": "بانتظار توقيعك",
+  "twins.goOn": "متابعة",
+  "twins.open": "فتح",
+
+  // what waits and what was done
   "twins.week.title": "هذا الأسبوع",
-  "twins.week.sub": "لكل التوائم، في الأيام السبعة الأخيرة",
-  "twins.stat.live": "نشطة",
-  "twins.stat.waiting": "بانتظارك",
-  "twins.stat.open": "مهام مفتوحة",
   "twins.stat.sent": "المرسلة",
   "twins.stat.alone": "أرسلها وحده",
   "twins.stat.held": "أوقفتها مخاطرة",
   "twins.stat.cost": "التكلفة",
   "twins.stat.reply": "وسيط زمن الرد",
-  "twins.wallet.title": "توائمك",
-  "twins.wallet.sub": "لكل توأم القنوات التي يتحدث فيها",
-  "twins.wallet.empty": "لا توأم بعد. التوأم يكتب بأسلوبك مسودة الرسالة التالية في المحادثة، ولا يرسل إلا ما يسمح به مستواه وقواعده.",
   "twins.card.waiting": {
     zero: "لا مسودات تنتظرك",
     one: "مسودة واحدة تنتظرك",
@@ -82,22 +72,10 @@ export const twins = {
     many: "{n} مسودة تنتظرك",
     other: "{n} مسودة تنتظرك",
   },
-  "twins.card.open": {
-    zero: "لا مهام مفتوحة",
-    one: "مهمة واحدة مفتوحة",
-    two: "مهمتان مفتوحتان",
-    few: "{n} مهام مفتوحة",
-    many: "{n} مهمة مفتوحة",
-    other: "{n} مهمة مفتوحة",
-  },
-  "twins.channel.at": "{name} · {level}",
   "twins.queue.title": "بانتظارك",
   "twins.queue.sub": "مسودات أبقتها قاعدة الإرسال بانتظار توقيعك",
   "twins.queue.empty": "لا شيء بانتظارك.",
   "twins.draft.to": "إلى {to}",
-  "twins.ledger.title": "المهام",
-  "twins.ledger.sub": "مهام كل التوائم، الأحدث أولًا",
-  "twins.ledger.empty": "لا مهام بعد. يمكنك إعطاء توأم نشط هدفًا في محادثة واحدة.",
 
   // states and words
   "twins.state.setting_up": "قيد التهيئة",
@@ -171,7 +149,8 @@ export const twins = {
   "twins.setup.title": "تهيئته",
   "twins.setup.ask": "سؤالها",
   "twins.setup.thinking": "Athena تفكر…",
-  "twins.setup.none": "يمكنك إجابتها في خانة السؤال أدناه.",
+  "twins.setup.none": "لديها بضعة أسئلة لك.",
+  "twins.setup.begin": "لنبدأ تهيئته",
   "twins.setup.ready": "اكتملت كل الأقسام. يمكنك تجربته مرة، ثم إصداره.",
   "twins.setup.suggestions": "اقتراحاتها",
   "twins.setup.box": "يمكنك الإجابة في خانة السؤال أدناه، أو اختيار أحد اقتراحاتها.",

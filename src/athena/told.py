@@ -30,7 +30,9 @@ OUTCOME_SHOWN = 120
 #: Titles Athena words from what the person signed (a goal of the roadmap), whoever files the card.
 OWN_TITLES = frozenset({"runs.merge_card"})
 #: The actions whose outcome is Athena's own sentence, never a page's, an app's or a program's.
-OWN_OUTCOMES = frozenset({"propose_brief", "add_app", "forget", "remember", "record_put", "run_merge"})
+OWN_OUTCOMES = frozenset(
+    {"propose_brief", "add_app", "twin_add", "forget", "remember", "record_put", "run_merge"}
+)
 #: The computer's zone; a test sets one.
 ZONE: tzinfo | None = None
 
@@ -95,6 +97,11 @@ def _came_of(card: Card, words: str, clean: frozenset[str]) -> str:
 
 def _decided(card: Card, clean: frozenset[str]) -> str:
     title = _title(card, clean)
+    if card["args"].get("by_word"):  # nobody signed: she did it on the person's standing word
+        if card["state"] == "approved":
+            return f"- put in by you, on the person's standing word: {title}"
+        if card["state"] == "declined":
+            return f"- left out by you, to be built again on the version as it is: {title}"
     if card["state"] == "declined":
         return f"- declined, so nothing was done: {title}"
     said = "set aside, so nothing was done" if card["state"] == "superseded" else "signed and done"

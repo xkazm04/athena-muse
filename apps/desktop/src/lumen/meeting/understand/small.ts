@@ -45,7 +45,7 @@ export const ASKING = words("what what's how how's who who's which where where's
 const WORLD = words(
   "claude chatgpt openai anthropic gpt codex ai robot model models engine app work works working program software computer machine laptop screen internet online offline cloud server account accounts",
   "key keys api plan plans subscription password passwords login data notes memory voice voices microphone mic sound words word name question questions answer answers setup step steps meeting choice choices card cards",
-  "twin mail mails email emails message messages money bill price month monthly week year minute minutes hour hours day days download downloads file files size gigabyte gigabytes megabytes disk space company",
+  "mail mails email emails message messages money bill price month monthly week year minute minutes hour hours day days download downloads file files size gigabyte gigabytes megabytes disk space company",
   "person people human someone somebody anyone anybody everyone everybody nobody mind private privacy safe secure security code source part parts settings form forms option options number light colour colours difference mean means call calls called",
   "theme background accent mode shape tone style row page window button line middle place left right end",
 );

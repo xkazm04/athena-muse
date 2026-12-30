@@ -592,7 +592,7 @@ class Conductor:
     def start_next(self) -> bool:
         """Starts one piece, or says why none starts. True when it did something, so it looks once more."""
         kept = self._live()
-        if kept is None or kept.status == "finishing" or self._closing:
+        if kept is None or kept.status == "finishing" or self._closing or self._need().renewal.holds():
             return False
         try:
             if kept.id not in self._known:

@@ -11,6 +11,7 @@ import { t, type MessageKey } from "../locale/t";
 import { useVersions } from "../openwork/data";
 import { HowItWas, WhatChanged } from "../openwork/look";
 import { ownWords } from "../openwork/versions";
+import { useRead } from "../places/load";
 import { Fixed } from "../shell/fixed";
 import type { OfferContext } from "../shell/types";
 import "../openwork/openwork.css";
@@ -25,6 +26,14 @@ export function Becomes({ space }: { space: string }) {
   return now ? t("runs.card.becomes.n", { n: now + 1, now }) : t("runs.card.becomes.day");
 }
 
+/** Why it did not go in by itself although the person gave their word for that: read before the hold. */
+function Waits({ space, run }: { space: string; run: string }) {
+  // read once as the card is opened: without an answer the card stands as it was filed
+  const [load] = useRead(async () => (await api.agentRuns(space))?.runs.find((r) => r.id === run) ?? null, `waits:${run}`, "");
+  const mine = load.state === "ready" ? load.data : null;
+  return mine?.waits && mine.status === "review" ? <p role="note">{t("openwork.runs.waits", { why: said(mine.waits, mine.waits_code) })}</p> : null;
+}
+
 /** The piece itself, and what it changes, opened in the sheet. */
 export function LookAtPiece({ space, run }: { space: string; run: string }) {
   const [shown, setShown] = useState<"look" | "changes" | null>(null);
@@ -35,6 +44,7 @@ export function LookAtPiece({ space, run }: { space: string; run: string }) {
   );
   return (
     <div className="ow-onsheet">
+      <Waits space={space} run={run} />
       <span className="ow-acts">
         {button("look", "runs.card.look")}
         {button("changes", "runs.card.changes")}
@@ -43,6 +53,11 @@ export function LookAtPiece({ space, run }: { space: string; run: string }) {
     </div>
   );
 }
+
+/** What a signature may not send, or not there: it is left out, or goes in here once nothing is sent any more. */
+const NOT_SENT: ReadonlySet<string> = new Set(
+  ["key", "home", "mail", "large", "apart", "ahead", "missing", "refused", "refused_unsaid"].map((one) => `runs.waits_${one}`).concat("runs.word_remote"),
+);
 
 export function Offers({ space, run, code, problem, decline, cleared, settled }: OfferContext & { space: string; run: string }) {
   const [load] = useVersions(space);
@@ -88,6 +103,10 @@ export function Offers({ space, run, code, problem, decline, cleared, settled }:
     if (which === "runs.merge_in_way") acts.push(button("runs.way.takePiece", () => act(way("take_piece"), "cleared")));
   } else if (which === "runs.merge_conflict") {
     acts = [button("runs.way.again", () => act(way("again"), "settled")), button("runs.way.leave", decline)];
+  }
+  else if (NOT_SENT.has(which)) {
+    const back = () => api.stopPutsIn(space).then(() => t("runs.way.unsent.done"));
+    acts = [button("runs.way.leave", decline), button("runs.way.unsent", () => act(back, "cleared"))];
   }
   if (!words && !told) return null;
   return (

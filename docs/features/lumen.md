@@ -10,16 +10,17 @@ locale layer and logical properties), 0088 (the responsive stage and the 1280 ×
 
 The main window is Lumen after boot. A project opens at `#p/<id>/<phase>`; home, the projects, a
 project's own page, Athena, monitoring and devices are its places ([the places](lumen-places.md)).
-The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
+A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at `#projects/<id>/twin`. Settings
+([Settings in Lumen](lumen-settings.md)) is a place of its own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). It leads home.
   The person's projects, each in the place it has had since it came into the rail (`shell/rail.ts`), the open
   one named, the rest by name or, one by one from the end when the rail has no room (or all of them while her
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
-  the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
-  Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
+  the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, nothing. Chips:
+  Simulated whenever the engine is scripted, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: every place that is not one project (projects, Athena, monitoring, devices, theming,
-  Think lab, the twins, Settings); beside Setup, [her own page](#her-page). On [Home](home.md) the kinds of Home stand in the middle instead, with
+  Think lab, Setup, Settings). On [Home](home.md) the kinds of Home stand in the middle instead, with
   [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
 - **The window's frame (ADR 0129).** The main window has no title bar of the system's. Minimise, fill the screen and close
   stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
@@ -184,7 +185,9 @@ Settings at that speed). In Settings what follows is now one fade and not 223 sm
 something. The person's colour is the accent: buttons, links, the focus ring, small headings. Whoever has chosen none
 wears what her form brings (ADR 0131: Battoulah's violet, between Iris and Orchid), and with the other ten the palette's
 own. Her form is the light behind the page: the three lights, the dots and the scrollbars. A project's pages wear
-the project's colour instead of both.
+the project's colour instead of both. What is quiet in a drawn scene (the sky of the projects, the metal, light and lines
+of the devices) takes its hue from the person's colour, else from her, at the palette's own lightness: `--lm-quiet`,
+`--lm-quiet-line` and `--lm-quiet-deep` (ADR 0208). A line near amber loses its colour, so that what waits stands out.
 
 ## One look, worn per situation
 
@@ -267,7 +270,7 @@ last two: a list of 400 lines in a place for 49 is laid out fewer than 25 times,
 axes, the hue, and Athena's choice, kept through `POST /spaces/{id}` as the person's; the chip says who
 chose and, for Athena, her why. Athena's choice sends no character, so the page wears the core look until
 she chooses one (`Spaces.set_character`, which never writes over the person's). A stored character that no
-longer checks reads as none. The setup, Settings, the twins and the places keep their palette's own look.
+longer checks reads as none. The setup, Settings, a twin's pages and the places keep their palette's own look.
 
 **Not reading the axes yet**: her answer's own markdown (its tables and lists keep their spacing), the
 need page's and the roadmap's own sheets (`lumen/needs/`), the places' parts (`use.css`, `figures.css`),
@@ -442,7 +445,7 @@ was kept with).
 - **A project's own tint** (the differences track, 22 December 2026; the owner approved the parity walk's
   difference). "Projects keep the default look" (DESIGN.md, Looks for viewers in the UAE) now reads: the
   palette is the person's (ADR 0108; it was Lumen's until then), the accent is the project's. The frame carries `data-tint` and the project's hue on
-  its phases, its page and its memory, never on the setup, Settings, the twins or home; `palettes.css`
+  its phases, its page and its memory, never on the setup, Settings, a twin's pages or home; `palettes.css`
   turns the hue into three tokens per palette (`--lm-tint`, `--lm-tint-2` 40 degrees on for the gradients,
   `--lm-tint-deep` for the aurora's glow) and sets the accents from them. The prototype picks a second
   accent per scene by hand (Relay's violet, Eldervale's coral); one rule from the hue stands in for it.
@@ -501,7 +504,7 @@ The way says where the page lies, read from the two addresses:
 
 | Way | When | The new page | The old one |
 | --- | --- | --- | --- |
-| Deeper | home to anything; the projects to one; the twins to one, to its voice | rises 18 px | goes up |
+| Deeper | home to anything; the projects to one, to its twin, to the twin's voice | rises 18 px | goes up |
 | Back out | the same the other way | comes down 14 px | sinks |
 | Onward, before | a project's phases, its page last | from the side, 28 px; mirrored under Arabic | to the other side |
 | Across | one place to another, one project to another | rises 10 px | fades where it stands |

@@ -1,15 +1,13 @@
 // What the setup reads from the daemon, and the calls it makes. Settings (the engines, the keys, the tone)
 // stay in the main store, so both windows see one view; this store keeps what only the setup asks: the
-// cap over every project, the accounts a twin may learn from (`GET /connectors`), and the twin this setup
-// made. Every call may be refused: the refusal's words are kept and shown, never replaced.
+// cap over every project. Every call may be refused: the refusal's words are kept and shown, never replaced.
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { Connection, EngineId, EngineModels, EngineOption, GlobalSpend, SettingsView, TwinDetail } from "../../lib/contract";
+import type { EngineId, EngineModels, EngineOption, GlobalSpend, SettingsView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { refusal, wordsOf } from "../locale/said";
 import { useMain } from "../../main/store";
-import { useWalk } from "./walk";
 
 /** A refusal in the daemon's words, or the fallback when it gave none. */
 export const reasonOf = (e: unknown, fallback: string): string => (e instanceof DaemonError ? refusal(e, e.reason) : fallback);
@@ -21,9 +19,6 @@ interface SetupData {
   spend: GlobalSpend | null;
   /** Why the cap over every project could not be read; "" when it was. */
   spendProblem: string;
-  connections: Connection[] | null;
-  twin: TwinDetail | null;
-  twinProblem: string;
   /** What the model server on this computer lists; null until it is asked. */
   localModels: EngineModels | null;
   loaded: boolean;
@@ -32,9 +27,6 @@ interface SetupData {
 export const useSetupData = create<SetupData>()(() => ({
   spend: null,
   spendProblem: "",
-  connections: null,
-  twin: null,
-  twinProblem: "",
   localModels: null,
   loaded: false,
 }));
@@ -54,18 +46,6 @@ export async function loadSetup(): Promise<void> {
       }
     })(),
   );
-  reads.push(
-    (async () => {
-      try {
-        const connections = await api.connections();
-        useSetupData.setState({ connections: Array.isArray(connections) ? connections : [] });
-      } catch {
-        useSetupData.setState({ connections: [] });
-      }
-    })(),
-  );
-  const twinId = useWalk.getState().walk.twinId;
-  if (twinId) reads.push(readTwin(twinId));
   await Promise.all(reads);
   useSetupData.setState({ loaded: true });
   void loadLocalModels(); // the page does not wait on a server that may not be there
@@ -77,26 +57,6 @@ async function loadLocalModels(): Promise<void> {
     useSetupData.setState({ localModels: (await api.engineModels("local")) ?? null });
   } catch {
     useSetupData.setState({ localModels: null });
-  }
-}
-
-export async function readTwin(id: string): Promise<TwinDetail | null> {
-  try {
-    const twin = await api.twin(id);
-    useSetupData.setState({ twin: twin ?? null, twinProblem: "" });
-    return twin ?? null;
-  } catch (e) {
-    // the twin's project was erased: the twin phase starts afresh
-    if (e instanceof DaemonError && e.error === "unknown_ref" && useWalk.getState().walk.twinId === id) {
-      useWalk.getState().reset("twin");
-      useWalk.getState().set((w) => {
-        delete w.twinId;
-      });
-      useSetupData.setState({ twin: null, twinProblem: "" });
-      return null;
-    }
-    useSetupData.setState({ twin: null, twinProblem: reasonOf(e, "") });
-    return null;
   }
 }
 

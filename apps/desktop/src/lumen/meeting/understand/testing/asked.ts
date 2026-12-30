@@ -21,7 +21,7 @@ const NONE: Asked["can"] = { back: false, later: false, skip: false, decide: fal
 const MOST: Asked["can"] = { back: true, later: true, skip: false, decide: true };
 const BACK: Asked["can"] = { ...NONE, back: true };
 
-const ORDER: readonly StepId[] = ["ears", "name", "wish", "engine", "sign", "pace", "voice", "light", "form", "manner", "candour", "hear", "twin", "summary"];
+const ORDER: readonly StepId[] = ["ears", "name", "wish", "engine", "sign", "pace", "voice", "light", "form", "manner", "candour", "hear", "summary"];
 /** One question, with everything before it settled. */
 const ask = (step: StepId, choices: readonly Choice[], more: Partial<Asked> = {}): Asked => ({
   step,
@@ -41,10 +41,6 @@ function questions() {
   /** She waits for this one, and the others can still be named. */
   const waiting = (one: string, first: readonly Choice[]): Asked => ask("engine", [...first, ...engines.filter((e) => e.id !== one)], { can: BACK });
   const voices = VOICES.map((v): Choice => ({ id: v.id, words: [t(v.name), t(v.accent)] }));
-  const mail = [card("paste", "meet.twin.paste"), card("gmail", "meet.twin.gmail"), card("outlook", "meet.twin.outlook"), card("slack", "meet.twin.slack"), card("no", "meet.twin.no")];
-  // what she found out is worded by her mind, and in the language they write
-  const habits: readonly Choice[] = [card("right", "meet.twin.right"), { id: "h1", words: ["Short sentences"] }, { id: "h2", words: ["No greeting"] }, { id: "h3", words: ["Says cheers at the end"] }];
-  const noDecide = { ...MOST, decide: false };
   return {
     /** She introduces herself, and nothing is asked yet. */
     hello: ask("ears", [], { can: { ...NONE, skip: true } }),
@@ -79,12 +75,6 @@ function questions() {
     manner: ask("manner", all.manner!, { suggested: "11", tried: "11" }),
     candour: ask("candour", all.candour!, { suggested: "once" }),
     hear: ask("hear", all.hear!, { suggested: "here" }),
-    twin: ask("twin", mail, { suggested: "gmail", can: { ...MOST, later: false } }),
-    /** No mailbox is connected. It has no card, and may still be named. */
-    twinAlone: ask("twin", [card("paste", "meet.twin.paste"), card("no", "meet.twin.no"), card("account", "meet.twin.account")], { suggested: "paste", can: { ...MOST, later: false } }),
-    pasting: ask("twin", [], { can: noDecide }),
-    habits: ask("twin", habits, { can: noDecide }),
-    draft: ask("twin", [card("yes", "meet.twin.right"), card("short", "meet.twin.shorter"), card("warm", "meet.twin.warmer")], { can: noDecide }),
     /** Nothing was sent yet: shall it go now? The paper comes after it. */
     wake: ask("summary", [card("yes", "meet.sum.wake"), card("no", "meet.sum.sleep")], { suggested: "yes", can: NONE }),
     open: ask("summary", [card("now", "meet.sum.now"), card("later", "meet.sum.later")], { suggested: "later", can: { ...MOST, back: false } }),

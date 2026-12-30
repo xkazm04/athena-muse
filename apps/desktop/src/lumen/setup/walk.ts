@@ -1,14 +1,14 @@
-// The setup's walk: the answers the person gave on the way through engine, tone and twin, how each came
+// The setup's walk: the answers the person gave on the way through engine and tone, how each came
 // (theirs, Athena's, Not sure yet, a default), and which steps are done. It is kept on this computer
 // (ADR 0090, 6): it describes the walk through the screens, not a setting. Everything that changes
-// Athena (the engine, the key, the cap, the tone, the twin) goes to the daemon when it is confirmed.
+// Athena (the engine, the key, the cap, the tone) goes to the daemon when it is confirmed.
 // A hovered option is a preview, never an answer: the blueprint reads it through `val`.
 
 import { create } from "zustand";
 import { localKey } from "../../lib/local";
 
-export type SetupPhase = "engine" | "tone" | "twin";
-export const SETUP_PHASES: readonly SetupPhase[] = ["engine", "tone", "twin"];
+export type SetupPhase = "engine" | "tone";
+export const SETUP_PHASES: readonly SetupPhase[] = ["engine", "tone"];
 
 /** How an answer came: the person's own, Athena's (Decide for me), Not sure yet, or a default. */
 export type How = "you" | "athena" | "assumed" | "default";
@@ -27,10 +27,6 @@ export interface Walk {
   signed: Partial<Record<SetupPhase, string>>;
   /** Scratch a step keeps between visits: the dials, a round's picks, the key's last four. */
   x: Record<string, Json>;
-  /** The twin this setup made (ADR 0090, 5). */
-  twinId?: string;
-  /** "Not now" on the twin. */
-  twinSkipped?: boolean;
 }
 
 export const STORE_KEY = "athena.lumen.setup";
@@ -38,8 +34,8 @@ export const STORE_KEY = "athena.lumen.setup";
 export const blank = (): Walk => ({
   v: 1,
   seen: false,
-  a: { engine: {}, tone: {}, twin: {} },
-  how: { engine: {}, tone: {}, twin: {} },
+  a: { engine: {}, tone: {} },
+  how: { engine: {}, tone: {} },
   done: {},
   signed: {},
   x: {},
@@ -56,8 +52,10 @@ export function readWalk(): Walk {
     const raw = window.localStorage.getItem(localKey(STORE_KEY));
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (!isWalk(parsed)) return blank();
+    // a walk kept by an earlier Athena may hold a phase this one has not: only what is still asked is read
+    const known = <T,>(of: Partial<Record<SetupPhase, T>> | undefined) => Object.fromEntries(SETUP_PHASES.flatMap((p) => (of?.[p] === undefined ? [] : [[p, of[p]]])));
     const b = blank();
-    return { ...b, ...parsed, a: { ...b.a, ...parsed.a }, how: { ...b.how, ...parsed.how } };
+    return { v: 1, seen: !!parsed.seen, a: { ...b.a, ...known(parsed.a) }, how: { ...b.how, ...known(parsed.how) }, done: known(parsed.done), signed: known(parsed.signed), x: parsed.x ?? {} };
   } catch {
     return blank();
   }
@@ -126,7 +124,6 @@ export const useWalk = create<WalkState>()((set, get) => ({
       w.done[phase] = false;
       delete w.signed[phase];
       for (const k of Object.keys(w.x)) if (k.startsWith(`${phase}.`)) delete w.x[k];
-      if (phase === "twin") w.twinSkipped = false;
     }),
 }));
 

@@ -1,4 +1,4 @@
-/* The twins stage: the overview's figures, twins and ledger; a twin's channels, setup document, slips and
+/* A project's twin: its week, its channels, setup document, slips and
    rehearsal; its voice; a new mission; a mission as a script; a draft beside what it answers. Classes use
    the lm-tw- prefix. */
 
@@ -165,20 +165,14 @@
   background: var(--lm-wash);
 }
 
-/* ---------- the overview ---------- */
+/* ---------- its week ---------- */
 
 [data-lumen] .lm-tw-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 14px;
-  margin: 0;
-  block-size: 100%;
-  align-content: center;
-}
-
-[data-lumen] .lm-tw-stats[data-small] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 12px;
+  margin: 0;
+  block-size: 100%;
   align-content: start;
 }
 
@@ -201,89 +195,11 @@
 
 [data-lumen] .lm-tw-stat dd {
   margin: 0;
-  font-family: var(--lm-heading);
-  font-weight: 300;
-  font-size: var(--lm-fs-stat);
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
   line-height: 1.1;
   color: var(--lm-ink);
   overflow-wrap: anywhere;
-}
-
-[data-lumen] .lm-tw-stats[data-small] .lm-tw-stat dd {
-  font-family: inherit;
-  font-weight: 500;
-  font-size: var(--lm-fs-body);
-}
-
-/* A figure the daemon has not measured says so in words, at reading size. */
-[data-lumen] .lm-tw-stat[data-none] dd {
-  font-family: inherit;
-  font-weight: 400;
-  font-size: var(--lm-fs-ui);
-  line-height: 1.4;
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-tw-stat[data-warn] dd {
-  color: var(--lm-warn);
-}
-
-[data-lumen] .lm-tw-wallet {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 10px;
-}
-
-[data-lumen] .lm-tw-card {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  min-inline-size: 0;
-  padding: 14px 16px;
-  border-radius: var(--lm-r-md);
-  border: 1px solid var(--lm-line);
-  background: var(--lm-wash);
-  text-align: start;
-  color: var(--lm-ink2);
-  font-size: var(--lm-fs-body);
-}
-
-[data-lumen] .lm-tw-card:hover {
-  border-color: color-mix(in oklab, var(--lm-a1) 40%, transparent);
-}
-
-[data-lumen] .lm-tw-card__h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-inline-size: 0;
-}
-
-[data-lumen] .lm-tw-card__h b {
-  font-size: var(--lm-fs-lead);
-  font-weight: 500;
-  color: var(--lm-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-[data-lumen] .lm-tw-card__p {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.45;
-}
-
-[data-lumen] .lm-tw-card__ch,
-[data-lumen] .lm-tw-card__f {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  font-size: var(--lm-fs-label);
-  color: var(--lm-ink3);
 }
 
 /* ---------- forms ---------- */

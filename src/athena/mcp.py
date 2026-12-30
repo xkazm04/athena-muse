@@ -59,6 +59,7 @@ WRITES: dict[ActionName, bool] = {
     "remember": True,
     "propose_brief": True,
     "add_app": True,
+    "twin_add": True,
     "forget": True,
     "run_merge": True,
     "sketch": True,
@@ -265,11 +266,13 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
         from athena.openwork import done as goal_done
         from athena.partner import talk as partner
         from athena.standing import tools as standing_tools
+        from athena.twins import propose
 
         tools += (
             usage_tools.offered()
             + standing_tools.offered(daemon, space_id)
             + goal_done.offered(daemon, space_id)
+            + propose.offered(daemon, space_id)
         )
         if space_id == "":  # ADR 0119: the projects seen from outside them, never an outsider's
             tools += partner.tools(daemon)

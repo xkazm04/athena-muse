@@ -9,6 +9,7 @@ import { type AthenaIn, type AthenaRoute } from "../../../main/route";
 import type { SpaceSummary } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import type { Stand } from "../../her/scene";
+import { Material } from "../../her/Material";
 import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
 import { frameOf } from "../../home/poses";
@@ -161,6 +162,7 @@ export function AthenaPlace() {
         <Passes root={root} now={at.in === "days" ? "days" : `${at.in ?? ""}:${at.id ?? ""}`} />
         {at.in === "days" ? (
           <>
+            <Material />
             <Days root={root} days={days} now={now} asked={at.id} turn={at.turn} />
             <SaidLine />
           </>
@@ -205,6 +207,7 @@ function Portrait({ days, now, open, id, lies, w, h }: PortraitProps) {
   return (
     <>
       <Seat id="home" stand={lies.stand} />
+      <Material />
       <i className="lm-ath-ground" aria-hidden="true" />
       {open ? (
         <Whole key={`${open}:${id ?? ""}`} place={open} id={id} w={w} h={h} onBack={back!} />

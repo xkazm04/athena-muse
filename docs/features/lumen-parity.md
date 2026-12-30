@@ -12,7 +12,7 @@ The app (Vite on the showcase daemon, scripted engine, every word Simulated) and
 as a static page) side by side in Chromium, at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080, the
 same project open in both:
 
-- **Setup:** hello, engine, tone, twin, ready, and the Look menu.
+- **Setup:** hello, engine, tone, twin (gone since 2026-12-30), ready, and the Look menu.
 - **Build-up:** a question card in each intake (interview, pick, calibrate with its samples, sort,
   place with its map), the blueprint whole, the Ready card with the blueprint in its wing. Build-ups were
   started on the showcase daemon from the golden walks' sentences.
@@ -22,7 +22,7 @@ same project open in both:
 - **Develop** (Papertrail): her outcome while she speaks, the outcome, the three paths, Grow.
 - **Places:** home, projects, a project's own page, memory, her book and its costs, the chores (since taken out).
 - **Settings:** Look, engine and voice.
-- **Twins:** the overview, empty on the showcase daemon and full over the twins' generated fixture
+- **Twins** (the overview is gone since 2026-12-30, ADR 0210)**:** the overview, empty on the showcase daemon and full over the twins' generated fixture
   (`lumen/twins/fixture/`, its `GET /twins` answered from it in the browser).
 
 On every scene a checker measured text under 12 px, text cut (clipped, an ellipsis or a clamp, with or

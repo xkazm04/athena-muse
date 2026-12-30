@@ -71,6 +71,8 @@ def _drawn(plan: BuildUpPlan) -> BuildUpPlan:
             golden._intake(cast("dict[str, Any]", q), raw["intake"], many=raw["kind"] == "multi")
     led = plans.intake_first(cast("list[dict[str, Any]]", out["questions"]), out["intake"])
     out["questions"] = cast("Any", led)
+    if "twin" in path:  # said beside the concept, by scripts/golden_buildup.mjs
+        out["twin"] = path["twin"]
     return out
 
 
@@ -234,6 +236,19 @@ def test_the_intake_and_archetype_each_golden_path_proposes_are_admitted() -> No
         assert rules.develop_path(plan["profile"]) == plan["develop"]["path"]
 
 
+def test_the_paths_that_write_as_the_person_propose_a_twin_and_a_trip_does_not() -> None:
+    """The scripted reading of every path: a twin arrives through the door where people are written to."""
+    twins = {}
+    for path in PATHS:
+        plan = plans.read(scripted.plan(PLAN_HEADING, path["request"])).plan
+        assert plan is not None
+        if "twin" in plan:
+            twins[path["id"]] = plan["twin"]
+    assert set(twins) == {"support-inbox", "unpaid-invoices", "trade-fair-leads"}
+    assert "family-trip" in {p["id"] for p in PATHS}
+    assert twins["support-inbox"]["channels"] == ["gmail"] and "simulated" in twins["support-inbox"]["why"]
+
+
 def _locked(plan: BuildUpPlan) -> list[tuple[str, str, str]]:
     return [
         (q["id"], o["value"], o["locked"]) for q in plan["questions"] for o in q["options"] if "locked" in o
@@ -305,7 +320,7 @@ def test_a_golden_path_runs_from_the_sentence_to_the_signature(
 
     stale = client.post(f"/buildups/{buildup_id}/sign", json={"rev": b["rev"] - 1})
     assert stale.status_code == 409 and stale.json()["error"] == "review_stale"
-    assert daemon.spaces.list() == []  # nothing was built
+    assert daemon.spaces.list() == [] and daemon.twins.ids() == []  # nothing was built
     signed = client.post(f"/buildups/{buildup_id}/sign", json={"rev": b["rev"]})
     assert signed.status_code == 200, signed.text
     out: BuildUpSigned = signed.json()
@@ -313,6 +328,8 @@ def test_a_golden_path_runs_from_the_sentence_to_the_signature(
     space_id = out["space"]["id"]
     assert out["buildup"]["state"] == "signed" and out["buildup"]["space_id"] == space_id
     assert daemon.settings.get(ACTIVE_SPACE_KEY) == space_id
+    assert daemon.twins.ids() == ([out["twin"]] if "twin" in path else [])
+    assert ("twin" in plan) == ("twin" in out) == ("twin" in path)
     spec: WorkspaceSpec = client.get(f"/spaces/{space_id}/workspace").json()
     assert spec == out["workspace"]
     gated = {p["id"] for p in plan["parts"] if p["role"] == "output" and p.get("gate")}

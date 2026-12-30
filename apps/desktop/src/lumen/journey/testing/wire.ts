@@ -29,7 +29,7 @@ export function wireEngine(engine: FakeEngine = new FakeEngine()): FakeEngine {
   vi.mocked(api.decideForMe).mockImplementation((id, q) => as(() => engine.decide(id, q)));
   vi.mocked(api.notSureYet).mockImplementation((id, q) => as(() => engine.notSure(id, q)));
   vi.mocked(api.decideTheRest).mockImplementation((id) => as(() => engine.rest(id)));
-  vi.mocked(api.signBuildUp).mockImplementation((id, rev) => as(() => engine.sign(id, rev)));
+  vi.mocked(api.signBuildUp).mockImplementation((id, rev, twin) => as(() => engine.sign(id, rev, twin)));
   vi.mocked(api.abandonBuildUp).mockImplementation((id) => as(() => engine.abandon(id)));
   vi.mocked(api.spaceWorkspace).mockImplementation((id) => as(() => engine.workspace(id)));
   return engine;

@@ -49,7 +49,7 @@ def test_from_a_key_to_an_athena_that_runs(
     folder = _folder(tmp_path / "vesper", {**with_code(), trust.SIGNATURE: b"an old one"})
     assert sign.main(["pack", str(folder), str(out), "--key", str(key)]) == 0
     assert sign.main(["check", str(out), "--key", str(key)]) == 0
-    assert sign.main(["check", str(out), "--public", public]) == 0
+    assert sign.main(["check", str(out), f"--public={public}"]) == 0
     said = capsys.readouterr()
     assert _secret(key) not in said.out + said.err and '"trust": "signed"' in said.out
     on = shelf(disk, pinned=[public])

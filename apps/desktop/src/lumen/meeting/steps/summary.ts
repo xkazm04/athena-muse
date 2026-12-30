@@ -9,7 +9,7 @@ import type { LabelId } from "../types";
 import type { CardView } from "../view";
 import type { LineId, Meet, Question, StepEnd } from "../talk/meet";
 import { choicesOf } from "./common";
-import { beside, dress, solo } from "./twin";
+import { solo } from "./stand";
 
 /** A question that is still being thought about may take so long before she goes on without it. */
 const WIND_MS = 8000;
@@ -31,7 +31,6 @@ export function sayings(m: Meet): { line: LineId; label?: LabelId }[] {
   if (m.her.awake && picks.engine && picks.engine !== "simulated") all.push({ line: picks.engine === "key" && m.cap ? "z.e.key.cap" : (`z.e.${picks.engine}` as LineId), label: "mind" });
   all.push({ line: `z.o.${m.her.usual("manner")}` as LineId, label: "tone" });
   if (!open("candour")) all.push({ line: `z.c.${m.her.usual("candour")}` as LineId, label: "tone" });
-  all.push({ line: picks.twin ? "z.w.yes" : "z.w.no", label: "twin" });
   return all;
 }
 
@@ -87,11 +86,9 @@ export const summary = (m: Meet) => {
 
   async function tell(open: number): Promise<void> {
     const { stage, line } = m.out.scene;
-    const two = m.her.picks.twin !== undefined && (await m.run.keep(dress(m)));
     m.view.setState({ mode: "sum" });
     m.places.go("plate");
-    if (two) beside(m, "small");
-    else solo(m);
+    solo(m);
     const left = open + (m.her.awake ? 0 : 1);
     stage.to({ prog: left ? Math.max(0.4, 1 - 0.07 * left) : 1, crest: 1 });
     await m.run.wait(700);

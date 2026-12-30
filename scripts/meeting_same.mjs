@@ -264,12 +264,6 @@ const STEPS = {
   async hear(p) {
     await p.begin();
   },
-  async twin(p) {
-    await p.begin();
-    await p.click("[data-card]");
-    await p.pass(8000);
-    await p.take("next");
-  },
   async summary(p) {
     await p.wakes();
     await p.pass(9000);

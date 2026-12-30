@@ -200,7 +200,7 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
     from athena.records.kinds import NAMED_KEY
     from athena.standing import tools as standing_tools
     from athena.standing import trust as standing_trust
-    from athena.twins import missions  # the twins package runs its setup turn through the gate
+    from athena.twins import missions, propose  # the twins package runs its setup turn through the gate
     from athena.usage import tools as usage_tools
 
     def forgot(card: Card, _op: Operation) -> Checked | None:
@@ -266,6 +266,12 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
 
     def merged(card: Card, _op: Operation) -> Checked | None:
         said = daemon.runs.signed(card)
+        if said is None and (unsure := daemon.runs.putting.unsure(card)) is not None:
+            return Checked("unknown", unsure)
+        return Checked("ok", said) if said is not None else None
+
+    def twinned(card: Card, _op: Operation) -> Checked | None:
+        said = propose.signed(daemon, card)
         return Checked("ok", said) if said is not None else None
 
     return {
@@ -281,5 +287,6 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         "site_trust": trusted,
         "source_read": readable,
         "record_put": kept,
+        "twin_add": twinned,
         "twin_send": lambda card, op: missions.checked(daemon, card, op),
     }

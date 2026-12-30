@@ -92,12 +92,15 @@ async function answers(url, token) {
   throw new Error(`the daemon never answered at ${url}`);
 }
 
+/** The script that fills `data`, and what it takes: a made-up life, the sample world with something on every page, or the showcase. */
+export const seedOf = (data, life) => (life === "sample" ? ["scripts/sample_world.py", data, "--quiet"] : life ? ["scripts/home_fixture.py", data, life] : ["scripts/showcase_fixture.py", data]);
+
 /** `scale`: that many projects more, with years of use in them (scripts/scale_fixture.py). `life`: a made-up life of
  *  scripts/home_fixture.py (evening, month, years, many) in the showcase's place, with its computers and plans. */
 export async function startDaemon(data, window, { scale = 0, life = "" } = {}) {
   const origin = `http://localhost:${window}`;
   const port = await freePort();
-  const child = start(python(), [...(life ? ["scripts/home_fixture.py", data, life] : ["scripts/showcase_fixture.py", data]), "--serve", String(port), "--origin", origin, ...(scale ? ["--scale", String(scale)] : [])], {
+  const child = start(python(), [...seedOf(data, life), "--serve", String(port), "--origin", origin, ...(scale ? ["--scale", String(scale)] : [])], {
     cwd: ROOT,
     env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" },
   });
@@ -394,7 +397,7 @@ export const placesOf = (d) => {
     ["devices", "#devices"],
     ["monitoring", "#monitoring"],
     ["lab", "#lab"],
-    ["twins", "#twins"],
+    ["twin", `#projects/${relay}/twin`],
     ["settings", "#settings"],
     ["avatar", "#avatar"],
     ["avatar-light", "#avatar/light"],

@@ -3,12 +3,12 @@
 // else: colours, dashes and fades are the stylesheet's. Where she still stands in a window of another light, the
 // wires end at its edge and go on inside it with that light's palette around them.
 
-import type { Anchor, Box, LabelId, Light, Point, Stage, Twin } from "../types";
+import type { Box, LabelId, Light, Point, Stage } from "../types";
 import { COLOURS } from "./colours";
-import { dotOf, ON_TWIN, px, spread, type Standing, TIED, wireOf } from "./spread";
+import { dotOf, px, spread, type Standing, TIED, wireOf } from "./spread";
 import { clamp } from "./springs";
 
-const IDS: readonly LabelId[] = ["mind", "form", "hear", "twin", "light", "voice", "tone", "habit"];
+const IDS: readonly LabelId[] = ["mind", "form", "hear", "light", "voice", "tone"];
 const SVG = "http://www.w3.org/2000/svg";
 const MARKS = ["data-at", "data-lit", "data-now"] as const;
 
@@ -42,8 +42,6 @@ interface Wire {
 /** What it needs to know with every picture. */
 export interface LabelsNow {
   stage: Stage;
-  twin: Twin;
-  twinShows: number;
   /** Her words, or null when none lie on the page. */
   words: Box | null;
   /** The light of the window she stands in, or null. */
@@ -154,19 +152,10 @@ export class Labels {
     }
   }
 
-  private stand(id: LabelId, l: Label, { stage, twin, twinShows }: LabelsNow, floor: number): Standing | null {
-    const beside = twinShows > 0.3 ? twin.box : null;
+  private stand(id: LabelId, l: Label, { stage }: LabelsNow, floor: number): Standing {
     const pad = padOf(this.room.right);
-    if (beside && (id === "twin" || id === "habit")) {
-      const [u, v] = ON_TWIN[id];
-      const end = twin.at(u, v);
-      const x = Math.min(this.room.right - EDGE, beside.right + pad);
-      return { id, side: "right", x, y: Math.round(end[1]) + 0.5, high: l.high, end, limit: this.room.bottom };
-    }
-    if (id === "habit") return null;
-    const tied = TIED[id];
-    const anchor: Anchor = beside ? tied.aside : tied.at;
-    const side = beside || tied.left ? "left" : "right";
+    const { at: anchor, left } = TIED[id];
+    const side = left ? "left" : "right";
     const ring = stage.ring();
     const x = side === "left" ? Math.max(this.room.left + EDGE, ring.x - ring.rx - pad) : Math.min(this.room.right - EDGE, ring.x + ring.rx + pad);
     const limit = Math.round(floor) + 0.5;

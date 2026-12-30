@@ -1,5 +1,5 @@
 // Who draws each stage: each stage's owner registers it here (setup, build-up, use with its block
-// renderers, develop, settings, the twins, and the places: home, projects, a project's page,
+// renderers, develop, settings, a project's twin, and the places: home, projects, a project's page,
 // Athena's, the page where she is chosen, and the one where an
 // Athena of one's own is made). See shell/README.md. A stage comes when it is first shown, and the others while
 // the window has nothing else to do; how a card reads on the sheet comes with the window, since a card can be opened
@@ -34,7 +34,7 @@ const LATER: readonly Later[] = [
   { stages: ["avatar"], bring: bringAvatar },
   { stages: ["build"], bring: () => import("./journey/register").then((m) => m.registerBuildStage()) },
   { stages: ["develop"], bring: () => import("./develop/DevelopStage").then((m) => registerStage({ key: "develop", ...PAGES.develop, Component: m.DevelopStage })) },
-  { stages: ["twins"], bring: () => import("./twins/register").then((m) => m.registerTwins()) },
+  { stages: ["twin"], bring: () => import("./twins/TwinStage").then((m) => registerStage({ key: "twin", ...PAGES.twin, Component: m.TwinStage })) },
   { stages: ["setup"], bring: () => import("./setup/SetupStage").then((m) => registerStage({ key: "setup", ...PAGES.setup, Component: m.SetupStage, steps: m.setupSteps })) },
 ];
 

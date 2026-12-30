@@ -88,8 +88,6 @@ export const places = {
   "places.home.memory.line": "تحفظ Athena خارج مشاريعك {facts} من المعلومات و{episodes} من المحادثات.",
   "places.home.memory.unknown": "ما تحفظه Athena خارج مشاريعك.",
   "places.home.memory.open": "فتح ما تعرفه عنك",
-  "places.home.elsewhere": "التوائم والإعدادات",
-  "places.home.elsewhere.line": "توائمك وأجهزتك والإعدادات، ولكلٍّ منها صفحته.",
   "places.home.prompt.waiting": "ما الذي ينتظرني؟",
   "places.home.prompt.start": "بدء مشروع",
   "places.home.prompt.know": "ماذا تعرفين عني؟",

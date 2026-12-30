@@ -20,6 +20,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   remember: "Remember",
   propose_brief: "Change the brief",
   add_app: "Add an app",
+  twin_add: "Add a twin",
   forget: "Forget a memory",
   sketch: "Draw the sketch",
   ask: "Ask a question",

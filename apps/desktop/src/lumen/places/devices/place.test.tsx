@@ -12,6 +12,7 @@ import { back, resetShell } from "../../shell/state";
 import { pageComes } from "../../motion/turns";
 import { setAddingDeps, useAdding } from "./adding";
 import { DevicesPlace } from "./DevicesPlace";
+import { fakeFilms } from "../../meeting/seats/testing/films";
 
 vi.mock("../../../lib/api");
 
@@ -241,4 +242,29 @@ it("is drawn again when it would say something else, not for every reading of th
   expect(drawn).not.toHaveBeenCalled();
   act(() => useDevices.setState({ view: reading({ room: "full", slots: 0 }) }));
   expect(drawn).toHaveBeenCalled();
+});
+
+it("has her in the screens that are lit, one picture for all of them, and nowhere else on the page", async () => {
+  const films = fakeFilms();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: () => undefined } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => done(new Blob()));
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:her", revokeObjectURL: () => undefined }));
+  open(VIEW);
+  await waitFor(() => expect(document.querySelector('.lm-dl-dev[data-look="lit"] image')?.getAttribute("href")).toBe("blob:her"));
+  expect(films.asked).toHaveLength(1);
+  expect(document.querySelector(".lm-her")).toBeNull();
+  expect(document.querySelectorAll(".lm-material")).toHaveLength(1);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it("leads a thread from this computer to each of the others, and keeps it there while one is being added", () => {
+  open(VIEW);
+  const threads = () => [...document.querySelectorAll(".lm-dl-threads [data-look] path:last-of-type")].map((p) => p.getAttribute("d")!.split("C")[0]);
+  const others = line().filter((b) => !b.dataset.key!.startsWith("add.")).length - 1;
+  expect(threads()).toHaveLength(others);
+  expect(new Set(threads()).size).toBe(1);
+  fireEvent.click(line().find((b) => b.dataset.key === "add.pc")!);
+  expect(document.querySelectorAll(".lm-dl-row li[data-on]")).toHaveLength(2);
+  expect(threads()).toHaveLength(1);
 });

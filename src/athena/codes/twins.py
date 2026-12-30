@@ -10,6 +10,8 @@ if TYPE_CHECKING:
     from athena.codes import Entry
 
 CODES: dict[str, Entry] = {
+    # A twin asked for where nothing is kept yet (`setup.create`).
+    "twins.unkept": "This is not kept as a project yet, so it cannot have a twin.",
     # A mission's script (`missions.beats`).
     "twins.beat.write": "Write to {who}",
     "twins.beat.hear": "Hear back from {who}",

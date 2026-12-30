@@ -1,17 +1,41 @@
-// Pieces every twin page uses: the head's kicker, a read's panel state, a chip, one message of a
-// conversation, the copy button, and the panels shown while a twin is read or could not be.
+// Pieces every twin page uses: the twin a project has, the way to a page of it and back to the project, a read's
+// panel state, a chip, one message of a conversation, the copy button, and the panel shown while a twin is read or
+// could not be.
 
 import { useEffect, useState, type ReactNode } from "react";
-import type { MissionTurn, TwinDetail } from "../../lib/contract";
-import type { Route } from "../../main/route";
+import type { Card, MissionTurn, SpaceSummary, TwinDetail } from "../../lib/contract";
+import type { TwinRoute } from "../../main/route";
 import { useMain } from "../../main/store";
 import { t } from "../locale/t";
+import { useLumen } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
-import type { PanelDef, PanelState } from "../shell/types";
+import type { PanelState } from "../shell/types";
 import { byHand, channelName, reasonName, sureness, when } from "./format";
-import { loadTwin, useTwinsData, type Read } from "./store";
+import { idIn, loadPage, loadTwin, useTwinsData, type Read } from "./store";
 
-export const go = (route: Route) => useMain.getState().navigate(route);
+/** The one door to a page of a project's twin. */
+export const go = (route: TwinRoute) => useMain.getState().navigate(route);
+
+/** Its own name, where it has one: a twin that was given none carries its project's. */
+export const nameIn = (project: SpaceSummary | null, twin: TwinDetail): string => (twin.name && twin.name !== project?.name ? twin.name : t("twins.twin"));
+
+/** Back, and to where for whoever does not see where they are. */
+function Back({ to, name }: { to: () => void; name: string }) {
+  const whole = t("twins.back", { name });
+  return (
+    <button type="button" className="lm-btn" title={whole} aria-label={whole} onClick={to}>
+      {t("layers.back")}
+    </button>
+  );
+}
+
+export const ToProject = ({ project }: { project: SpaceSummary }) => <Back name={project.name} to={() => useMain.getState().navigate({ view: "project", id: project.id })} />;
+
+/** The way back from a page in the twin. */
+export function ToTwin({ twin }: { twin: TwinDetail }) {
+  const { project } = useLumen();
+  return <Back name={nameIn(project, twin)} to={() => go({ view: "twin", space: twin.space_id })} />;
+}
 
 /** The panel state a read is in: reading until it answers, refused with no value, else ready. */
 export function stateOf<T>(r: Read<T> | undefined, empty = false): PanelState {
@@ -20,23 +44,45 @@ export function stateOf<T>(r: Read<T> | undefined, empty = false): PanelState {
   return empty ? "empty" : "ready";
 }
 
-/** One twin, read when its page opens (again each time, so it is never stale). */
-export function useTwin(id: string): Read<TwinDetail> {
-  const r = useTwinsData((s) => s.twins[id]);
+/** Every twin there is, read when somebody asks (again each time, so it is never stale). */
+export function useTwinRows() {
   useEffect(() => {
-    void loadTwin(id);
-  }, [id]);
-  return r ?? { value: null, load: "loading", problem: "" };
+    void loadPage();
+  }, []);
+  return useTwinsData((s) => s.page);
 }
 
-/** While a twin is read, or when it could not be: the page's panels say so, with a retry. */
-export function TwinGate({ id, r, spans }: { id: string; r: Read<TwinDetail>; spans: number[] }) {
-  const state = stateOf(r);
-  const panels: PanelDef[] =
-    state === "error"
-      ? [{ id: "twin", title: t("twins.twin"), span: 12, state: "error", problem: r.problem, retry: () => void loadTwin(id) }]
-      : spans.map((span, i) => ({ id: `wait-${i}`, title: t("twins.reading"), span, state: "loading", wait: t("twins.reading") }));
-  return <PanelGrid panels={panels} label={t("twins.panels")} />;
+export interface Stuck {
+  problem: string;
+  retry: () => void;
+}
+export type Found = { at: "reading" } | ({ at: "problem" } & Stuck) | { at: "none" } | { at: "twin"; twin: TwinDetail };
+
+/** The twin of a project, or that it has none: it has one at most (ADR 0207). */
+export function useTwinIn(space: string): Found {
+  const rows = useTwinRows();
+  const id = useTwinsData((s) => idIn(s, space));
+  const r = useTwinsData((s) => (id ? s.twins[id] : undefined));
+  useEffect(() => {
+    if (id) void loadTwin(id);
+  }, [id]);
+  if (r?.value) return { at: "twin", twin: r.value };
+  if (id) return r?.load === "error" ? { at: "problem", problem: r.problem, retry: () => void loadTwin(id) } : { at: "reading" };
+  if (rows.load === "error") return { at: "problem", problem: rows.problem, retry: () => void loadPage() };
+  return rows.load === "ready" ? { at: "none" } : { at: "reading" };
+}
+
+/** Her proposal of a twin for the project, while it waits for the signature. */
+export const useProposal = (space: string): Card | undefined => useMain((s) => s.waiting.find((c) => c.action === "twin_add" && c.space_id === space));
+
+/** While a twin is read, or when it could not be. */
+export function TwinWait({ problem }: { problem?: Stuck }) {
+  return (
+    <PanelGrid
+      label={t("twins.twin")}
+      panels={[{ id: "twin", title: t("twins.twin"), span: 12, state: problem ? "error" : "loading", wait: t("twins.reading"), ...problem }]}
+    />
+  );
 }
 
 export function Chip({ children, tone }: { children: ReactNode; tone?: "good" | "warn" | "bad" | "quiet" }) {

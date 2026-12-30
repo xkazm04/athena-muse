@@ -186,7 +186,6 @@ const HAND = 44;
 const CLOSE = 8;
 const APART = 34;
 const GAP = 6;
-const STEPS = 12;
 
 export interface Line {
   near: Placed[];
@@ -203,11 +202,8 @@ export interface Asked {
   adds: readonly Form[];
   w: number;
   edge: number;
-  /** Px from the left to where her face ends. */
-  face: number;
-  /** A computer is at most so high beside her; nothing under her is higher than her chin. */
+  /** A computer is at most so high. */
   high: number;
-  under: number;
   /** The room of the words under the ones that are away, and under the ones to add. */
   name: number;
   said: number;
@@ -217,16 +213,15 @@ export interface Asked {
 const endOf = (at: readonly Placed[]) => (at.length ? at.at(-1)!.x + at.at(-1)!.slot / 2 : 0);
 
 /**
- * Where all of them stand. She is at the left whichever way the page is read, so what is small stands under her: the ones
- * that are away, and, when the page is read from the right, the ones that can be added. Those here now have the rest of
- * the line, and none that comes before her is higher than her chin.
+ * Where all of them stand, from where reading begins: the ones that are away for long, small and together, those here now
+ * with the rest of the line, and at its end the ones that can be added.
  */
 export function standAll(asked: Asked): Line {
   const line = standWith(asked, SMALL);
   return line.named || !asked.far.length ? line : standWith(asked, SMALLER);
 }
 
-function standWith({ near, far, adds, w, edge, face, high, under, name, said, mirror }: Asked, small: number): Line {
+function standWith({ near, far, adds, w, edge, high, name, said, mirror }: Asked, small: number): Line {
   // small things together, in the middle of the room their words need, the first of them where reading begins
   const together = (forms: readonly Form[], from: number, most: number, high: number, words: number): Group => {
     const at = sideBySide(forms, [0, most], high, HAND, CLOSE);
@@ -235,39 +230,22 @@ function standWith({ near, far, adds, w, edge, face, high, under, name, said, mi
     const shift = from - start + (room - end + start) / 2;
     return { at: at.map((a) => ({ ...a, x: mirror ? 2 * from + room - a.x - shift : a.x + shift })), x: from, w: room };
   };
-  const less = Math.max(HAND, under);
-  const added = together(adds, 0, Math.max(200, said), mirror ? Math.min(ADD, less * 1.4) : ADD, said);
+  const added = together(adds, 0, Math.max(200, said), ADD, said);
   const moved = mirror ? edge : w - edge - added.w;
   const toAdd: Group = { at: added.at.map((a) => ({ ...a, x: a.x + moved })), x: moved, w: added.w };
 
   const begin = mirror ? edge + toAdd.w + APART : edge;
-  const away = together(far, begin, Math.max(w * 0.2, face - begin), Math.min(small, less), name);
+  const away = together(far, begin, w * 0.3, small, name);
   const first = begin + (away.w ? away.w + APART : 0);
   const last = mirror ? w - edge : toAdd.x - APART;
 
   const forms = near.map((n) => n.form);
   const names = near.map((n) => Math.max(HAND, n.name));
   const all = names.reduce((sum, n) => sum + n + GAP, 0);
-  const put = (from: number, high: number, named: boolean): Placed[] => {
-    const at = sideBySide(forms, [from, last], high, named ? names : HAND, GAP, near.map((n) => n.back));
-    return mirror ? at.map((a) => ({ ...a, x: from + last - a.x })) : at;
+  const put = (named: boolean): Placed[] => {
+    const at = sideBySide(forms, [first, last], high, named ? names : HAND, GAP, near.map((n) => n.back));
+    return mirror ? at.map((a) => ({ ...a, x: first + last - a.x })) : at;
   };
-  // as far under her as the ones standing there stay below her chin: the further, the more room for all
-  const fits = (from: number) => all <= last - from;
-  const beside = Math.max(first, face);
-  const best = (named: boolean): Placed[] | null => {
-    let best: Placed[] | null = null;
-    for (let i = 0; i <= STEPS; i++) {
-      const from = beside + ((first - beside) * i) / STEPS;
-      if (named && !fits(from)) continue;
-      for (const top of [high, Math.min(high, less)]) {
-        const at = put(from, top, named);
-        const clear = at.every((p) => p.x - p.w / 2 >= face || p.h <= less + 0.5);
-        if (clear && (at[0]?.h ?? 0) > (best?.[0]?.h ?? 0)) best = at;
-      }
-    }
-    return best;
-  };
-  const named = best(true);
-  return { near: named ?? best(false) ?? put(first, Math.min(high, less), false), named: !!named || !near.length, far: away, adds: toAdd };
+  const named = !near.length || all <= last - first;
+  return { near: put(named), named, far: away, adds: toAdd };
 }

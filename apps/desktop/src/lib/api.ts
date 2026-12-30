@@ -309,6 +309,10 @@ import {
   type BothOffers,
   type BothTakeBody,
   type BothView,
+  type PutsInBody,
+  type PutsInView,
+  type RenewalBody,
+  type RenewalView,
   type SwarmAnswer,
   type SwarmAnswerBody,
   type SwarmBody,
@@ -529,6 +533,11 @@ export const updates = () => request<UpdateView>("GET", ROUTES.updates);
 
 /** Asks the release page now. */
 export const checkUpdates = () => request<UpdateView>("POST", ROUTES.updates_check);
+
+/** Where an update of Athena herself stands (ADR 0212). */
+export const renewal = () => request<RenewalView>("GET", ROUTES.renewal);
+export const changeRenewal = (body: RenewalBody) => request<RenewalView>("POST", ROUTES.renewal, body);
+
 /** Athena's manner (ADR 0040): any of the four; an omitted one keeps what is stored. */
 export const setManner = (body: MannerBody) => request<SettingsView>("POST", ROUTES.settings_manner, body);
 /** How long an exchange is kept, in days; null keeps every one (ADR 0039). */
@@ -975,9 +984,10 @@ export const decideForMe = (id: string, question: string) =>
 export const notSureYet = (id: string, question: string) =>
   request<BuildUp>("POST", path(ROUTES.buildup_assume, { id, question }));
 export const decideTheRest = (id: string) => request<BuildUp>("POST", path(ROUTES.buildup_decide_rest, { id }));
-/** The one signature: `rev` is the revision whose signature the person saw (409 `review_stale` if not). */
-export const signBuildUp = (id: string, rev: number) =>
-  request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev } satisfies BuildUpSignBody);
+/** The one signature: `rev` is the revision whose signature the person saw (409 `review_stale` if not). `twin`: false
+ *  when they took the proposed twin off the paper. */
+export const signBuildUp = (id: string, rev: number, twin?: false) =>
+  request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev, ...(twin === false ? { twin } : {}) } satisfies BuildUpSignBody);
 // A question put to other makers' models (ADR 0135). Reading and `consultMakers` ask no model.
 /** Who may be asked about a question, what a press would send, and what was said, the newest first. */
 export const consults = (surface: ConsultSurface, ref: string) =>
@@ -1195,6 +1205,11 @@ export const answerSwarm = (swarmId: string, body: SwarmAnswerBody) =>
 export const helping = (spaceId: string) => request<Helping>("GET", path(ROUTES.space_helping, { id: spaceId }));
 export const changeHelping = (spaceId: string, body: HelpingBody) =>
   request<Helping>("POST", path(ROUTES.space_helping, { id: spaceId }), body);
+// Finished work that goes in by the person's standing word (ADR 0213).
+export const putsIn = (spaceId: string) => request<PutsInView>("GET", path(ROUTES.space_puts_in, { id: spaceId }));
+/** The body names what was read; another branch or address by then is refused. */
+export const givePutsIn = (spaceId: string, body: PutsInBody) => request<PutsInView>("POST", path(ROUTES.space_puts_in, { id: spaceId }), body);
+export const stopPutsIn = (spaceId: string) => request<PutsInView>("DELETE", path(ROUTES.space_puts_in, { id: spaceId }));
 // One project on several computers of the person (ADR 0206): how it stands on the others, and what they offer this one.
 export const both = (spaceId: string) => request<BothView>("GET", path(ROUTES.space_both, { id: spaceId }));
 export const offerBoth = (spaceId: string, device: string) =>

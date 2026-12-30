@@ -2,7 +2,7 @@
 // works (with the one consent the person gives by holding the button).
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import type { AgentRun, CodingAgent, Containment, ElsewhereRun, Goal, NightAutonomy, NightGap, NightReport, Roadmap, RunCheck, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
+import type { AgentRun, CodingAgent, Containment, ElsewhereRun, Goal, NightAutonomy, NightGap, NightReport, PutsInView, Roadmap, RunCheck, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
 import { clockOf, comma, dateFormat, lengthOf, numberFormat, stampOf } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t } from "../locale/t";
@@ -14,6 +14,7 @@ import { useStanding } from "../standing/state";
 import { useWhole } from "../use/whole";
 import { choice, numberOf, setting, type RoadmapHandle } from "./data";
 import { Helping } from "./helping";
+import { byWord, PutsIn, putsInWords, type PutsInHandle } from "./putsin";
 import { inOrder, mayRun, withStatus } from "./model";
 
 const AGENTS: readonly CodingAgent[] = ["claude_code", "codex"];
@@ -268,8 +269,8 @@ const NONE: readonly ElsewhereRun[] = [];
 
 /** The runs, newest first. With some made on another computer of the person they stand together, under their days; those
  *  are there to read alone: their branch, their card and their stop are on that computer. */
-export function RunsBody({ runs, elsewhere = NONE, plan, onStop }: { runs: AgentRun[]; elsewhere?: readonly ElsewhereRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
-  if (!elsewhere.length) return <RunList runs={runs} plan={plan} onStop={onStop} />;
+export function RunsBody({ runs, elsewhere = NONE, plan, puts = null, onStop }: { runs: AgentRun[]; elsewhere?: readonly ElsewhereRun[]; plan: Roadmap | null; puts?: PutsInView | null; onStop: (run: AgentRun) => void }) {
+  if (!elsewhere.length) return <RunList runs={runs} plan={plan} puts={puts} onStop={onStop} />;
   const all: Placed[] = [...runs.map((run) => ({ run })), ...elsewhere.map((e) => ({ run: e.run, there: e }))].sort((a, b) => b.run.started.localeCompare(a.run.started));
   const dayOf = (p: Placed) => new Date(p.run.started).toDateString();
   const days = [...new Set(all.map(dayOf))];
@@ -288,6 +289,7 @@ export function RunsBody({ runs, elsewhere = NONE, plan, onStop }: { runs: Agent
                   there={there?.device_name}
                   among={there ? elsewhere.filter((e) => e.device === there.device).map((e) => e.run) : runs}
                   plan={plan}
+                  puts={there ? null : puts}
                   onStop={onStop}
                 />
               ))}
@@ -303,8 +305,9 @@ interface Placed {
   there?: ElsewhereRun;
 }
 
-/** `there`: the computer that made it, when that is another one. `among`: the runs its own words may name. */
-function RunRow({ run, there, among: runs, plan, onStop }: { run: AgentRun; there?: string; among: readonly AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
+/** `there`: the computer that made it, when that is another one. `among`: the runs its own words may name. `puts`: this
+ *  computer's standing word, for a run made here. */
+function RunRow({ run, there, among: runs, plan, puts, onStop }: { run: AgentRun; there?: string; among: readonly AgentRun[]; plan: Roadmap | null; puts: PutsInView | null; onStop: (run: AgentRun) => void }) {
   const titleOf = (run: AgentRun) => run.title ?? (plan ? inOrder(plan).find((g) => g.id === run.goal)?.title : undefined) ?? t("openwork.runs.dropped");
   const named = (ids: readonly string[] | undefined) => (ids ?? []).flatMap((id) => runs.find((r) => r.id === id) ?? []);
   const goals = (of: readonly AgentRun[]) => of.map((r) => isolated(titleOf(r))).join(comma());
@@ -398,6 +401,8 @@ function RunRow({ run, there, among: runs, plan, onStop }: { run: AgentRun; ther
           ) : null}
         </dl>
       </details>
+      {run.by_word && run.status === "done" ? <p className="ow-meta">{byWord(run, puts)}</p> : null}
+      {run.waits && run.status === "review" && !run.merging ? <p className="ow-warn">{t("openwork.runs.waits", { why: said(run.waits, run.waits_code) })}</p> : null}
       {there && run.status === "review" ? <p className="ow-warn">{t("both.run.review", { name: there })}</p> : null}
     {!there && run.merging ? (
         <>
@@ -427,11 +432,11 @@ function RunRow({ run, there, among: runs, plan, onStop }: { run: AgentRun; ther
   );
 }
 
-function RunList({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
+function RunList({ runs, plan, puts, onStop }: { runs: AgentRun[]; plan: Roadmap | null; puts: PutsInView | null; onStop: (run: AgentRun) => void }) {
   return (
     <ul className="ow-runs" data-lm-stay="">
       {runs.map((run) => (
-        <RunRow key={run.id} run={run} among={runs} plan={plan} onStop={onStop} />
+        <RunRow key={run.id} run={run} among={runs} plan={plan} puts={puts} onStop={onStop} />
       ))}
     </ul>
   );
@@ -556,7 +561,7 @@ export function Commands({
 }
 
 /** L0: how she works, in a few short rows. */
-export function HowSummary({ plan, plans = false }: { plan: Roadmap; plans?: boolean }) {
+export function HowSummary({ plan, puts = null, plans = false }: { plan: Roadmap; puts?: PutsInView | null; plans?: boolean }) {
   return (
     <>
     <dl className="ow-how">
@@ -564,6 +569,14 @@ export function HowSummary({ plan, plans = false }: { plan: Roadmap; plans?: boo
       <dd>{t(`openwork.how.night.${plan.autonomy}`)}</dd>
       <dt>{t("openwork.how.containment")}</dt>
       <dd data-warn={mayRun(plan) ? undefined : ""}>{containmentWords(plan)}</dd>
+      {puts ? (
+        <>
+          <dt>{t("openwork.puts.row")}</dt>
+          <dd dir="auto" data-warn={puts.given && puts.reason ? "" : undefined}>
+            {putsInWords(puts)}
+          </dd>
+        </>
+      ) : null}
       <dt>{t("openwork.how.agents")}</dt>
       <dd>{plan.agents.length ? plan.agents.map(agentName).join(" · ") : t("openwork.how.agents.none")}</dd>
       {plan.setup.length ? (
@@ -585,7 +598,7 @@ export function HowSummary({ plan, plans = false }: { plan: Roadmap; plans?: boo
 }
 
 /** L1: the same, to change. */
-export function HowControls({ space, plan, handle, closed, settings }: { space: string; plan: Roadmap; handle: RoadmapHandle; closed: boolean; settings?: readonly UsageSetting[] }) {
+export function HowControls({ space, plan, handle, puts, closed, settings }: { space: string; plan: Roadmap; handle: RoadmapHandle; puts: PutsInHandle; closed: boolean; settings?: readonly UsageSetting[] }) {
   const off = closed || handle.saving;
   const toggle = (agent: CodingAgent) => void handle.save({ agents: plan.agents.includes(agent) ? plan.agents.filter((a) => a !== agent) : [...plan.agents, agent] }, true);
   return (
@@ -626,6 +639,7 @@ export function HowControls({ space, plan, handle, closed, settings }: { space: 
       ) : (
         <p className="ow-meta">{t("openwork.sign.sandboxNote")}</p>
       )}
+      {plan.folder ? <PutsIn space={space} handle={puts} closed={closed} /> : null}
       <fieldset className="ow-field">
         <legend>{t("openwork.how.agents")}</legend>
         {AGENTS.map((a) => (

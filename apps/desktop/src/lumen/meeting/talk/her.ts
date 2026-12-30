@@ -28,7 +28,6 @@ export interface Picks {
   manner?: MannerPick;
   candour?: CandourPick;
   hear?: HearNow;
-  twin?: "yes";
 }
 /** How the two of them talk every day: both aloud, only she aloud, through ChatGPT, or in writing. */
 export type HearPick = "here" | "half" | "openai" | "text";
@@ -107,7 +106,6 @@ const SHARE: Partial<Record<StepId, number>> = {
   manner: 0.1,
   candour: 0.08,
   hear: 0.1,
-  twin: 0.05,
 };
 
 const PART: Partial<Record<StepId, LabelId>> = {
@@ -118,7 +116,6 @@ const PART: Partial<Record<StepId, LabelId>> = {
   manner: "tone",
   candour: "tone",
   hear: "hear",
-  twin: "twin",
 };
 
 export interface Her {
@@ -220,8 +217,6 @@ export function createHer(m: Meet): Her {
         const mark = ({ here: "talk", half: "tell", openai: "openai", text: "type", ear: "ear" } as const)[picks.hear];
         return { value: t(`meet.hear.set.${picks.hear}`), mark };
       }
-      case "twin":
-        return picks.twin ? { value: t("meet.twin.set") } : null;
       default:
         return null;
     }
@@ -287,7 +282,6 @@ export function createHer(m: Meet): Her {
     else if (step === "manner" && isManner(id)) picks.manner = id;
     else if (step === "candour" && isCandour(id)) picks.candour = id;
     else if (step === "hear" && (isHear(id) || id === "ear")) picks.hear = id;
-    else if (step === "twin" && id === "yes") picks.twin = "yes";
   }
 
   /** How she looks and sounds with it. */
@@ -408,7 +402,6 @@ export function createHer(m: Meet): Her {
       if (m.kept.did.includes("manner")) picks.manner = mannerOf(w);
       if (m.kept.did.includes("candour")) picks.candour = candourOf(w);
       if (m.kept.did.includes("hear")) picks.hear = hearOf(view.tone);
-      if (m.kept.did.includes("twin") && !m.kept.later.includes("twin")) picks.twin = "yes";
       if (m.kept.did.includes("voice") && m.kept.voice) picks.voice = m.kept.voice;
       const engine = m.engine ? enginePickOf(m.engine) : null;
       if (m.kept.did.includes("engine") && engine) picks.engine = engine;
@@ -428,7 +421,7 @@ export function createHer(m: Meet): Her {
     names() {
       const { labels } = m.view.getState();
       const next = { ...labels };
-      for (const id of Object.keys(next) as LabelId[]) if (!next[id].at && id !== "habit") next[id] = { ...next[id], at: "open" };
+      for (const id of Object.keys(next) as LabelId[]) if (!next[id].at) next[id] = { ...next[id], at: "open" };
       m.view.setState({ labels: next });
     },
     dark() {
@@ -437,7 +430,7 @@ export function createHer(m: Meet): Her {
     },
     label(id, what) {
       if (what === "open") patch(id, { ...NO_LABEL, at: "open" });
-      else if (what === "later") patch(id, { at: "later", value: t(id === "twin" ? "meet.twin.no" : "meet.label.later"), mark: undefined });
+      else if (what === "later") patch(id, { at: "later", value: t("meet.label.later"), mark: undefined });
       else patch(id, { at: "set", value: what.value, mark: what.mark });
     },
     lit(id, ms = 1800) {

@@ -777,7 +777,7 @@ export function enginePhase(): PhaseDef {
       const done = useWalk.getState().walk.done;
       void speak(line("setup.engine.finish"));
       await sleep(1500);
-      if (useRun.getState().phase === "engine") lm().goSetup(done.tone ? (done.twin ? "ready" : "twin") : "tone");
+      if (useRun.getState().phase === "engine") lm().goSetup(done.tone ? "ready" : "tone");
     },
     prompts: [
       { label: t("setup.engine.prompt.rest"), run: () => decideRest(enginePhase()) },
@@ -797,7 +797,7 @@ export function engineParts(): PartDef[] {
     {
       id: "you",
       size: "big",
-      at: { all: [9, 29], engine: [7, 30], tone: [9, 46], "engine@center": [12, 9], "tone@center": [12, 78] },
+      at: { all: [9, 38], engine: [7, 30], tone: [9, 46], "engine@center": [12, 9], "tone@center": [12, 78] },
       title: t("setup.part.you"),
       state: () => "set",
       draw: () => ({ mark: "you", label: t("setup.part.you"), value: t("setup.part.you.value") }),
@@ -807,8 +807,8 @@ export function engineParts(): PartDef[] {
       size: "big",
       core: true,
       ph: "engine",
-      also: ["tone", "twin"],
-      at: { all: [50, 29], engine: [35, 30], tone: [80, 46], "engine@center": [12, 31], "tone@center": [12, 22] },
+      also: ["tone"],
+      at: { all: [50, 38], engine: [35, 30], tone: [80, 46], "engine@center": [12, 31], "tone@center": [12, 22] },
       title: t("setup.part.athena"),
       state: () => (done() ? "live" : isPv("engine", "account") ? "ghost" : has("engine", "account") ? "set" : "empty"),
       draw: () => ({ mark: "seal", label: t("setup.part.athena.label"), value: c() ? cellLabel(c()) : inForceName() || t("setup.part.athena.none") }),
@@ -818,7 +818,7 @@ export function engineParts(): PartDef[] {
       id: "cloud",
       size: "big",
       ph: "engine",
-      at: { all: [88, 29], engine: [84, 30], "engine@center": [88, 34] },
+      at: { all: [88, 38], engine: [84, 30], "engine@center": [88, 34] },
       title: t("setup.part.cloud"),
       state: () => (done() ? "live" : stateOf("engine", "account")),
       draw: () => {
@@ -846,7 +846,7 @@ export function engineParts(): PartDef[] {
       id: "vault",
       size: "sm",
       ph: "engine",
-      at: { all: [50, 50], engine: [35, 54], "engine@center": [12, 53] },
+      at: { all: [50, 59], engine: [35, 54], "engine@center": [12, 53] },
       title: t("setup.part.vault"),
       state: () => (c() === "local" ? "default" : stateOf("engine", isKey() ? "key" : "signin")),
       draw: () => ({
@@ -864,7 +864,7 @@ export function engineParts(): PartDef[] {
       id: "privacy",
       size: "sm",
       ph: "engine",
-      at: { all: [50, 63], engine: [35, 74], "engine@center": [12, 73] },
+      at: { all: [50, 73], engine: [35, 74], "engine@center": [12, 73] },
       title: t("setup.part.out"),
       state: () => "default",
       draw: () => ({ mark: "shield", label: t("setup.part.out.label"), value: t("setup.part.out.value") }),
@@ -874,7 +874,7 @@ export function engineParts(): PartDef[] {
       id: "spend",
       size: "sm",
       ph: "engine",
-      at: { all: [88, 50], engine: [84, 54], "engine@center": [88, 57] },
+      at: { all: [88, 59], engine: [84, 54], "engine@center": [88, 57] },
       title: t("setup.part.spend"),
       state: () => {
         const cc = c();

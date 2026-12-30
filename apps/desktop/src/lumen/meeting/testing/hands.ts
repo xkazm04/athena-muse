@@ -8,7 +8,7 @@ export function quietMeeting(first: Partial<View> = {}) {
   const view = createView(first);
   const meeting = {
     view,
-    hands: { move: vi.fn(), leave: vi.fn(), down: vi.fn(), typed: vi.fn(), send: vi.fn(), pasted: vi.fn(() => false), dot: vi.fn() },
+    hands: { move: vi.fn(), leave: vi.fn(), down: vi.fn(), typed: vi.fn(), send: vi.fn(), dot: vi.fn() },
     keys: { down: vi.fn(), up: vi.fn(), gone: vi.fn() },
     pen: { sign: vi.fn(), called: vi.fn(), down: vi.fn(), move: vi.fn(), up: vi.fn(), hold: vi.fn(), holding: false, reset: vi.fn() },
     start: vi.fn(),

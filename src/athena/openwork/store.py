@@ -292,6 +292,62 @@ def tied(daemon: Daemon) -> list[tuple[str, Roadmap]]:
     )
 
 
+# --- the person's standing word that finished work goes in (ADR 0213) ----------------------------------
+
+#: In the row beside the roadmap, so it goes with the project: `since`, `branch`, `push`, `remote`. No part of
+#: the roadmap a window or another computer reads or writes: `athena.runs.puts_in` alone does.
+_PUTS_IN = "puts_in"
+#: Beside it: the commit the folder is being moved to, while it is.
+_MOVING = "moving"
+
+
+def word(daemon: Daemon, space_id: str) -> dict[str, Any] | None:
+    row = _row(daemon, space_id)
+    return row[1].get(_PUTS_IN) if row is not None else None
+
+
+def keep_word(daemon: Daemon, space_id: str, given: dict[str, Any] | None) -> None:
+    """Writes the word the person gave, or takes it away."""
+    _beside(daemon, space_id, _PUTS_IN, given)
+
+
+def moving(daemon: Daemon, space_id: str) -> str | None:
+    row = _row(daemon, space_id)
+    return row[1].get(_MOVING) if row is not None else None
+
+
+def note_moving(daemon: Daemon, space_id: str, sha: str | None) -> None:
+    _beside(daemon, space_id, _MOVING, sha)
+
+
+def _beside(daemon: Daemon, space_id: str, key: str, value: Any) -> None:
+    with daemon.store.tx():
+        folder, body = _row(daemon, space_id) or ("", empty())
+        if body.get(key) == value:
+            return
+        kept = {k: v for k, v in body.items() if k != key}
+        _put(daemon, space_id, folder, kept if value is None else {**kept, key: value})
+
+
+def with_word(daemon: Daemon) -> list[str]:
+    """The projects that are not closed where such a word is given."""
+    rows = daemon.store.query(
+        "SELECT p.space_id FROM open_projects p JOIN spaces s ON s.id = p.space_id"
+        " WHERE COALESCE(s.phase, '') != 'closed' AND json_valid(p.body)"
+        f" AND json_extract(p.body, '$.{_PUTS_IN}') IS NOT NULL ORDER BY s.rowid"
+    )
+    return [r["space_id"] for r in rows]
+
+
+def half_moved(daemon: Daemon) -> list[str]:
+    """The projects whose folder was being moved when a daemon died."""
+    rows = daemon.store.query(
+        "SELECT space_id FROM open_projects WHERE json_valid(body)"
+        f" AND json_extract(body, '$.{_MOVING}') IS NOT NULL"
+    )
+    return [r["space_id"] for r in rows]
+
+
 # --- what came of the last night -----------------------------------------------------------------------
 
 _NIGHT = "last_night"  # in the row beside the roadmap, so it goes with the project

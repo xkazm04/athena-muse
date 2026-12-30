@@ -43,12 +43,16 @@ class Run:
 
     @property
     def slept(self) -> bool:
-        """The computer's sleep broke its agent off (ADR 0103), so its goal goes on from what was done."""
+        """The computer's sleep broke its agent off (ADR 0103), or Athena renewed herself (ADR 0212), so
+        its goal goes on from what was done."""
         code: str = self.body.get("reason_code", {}).get("code", "")
-        return code == "runs.slept"
+        return code in ("runs.slept", "runs.renewed")
 
     def wire(self) -> AgentRun:
         seen = {k: v for k, v in self.body.items() if k not in _OURS}
+        if self.status != "review":  # why it waited says nothing of one that waits no more
+            for word in ("waits", "waits_code"):
+                seen.pop(word, None)
         if self.night:
             seen["night"] = self.night
         if "swarm" in self.body:  # its chapters share one goal: each is told apart by its own name
@@ -228,6 +232,24 @@ class RunTable:
 
     def with_status(self, status: RunStatus) -> list[Run]:
         rows = self._store.query("SELECT * FROM agent_runs WHERE status = ? ORDER BY started", (status,))
+        return [self._run(r) for r in rows]
+
+    def put_in(self, space_id: str, since: str) -> int:
+        """How many pieces of a project went in by the person's standing word since then."""
+        rows = self._store.query(
+            "SELECT COUNT(*) AS n FROM agent_runs WHERE space_id = ? AND status = 'done'"
+            " AND json_valid(place) AND json_extract(place, '$.put_in') >= ?",
+            (space_id, since),
+        )
+        return int(rows[0]["n"])
+
+    def sent(self) -> list[Run]:
+        """The runs whose work was sent to where the branch is sent, and of which it is not written yet that
+        it came to stand here, the first first."""
+        rows = self._store.query(
+            "SELECT * FROM agent_runs WHERE json_valid(place) AND json_extract(place, '$.sent') IS NOT NULL"
+            " ORDER BY started, rowid"
+        )
         return [self._run(r) for r in rows]
 
     def _of_night(self, night: str) -> list[Run]:

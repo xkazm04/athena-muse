@@ -425,8 +425,6 @@
 /* One night over a horizon. Its light is one canvas (paint.ts); what is laid out here is the horizon, the names, a mark
  * for every star that the keyboard can stand on, and what she says of it all, beside her on the horizon. */
 [data-lumen] .lm-portfolio {
-  /* the light of the milky way: hers, over the deep colour of the window's own light */
-  --lm-portfolio-night: color-mix(in oklab, var(--lm-mt-cool) 42%, var(--lm-a3));
   /* so long the camera is on its way and at this pace, and the marks of the page with it (FLY_MS and PACE in paint.ts) */
   --lm-portfolio-fly: 0.68s;
   --lm-portfolio-pace: cubic-bezier(0.3, 0.2, 0.1, 1);
@@ -435,11 +433,6 @@
   --lm-fs-portfolio-star: max(var(--lm-fs-body), var(--lm-fs-home-text));
   --lm-fs-portfolio-name: var(--lm-fs-home-value);
   --lm-portfolio-halo: 0 0 3px var(--lm-mt-bg), 0 0 6px var(--lm-mt-bg), 0 0 10px var(--lm-mt-bg);
-}
-
-/* there that light is warm, and a night is not */
-[data-lumen]:is([data-palette="pearl"], [data-palette="dune"]) .lm-portfolio {
-  --lm-portfolio-night: color-mix(in oklab, var(--lm-mt-cool) 72%, var(--lm-mt-bg));
 }
 
 [data-lumen] .lm-sky {
@@ -457,23 +450,28 @@
   pointer-events: none;
 }
 
-/* its colour is the light of the milky way, which the painter reads here already mixed */
+/* its colour is the light of the milky way, which the painter reads here */
 [data-lumen] .lm-sky__light {
   position: absolute;
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  color: var(--lm-portfolio-night);
+  color: var(--lm-quiet);
 }
 
 /* the horizon is there before she is, and the sky is a little lighter over it. While one project is talked about the
    sky is all round, and the line she stands on is the road of that project: this one goes, and comes back after it. */
+/* what she is made of stays behind the stars, which say something */
+[data-lumen] .lm-portfolio .lm-material {
+  --lm-material-most: 0.07;
+}
+
 [data-lumen] .lm-sky__horizon {
   position: absolute;
   inset-inline: 0;
   inset-block-start: var(--lm-portfolio-line);
   block-size: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-cool) 50%, transparent) 16% 84%, transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-quiet-line) 50%, transparent) 16% 84%, transparent);
   transition: opacity 0.3s 0.4s;
 }
 
@@ -484,8 +482,8 @@
   inset-block-end: 0;
   block-size: 34vh;
   background:
-    radial-gradient(60% 100% at 50% 100%, color-mix(in srgb, var(--lm-portfolio-night) 20%, transparent), transparent),
-    linear-gradient(transparent 55%, color-mix(in srgb, var(--lm-portfolio-night) 9%, transparent));
+    radial-gradient(60% 100% at 50% 100%, color-mix(in srgb, var(--lm-quiet) 20%, transparent), transparent),
+    linear-gradient(transparent 55%, color-mix(in srgb, var(--lm-quiet) 9%, transparent));
 }
 
 [data-lumen] [data-talks] > .lm-sky__ground .lm-sky__horizon {

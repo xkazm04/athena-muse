@@ -237,13 +237,17 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Histor
     cards = {
         str(r["state"]): int(r["n"])
         for r in daemon.store.query(
-            "SELECT state, COUNT(*) AS n FROM cards WHERE space_id = ? GROUP BY state", (space_id,)
+            "SELECT state, COUNT(*) AS n FROM cards WHERE space_id = ?"
+            " AND CASE WHEN json_valid(args) THEN json_extract(args, '$.by_word') END IS NULL GROUP BY state",
+            (space_id,),
         )
     }
     signed_cards = frozenset(
         str(r["id"])
         for r in daemon.store.query(
-            "SELECT id FROM cards WHERE space_id = ? AND state = 'approved'", (space_id,)
+            "SELECT id FROM cards WHERE space_id = ? AND state = 'approved'"
+            " AND CASE WHEN json_valid(args) THEN json_extract(args, '$.by_word') END IS NULL",
+            (space_id,),
         )
     )
     gates = sorted(

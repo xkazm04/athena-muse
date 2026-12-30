@@ -58,13 +58,15 @@ enum Close {
 }
 
 /// What closing the main window does, from `GET /standing` as `(status, body)`: schedules that are on
-/// (`active`) or projects with night work (`night`) keep her. With no answer,
+/// (`active`), projects with night work (`night`) or on another computer too (`both`), and the word that she
+/// renews herself (`renews`) keep her. With no answer,
 /// `Err(alive)`: a daemon that is only busy keeps running (the tray has Quit), a gone one does not.
 fn on_close(answer: Result<(u16, String), bool>) -> Close {
     match answer {
         Ok((200, body)) => {
             let said = serde_json::from_str::<Value>(&body).unwrap_or_default();
-            if ["active", "night"].iter().any(|k| said[*k].as_u64().unwrap_or(0) > 0) {
+            let runs = ["active", "night", "both"].iter().any(|k| said[*k].as_u64().unwrap_or(0) > 0);
+            if runs || said["renews"].as_bool().unwrap_or(false) {
                 Close::Tray
             } else {
                 Close::Quit
@@ -248,6 +250,13 @@ mod tests {
     #[test]
     fn a_project_with_night_work_keeps_her_in_the_tray() {
         assert_eq!(on_close(said(r#"{"active":0,"night":1}"#)), Close::Tray);
+    }
+
+    #[test]
+    fn who_renews_herself_or_shares_a_project_with_another_computer_stays() {
+        assert_eq!(on_close(said(r#"{"active":0,"night":0,"renews":true}"#)), Close::Tray);
+        assert_eq!(on_close(said(r#"{"active":0,"night":0,"both":1}"#)), Close::Tray);
+        assert_eq!(on_close(said(r#"{"active":0,"night":0,"renews":false,"both":0}"#)), Close::Quit);
     }
 
     #[test]

@@ -71,6 +71,8 @@ from athena.people import routes as routes_people
 from athena.portfolio import rounds as portfolio
 from athena.portfolio import routes as routes_portfolio
 from athena.records import routes as routes_records
+from athena.renewal import routes as routes_renewal
+from athena.renewal.part import END_S
 from athena.replay import routes as routes_replay
 from athena.report import routes as routes_report
 from athena.routines import routes as routes_routines
@@ -138,7 +140,10 @@ async def health(_: Request) -> Response:
     return JSONResponse({"ok": True, "version": VERSION})
 
 
-def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGINS) -> Starlette:
+def create_app(
+    daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGINS, *, trying: bool = False
+) -> Starlette:
+    """`trying`: it answers and starts nothing of its own (ADR 0212)."""
     many = Checklist(daemon)  # all the projects at once (ADR 0189)
     routes: list[BaseRoute] = [
         Route("/health", health),
@@ -169,6 +174,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
         *routes_usage.routes(daemon),  # plan limits, key budgets, Claude accounts (ADR 0071)
+        *routes_renewal.routes(daemon),  # ADR 0212: she brings herself up to date
         *routes_trial.routes(daemon),  # the free trial: an invitation, what is left, the ways on
         *routes_voice.routes(daemon),  # hearing the person, reading her words out
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
@@ -216,6 +222,9 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         probe run while it does, when the daemon has one. The app children are reaped while it runs and
         all stopped when it ends (ADR 0025); memory is swept once an hour (ADR 0039).
         The voice ends its programs and any download with it (ADR 0069)."""
+        if trying:
+            yield
+            return
         if daemon.peers is not None:
             await asyncio.to_thread(daemon.peers.start)
         await asyncio.to_thread(daemon.voice.start)
@@ -240,10 +249,12 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             night = asyncio.create_task(daemon.runs.watch())  # agent runs overnight
             reading = asyncio.create_task(portfolio.watch(daemon))  # how each project stands
             tidying = asyncio.create_task(tidy.watch(daemon, engine))  # her memory, once a day
+            renewing = asyncio.create_task(daemon.renewal.watch())  # is a newer Athena there
             try:
                 yield
             finally:
-                for task in (reading, tidying, night, watching):
+                daemon.renewal.shutdown()  # a try ends, which its look would wait for
+                for task in (renewing, reading, tidying, night, watching):
                     task.cancel()
                     with contextlib.suppress(asyncio.CancelledError):
                         await task
@@ -318,17 +329,21 @@ def main(argv: list[str] | None = None) -> None:
         "--peer-port", type=int, default=PEER_PORT, help="port for other devices (overlay only)"
     )
     parser.add_argument("--no-peer", action="store_true", help="turn the whole multi-device surface off")
+    parser.add_argument(
+        "--try", dest="trying", action="store_true", help="open a copy of the data and only answer"
+    )
     args = parser.parse_args(argv)
 
     try:
-        daemon = Daemon.open(args.data, peers=not args.no_peer, peer_port=args.peer_port)
+        peers = not (args.no_peer or args.trying)
+        daemon = Daemon.open(args.data, peers=peers, peer_port=args.peer_port, trying=args.trying)
     except Unopened as e:  # ADR 0174: the window words it on its starting screen
         print(e.line(), file=sys.stderr, flush=True)
         raise SystemExit(3) from None
-    serve(daemon, args.data, args.port)
+    serve(daemon, args.data, args.port, trying=args.trying)
 
 
-def serve(daemon: Daemon, data: Path, port: int = 0) -> None:
+def serve(daemon: Daemon, data: Path, port: int = 0, *, trying: bool = False) -> None:
     """Serves an open daemon on loopback until it is stopped; the handshake in `data` says where."""
     token = os.environ.get("ATHENA_TOKEN") or secrets.token_urlsafe(32)
 
@@ -340,8 +355,16 @@ def serve(daemon: Daemon, data: Path, port: int = 0) -> None:
     write_handshake(data, port, token)
     print(f"athena-daemon listening on 127.0.0.1:{port}", flush=True)
 
-    config = uvicorn.Config(create_app(daemon, token, app_origins()), log_level="warning", access_log=False)
-    uvicorn.Server(config).run(sockets=[sock])
+    app = create_app(daemon, token, app_origins(), trying=trying)
+    server = uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False))
+
+    def end() -> None:
+        """For a renewal. The windows listen to a stream without an end: it is cut after a moment."""
+        server.config.timeout_graceful_shutdown = END_S
+        server.should_exit = True
+
+    daemon.renewal.end = end
+    server.run(sockets=[sock])
 
 
 if __name__ == "__main__":

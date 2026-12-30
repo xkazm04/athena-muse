@@ -38,6 +38,7 @@ CODES: dict[str, Entry] = {
     "alone.run.running": "Is working on it",
     "alone.run.review": "Built a piece, which waits for your signature",
     "alone.run.done": "Built a piece, and you put it in",
+    "alone.run.put_in": "Built a piece, and put it in on your word",
     "alone.run.declined": "Built a piece, and you left it out",
     "alone.run.nothing": "Worked on it and changed nothing",
     "alone.run.stopped": "Stopped before it was done. {why}",
@@ -52,6 +53,7 @@ CODES: dict[str, Entry] = {
     "alone.page.read": 'Read "{title}" on {site}',
     "alone.page.unread": "Could not read a page on {site}",
     "alone.act.to": "{what}, to {target}",
+    "alone.act.put_in": "Put in, on your word: {what}",
     "alone.act.failed": "{what}. It did not go: {why}",
     "alone.act.unknown": "{what}. Whether it went is not known",
 }

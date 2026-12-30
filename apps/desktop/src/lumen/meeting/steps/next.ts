@@ -12,7 +12,7 @@ import type { CardView, MarkId } from "../view";
 import type { Meet, PartNow, StepEnd, WorkNow } from "../talk/meet";
 import { madeOf, wordsFor } from "../talk/work";
 import { choicesOf } from "./common";
-import { solo } from "./twin";
+import { solo } from "./stand";
 import { askWish, takeWish } from "./wish";
 
 /** So long she waits for the page before she begins to speak. */
@@ -93,7 +93,6 @@ async function farewell(m: Meet): Promise<void> {
   m.note();
   m.ears.close();
   stage.to({ show: 0, crest: 0, ringA: 0, field: 0, fan: 0, rel: 0 }, 2.4);
-  m.out.scene.twin.to({ a: 0 });
   await m.run.wait(560);
   m.view.setState({ mode: "end", foot: null });
   m.places.line(0.845);

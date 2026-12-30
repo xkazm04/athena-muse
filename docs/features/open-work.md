@@ -260,7 +260,8 @@ pass, the agent erred, it
 changed nothing, it left its branch, it ran past `run_max_minutes`); the Runs panel says the reason above the
 agent's own words. The commit Athena made (`committed`, its short id) stands above them too, and the brief tells
 the agent that Athena commits after it: on a real run, Claude Code had ended with "Nothing is committed".
-The person's checkout is not touched and nothing is pushed.
+The person's checkout is not touched, and nothing is pushed but what goes in by their
+[standing word](#finished-work-that-goes-in-by-itself) for that.
 
 **While a run waits for the signature** its goal is tied to the merge: a roadmap change that would move or
 remove it is refused, no second run of it starts (it would begin without the first one's work), and the
@@ -403,6 +404,14 @@ branch the run started from and has no uncommitted changes to tracked files; oth
 the reason and a way on ([Versions](#versions)). Declining removes the working copy and keeps the branch; the
 branch of a piece that went in is removed while it still stands where the run left it.
 
+**Finished work goes in by itself** (ADR 0213) when the person said so, in How she works of a project with a folder
+(`openwork/putsin.tsx`). Off, it says that she works apart, which branch what passes goes into, and that the rest waits with
+the reason; with a remote there is a tick, never set beforehand, to send it there, and who can read it then. The hold sends
+the branch and address that were read, and begins again when another is read meanwhile. On: since when, how many today, why
+nothing goes in at the moment, and **Stop**, one press. A run that went in so says "Put in by Athena, on your word of" that
+day, and no day when the word that stands is a later one; one that waits although the word is given says why, on its row and
+on its card above the hold.
+
 **A branch that moved on is checked first.** When the merged files are the ones the run's checks ran on (the
 branch did not move, or only took in the work under this run), or the roadmap has no checks, the signature
 merges at once. Otherwise a copy of the tip on no branch, with the run
@@ -417,6 +426,47 @@ work meanwhile, a second signature is refused, and Stop, closing the app or the 
 waiting again. The next start removes what a killed daemon left, git's note of a copy whose folder is gone
 included. The card says beforehand that this may happen, and after a moment the sheet it was signed on says it
 is running and may be closed.
+
+### Finished work that goes in by itself
+
+The person may give their **standing word** ([ADR 0213](../adr/0213-finished-work-goes-in-by-a-standing-word.md),
+`athena.runs.puts_in`): `GET`, `POST` and `DELETE /spaces/{id}/puts-in`, by the window alone, for the branch and, with
+`push`, the address that was read. It is kept in the project's `open_projects` row (`puts_in`), never goes to another
+computer, and ends with the project. A run that ends in `review` files its card as ever; then she puts it in herself
+when all of this holds, and else it waits for the signature with the reason (`waits`):
+
+- the word is for the branch it was built for, and fewer than `puts_in_day_max` (12) went in today;
+- it was built in a sandbox; every check passed at its first go, and one says that a test ran, also when the two are
+  tried together;
+- another reader read it and holds nothing against it; no test file and no line of the person's is gone, and nothing of
+  the repository had to be put back;
+- it changes nothing that runs by itself: `.github/`, `.husky/`, `.githooks/` and the folder of `core.hooksPath`,
+  `.claude/`, `.codex/`, `.mcp.json` and their like, and a `package.json`'s install scripts;
+- with `push`, no line that any of its commits adds, and no file name, looks like a key or a password, or holds the
+  person's home folder or git's e-mail address, and none of its files is a large one kept apart (git LFS: by its
+  pointer or by `filter=lfs`), since hooks are off and it would never arrive.
+
+Pieces go in the oldest first. She looks when a card is filed, at a start and once a minute. What only time helps with
+(changes in no version, another branch shown, the address out of reach) is tried again after 1, 2, 5, 15, 30 and then
+every 60 minutes. What does not go together with the version as it is, she builds again once for a goal. The run says
+`by_word`, its card holds when the word was given (`args.by_word`), its receipt's actor is `athena`. A signature, a no
+or Stop ends a try of hers at once; one that is just being sent (at most two minutes) is let arrive first.
+
+**A piece the person signs is sent as well** while the word stands with `push`: there first, then here, and the
+signature stays theirs. What holds her back is theirs to put in all the same. The card says the address before the
+hold (`args.sends`), and says it anew when the word is given, changed or taken back; signed on another one, it is
+refused and read again. What is never sent no signature sends: the sheet offers to leave the piece out or to take the
+word back, and then it goes in here alone.
+
+**With `push`** the branch at the address leads. Before a run begins and before a piece goes in it is fetched, and a
+folder with no changes that is only behind is moved forward. With versions that are not there yet nothing goes in or
+is sent: they are the person's to send. The merge is made on no branch, sent as that one commit, never by force, and
+then the folder follows. When the branch moved meanwhile she begins again, three times in one go. What was sent is
+written down before (`place.sent`) and looked up there after a lost answer or a crash. Git runs without hooks and asks
+nobody: a missing sign-in is a reason. The person's own filters are in force, so large files stand in the folder and in
+a run's copy as their git would write them; one that cannot be fetched leaves the folder as it was, and it is tried again. The address is shown without a name or a token; one that is read from
+elsewhere than it is sent to, or that goes by anything but https, ssh or a folder, is not offered. Local-only
+fetches and sends nothing.
 
 **Run now** (`POST /spaces/{id}/runs`) takes the goal named, or the top queued one. **At night**
 (`night_from_hour` to `night_until_hour`, at most `night_max_runs`) Athena takes the top queued goal; a
@@ -507,6 +557,7 @@ Athena's.
 | Setting | Default | What it bounds |
 | --- | --- | --- |
 | `run_tail_lines` | 40 | lines kept of a failed command's output (5 to 200) |
+| `puts_in_day_max` | 12 | pieces that go in by the standing word in one day, for each project |
 | `adopt_read_kb` | 96 | how much of a folder she reads, altogether |
 | `adopt_file_kb` | 24 | how much of one file; one that is longer says so where it is named, to the person and to her |
 | `adopt_commits` | 30 | how many of the last commits |
@@ -656,6 +707,11 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
   goal does not start by itself. Git is stood in for ([how](dev-modes.md#where-shared-test-code-lives)). The
   eight orders that once left a goal or a card behind are named there, each shown to break its rule again
   without its fix.
+- `tests/test_puts_in.py`: the word and who can give it, each thing that has to hold taken away alone, the words of
+  card, receipt, journal and chat, and the person's no, signature, Stop and word taken back while she tries a piece.
+  `tests/test_puts_in_sent.py`: two daemons with a clone each and one bare repository: both put in at once in either
+  order, a branch that moves each time, what is never sent, a lost answer both ways, and a daemon that dies before
+  each of its writes and each step of git. `tests/test_puts_in_orders.py`: orders of up to four events on the runs' world.
 - `tests/test_runs_mended.py`: each state an older version could leave, written into the rows and opened;
   goals left alone; a start the store refuses, of which nobody is told; and a window that reads as it hears of
   a card.
@@ -702,6 +758,8 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
 
 ## Not tried, not built
 
+- Sending to GitHub itself: the tests send to a folder, and what git says of a sign-in is read from its known sentences.
+- A project is not fetched while nothing is built and nothing waits.
 - A real engine's onboarding (its one call and repair are tested on a fake).
 - A native folder picker for one folder; the list of all projects has one.
 - A folder without a history of versions is still refused when it is adopted; she makes one only for an idea.

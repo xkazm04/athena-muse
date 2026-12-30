@@ -160,6 +160,9 @@ describe("the sheet, when something stands in a piece's way", () => {
     ["runs.merge_in_way_keep", { files: [".env"] }, ["Keep both"]],
     ["runs.merge_conflict", { files: ["index.html"] }, ["Build it again on your version", "Leave it out"]],
     ["runs.merge_branch", {}, ["Show the main one again"]],
+    ["runs.waits_key", { file: "a.py" }, ["Leave it out", "Take my word back, send nothing"]],
+    ["runs.waits_ahead", { remote: "github.com/x/y" }, ["Leave it out", "Take my word back, send nothing"]],
+    ["runs.waits_apart", { files: ["art/sky.bin"] }, ["Leave it out", "Take my word back, send nothing"]],
   ])("%s comes with what can be pressed", async (code, values, offers) => {
     const sheet = await open();
     refuse(code, values);
@@ -178,6 +181,17 @@ describe("the sheet, when something stands in a piece's way", () => {
     await act(async () => void fireEvent.click(within(sheet).getByRole("button", { name: "Build it again on your version" })));
     expect(api.runWay).toHaveBeenCalledWith("agrun_1", "again");
     expect(sheet.textContent).toContain("She builds it again now, on your version.");
+  });
+
+  it("takes the word back when a piece may not be sent, and it can be held again", async () => {
+    vi.mocked(api.stopPutsIn).mockResolvedValue({ branch: "main" });
+    const sheet = await open();
+    refuse("runs.waits_key", { file: "a.py" });
+    await sign(sheet);
+    await act(async () => void fireEvent.click(within(sheet).getByRole("button", { name: "Take my word back, send nothing" })));
+    expect(api.stopPutsIn).toHaveBeenCalledWith("s1");
+    expect(words()).toContain("Nothing is sent any more, and nothing goes in by itself. Now hold to put the piece in.");
+    expect(within(sheet).getByRole("button", { name: "Hold to put it in" })).toHaveProperty("disabled", false);
   });
 
   it("keeps a refusal it has no offer for as it was said", async () => {

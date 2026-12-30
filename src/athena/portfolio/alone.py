@@ -101,13 +101,13 @@ class Span:
 # --- the night's work -------------------------------------------------------------------------------
 
 
-def _run_words(status: str, code: str, why: str | Phrase) -> tuple[Said, AloneOutcome]:
+def _run_words(status: str, code: str, why: str | Phrase, by_word: bool = False) -> tuple[Said, AloneOutcome]:
     if status == "running":
         return said("alone.run.running"), "unknown"
     if status == "review":
         return said("alone.run.review"), "waiting"
     if status == "done":
-        return said("alone.run.done"), "ok"
+        return said("alone.run.put_in" if by_word else "alone.run.done"), "ok"
     if code == "runs.declined":
         return said("alone.run.declined"), "nothing"
     if code == "runs.nothing_changed":
@@ -132,7 +132,8 @@ def _runs(store: Store, span: Span) -> list[Done]:
         body = json.loads(r["body"])
         coded = body.get("reason_code")
         code = str(coded.get("code", "")) if isinstance(coded, dict) else ""
-        what, outcome = _run_words(r["status"], code, coded if code else str(body.get("reason") or ""))
+        why = coded if code else str(body.get("reason") or "")
+        what, outcome = _run_words(r["status"], code, why, bool(body.get("by_word")))
         title, goal = str(body.get("title") or ""), str(body.get("goal") or "")
         return Done(r["id"], "run", r["at"], what, outcome, r["space_id"], title, of=goal)
 
@@ -319,6 +320,8 @@ def _act(r: sqlite3.Row) -> Done:
             what = said("alone.page.read", title=summary.removeprefix("Read "), site=site)
         else:
             what = said("alone.page.unread", site=site)
+    elif r["action"] == "run_merge" and outcome == "ok":
+        what = said("alone.act.put_in", what=summary)
     else:
         to = said("alone.act.to", what=summary, target=target) if target else None
         words: str | Phrase = to.code if to is not None else summary
@@ -340,6 +343,10 @@ def _acts(store: Store, span: Span) -> list[Done]:
         "SELECT r.id, r.space_id, r.at, r.action, r.target, r.summary, r.outcome, r.reason FROM receipts r"
         " WHERE r.actor IN ('athena', 'routine') AND (r.outcome != 'unknown' OR NOT EXISTS (SELECT 1 FROM"
         " receipts x WHERE x.idem_key = r.idem_key AND x.outcome = 'ok' AND x.rowid > r.rowid))"
+        # a piece of the night's that went in is told as that night's work
+        " AND (r.action != 'run_merge' OR NOT EXISTS (SELECT 1 FROM agent_runs a WHERE a.night IS NOT NULL"
+        " AND a.space_id = r.space_id AND json_valid(a.body)"
+        " AND json_extract(a.body, '$.card') = r.card_id))"
         f" AND {span.of('r.at')}",
         span.params,
     )

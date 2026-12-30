@@ -48,7 +48,7 @@ describe("the devices as the page tells them", () => {
 describe("the line", () => {
   const ask = (near: readonly Form[], far: Form[], over: Partial<Asked> = {}): Asked => ({
     near: near.map((form) => ({ form, back: 1, name: 90 })), far, adds: ["phone", "laptop"],
-    w: 1440, edge: 43, face: 520, high: 300, under: 110, name: 124, said: 160, mirror: false, ...over,
+    w: 1440, edge: 43, high: 300, name: 124, said: 160, mirror: false, ...over,
   });
   const from = (p: Placed) => p.x - p.slot / 2;
   const to = (p: Placed) => p.x + p.slot / 2;
@@ -62,7 +62,7 @@ describe("the line", () => {
     for (const mirror of [false, true])
       for (const w of [1280, 1440, 1920])
         for (const [near, far] of [[years, away], [["desk"], []], [[...years, ...years, ...years], away], [years, []], [["desk"], away]] as [Form[], Form[]][]) {
-          const line = standAll(ask(near, far, { w, face: w * 0.36, mirror }));
+          const line = standAll(ask(near, far, { w, mirror }));
           const at = [...line.near, ...line.far.at, ...line.adds.at];
           expect(at).toHaveLength(near.length + far.length + 2);
           apart(at);
@@ -72,14 +72,6 @@ describe("the line", () => {
             expect(to(p)).toBeLessThanOrEqual(w);
           }
         }
-  });
-
-  it("puts nothing before her face: what stands under it is lower than her chin", () => {
-    for (const mirror of [false, true])
-      for (const near of [years, [...years, ...years, ...years]]) {
-        const line = standAll(ask(near, away, { mirror }));
-        for (const p of [...line.near, ...line.far.at, ...line.adds.at]) if (p.x - p.w / 2 < 520) expect(p.h).toBeLessThanOrEqual(111);
-      }
   });
 
   it("draws those here larger than those away, and leaves their names out only when they do not fit", () => {

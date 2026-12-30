@@ -78,6 +78,7 @@ DAEMON_ENV = (
     "ATHENA_TOKEN",
     "ATHENA_EXTRA_ORIGINS",
     "ATHENA_DATA_DIR",
+    "ATHENA_RENEWS",
     "ATHENA_SHELL_EXE",
     "ATHENA_IDENTITY",
     "ATHENA_PACKAGED",
@@ -111,6 +112,8 @@ KEPT: dict[str, str] = {
     "LOCALAPPDATA": "the operating system's own folder, read to find an installed program",
     "APPDATA": "the operating system's own folder, the bridge's default place of Athena's data (link_bridge)",
     "XDG_DATA_HOME": "the same on Linux; no test starts the bridge without naming a folder",
+    "USERNAME": "whose sign-in starts her (renewal/at_sign_in); no test asks Windows for a real entry",
+    "USERDOMAIN": "the same, with the computer or the domain the account is of",
 }
 
 #: The operating system's proxy readers in urllib, which `getproxies()` falls back on when the

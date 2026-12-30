@@ -42,6 +42,8 @@ export const standing = {
   "standing.closing.what": "Still running: {list}. She keeps at it from the tray, beside the clock. Open Athena there brings the window back, Quit Athena ends it.",
   "standing.closing.schedules": { one: "{n} schedule", other: "{n} schedules" },
   "standing.closing.projects": { one: "the work in {n} project", other: "the work in {n} projects" },
+  "standing.closing.both": { one: "keeping {n} project in step with your other computer", other: "keeping {n} projects in step with your other computers" },
+  "standing.closing.renews": "looking for newer versions of herself",
   "standing.closing.kept": "Your choice is kept. You can change it where a project shows its schedules or how she works.",
   "standing.closing.on": "Close, she goes on",
   "standing.closing.quit": "Close and stop her",

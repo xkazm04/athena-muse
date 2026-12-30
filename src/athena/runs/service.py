@@ -1,6 +1,6 @@
 """A run: one goal of a roadmap, worked by the person's coding agent in a working copy of its own, checked,
-committed on a branch of its own and reported (LIFECYCLE.md, 6). Nothing is pushed, and the merge is a card
-the person signs.
+committed on a branch of its own and reported (LIFECYCLE.md, 6). The merge is a card the person signs, or one
+that goes in on their standing word (`athena.runs.puts_in`), which alone may also send it somewhere.
 
 One run at a time on this computer. A run does not hold `busy`: the person goes on working meanwhile."""
 
@@ -58,6 +58,7 @@ from athena.runs.brief import branch_name, brief, sent_back
 from athena.runs.git import GIT_TIMEOUT_S, Copy, Git, GitError, Lines, LinkedFolder, delete_tree
 from athena.runs.limits import PlanReadings
 from athena.runs.process import Program, watched
+from athena.runs.puts_in import PutsInHost
 from athena.runs.store import AGENT_BROKE, Run, RunTable, kept
 from athena.usage.accounts import account_at
 from athena.usage.readers import LocalOnly
@@ -91,7 +92,7 @@ _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
 #: The ends nobody asked for: the computer slept, or Athena closed.
 _CUT_OFF = frozenset({"runs.slept", "runs.stopped_closing"})
 #: The ends from outside that keep what the agent had changed; a project closed or erased does not.
-_KEEPS = _CUT_OFF | {"runs.stopped"}
+_KEEPS = _CUT_OFF | {"runs.stopped", "runs.renewed"}
 #: What a run says of the version of its work that stands: put back when a mend of it came to nothing.
 _OF_THE_WORK = ("checks", "changed", "tests_gone", "committed")
 #: A failure that says the run's work is not to be built on.
@@ -196,6 +197,7 @@ class Runs:
         self._guards = guard.Guards()
         self._live: dict[str, _Live] = {}
         self._checking: dict[str, _Live] = {}  # signed merges whose checks run now, by run
+        self.putting = PutsInHost(self)  # finished work that goes in by the person's standing word
         self._over: str | None = None  # the night in which nothing more starts by itself, as last seen
         self._closing = False
 
@@ -207,12 +209,47 @@ class Runs:
     def start(self) -> None:
         """Hears the daemon's cards decided and settles what a closed app left of its runs."""
         self._need().events.listen(self._heard)
+        self._need().gate.give_way = self.putting.give_way
         self._reconcile()
+        self.putting.kick()
 
     def shutdown(self) -> None:
         """Ends every run at once and waits until each is written down."""
         self._closing = True
         self._end(lambda live: True, "runs.stopped_closing")
+        self.putting.wait(STOP_WAIT_S)
+
+    def renew(self) -> None:
+        """She starts again as a newer Athena (ADR 0212): as `shutdown`, but each goal waits in the queue
+        and goes on from what was done."""
+        self._closing = True
+        self._end(lambda live: True, "runs.renewed")
+
+    def go_on(self) -> Said | None:
+        """After a renewal: what it stopped begins again, by day too, each once. Answers why one could not;
+        its goal stays queued."""
+        why: Said | None = None
+        for run in self._table().with_status("stopped"):
+            if run.body.get("reason_code", {}).get("code") != "runs.renewed" or run.place.get("went_on"):
+                continue
+            run.place["went_on"] = "1"  # before it is tried: a start that breaks her is not tried for ever
+            self._table().save(run)
+            try:
+                road = openwork.roadmap(self._need(), run.space_id)
+                goal = next((g for g in road["goals"] if g["id"] == run.body["goal"]), None)
+                last = next(
+                    r for r in self._table().of_space(run.space_id) if r.body["goal"] == run.body["goal"]
+                )
+                if goal is None or goal["status"] != "queued" or last.id != run.id:
+                    continue  # the person has moved it since
+                night = nights.night_of(clock.now().astimezone(), *self._hours())
+                self.begin(run.space_id, goal["id"], night=run.night if run.night == night else None)
+            except ApiError as e:
+                why = said("renewal.run_waits", why=e.code or e.reason)
+            except Exception as e:
+                log.warning("a run did not go on after a renewal (%s)", type(e).__name__)
+                why = said("renewal.run_waits", why=said("runs.night_broke").code)
+        return why
 
     async def watch(self) -> None:
         """The night host: looks every minute for a goal to start, then whether the computer is to stay
@@ -222,7 +259,7 @@ class Runs:
             await asyncio.sleep(NIGHT_TICK_S)
             if clock.asleep_since(before) > SLEPT_S:
                 continue
-            for look in (self.tick, self._look_awake):
+            for look in (self.tick, self._look_awake, self.putting.kick):
                 try:
                     await asyncio.to_thread(look)
                 except Exception as e:
@@ -232,9 +269,9 @@ class Runs:
         self._need().awake.look(self._need())
 
     def working(self) -> bool:
-        """Whether a run, or the checks of a signed merge, are going now."""
+        """Whether a run, or the checks of a signed merge, are going now, or a piece is being put in."""
         with self._lock:
-            return bool(self._live or self._checking)
+            return bool(self._live or self._checking) or self.putting.busy
 
     def over(self, night: str) -> bool:
         """Whether the last look of `night` found nothing that can still start in it by itself."""
@@ -279,9 +316,12 @@ class Runs:
         runs = self._table().of_space(space_id)
         out: AgentRuns = {"runs": [run.wire() for run in runs]}
         keeping = set(kept(runs).values())
-        for one in out["runs"]:
+        unasked = openwork.word(daemon, space_id) is None
+        for one, run in zip(out["runs"], runs, strict=True):
             if one["id"] in keeping:
                 one["kept"] = True
+            if unasked and "sent" not in run.place and "waits" in one:
+                del one["waits"], one["waits_code"]
         elsewhere: list[ElsewhereRun] = [
             {
                 "device": r["device"],
@@ -349,6 +389,8 @@ class Runs:
             if base_branch is None:
                 raise ApiError("bad_request", said("runs.detached"))
             chosen = self._choose(road, goal, space_id, sandboxed, night=night)
+            if self.putting.before_begin(space_id, git, top, base_branch):
+                base = git.head(top)[0]
 
             run_id = clock.mint("agrun_")
             work = daemon.data_dir.resolve() / "spaces" / space_id / "work"
@@ -523,6 +565,7 @@ class Runs:
         self._need()
         if self._table().get(run_id) is None:
             raise ApiError("unknown_ref", "no such run")
+        self.putting.stopped(run_id)
         self._end(
             lambda live: live is self._live.get(run_id) or live is self._checking.get(run_id), "runs.stopped"
         )
@@ -611,7 +654,7 @@ class Runs:
         """Starts one run when `now` is in the night window and the night's limits allow. A project whose
         roadmap holds something for the night is told what was started, or why nothing was."""
         daemon = self._daemon
-        if daemon is None or self._closing or self._live or daemon.swarms.going():
+        if daemon is None or self._closing or self._live or daemon.swarms.going() or daemon.renewal.holds():
             return None
         night = nights.night_of((now or clock.now()).astimezone(), *self._hours())
         if night is None:
@@ -720,7 +763,11 @@ class Runs:
         """Runs a signed `run_merge` card: merges only a clean checkout of the branch the run started
         from; raises with why otherwise, and the branch is left as it is. A branch that moved on since the
         run started is first checked with the run merged into it, which takes minutes and holds nothing
-        else up."""
+        else up. One put in on the person's standing word goes the same way (`PutsInHost.merge`)."""
+        if (word := card["args"].get("by_word")) is not None:
+            return self.putting.merge(card, word)
+        if (told := self.putting.sign(card)) is not None:
+            return told
         said_, tip = self._merge(card, None)
         if tip is None:
             return said_
@@ -730,6 +777,7 @@ class Runs:
     def _merge(self, card: Card, checked: _Checked | None) -> tuple[str, str | None]:
         """What the signature came to and None, or ("", the branch's tip) when the merged result has to
         be checked first. `checked`: it was, on that tip, which must still be the tip."""
+        word: str | None = card["args"].get("by_word")
         with self._starting:
             run = self._table().get(str(card["args"].get("run", "")))
             if run is not None and run.status == "done":
@@ -753,7 +801,7 @@ class Runs:
             # with the commit it started from in the branch, a merge brings in its own changes and no more
             plain = shared in (base, head) or (shared is not None and git.holds(top, branch, base))
             if shared == head or (not plain and self._is_in(git, run)):
-                self._merged(run)
+                self._merged(run, word)
                 return said("runs.merged_before").text, None
             if not plain:
                 self._in_order(git, run)
@@ -779,13 +827,17 @@ class Runs:
                     return "", tip
                 title = run.body["title"]
                 mark = {"kind": "piece", "title": title, "run": run.id}
-                git.merge(top, head, versions.message(f"Merge {run.body['branch']}: {title}", **mark))
+                message = versions.message(f"Merge {run.body['branch']}: {title}", **mark)
+                if word is not None:
+                    self.putting.goes_in(git, top, run, card, tip, tree, message)
+                else:
+                    self.putting.signed_in(git, top, run, card, tip, tree, message)
                 if checked is None:  # nothing of an earlier signature's checks is said of this one
                     run.body.pop("merged_checks", None)
             except GitError as e:
                 log.warning("a signed piece did not go in (%s)", e)
                 raise ApiError("bad_request", said("openwork.versions.stuck")) from None
-            self._merged(run)
+            self._merged(run, word)
             if checked is not None and checked.already:
                 return said("runs.merged_already", command=checked.already).text, None
             return self._is_in_words(git, top).text, None
@@ -821,9 +873,9 @@ class Runs:
 
     # --- what stands in a piece's way, and how it goes on (ADR 0173) ------------------------------
 
-    def way(self, run_id: str, how: RunWay) -> Said:
+    def way(self, run_id: str, how: RunWay, *, word: str | None = None) -> Said:
         """The person's answer to what a signature met. None of them signs: the piece waits as before, or
-        is built again."""
+        is built again. `word`: hers, on their standing word given then, which only builds again."""
         run = self._table().get(run_id)
         if run is None:
             raise ApiError("unknown_ref", "no such run")
@@ -841,7 +893,7 @@ class Runs:
                 if how == "pick_up":
                     told = self._pick_up(git, top, run)
                 elif how == "again":
-                    told = self._again(git, top, run)
+                    told = self._again(git, top, run, word)
                 else:
                     told = self._make_way(git, top, run, how)
             except GitError as e:
@@ -883,7 +935,7 @@ class Runs:
         self._table().save(run)
         return said("runs.took_piece", files=versions.in_words(way))
 
-    def _again(self, git: Git, top: Path, run: Run) -> Said:
+    def _again(self, git: Git, top: Path, run: Run, word: str | None = None) -> Said:
         """The piece is left out and its goal built once more, on the person's version. The next agent is
         told what they changed in the files both had changed, and that it stays."""
         daemon = self._need()
@@ -895,13 +947,15 @@ class Runs:
         self._table().save(run)
         words = said("runs.again")
         card = run.body.get("card")
-        if card is None or not daemon.gate.withdraw(card, words.text, declined=True):
+        if card is None or not daemon.gate.withdraw(card, words.text, declined=True, word=word):
             raise ApiError("bad_request", said("runs.merge_no_run"))
         left = self._table().get(run.id)
         if left is None or left.status != "stopped":  # heard as any other no (`_dropped`)
             raise ApiError("bad_request", said("runs.merge_no_run"))
         _why(left, words)
         left.place.pop("kept", None)  # its work does not fit: nothing goes on from it
+        if word is not None:  # once for a goal
+            left.place["again_by_her"] = "1"
         self._table().save(left)
         self._goal(left, "queued")
         try:
@@ -1266,19 +1320,27 @@ class Runs:
 
     def signed(self, card: Card) -> str | None:
         """What a signed merge that was cut off came to: its words when the commit is merged, else None."""
-        run = self._table().get(str(card["args"].get("run", "")))
+        run, word = self._table().get(str(card["args"].get("run", ""))), card["args"].get("by_word")
         if run is not None and run.status == "done":  # it had got that far, however the branch has the work
-            self._merged(run)
+            self._merged(run, word)
             return said("runs.merged").text
         if run is None or not run.place.get("head") or not Path(run.place["repo"]).is_dir():
             return None
         if not self._git().merged(Path(run.place["repo"]), run.place["head"], run.place["base_branch"]):
             return None
-        self._merged(run)
+        self._merged(run, word)
         return said("runs.merged").text
 
-    def _merged(self, run: Run) -> None:
+    def _merged(self, run: Run, word: str | None = None) -> None:
+        """`word`: it went in on the person's standing word, given then."""
+        if word is not None and run.status != "done":
+            run.body["by_word"] = True
+            run.place["put_in"], run.place["put_by"] = clock.now_iso(), word
         run.status = "done"
+        for told in ("sent", "put"):
+            run.place.pop(told, None)
+        for told in ("waits", "waits_code"):
+            run.body.pop(told, None)
         checks = self._named_checks(run)
         with self._need().store.tx():
             self._table().save(run)
@@ -1374,7 +1436,8 @@ class Runs:
     # --- a project going away -------------------------------------------------------------------------
 
     def close_space(self, space_id: str) -> None:
-        """Ends what runs in a project that is being closed."""
+        """Ends what runs in a project that is being closed, and the word that its work goes in."""
+        self.putting.end(space_id)
         self._end(lambda live: live.space_id == space_id, "runs.stopped_closed")
 
     def held(self, space_id: str) -> list[Run]:
@@ -2037,10 +2100,13 @@ class Runs:
         }
         label = said("runs.merge_card", goal=body["title"])
         with daemon.store.tx():
+            if (to := self.putting.sends(run)) is not None:  # a signature sends it too, and the card says so
+                asks["sends"] = to
             run.body["card"] = daemon.gate.file(run.space_id, "run_merge", asks, label)["id"]
             self._table().save(run)
             if instead is not None:
                 daemon.gate.withdraw(*instead)
+        self.putting.kick()
 
     def _named_runs(self, run: Run, key: str) -> list[dict[str, str]]:
         """The runs a list of `run`'s names, each with its goal's title, for its card."""
@@ -2227,7 +2293,8 @@ class Runs:
                 elif failed:
                     reason = said("runs.check_failed", command=failed)
                 else:
-                    reason = said("runs.stopped_closing")
+                    renewed = daemon.renewal.cut_off()
+                    reason = said("runs.renewed" if renewed else "runs.stopped_closing")
                 _why(run, reason)
                 scratch = copy.root.with_name(f"{run.id}.scratch")
                 if not (moved or run.place.get("unrestored")):
@@ -2277,7 +2344,7 @@ class Runs:
         for card in daemon.gate.list("waiting"):  # the newest first
             run = table.get(str(card["args"].get("run", ""))) if card["action"] == "run_merge" else None
             if run is not None and run.status == "done":
-                daemon.gate.settle(card["id"], said("runs.merged").text)
+                daemon.gate.settle(card["id"], said("runs.merged").text, word=run.place.get("put_by"))
                 log.warning("the card of a merged run was ended")
                 continue
             if run is None or run.status != "review" or run.body.get("card") == card["id"]:
@@ -2584,7 +2651,7 @@ def _belongs(run: Run) -> tuple[str, str | None]:
     code, left = run.body.get("reason_code", {}).get("code"), run.id if run.place.get("kept") else None
     if code in ("runs.stopped", "runs.declined", "runs.merge_gone"):
         return "proposed", None
-    if code == "runs.slept":
+    if code in ("runs.slept", "runs.renewed"):
         return "queued", left
     return run.place.get("was", "proposed"), left if run.body.get("continues") else None
 

@@ -56,7 +56,7 @@ async def watch(daemon: Daemon) -> None:
 
 def tick(daemon: Daemon) -> bool:
     """One look. True when something was read or written."""
-    if daemon.store.read_only or not daemon.routines.claim(CLAIM):
+    if daemon.store.read_only or daemon.renewal.holds() or not daemon.routines.claim(CLAIM):
         return False
     try:
         now = clock.now()

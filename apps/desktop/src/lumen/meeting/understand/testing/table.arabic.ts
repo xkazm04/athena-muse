@@ -195,23 +195,6 @@ export const ARABIC: Table = {
     openai: عبر ChatGPT
     text: نص فقط | لا أريد التحدث | لا صوت | بدون صوت
   `,
-  twin: `
-    ask: ماذا تقرئين؟
-    ask why: لماذا؟
-    gmail: Gmail | جيميل
-    no: ليس الآن | لا
-    paste: سألصق بضع رسائل
-    said: لا تقرئي بريدي
-    slack: Slack
-    yes: نعم
-  `,
-  draft: `
-    no: لا
-    said: ليس هذا أسلوبي | هذا ليس أنا
-    short: أقصر
-    warm: أدفأ
-    yes: هذا أسلوبي | نعم
-  `,
   wake: `
     no: ليس اليوم | لا | لا ترسلي | غدا
     said: لا ترسليها

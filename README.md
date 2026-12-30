@@ -47,9 +47,9 @@ hands the conversation back when it is not sure, or when money comes up.
 Pair a second computer or your phone, talk to her by voice, or reach her from Claude Desktop and ChatGPT over MCP.
 Whatever connects gets only what you ticked, and signing stays in Athena's own window.
 
-| ![Your Twins and what waits for you](docs/readme/shots/10-twins.png) | ![Your computers and your phone](docs/readme/shots/13-devices.png) |
+| ![A project's Twin and what waits for you](docs/readme/shots/10-twins.png) | ![Your computers and your phone](docs/readme/shots/13-devices.png) |
 |---|---|
-| Your Twins, and what waits for you | Your computers and your phone |
+| A project's Twin, and what waits for you | Your computers and your phone |
 
 ## What you can rely on
 

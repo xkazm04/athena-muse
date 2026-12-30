@@ -99,6 +99,10 @@
     "en": "Letting her read a source in a project",
     "slots": []
   },
+  "action.twin_add": {
+    "en": "Adding a twin to the project",
+    "slots": []
+  },
   "action.twin_note": {
     "en": "A twin's Notion note its channel does not let go alone",
     "slots": []
@@ -124,6 +128,12 @@
     "slots": [
       "what",
       "why"
+    ]
+  },
+  "alone.act.put_in": {
+    "en": "Put in, on your word: {what}",
+    "slots": [
+      "what"
     ]
   },
   "alone.act.to": {
@@ -287,6 +297,10 @@
   },
   "alone.run.nothing": {
     "en": "Worked on it and changed nothing",
+    "slots": []
+  },
+  "alone.run.put_in": {
+    "en": "Built a piece, and put it in on your word",
     "slots": []
   },
   "alone.run.review": {
@@ -1010,6 +1024,23 @@
       "words"
     ]
   },
+  "cards.twin.add": {
+    "en": "Add a twin that writes to people as you in this project: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "cards.twin.add.read": {
+    "en": "Add a twin that writes to people as you in this project: \"{why}\"? It came from a turn that read {read}.",
+    "slots": [
+      "read",
+      "why"
+    ]
+  },
+  "cards.twin.added": {
+    "en": "Your twin is in this project. It writes to nobody until you have set it up together.",
+    "slots": []
+  },
   "cards.twin.copy.first": {
     "en": "Copy a first message to {who} and send it yourself in WhatsApp",
     "slots": [
@@ -1051,6 +1082,10 @@
     "slots": [
       "where"
     ]
+  },
+  "cards.twin.there": {
+    "en": "This project has a twin already, so nothing was added.",
+    "slots": []
   },
   "cards.twin.web.bio": {
     "en": "Message {who} through their bio link",
@@ -4976,6 +5011,184 @@
       "n"
     ]
   },
+  "renewal.back_data": {
+    "en": "The newer version did not start, or did not keep running. She went back, and your data went back to how it was when the newer one opened it. What was added after that is kept in {file}.",
+    "slots": [
+      "file"
+    ]
+  },
+  "renewal.back_no_data": {
+    "en": "The newer version did not keep running, and your data could not be put back to how it was before it. What she wrote down about it is in the file renew.log, in her data.",
+    "slots": []
+  },
+  "renewal.back_packages": {
+    "en": "The programs the newer version needs could not be installed in her folder. She went back.",
+    "slots": []
+  },
+  "renewal.back_start": {
+    "en": "The newer version did not start, or did not keep running. She went back.",
+    "slots": []
+  },
+  "renewal.closed": {
+    "en": "Athena was closed before the newer version was started. She tries again.",
+    "slots": []
+  },
+  "renewal.lately": {
+    "en": {
+      "one": "She renewed herself less than {n} hour ago. She does it again after that.",
+      "other": "She renewed herself less than {n} hours ago. She does it again after that."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "renewal.linked": {
+    "en": "She runs from a second working copy of her folder. Only the first one renews itself.",
+    "slots": []
+  },
+  "renewal.local_only": {
+    "en": "Local-only is on, so she does not look for newer versions.",
+    "slots": []
+  },
+  "renewal.no_checkout": {
+    "en": "This Athena was not started from a folder she can renew.",
+    "slots": []
+  },
+  "renewal.no_helper": {
+    "en": "The program that starts her again could not be started. She tries again.",
+    "slots": []
+  },
+  "renewal.no_origin": {
+    "en": "The folder she runs from names no address that new versions come from.",
+    "slots": []
+  },
+  "renewal.no_packages": {
+    "en": "The programs the newer version needs could not be fetched. She tries again.",
+    "slots": []
+  },
+  "renewal.no_room": {
+    "en": "There is too little room on this computer to try the newer version: {need} GB are needed.",
+    "slots": [
+      "need"
+    ]
+  },
+  "renewal.no_shell": {
+    "en": "She can do this once she was started again as an app from her own folder, on your own data.",
+    "slots": []
+  },
+  "renewal.no_start": {
+    "en": "Windows did not take the entry that starts her after you sign in ({why}). She renews herself all the same, but after a restart of Windows you start her yourself.",
+    "slots": [
+      "why"
+    ]
+  },
+  "renewal.no_start_here": {
+    "en": "She starts by herself after a sign-in only on Windows. After a restart of this computer you start her yourself.",
+    "slots": []
+  },
+  "renewal.no_tools": {
+    "en": "She needs git, node, uv and pnpm for this, and {name} was not found.",
+    "slots": [
+      "name"
+    ]
+  },
+  "renewal.not_main": {
+    "en": "The folder she runs from does not have its branch main open.",
+    "slots": []
+  },
+  "renewal.not_reached": {
+    "en": "The address new versions come from did not answer. She tries again.",
+    "slots": []
+  },
+  "renewal.off_now": {
+    "en": "She renews herself only once you have said yes.",
+    "slots": []
+  },
+  "renewal.origin_unsafe": {
+    "en": "The address new versions come from is not a protected one, so what comes from there could be changed on the way.",
+    "slots": []
+  },
+  "renewal.other_address": {
+    "en": "New versions would come from another address than the one you said yes to. Say yes again if that is right.",
+    "slots": []
+  },
+  "renewal.own_changes": {
+    "en": "The newer version changes files that were changed here too: {files}.",
+    "slots": [
+      "files"
+    ]
+  },
+  "renewal.own_versions": {
+    "en": {
+      "one": "Her folder has {n} version that is not at the address new ones come from. She does not mix them.",
+      "other": "Her folder has {n} versions that are not at the address new ones come from. She does not mix them."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "renewal.packaged": {
+    "en": "This Athena was installed. She says when a newer one is out, and you install it yourself.",
+    "slots": []
+  },
+  "renewal.read_again": {
+    "en": "The address has changed since it was shown to you. Read it again before you say yes.",
+    "slots": []
+  },
+  "renewal.refused": {
+    "en": "Her folder could not be moved to the newer version, because something in it had changed. She tries again.",
+    "slots": []
+  },
+  "renewal.run_waits": {
+    "en": "The work she had stopped waits in the queue, because it could not go on: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "renewal.say_what": {
+    "en": "Say whether she may renew herself, or that she looks now.",
+    "slots": []
+  },
+  "renewal.stuck": {
+    "en": "The newer version did not start, and her folder could not be moved back, because something in it had changed. It is left as it is.",
+    "slots": []
+  },
+  "renewal.stuck_there": {
+    "en": "Her folder refused to move to the newer version several times. The one from before runs; the next one is tried.",
+    "slots": []
+  },
+  "renewal.try_answer": {
+    "en": "The newer version did not start.",
+    "slots": []
+  },
+  "renewal.try_app": {
+    "en": "The app of the newer version could not be built.",
+    "slots": []
+  },
+  "renewal.try_cut_off": {
+    "en": "The try of the newer version was cut off several times.",
+    "slots": []
+  },
+  "renewal.try_data": {
+    "en": "The newer version did not open a copy of your data.",
+    "slots": []
+  },
+  "renewal.try_folder": {
+    "en": "The newer version could not be put into a folder to try it.",
+    "slots": []
+  },
+  "renewal.try_packages": {
+    "en": "The programs the newer version needs could not be installed.",
+    "slots": []
+  },
+  "renewal.try_window": {
+    "en": "The window of the newer version could not be built.",
+    "slots": []
+  },
+  "renewal.under_way": {
+    "en": "Something is being merged or moved in her folder. She waits until that is done.",
+    "slots": []
+  },
   "report.checklist.kind": {
     "en": "a checklist ticks the items of one list",
     "slots": []
@@ -5477,6 +5690,12 @@
     "en": "An agent is already working. One run at a time.",
     "slots": []
   },
+  "runs.card_sends": {
+    "en": "Signed, it is sent to {remote} as well.",
+    "slots": [
+      "remote"
+    ]
+  },
   "runs.check_failed": {
     "en": "A check did not pass: {command}",
     "slots": [
@@ -5767,10 +5986,67 @@
       "goal"
     ]
   },
+  "runs.put_in": {
+    "en": "Athena put it in, on your word of {day}.",
+    "slots": [
+      "day"
+    ]
+  },
+  "runs.put_in_as": {
+    "en": "Athena put it in as version {version}, on your word of {day}.",
+    "slots": [
+      "day",
+      "version"
+    ]
+  },
+  "runs.put_in_late": {
+    "en": "It had been sent to {remote} before you left it out, so it is in.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.put_in_sent": {
+    "en": "It is at {remote} too.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.renewed": {
+    "en": "Athena renewed herself while it ran. The goal is queued again, to go on from where it was.",
+    "slots": []
+  },
+  "runs.sends_not": {
+    "en": "Pieces are not sent anywhere now, though this card said so when you read it. Read it again, then sign.",
+    "slots": []
+  },
+  "runs.sends_now": {
+    "en": "Pieces are sent to {remote} now, and this card did not say so when you read it. Read it again, then sign.",
+    "slots": [
+      "remote"
+    ]
+  },
   "runs.setup_failed": {
     "en": "Setup did not pass, so no agent was started: {command}",
     "slots": [
       "command"
+    ]
+  },
+  "runs.sign_away": {
+    "en": "{remote} cannot be reached, so nothing was sent or put in. Sign again later.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.sign_moving": {
+    "en": "{remote} changed each time while this was tried with it, so nothing was put in. Sign again.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.sign_sign_in": {
+    "en": "{remote} did not let this computer in, so nothing was sent or put in. Sign in with your own program once, then sign here again.",
+    "slots": [
+      "remote"
     ]
   },
   "runs.slept": {
@@ -5812,6 +6088,158 @@
       "files"
     ]
   },
+  "runs.waits_ahead": {
+    "en": "Your version holds something that is not at {remote} yet. It is yours to send; until then nothing goes in or is sent.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.waits_apart": {
+    "en": "It would be sent, and {files} is a large file whose content is kept apart from the versions. Athena cannot send that along, so it would be missing there.",
+    "slots": [
+      "files"
+    ]
+  },
+  "runs.waits_away": {
+    "en": "{remote} cannot be reached. Athena tries again.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.waits_branch": {
+    "en": "It was built for {other}, and your word is for {branch}.",
+    "slots": [
+      "branch",
+      "other"
+    ]
+  },
+  "runs.waits_by_itself": {
+    "en": "It changes what runs by itself, on a computer or where it is sent: {files}",
+    "slots": [
+      "files"
+    ]
+  },
+  "runs.waits_check": {
+    "en": "This check did not simply pass: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "runs.waits_home": {
+    "en": "It would be sent, and {file} names your own folder on this computer.",
+    "slots": [
+      "file"
+    ]
+  },
+  "runs.waits_key": {
+    "en": "It would be sent, and something in {file} looks like a key or a password.",
+    "slots": [
+      "file"
+    ]
+  },
+  "runs.waits_large": {
+    "en": "It would be sent, and it is too large to be looked through for keys first.",
+    "slots": []
+  },
+  "runs.waits_mail": {
+    "en": "It would be sent, and {file} holds your e-mail address.",
+    "slots": [
+      "file"
+    ]
+  },
+  "runs.waits_missing": {
+    "en": "{remote} has no {branch} yet. Send it there once yourself.",
+    "slots": [
+      "branch",
+      "remote"
+    ]
+  },
+  "runs.waits_moving": {
+    "en": "{remote} changed each time while this was tried with it. Athena tries again.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.waits_objections": {
+    "en": "The second reader still holds something against it.",
+    "slots": []
+  },
+  "runs.waits_offline": {
+    "en": "Local-only is on, so nothing is fetched or sent.",
+    "slots": []
+  },
+  "runs.waits_open": {
+    "en": "It was built without a sandbox.",
+    "slots": []
+  },
+  "runs.waits_refused": {
+    "en": "{remote} did not take it: {why}",
+    "slots": [
+      "remote",
+      "why"
+    ]
+  },
+  "runs.waits_refused_unsaid": {
+    "en": "{remote} did not take it, and did not say why.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.waits_restored": {
+    "en": "Something changed this folder's hidden settings while it was built.",
+    "slots": []
+  },
+  "runs.waits_sent": {
+    "en": "It is at {remote}, and does not stand in your folder yet. {why}",
+    "slots": [
+      "remote",
+      "why"
+    ]
+  },
+  "runs.waits_sign_in": {
+    "en": "{remote} did not let this computer in, and Athena signs in nowhere by herself. Sign in with your own program once; she tries again.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.waits_stopped": {
+    "en": "You stopped it while Athena tried it, so it waits for you.",
+    "slots": []
+  },
+  "runs.waits_taken_back": {
+    "en": "You took your word back before it went in.",
+    "slots": []
+  },
+  "runs.waits_tests_gone": {
+    "en": "It takes tests away: {files}",
+    "slots": [
+      "files"
+    ]
+  },
+  "runs.waits_unread": {
+    "en": "No second reader has read it to the end.",
+    "slots": []
+  },
+  "runs.waits_unsure": {
+    "en": "It was sent to {remote} and no answer came, so it may be there. Athena looks again.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.waits_untested": {
+    "en": "No check of it says that a test ran.",
+    "slots": []
+  },
+  "runs.waits_unwritten": {
+    "en": "What is new at {remote} could not be written into your folder, which stands as it was.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.waits_yours_gone": {
+    "en": "Lines you had written are not in it any more.",
+    "slots": []
+  },
   "runs.way_chapter": {
     "en": "Several agents built this together, so none can build it again alone. Leave it out.",
     "slots": []
@@ -5822,6 +6250,52 @@
   },
   "runs.way_clear": {
     "en": "Nothing of yours is in its way any more. Sign again.",
+    "slots": []
+  },
+  "runs.word_branch": {
+    "en": "Your word is for {branch}, and the folder shows {other} now. Nothing goes in meanwhile.",
+    "slots": [
+      "branch",
+      "other"
+    ]
+  },
+  "runs.word_changed": {
+    "en": "This changed since you read it. Read it again.",
+    "slots": []
+  },
+  "runs.word_day": {
+    "en": {
+      "one": "{n} finished piece went in today, the most for one day. The next goes in tomorrow.",
+      "other": "{n} finished pieces went in today, the most for one day. The next go in tomorrow."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "runs.word_no_reader": {
+    "en": "No second reader looks at finished work: that is off in Settings, and only what one has read goes in by itself.",
+    "slots": []
+  },
+  "runs.word_no_sandbox": {
+    "en": "Agents work without a sandbox here, and only what was built in one goes in by itself.",
+    "slots": []
+  },
+  "runs.word_no_tests": {
+    "en": "No check is agreed for this project, and only what passed its tests goes in by itself.",
+    "slots": []
+  },
+  "runs.word_nowhere": {
+    "en": "Finished work here is sent nowhere. Give your word without sending.",
+    "slots": []
+  },
+  "runs.word_remote": {
+    "en": "Your word is for {remote}, and this project is sent somewhere else now. Nothing goes in or is sent until you give it again.",
+    "slots": [
+      "remote"
+    ]
+  },
+  "runs.words_beside": {
+    "en": "the words that go with it",
     "slots": []
   },
   "sandbox.file_name": {
@@ -6963,6 +7437,10 @@
   },
   "twins.paused.you": {
     "en": "You paused it.",
+    "slots": []
+  },
+  "twins.unkept": {
+    "en": "This is not kept as a project yet, so it cannot have a twin.",
     "slots": []
   }
 }

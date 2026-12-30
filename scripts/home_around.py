@@ -258,7 +258,12 @@ def evening(_: datetime) -> Around:
     return Around(claude=(Plan(CLAUDE, (Limit("session", 21, 110, 3.4), Limit("week", 8, 6, 151))),))
 
 
-LIVES = {"evening": evening, "month": month, "years": years, "many": years}
+def sample(filled: datetime) -> Around:
+    """The month, and a device that waits to be let in (`sample_world.py`)."""
+    return replace(month(filled), asking="Kitchen tablet (simulated)")
+
+
+LIVES = {"evening": evening, "month": month, "years": years, "many": years, "sample": sample}
 
 
 # --- the programs ---------------------------------------------------------------------------------------
@@ -317,7 +322,7 @@ class Printed(Programs):
         return CliResult([json.dumps(answer)], "", 0)
 
 
-def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
+def _plans(daemon: Daemon, around: Around, filled: datetime, again: bool) -> None:
     """Both plans watched and read since long ago (`home_readings.py`), and Claude in use."""
     import home_ledger  # they stand beside this file, which a test loads by its path
     import home_readings
@@ -325,17 +330,18 @@ def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
     usage = daemon.usage
     programs = Printed(around, filled)
     usage.accounts.programs = programs
-    for plan in around.claude[1:]:
+    for plan in () if again else around.claude[1:]:
         rows = usage.accounts.add({"label": plan.account.split("@")[0].capitalize()})
         usage.accounts.use(rows[-1]["id"])
     kept = usage.params.get
     watched = {"watch.claude_code": "on", "watch.codex": "on" if around.codex is not None else "off"}
     usage.params.get = lambda key: watched.get(key) or kept(key)  # type: ignore[method-assign]
-    programs.when = filled
-    home_readings.put(daemon, around, filled)
-    home_ledger.whose(daemon, filled)
-    usage.plans.poll(daemon, force=True, now=filled)
-    programs.when = None
+    if not again:
+        programs.when = filled
+        home_readings.put(daemon, around, filled)
+        home_ledger.whose(daemon, filled)
+        usage.plans.poll(daemon, force=True, now=filled)
+        programs.when = None
     usage.acting.runs = lambda _daemon: {"claude_code": MODEL}  # type: ignore[method-assign]
     usage.acting.holding = lambda d, now=None: [  # type: ignore[method-assign]
         held for held in [usage.acting.hold(d, "claude_code", MODEL, now)] if held is not None
@@ -345,7 +351,7 @@ def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
     usage.money._seal = MemorySeal()
     ours, summed = {k["provider"] for k in around.keys}, usage.money.view
     for key in around.keys:
-        if "budget_usd" in key:
+        if "budget_usd" in key and not again:
             usage.params.set(f"budget_usd.{key['provider']}", key["budget_usd"])
     usage.money.view = lambda daemon, now=None: [  # type: ignore[method-assign]
         k | {"real": {"state": "no_key", "tried": False}}
@@ -357,7 +363,7 @@ def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
 # --- the computers --------------------------------------------------------------------------------------
 
 
-def _computers(daemon: Daemon, around: Around, folder: Path, filled: datetime) -> None:
+def _computers(daemon: Daemon, around: Around, folder: Path, filled: datetime, again: bool) -> None:
     moment: datetime | None = None
     host = MadeUpHost(
         folder / "made-up-computers",
@@ -366,20 +372,25 @@ def _computers(daemon: Daemon, around: Around, folder: Path, filled: datetime) -
         now=lambda: moment or datetime.now(UTC),
     )
     host.network = "up" if around.computers else "absent"
-    host.identity.rename("Desk")
+    if not again:
+        host.identity.rename("Desk")
+    held = {row.peer_id for row in host.registry.rows()}
     named: dict[str, Computer] = {}
     for n, computer in enumerate(around.computers):
         peer_id, token = f"dev_{n:012x}", f"made-up-{n}"
         moment = filled - computer.seen
-        host.registry.admit(
-            peer_id,
-            name=computer.name,
-            kind=computer.kind,
-            grants=["chat", "work"] if computer.kind == "pc" else ["chat"],
-            token=token,
-            expires_days=None,
-        )
-        host.registry.touch(peer_id)
+        if not again:
+            host.registry.admit(
+                peer_id,
+                name=computer.name,
+                kind=computer.kind,
+                grants=["chat", "work"] if computer.kind == "pc" else ["chat"],
+                token=token,
+                expires_days=None,
+            )
+            host.registry.touch(peer_id)
+        elif peer_id not in held:  # the person took it out in an earlier run
+            continue
         if computer.kind == "pc":
             named[token] = computer
             host.keys.keep(peer_id, "http://127.0.0.1:9", token)  # never asked: the hello is made up
@@ -395,7 +406,7 @@ def _computers(daemon: Daemon, around: Around, folder: Path, filled: datetime) -
     host.presence.hello = hello
     host.presence.overlay = frozenset
     daemon.peers = host
-    if around.asking:
+    if around.asking and around.asking not in {row.name for row in host.registry.rows()}:
         asks(host, host.pairings.open_window("phone"), around.asking, stays=timedelta(days=1))
     install(daemon, host, lambda token, name: named.update({token: Computer(name)}))
 
@@ -420,9 +431,9 @@ class MadeUp(Friends):
         (self.met if fp in self.there else self.missed)(daemon, fp)
 
 
-def _friends(daemon: Daemon, around: Around, ids: dict[str, str], filled: datetime) -> None:
+def _friends(daemon: Daemon, around: Around, ids: dict[str, str], filled: datetime, again: bool) -> None:
     keys = {f.name: Keys(sha256(f"made up {f.name}".encode()).digest()) for f in around.friends}
-    for project in dict.fromkeys(p for f in around.friends for p in f.projects):
+    for project in () if again else dict.fromkeys(p for f in around.friends for p in f.projects):
         share = streams.share(daemon, ids[project], "Robin")
         for friend in (f for f in around.friends if project in f.projects):
             who = keys[friend.name]
@@ -457,14 +468,19 @@ MORE = (
 )
 
 
-def put(daemon: Daemon, life: str, ids: dict[str, str], folder: Path) -> None:
-    """Puts a life's surroundings into a daemon that is about to be served."""
-    filled = clock.now().replace(microsecond=0)
+def put(
+    daemon: Daemon, life: str, ids: dict[str, str], folder: Path, *, filled: datetime | None = None
+) -> None:
+    """Puts a life's surroundings into a daemon that is about to be served. `filled`: the moment they were put
+    there before, for a folder that is opened again: its rows are left as the person left them, and only what
+    lives in the process is put back."""
+    again = filled is not None
+    filled = filled or clock.now().replace(microsecond=0)
     around = LIVES[life](filled)
     more = DEVICES - 1 - len(around.computers) - bool(around.asking)
     around = replace(around, computers=around.computers + MORE[: max(0, more)])
-    _plans(daemon, around, filled)
-    _computers(daemon, around, folder, filled)
+    _plans(daemon, around, filled, again)
+    _computers(daemon, around, folder, filled, again)
     if around.friends:
         roster.keys_for(daemon)
-        _friends(daemon, around, ids, filled)
+        _friends(daemon, around, ids, filled, again)

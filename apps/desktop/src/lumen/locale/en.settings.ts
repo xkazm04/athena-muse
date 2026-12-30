@@ -219,7 +219,7 @@ export const settings = {
   "settings.manner.name.keep": "Keep it",
   "settings.manner.about.lead": "Four dials set how she writes: warmth, brevity, challenge and initiative.",
   "settings.manner.about.never": "She never starts an emotional check-in, whatever the dials say.",
-  "settings.manner.about.twins": "A twin keeps its own dials, set on the twin's page.",
+  "settings.manner.about.twins": "A twin keeps its own dials, set on its page in the project.",
   "settings.manner.about.voice": "How much she says aloud is set under Voice.",
 
   // voice

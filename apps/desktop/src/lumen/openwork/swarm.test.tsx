@@ -448,6 +448,13 @@ describe("when it is over", () => {
     expect(swarm.queryByRole("button", { name: "Draft a new plan" })).toBeNull();
   });
 
+  it("tells a chapter the person signed from one that went in on their word", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: CHAPTER_RUNS.map((r, i) => ({ ...r, status: "done" as const, ...(i ? { by_word: true } : {}) })) });
+    const swarm = await openOver(HANDED);
+    expect(swarm.getAllByText("You signed this chapter. It is in your version.")).toHaveLength(1);
+    expect(swarm.getAllByText("Athena put this chapter in, on your word. It is in your version.")).toHaveLength(1);
+  });
+
   it("does not call a chapter gone while the runs are not read", async () => {
     vi.mocked(api.agentRuns).mockRejectedValue(damaged());
     const swarm = await openOver(HANDED);

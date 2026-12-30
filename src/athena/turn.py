@@ -93,6 +93,7 @@ from athena.spend import Budget, Hold, SpendRefused
 from athena.standing import tools as standing_tools
 from athena.standing import trust as standing_trust
 from athena.tidy import differ
+from athena.twins import propose
 from athena.usage import tools as usage_tools
 from athena.usage.params import Params
 
@@ -670,6 +671,7 @@ OWN: frozenset[str] = frozenset(
     | need_turn.NAMES
     | standing_tools.NAMES
     | goal_done.NAMES
+    | propose.NAMES
     | handover.NAMES
     | begin.NAMES
 )
@@ -748,6 +750,10 @@ def _door(
         if not core:
             return Dispatched(NOT_OFFERED, refused=True)
         return goal_done.act(daemon, space_id, call.arguments, source)
+    if name in propose.NAMES:  # ADR 0207: a twin for the project, in a turn of hers there only
+        if space_id == "" or not _hers(source, core):
+            return Dispatched(NOT_OFFERED, refused=True)
+        return propose.act(daemon, space_id, call.arguments, source)
     if name in partner.NAMES:  # ADR 0119: the projects seen from outside them, in her own turn there only
         if space_id != "" or not _hers(source, core):
             return Dispatched(NOT_OFFERED, refused=True)
@@ -1243,6 +1249,7 @@ def _stream(
                 tools += usage_tools.offered()  # the person's plans are no app's business
                 tools += standing_tools.offered(daemon, space_id)
                 tools += goal_done.offered(daemon, space_id)
+                tools += propose.offered(daemon, space_id)
                 messages[0]["content"] += standing_tools.frame(daemon, space_id)
             tools += apps_tools.offered(daemon, space_id)
             if company is not None:
@@ -1708,6 +1715,8 @@ def execute(daemon: Daemon, card: Card) -> str:
         return briefs.sign(daemon, card)
     if card["action"] == "add_app":
         return _sign_add_app(daemon, space_id, args)
+    if card["action"] == "twin_add":  # a twin for this project, still to be set up
+        return propose.sign(daemon, card)
     if card["action"] == "app_act":
         return apps_tools.execute(daemon, card)
     if card["action"] == "agent_grant":  # an outside agent's unattended calls (spark agent-leases)

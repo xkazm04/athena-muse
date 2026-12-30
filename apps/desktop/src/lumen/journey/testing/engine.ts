@@ -178,7 +178,7 @@ export class FakeEngine {
     }
   }
 
-  sign(id: string, rev: number): BuildUpSigned {
+  sign(id: string, rev: number, twin?: false): BuildUpSigned {
     const b = this.get(id);
     if (!b.signature || b.state !== "ready") throw new FakeError(409, "conflict", "Nothing is ready to sign.");
     if (rev !== b.rev) throw new FakeError(409, "review_stale", "The build-up changed since you read it.");
@@ -206,6 +206,8 @@ export class FakeEngine {
       buildup: signed,
       space: { id: space_id, name: plan.title, brief: b.sentence, apps: [], hue: 210, created: AT, updated: AT, counts: { episodes: 0, facts: 0 }, built_up: true },
       workspace,
+      // the twin its paper proposes is made with it, unless the person left it out
+      ...(plan.twin && twin !== false ? { twin: `twn_fake${this.n}` } : {}),
     };
   }
 

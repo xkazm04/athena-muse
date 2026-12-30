@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from athena import language, meeting_words, spoken
-from athena.contracts import LABEL_MAX, EngineId, Probe, TalkDetail
+from athena.contracts import LABEL_MAX, TWIN_WHY_MAX, EngineId, Probe, TalkDetail
 from athena.engine import EngineError, TextDelta, ToolCall, Usage, showcase
 from athena.many import ask as many_ask
 from athena.needs import scripted as need_scripted
@@ -17,6 +17,7 @@ from athena.needs import scripted_threads
 #: How the answer to a call that filed a card begins its note (`turn.CARD_WAITS`).
 CARD_FILED = "(The card waits for the person's signature"
 
+_A_TWIN = re.compile(r"\btwin\b", re.IGNORECASE)
 URL = re.compile(r"https?://[^\s,;)\"']+", re.IGNORECASE)
 
 
@@ -187,7 +188,8 @@ def _twin_stage(messages: list[dict[str, Any]], said: str) -> tuple[str, list[To
     t = _Twin()
     if step == 0:
         t.add("p_name", "who", "name", "Partnerships", "the name I'd give it")
-        t.add("p_purpose", "who", "purpose", said, quote=said)
+        if "### Agreed before you began" not in system:  # else what it is for was signed already
+            t.add("p_purpose", "who", "purpose", said, quote=said)
         t.add(
             "p_mtype",
             "mission",
@@ -197,7 +199,8 @@ def _twin_stage(messages: list[dict[str, Any]], said: str) -> tuple[str, list[To
         )
     elif step == 1:
         t.add("p_sign", "who", "line", "Signs " + _lower_first(said), quote=said)
-        t.add("p_gmail", "channels", "gmail", "Gmail", "waiting for you to sign in")
+        if "- [p_gmail] " not in system:
+            t.add("p_gmail", "channels", "gmail", "Gmail", "waiting for you to sign in")
     elif step == 4:
         if "formal" in low:
             t.add("p_v5", "voice", "line", "First message: full sentences, no slang", quote=said)
@@ -653,6 +656,10 @@ class ScriptedEngine:
             return said["brief"], ToolCall("call_sim1", "propose_brief", {"brief": brief})
         if url and "app" in low and "add_app" in offered:
             return said["app"], ToolCall("call_sim1", "add_app", {"origin": url.group(0)})
+        if _A_TWIN.search(text) and "twin_add" in offered:
+            why = _cut(f"(Simulated) You asked for it here: {' '.join(text.split())}", TWIN_WHY_MAX)
+            lines = [k for k in ("gmail", "outlook", "slack", "whatsapp") if k in low]
+            return said["twin"], ToolCall("call_sim1", "twin_add", {"why": why, "channels": lines})
         if ("what do you know" in low or "recall" in low) and "recall" in offered:
             query = _rest(text, "recall") if "recall" in low else text.strip()
             return said["look"], ToolCall("call_sim1", "recall", {"query": query})
@@ -686,6 +693,7 @@ SAID: dict[str, str] = {
     "keep": "(Simulated) I will keep that.",
     "brief": "(Simulated) Here is a brief for you to sign.",
     "app": "(Simulated) I can add that app once you sign.",
+    "twin": "(Simulated) A twin can write those as you. It is there once you sign, and then we set it up.",
     "look": "(Simulated) Let me look.",
     "that": "that",
     "echo": "(Simulated reply, no Meta key yet.) You said: {topic}",
@@ -702,6 +710,7 @@ SAID_AR: dict[str, str] = {
     "keep": "(محاكاة) سأحتفظ بذلك.",
     "brief": "(محاكاة) هذا موجز ينتظر توقيعك.",
     "app": "(محاكاة) يمكنني إضافة هذا التطبيق بعد توقيعك.",
+    "twin": "(محاكاة) يمكن لتوأم أن يكتبها باسمك. يصبح هنا بعد توقيعك، ثم نُعدّه معًا.",
     "look": "(محاكاة) سأبحث في ذاكرتي.",
     "that": "ذلك",
     "echo": "(رد محاكاة، دون مفتاح Meta بعد.) رسالتك: \u2068{topic}\u2069",
