@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-light="day" data-glaze="tile">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bäckerei Rauhnagel</title>
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="table.css">
+</head>
+<body>
+<nav class="rail" aria-label="Bakery">
+  <button class="athena" data-do="athena" aria-label="Athena, back to all projects">Athena</button>
+  <button class="shopname" data-go="counter" tabindex="-1">Bäckerei Rauhnagel</button>
+  <div class="signs"><button data-go="counter">Counter</button><button data-go="plan">Baking</button><button data-go="goods">Goods</button><button data-go="store">Store</button><button data-go="money">Money</button><button data-go="customers">Customers</button><button data-go="people">People</button><button data-go="ideas">Ideas</button></div>
+  <div class="tools"><button data-do="look" id="lookb" aria-expanded="false">Look</button><button data-do="light" id="lightb">Night</button></div>
+</nav>
+<div id="lookbox" hidden></div>
+<main id="main"></main>
+<div id="slip" role="status" hidden></div>
+<div class="say"><div id="finds" hidden></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5L20 20"/></svg><input id="sayin" type="text" autocomplete="off" spellcheck="false" aria-label="Find anything, or tell Athena what you want" placeholder="Find anything by its name, or tell Athena: “20 more pretzels for the station”"><button id="saygo" data-do="say">Tell Athena</button></div>
+<script src="data.js"></script>
+<script src="pictures.js"></script>
+<script src="trays.js"></script>
+<script src="core.js"></script>
+<script src="table.js"></script>
+<script src="counter.js"></script>
+<script src="plan.js"></script>
+<script src="goods.js"></script>
+<script src="store.js"></script>
+<script src="money.js"></script>
+<script src="people.js"></script>
+<script src="letters.js"></script>
+<script src="decide.js"></script>
+<script src="ideas.js"></script>
+<script src="say.js"></script>
+</body>
+</html>

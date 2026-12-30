@@ -1,0 +1,15 @@
+{
+  "name": "Printed sleeves",
+  "faces": { "say": "Archivo", "read": "Archivo", "figure": "IBM Plex Mono" },
+  "corners": "square",
+  "weight": 700,
+  "size": 1.0,
+  "day": {
+    "ground": "#f0f0ec", "ink": "#19191d", "accent": "#ad2c0f", "waits": "#7a5200", "panel": "#faf9f5",
+    "sorts": ["#1f6485", "#7d5600", "#a52459", "#046752", "#5842bc", "#6a5a38"]
+  },
+  "night": {
+    "ground": "#19191d", "ink": "#f6f5f0", "accent": "#ff7959", "waits": "#ffc46b", "panel": "#232328",
+    "sorts": ["#5fb4d8", "#ffb82c", "#f0719f", "#76d9b8", "#b9abff", "#d9c8a8"]
+  }
+}

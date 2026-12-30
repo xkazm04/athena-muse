@@ -4,8 +4,10 @@ what is carried on, and that every step can be taken back."""
 from __future__ import annotations
 
 import json
+import re
 import threading
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -795,6 +797,62 @@ def test_warmer_changes_what_it_names_and_one_undo_brings_the_look_before(daemon
     store.undo(daemon, space, store.view(daemon, space)["run"]["line"])
     used = versions.used(daemon, space)
     assert used is not None and used["theme"] == before
+
+
+def seen(daemon: Daemon, space: str, n: int, *wrong: Any) -> Any:
+    return run.checked(daemon, space, n, {"found": [*yes("cut"), *wrong], "seconds": 1.0})
+
+
+def walked(daemon: Daemon, space: str) -> None:
+    versions.found(daemon, space, 1, [*yes("opens", "walk", "dead"), no("focus")])
+
+
+def test_what_the_window_finds_by_using_a_page_is_named_alike_on_both_sides() -> None:
+    path = Path(__file__).parents[1] / "apps/desktop/src/lumen/pages/frame/checks/use.ts"
+    told = path.read_text(encoding="utf-8").split("export const USES = {")[1].split("} as const")[0]
+    assert set(re.findall(r"^  (\w+):", told, re.M)) == wish.USES
+
+
+def test_of_other_colours_only_the_sight_is_tried_again(daemon: Daemon, says: Says) -> None:
+    space = dressed(daemon)
+    walked(daemon, space)
+    n = say(daemon, space, says, looks(WARM), "Warmer")["page"]
+    view = opens(daemon, space, n)
+    run.use(daemon, space, n)
+    assert view["run"]["step"] == "trying" and view["run"]["minutes"] == 1
+    view = seen(daemon, space, n)
+    # what using it found before stands on, a fault too, and is no fault of the wish
+    assert view["run"]["step"] == "done"
+    found = {f["check"]: f["ok"] for f in versions.version(daemon, space, n)["found"]}
+    assert (found["walk"], found["focus"], found["cut"]) == ("yes", "no", "yes")
+
+
+def test_colours_that_make_words_pale_are_mended_and_the_mend_is_tried_whole(
+    daemon: Daemon, says: Says
+) -> None:
+    space = dressed(daemon)
+    walked(daemon, space)
+    n = say(daemon, space, says, looks(WARM), "Warmer")["page"]
+    opens(daemon, space, n)
+    run.use(daemon, space, n)
+    seen(daemon, space, n, no("pale"))
+    now = runs.get(daemon.store, space)
+    assert now is not None and now.body["mends"] + (now.body["phase"] == "mending") >= 1
+
+
+@pytest.mark.parametrize("what", ["size", "not walked", "window"])
+def test_all_of_it_is_tried_where_more_than_colours_changes_or_nobody_used_it(
+    daemon: Daemon, says: Says, what: str
+) -> None:
+    space = dressed(daemon)
+    if what != "not walked":
+        walked(daemon, space)
+    theme: Any = {"size": {**WARM, "size": 1.1}, "not walked": WARM, "window": None}[what]
+    n = say(daemon, space, says, looks(theme), "Another look")["page"]
+    opens(daemon, space, n)
+    run.use(daemon, space, n)
+    assert seen(daemon, space, n)["run"]["step"] == "trying"
+    assert tried(daemon, space, n)["run"]["step"] == "done"
 
 
 def test_athenas_colours_take_the_look_off_and_the_old_ones_can_be_had_again(

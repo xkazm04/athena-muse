@@ -292,8 +292,10 @@ def _tried(
             body["since"] = clock.now_iso()
             if body["best"] is None and not body["anew"]:
                 body["ready"] = n  # the first draft: it is shown now, and gone through behind it
-    if "used" in told and n in body["opened"]:
-        _took(now, "use")
+    # of a page whose colours alone were changed the presses are known (`wish._presses`)
+    seen = "found" in told and n == body.get("seen_only")
+    if ("used" in told or seen) and n in body["opened"]:
+        _took(now, "look" if seen else "use")
         _judge(daemon, space_id, now, found)
     runs.put(daemon.store, space_id, now)
 

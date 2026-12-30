@@ -1,0 +1,137 @@
+[
+ {
+  "what": "a release is queued from the pick",
+  "press": ".pick button",
+  "called": "Queue release",
+  "see": "1 in the queue",
+  "picture": "queued"
+ },
+ {
+  "what": "Undo in the window takes it back",
+  "undo": true,
+  "gone": "1 in the queue"
+ },
+ {
+  "what": "queued again",
+  "press": ".pick button",
+  "called": "Queue release",
+  "see": "1 in the queue"
+ },
+ {
+  "what": "the pipeline opens",
+  "press": "button",
+  "called": "Pipeline",
+  "see": "Acid Chase",
+  "picture": "pipeline"
+ },
+ {
+  "what": "the heading of Song opens its panel",
+  "press": ".a-h[data-key=title] .a-mark"
+ },
+ {
+  "what": "a song is found by its name, in the heading",
+  "type": "wasteland dr",
+  "see": "Wasteland Drive",
+  "gone": "Acid Chase",
+  "picture": "found"
+ },
+ {
+  "what": "the panel closes, and it stays narrowed",
+  "key": "Enter",
+  "see": "Wasteland Drive",
+  "gone": "Acid Chase"
+ },
+ {
+  "what": "the song opens with its tree",
+  "press": ".a-table tr[data-opens]",
+  "called": "Wasteland Drive",
+  "see": "Generation tree",
+  "picture": "song"
+ },
+ {
+  "what": "back, and the table is as it was left",
+  "press": ".a-way button, button.a-way",
+  "see": "Next step",
+  "gone": "Acid Chase"
+ },
+ {
+  "what": "the song again",
+  "press": ".a-table tr[data-opens]",
+  "called": "Wasteland Drive",
+  "see": "Generation tree"
+ },
+ {
+  "what": "its next take is proposed",
+  "press": "button",
+  "called": "Propose next take",
+  "see": "Keep or drop",
+  "picture": "next-take"
+ },
+ {
+  "what": "another way changes the new words",
+  "press": "button",
+  "called": "Space",
+  "see": "Test one delayed accent"
+ },
+ {
+  "what": "a phrase is dropped or kept",
+  "press": ".bits button",
+  "called": "instrumental"
+ },
+ {
+  "what": "the draft is saved",
+  "press": "button",
+  "called": "Save draft",
+  "see": "Saved.",
+  "picture": "draft-saved"
+ },
+ {
+  "what": "Undo takes the draft back",
+  "undo": true,
+  "gone": "Saved."
+ },
+ {
+  "what": "saved again",
+  "press": "button",
+  "called": "Save draft",
+  "see": "Saved."
+ },
+ {
+  "what": "closed and opened, the release is queued",
+  "again": true,
+  "see": "1 in the queue"
+ },
+ {
+  "what": "and the draft is there",
+  "press": "button",
+  "called": "Drafts",
+  "see": "Wasteland Drive / Space",
+  "picture": "drafts"
+ },
+ {
+  "what": "the prompts and their patterns",
+  "press": "button",
+  "called": "Prompts",
+  "see": "A habit of holding back",
+  "picture": "prompts"
+ },
+ {
+  "what": "the map again",
+  "press": "button",
+  "called": "Track map",
+  "see": "91"
+ },
+ {
+  "what": "the examples go with one press, and nothing says 0 for them",
+  "press": "button",
+  "called": "Take them out",
+  "see": "unknown",
+  "gone": "58,170",
+  "picture": "without-examples"
+ },
+ {
+  "what": "Undo brings the examples back",
+  "undo": true,
+  "see": "58,170"
+ }
+]

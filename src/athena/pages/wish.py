@@ -26,6 +26,11 @@ if TYPE_CHECKING:
 #: How the fault begins that a wish made by itself, whatever lay below before.
 PUSHED = "Seen before the wish, now only after scrolling: "
 UNKNOWN = 1000  # more than any page has
+#: What the window finds by using a page (`lumen/pages/frame/checks/use.ts`): none of it hangs on a colour.
+USES = {
+    *("second", "several", "entries", "later", "leaves", "double", "dead", "focus", "cover"),
+    *("typing", "dragging", "idle", "walk"),
+}
 _REMOVES = re.compile(r"\bathena\.remove\(\s*([\"'`])(\w+)\1")
 _SETS = re.compile(r"\bathena\.set\(\s*([\"'`])([\w-]+)\1")
 _PUTS = re.compile(r"\bathena\.put\(\s*([\"'`])(\w+)\1\s*,\s*null\b")
@@ -322,12 +327,17 @@ def begin(daemon: Daemon, space_id: str, new: Changed, words: str, line: int) ->
     made = versions.add(
         daemon, space_id, new.html, new.promise, by="athena", asked=words, theme=cast(Any, new.theme)
     )
-    versions.found(daemon, space_id, made["n"], promised.check(new.html, own, new.promise, records))
+    stands = _presses(daemon, space_id, new)
+    versions.found(
+        daemon, space_id, made["n"], [*promised.check(new.html, own, new.promise, records), *stands]
+    )
     going = old is not None and old.state == "running"
     if old is not None and "wish" in old.body:
         old.body["wish"]["was"] = None  # one step back is enough
     body = runs.fresh(new.n, new.promise)
     body.update(phase="trying", n=made["n"], ours=[made["n"]])
+    if stands:
+        body["seen_only"] = made["n"]
     body["scene"] = old.body["scene"] if old else versions.drawings(daemon, space_id, new.n).get("scene", "")
     # a look that is still being chosen for the first page goes on; a wish for another thing brings none
     waits = going and old is not None and old.body.get("theme", {}) is None and new.theme is None
@@ -342,6 +352,22 @@ def begin(daemon: Daemon, space_id: str, new: Changed, words: str, line: int) ->
     }
     runs.put(daemon.store, space_id, runs.Row("running", body, clock.now_iso()))
     return made["n"]
+
+
+def _presses(daemon: Daemon, space_id: str, new: Changed) -> list[PageFinding]:
+    """What using the page found on the version before, where a wish changes colours and nothing else: the
+    code is the same, so it holds still. Empty where anything else changes or where it was not used before."""
+    was = versions.version(daemon, space_id, new.n)
+    old = was.get("theme")
+    if not old or not new.theme or new.promise != was["promise"]:
+        return []
+    if new.html != versions.html(daemon, space_id, new.n):
+        return []
+    lights = ("name", "day", "night")
+    if any(old.get(k) != new.theme.get(k) for k in {*old, *new.theme} - {*lights}):
+        return []
+    found = [f for f in was["found"] if f["check"] in USES]
+    return found if any(f["check"] == "walk" for f in found) else []
 
 
 def _had(found: Sequence[PageFinding]) -> dict[str, int]:

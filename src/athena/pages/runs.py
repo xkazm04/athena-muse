@@ -18,7 +18,7 @@ Phase = Literal["waiting", "writing", "trying", "mending"]
 
 #: What each step took, in seconds, until this computer has times of its own: a community garden and a book of
 #: recipes on 29 December 2026 (claude-opus-5-6, in the app).
-MEASURED = {"fill": 13.0, "page": 277.0, "first": 3.0, "use": 150.0, "mend": 38.0}
+MEASURED = {"fill": 13.0, "page": 277.0, "first": 3.0, "look": 20.0, "use": 150.0, "mend": 38.0}
 #: So many of the newest times count.
 TIMES = 5
 #: A step that took this much longer than usual has no minutes left to tell.
@@ -113,6 +113,8 @@ def _left(body: dict[str, Any], took_: dict[str, float]) -> list[float]:
     """What is still to come, in seconds, the step that runs first: until it can be used, and after that until
     she is through, with one mend, which nearly every page needs."""
     tail = [took_["use"], took_["mend"], took_["use"]]
+    if body["n"] is not None and body["n"] == body.get("seen_only"):
+        tail = [took_["look"]]
     whole = [took_["fill"], took_["page"], took_["first"], *(tail if body["anew"] else [])]
     phase, opened = body["phase"], bool(body["opened"])
     if phase == "waiting":
