@@ -1,4 +1,4 @@
-# 0212 - Home is two pages, and the bar lists by name
+# 0214 - Home is two pages, and the bar lists by name
 
 Status: accepted
 Date: 2026-12-31

@@ -69,7 +69,7 @@
   opacity: 0;
 }
 
-/* what belongs together lies on one card (ADR 0212) */
+/* what belongs together lies on one card (ADR 0214) */
 [data-lumen] :is(.lm-set-now li, .lm-set-map:not([data-lit], [data-fit="rolled"]) section, .lm-set-map:is([data-lit], [data-fit="rolled"]), .lm-set-part, .lm-set-best, .lm-set-also, .lm-set-near, .lm-set-one) {
   border: 1px solid var(--set-hair);
   border-radius: 18px;

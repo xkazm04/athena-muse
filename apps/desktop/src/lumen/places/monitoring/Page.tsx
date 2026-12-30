@@ -38,7 +38,7 @@ const ALONE = { line: 0.56, wide: 0.13 };
 const CALLS = 14;
 const TITLE = 44;
 const DAYS = 36;
-/** A half lies on a card (ADR 0212): so far out of what is on it, px. */
+/** A half lies on a card (ADR 0214): so far out of what is on it, px. */
 const CARD = 18;
 /** The card of a half with nothing in it is so high under its title, px. */
 const INVITE = 74;

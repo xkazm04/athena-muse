@@ -1,6 +1,6 @@
 # 0211 - A page beside Home stands in what she is made of
 
-Status: accepted; amended by [0212](0212-home-is-two-pages-and-the-bar-lists-by-name.md) on 2026-12-31 (its figures in point 4)
+Status: accepted; amended by [0214](0214-home-is-two-pages-and-the-bar-lists-by-name.md) on 2026-12-31 (its figures in point 4)
 Date: 2026-12-30
 
 ## Context

@@ -1002,7 +1002,7 @@
   font-weight: 540;
 }
 
-/* what belongs together lies on one card (ADR 0212) */
+/* what belongs together lies on one card (ADR 0214) */
 [data-lumen] :is(.lm-monitoring__card, .lm-monitoring__group, .lm-monitoring__foot:not(:empty)) {
   border: 1px solid color-mix(in srgb, var(--lm-mt-cool) 14%, transparent);
   border-radius: 18px;

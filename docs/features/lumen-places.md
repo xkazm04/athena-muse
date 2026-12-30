@@ -82,7 +82,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 - **Monitoring** (`#monitoring`). Every account she thinks with is a lane in time. The monthly subscriptions stand on one
   side of her (what is left, and when it starts again), the paid API keys on the other (what was spent of what the
   person allows, est.), and with each the devices at work on it. A lane pressed has the whole of it; what the months cost
-  and where it went is a view of its own. Each side lies on a card (ADR 0212). **What can wait** lists everything she does on her own, in all projects: its
+  and where it went is a view of its own. Each side lies on a card (ADR 0214). **What can wait** lists everything she does on her own, in all projects: its
   project, when it runs next, and whether it is held while there is little room ([usage](usage.md)).
 - **Devices** (`#devices`). Everything the person has stands on one line, what is here now large, what was away for long
   small and together. Adding one starts with her: she looks at what is there, does what she can and says the one step
@@ -92,7 +92,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   - Athena is in the screens that are lit, as she was chosen, and nowhere else on the page (ADR 0211). A piece of what she
     is made of waits at the door of a device that asks.
   - A thread leads from this computer to each of the others; while one is added it shows how far that has come.
-- **The ground of these pages** (ADR 0211, at 30 % of its first strength since ADR 0212). Projects, Athena, Monitoring, Devices, Settings and Theming have what she is made
+- **The ground of these pages** (ADR 0211, at 30 % of its first strength since ADR 0214). Projects, Athena, Monitoring, Devices, Settings and Theming have what she is made
   of behind them, very quietly: swallows, splinters, a brushed ring, northern lights, plates of stone, a corona, smoke,
   cloth, frost, spikes of ink, currents of light, and embers for whoever was made here. It has the quiet tone of the
   person's colour, or hers, and does not move (`lumen/her/Material.tsx`, `lumen/her/motifs.ts`).

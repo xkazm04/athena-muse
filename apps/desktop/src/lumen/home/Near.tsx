@@ -1,4 +1,4 @@
-// One thing (ADRs 0117, 0212): as near to her as in the first meeting, and one thing at a time that needs the person, the
+// One thing (ADRs 0117, 0214): as near to her as in the first meeting, and one thing at a time that needs the person, the
 // most urgent first. Its own words stand on the line, what can be done about it is under it. The things that wait are the amber beads on the line. A thing that
 // is settled runs along the line to her; what is put off waits at the end of the row.
 

@@ -15,7 +15,7 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). It leads home.
   Beside it the person's projects, one list by name with what waits in each, ending with All projects; the button says
-  which one is open, and with no project there is none (ADR 0212). Chips:
+  which one is open, and with no project there is none (ADR 0214). Chips:
   Simulated whenever the engine is scripted, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: every place that is not one project, by name (Athena, Devices, Monitoring, Projects,
   Settings, Setup, Theming, Think lab). On [Home](home.md) the kinds of Home stand in the middle instead, with

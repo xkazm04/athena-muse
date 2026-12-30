@@ -8,7 +8,7 @@ Built 2026-12-27. Decisions: ADRs [0115](../adr/0115-home-is-read-at-one-moment-
 (what the daemon reads), [0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md)
 (she in the app), [0188](../adr/0188-a-day-on-a-page-calls-the-person-by-the-signed-rules.md) (the days on a page), [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself) and
 [0118](../adr/0118-the-bar-at-home-says-what-is-left-which-computers-are-on-and-which-friends-are-there.md) (its bar).
-Two kinds of Home stand side by side since [0212](../adr/0212-home-is-two-pages-and-the-bar-lists-by-name.md).
+Two kinds of Home stand side by side since [0214](../adr/0214-home-is-two-pages-and-the-bar-lists-by-name.md).
 
 ## What it does
 
@@ -326,7 +326,7 @@ three years. Claude Code and Codex are not started for it, and nothing connects 
 
 In the window:
 
-- **The room above the line** on the right of *One thing* is empty, kept for what comes there next (ADR 0212).
+- **The room above the line** on the right of *One thing* is empty, kept for what comes there next (ADR 0214).
 - **The last visit is kept on each computer.** What was seen on one is still new on a paired one.
 - **A build-up that was broken off** is not told. It stands among the other ways to begin (`#start`).
 - **Her small window** (400 × 620) has no picture of her.

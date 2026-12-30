@@ -4,7 +4,7 @@ Built 2026-11-01. Decision: [ADR 0017](../adr/0017-devices-pair-over-a-private-o
 
 ## What it does
 
-The page is `#devices` ([the places](lumen-places.md)), the only one for devices since [ADR 0212](../adr/0212-home-is-two-pages-and-the-bar-lists-by-name.md); `#settings/devices` leads there. A device that is pressed has the page to itself: what it may do, room for work with the figures behind it, and what can be done with it. *Write to her there* writes to Athena on another computer, *The apps I offer* says what other computers may use of this one. A read that failed says so, never "nothing paired".
+The page is `#devices` ([the places](lumen-places.md)), the only one for devices since [ADR 0214](../adr/0214-home-is-two-pages-and-the-bar-lists-by-name.md); `#settings/devices` leads there. A device that is pressed has the page to itself: what it may do, room for work with the figures behind it, and what can be done with it. *Write to her there* writes to Athena on another computer, *The apps I offer* says what other computers may use of this one. A read that failed says so, never "nothing paired".
 
 Opened, it is one list and the steps to add a device:
 

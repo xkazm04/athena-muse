@@ -1,4 +1,4 @@
-// The two homes that stand side by side (ADR 0212), chosen in the middle of the bar, or over the panels beside their
+// The two homes that stand side by side (ADR 0214), chosen in the middle of the bar, or over the panels beside their
 // title. The keys 1 and 2 choose too.
 
 import { useEffect } from "react";

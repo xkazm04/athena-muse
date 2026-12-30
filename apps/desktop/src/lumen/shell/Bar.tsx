@@ -1,5 +1,5 @@
 // The bar: the brand and her seal, which lead home; beside it the person's projects, one list by name under the open one
-// (ADR 0212); her island when replies stand in the header; and the
+// (ADR 0214); her island when replies stand in the header; and the
 // chips: Simulated whenever the engine is scripted, Blueprint, Replies, Look (only while the setup is on the
 // stage, as in the prototype), and Pages: every place that is not one project, the setup and Settings among them.
 

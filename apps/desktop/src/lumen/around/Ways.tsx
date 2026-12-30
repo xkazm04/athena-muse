@@ -1,4 +1,4 @@
-// Left of the switch: the ways she thinks with now, on all of the person's computers (ADRs 0118, 0212). In the bar each has
+// Left of the switch: the ways she thinks with now, on all of the person's computers (ADRs 0118, 0214). In the bar each has
 // its mark, two or three words and its line; as many stand there as have room. Under it opens the panel with all there
 // are, five plans of one provider as well as one: by the month on one side, by use on the other, in groups of a kind. One
 // that is pressed has all its limits.
