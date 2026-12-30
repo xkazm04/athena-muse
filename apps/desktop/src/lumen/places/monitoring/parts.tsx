@@ -45,8 +45,9 @@ export interface FaceProps {
   mirror: boolean;
 }
 
-/** So far over the dock the foot stands, px (monitoring.css). */
+/** So far over the dock the foot stands (monitoring.css), and so far under the cards, px. */
 const FOOT_AT = 6;
+const UNDER = 10;
 
 /** How high it is, px, as it is drawn; the lanes end over it. */
 const useFoot = create(() => ({ high: 28 }));
@@ -172,7 +173,7 @@ export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; sea
       <div className="lm-monitoring__face">
         {seat}
         <Material />
-        {ways ? <Face across={ways} atOnce={atOnce} w={w} h={h} grown={grown} bottom={h - dock - FOOT_AT - foot} mirror={mirror} /> : old ? <Refused /> : <Reading />}
+        {ways ? <Face across={ways} atOnce={atOnce} w={w} h={h} grown={grown} bottom={h - dock - FOOT_AT - foot - UNDER} mirror={mirror} /> : old ? <Refused /> : <Reading />}
       </div>
       {open && ways ? (
         <div key={stack.length} className="lm-monitoring__deep" style={open.from ? ({ transformOrigin: `${open.from[0]}px ${open.from[1]}px` } as CSSProperties) : undefined}>
