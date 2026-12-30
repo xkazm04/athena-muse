@@ -151,7 +151,7 @@ describe("where they have been", () => {
 });
 
 describe("the reading", () => {
-  it("goes half a day back for the dial, and as far as they were away; what is new is counted from then", async () => {
+  it("goes half a day back, and as far as they were away; what is new is counted from then", async () => {
     await loadHome();
     expect(asked()).toEqual([[iso(NOW - 12 * HOUR), undefined]]);
     useHome.setState({ seen: NOW - 2 * HOUR });

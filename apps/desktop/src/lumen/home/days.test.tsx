@@ -17,9 +17,9 @@ import { resetTurn } from "../shell/turn";
 import { useOpens } from "../use/opens";
 import { resetVoice } from "../shell/words";
 import { resetActed } from "./act";
-import { type HomeKind, useHomeKind } from "./kind";
+import type { HomeKind } from "./kind";
 import { resetHome } from "./store";
-import { aHome, at, cafe, flat, homeIs, mark, NOW, shed, wait } from "./testing/homes";
+import { aHome, at, cafe, flat, homeIs, NOW, shed, wait } from "./testing/homes";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -107,13 +107,6 @@ describe("a day of a page", () => {
     await act(async () => void fireEvent.keyDown(document.body, { key: "ArrowRight" }));
     expect(lead()).toBe("I have this in mind for tomorrow:");
   });
-  it("says so on the dial too, and of what comes", async () => {
-    vi.mocked(api.home).mockResolvedValue(aHome({ waits: [exam({ drafted: true, n: 4 })], next: [mark({ kind: "day", space_id: "spc_flat", at: at(24), day: "2026-12-28", title: "Exam in tax", ref: "exam:tax", n: 1, drafted: true })] }));
-    homeIs("day");
-    await openShell("#home", { spaces: [cafe, flat, shed] });
-    expect((await screen.findByRole("button", { name: /Exam in law/ })).textContent).toContain("My idea for today, the first of 4");
-    expect(document.body.textContent).toContain("My idea: Exam in tax");
-  });
   it("goes on in the same project when the first of several is done, not back to the most urgent of all", async () => {
     const bank = exam({ space_id: "spc_cafe", ref: "task:bank", title: "Tell the bank" });
     await home("near", bank, exam({ n: 2 }));
@@ -174,32 +167,6 @@ describe("after weeks away", () => {
     await click("Go through them");
     for (let i = 0; i < 6; i++) await click("Next one");
     expect(name()).toBe("Exam in law");
-  });
-});
-
-describe("on the day's dial", () => {
-  it("hangs from the line with its day over it, and a press leads to the record; many open near to her", async () => {
-    await home("day", exam({ n: 3 }), behind(12), exam({ space_id: "spc_cafe", ref: "", title: "", sealed: true, answers: undefined }));
-    expect(screen.getByRole("button", { name: /Something/ }).textContent).toBe("TodaySomething on its pageCafé on Linden Street");
-    const card = screen.getByRole("button", { name: /Exam in law/ });
-    expect(card.textContent).toBe("Today, the first of 3Exam in lawFlat in the old town");
-    expect(screen.getByRole("button", { name: /12 things/ }).textContent).toContain("Shall we go through them together?");
-    await click(/Exam in law/);
-    expect(useOpens.getState().opens).toEqual({ to: "record:exam:law" });
-    await act(async () => useMain.getState().navigate({ view: "home" }));
-    await click(/12 things/);
-    expect(useHomeKind.getState().kind).toBe("near");
-    expect(name()).toContain("12 things");
-  });
-  it("says what comes tomorrow, without a word of what is kept from somebody", async () => {
-    homeIs("day");
-    const day = { kind: "day" as const, at: at(0, -1), day: "2026-12-28", n: 1 };
-    vi.mocked(api.home).mockResolvedValue(aHome({ next: [mark({ ...day, title: "Exam in tax", ref: "exam:tax", n: 3 }), mark({ ...day, title: "", sealed: true, space_id: "spc_cafe" })] }));
-    await openShell("#home", { spaces: [cafe, flat, shed] });
-    await screen.findByText("Exam in tax and 2 more");
-    expect(screen.getByText("Something on its page")).toBeTruthy();
-    await click(/Exam in tax/);
-    await waitFor(() => expect(useOpens.getState()).toEqual({ space: "spc_flat", opens: { to: "record:exam:tax" } }));
   });
 });
 

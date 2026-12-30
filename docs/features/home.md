@@ -8,31 +8,25 @@ Built 2026-12-27. Decisions: ADRs [0115](../adr/0115-home-is-read-at-one-moment-
 (what the daemon reads), [0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md)
 (she in the app), [0188](../adr/0188-a-day-on-a-page-calls-the-person-by-the-signed-rules.md) (the days on a page), [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself) and
 [0118](../adr/0118-the-bar-at-home-says-what-is-left-which-computers-are-on-and-which-friends-are-there.md) (its bar).
-Four kinds of Home stand side by side; all of them stay, and each is to be developed on its own (owner, 28 December 2026).
+Two kinds of Home stand side by side since [0214](../adr/0214-home-is-two-pages-and-the-bar-lists-by-name.md).
 
 ## What it does
 
-### Three distances from her
+### Two kinds
 
 The line of [the first meeting](first-meeting.md) lies across the window. Above it is she, and what is hers; below it is what
-is the person's. What is hers is cool, what is theirs is amber. Three kinds of Home show this one place from three
-distances, and going from one to the next moves the camera. The fourth is the page there was before.
+is the person's. What is hers is cool, what is theirs is amber. Going from one kind to
+the other moves her.
 
 | | Key | Where she is | What it answers |
 | --- | --- | --- | --- |
 | **One thing** | 1 | as near as in the first meeting | What needs me? |
-| **Today** | 2 | in the middle of the day | What happened, and what comes? |
-| **Everything** | 3 | small, on the horizon | Where does everything stand? |
-| **Panels** | 4 | in the corner | The page of [the places](lumen-places.md), to compare |
+| **Panels** | 2 | in the corner | The page of [the places](lumen-places.md), to compare |
 
-They are chosen in the middle of the bar or by the keys; between the first three the wheel goes nearer and further. *Today*
-opens until another one is chosen. The choice is kept on this computer. The keyboard's place goes along: to the
+They are chosen in the middle of the bar or by the keys. *One thing* opens until another one is chosen. The choice is kept on this computer. The keyboard's place goes along: to the
 kind that was pressed, and from the cross of a reply to the question box.
 
-**One thing** shows the most urgent thing that needs the person, and nothing else. What kind of thing it is rises out of the
-lines beside her: a sealed letter to send, a page to sign, a door ajar for what may have happened, a question mark, an
-hourglass run out, a key where she cannot go on, a broken ball, an open shell with a find. In each of them one part is
-amber: the person's. On the line stand her words about it and its own name; under it the project it belongs to, since
+**One thing** shows the most urgent thing that needs the person, and nothing else. On the line stand her words about it and its own name; under it the project it belongs to, since
 when, and what can be done. Of what is late she says who waits for whom: "Dr. Veselá is waiting for this", or "Ms. Horáková
 promised you this".
 
@@ -43,44 +37,12 @@ promised you this".
   has looked at. The arrow keys go along them. "Not now" puts one at the end of the row until the page is left; nothing
   about the thing itself changes.
 - What is settled runs along the line to her. A ring appears around her then, closed by as much as was settled on this visit.
-  When nothing is left, the sun stands over quiet water, and the page says what comes next.
-
-**Today** has the day around her as a dial of twenty-four hours, noon above and midnight below, so the sun stands where it
-stands outside. The twelve hours that were are drawn, the twelve that come are dots, and now is the bright place between.
-
-- What she did, what goes on and what comes has its place on the dial and its words beside it, morning on the left, evening
-  on the right. Each leads to the project it belongs to. 6 AM, noon and 6 PM are written out where there is room.
-- The words tell what came of it, not only that it happened: how her answer begins, or the newest find with its price. What
-  it was about is said to who asks, under the hand.
-- What there is no room to say is still a dot, and says itself under the hand or the keyboard. What is new has its words
-  first, and a white dot before them. Of her next looks at a page only the first has words, the others are dots.
-- She says how it stands: "Good evening. 5 things are new. 5 things wait for you."
-- The three most urgent things that wait hang from the line. "2 more" leads to *One thing*, and so does her question, to that
-  question and its answers.
-- The day is round, the days before and after it are straight. One quiet row under the cards tells what came while the person
-  was away for longer than the dial goes back, then "Now", then what has a date after today.
-
-**Everything** has every need and project as a chain of hills: its days from left to right, up to 84 of them, each as high as
-[much was done there](#how-much-was-done-on-a-day). So the shape says where the work is, what began and what stopped.
-
-- The one used last stands in front. Where a chain arrives at today stands its name, with a bead for each thing that waits,
-  how much is new, and what she does there now, did last, found or does next. Of one where nothing goes on, since when it is
-  quiet: the last day its hills show. Of a need, until when it is kept.
-- What belongs to no project has a chain too, once there is any of it. It is called "Outside any project" and opens
-  her days. What she answered in [the talk](partner.md) there is called "You and Athena" and opens the whole talk, on *Today*
-  too, and here where the row tells nothing else. A closed project has one only while
-  something waits there. So all the beads together are the number she says.
-- A project nobody has touched for 28 days, in which nothing waits and nothing comes, is asleep. It lies flat at the
-  horizon, and "19 asleep" leads to all of them. One of [the folders she looks after](open-work.md#all-the-projects-at-once)
-  goes by its own group there, and says its next step where nothing else is told.
-- At most twelve chains stand at once, fewer in a low window. Those that wait for the person go first, and the page says how
-  many more there are.
-- The hand on a chain says of each day how much was done. A click opens the project.
+  When nothing is left, the page says so, and what comes next.
 
 ### What waits, and what is new
 
 What waits is what stands still until the person does something. It is counted once, by the daemon, for all and in each
-place, so *Today*, *Everything* and her corner say the same number. What a schedule found is not in it: a find is news, and
+place, so Home and her corner say the same number. What a schedule found is not in it: a find is news, and
 nobody has to do anything about it.
 
 It has one order over all projects. First what is late, because somebody may be waiting for it. Then what has its day on a
@@ -147,7 +109,7 @@ a set without the two words these stay silent, for the signed set does not hold 
 
 ### What the bar says
 
-On the three homes the bar tells, on both sides of the switch, what a person wants to know before they ask for something:
+On *One thing* the bar tells, on both sides of the switch, what a person wants to know before they ask for something:
 is there enough left, is the other computer on, who is there. A group with nothing to say is not there, so a first evening
 has one figure in it. Each group opens a panel under it.
 
@@ -160,9 +122,11 @@ three words and a line.
   for a key near its budget. Where nothing is known, why: "signed out".
 - **The line is the limit that ends her work first.** Its lit part is what is used, the notch is how much of the time is
   gone. A second notch, in the person's colour, is where it would run out.
-- **As many stand there as have room,** each at a place that lasts: the one she uses here before those that run out, then what
-  she uses on another computer that is on. "+6" counts the rest.
-- **The panel** has every limit of each, when it starts again, and where she uses it. One sentence says what is up with it,
+- **Those in use stand there,** here first and then on another computer that is on, as many as have room, each at a place
+  that lasts. "+10" counts all the others. Where none is in use, the one that matters most.
+- **The panel** has the monthly subscriptions on one side and the paid keys on the other, each kind once with its number,
+  and under it its accounts: the name the person gave it or its computer, one line, when it starts again and where she uses
+  it. A press opens all its limits; the one in use here is open. One sentence says what is up with it,
   also that routines which can wait are waiting. At the foot stands what is not in use. "Read again" asks this computer's
   programs now.
 
@@ -175,7 +139,7 @@ It is where friends will be managed.
 
 ### What else is on it
 
-- **What is typed reaches her**, in [the one conversation](partner.md) outside any project (ADR 0119), on all four. What she
+- **What is typed reaches her**, in [the one conversation](partner.md) outside any project (ADR 0119), on both. What she
   offers to begin becomes a [need](needs.md) or a project with one press. The field stands on a line, without a box, and its
   two suggestions come when it is used.
 - **Her answer to something asked from here** hangs from the line, in place of what hangs there, until it is put away
@@ -185,10 +149,9 @@ It is where friends will be managed.
 - **How she is** stands at the bottom left, where her corner is on every other page: nothing while she rests, else
   "Listening", "Working in Café on Linden Street", "Speaking" or "Not reachable".
 - **When it cannot be read again** the page stays as it was and says from when it is, with Try again.
-- **The rail of projects, the blueprint chip, the choice where replies stand and the card for a signature are not there.**
-  What they would say is on the page. The Pages menu leads to every other place, here as everywhere.
-- **In Arabic** the words, the beads, the row of days and the landscape run from the right, with today on the left. The dial
-  and she stay as they are: a clock turns one way, and her hair flies to the left.
+- **The blueprint chip, the choice where replies stand and the card for a signature are not there.**
+  What they would say is on the page. Your projects by name and the Pages menu are there, as everywhere.
+- **In Arabic** the words and the beads run from the right. She stays as she is: her hair flies to the left.
 - **With less movement asked for** everything is there at once and stands still.
 
 ## Her corner on every other page
@@ -224,9 +187,7 @@ that read, and `words.ts` words them. `poses.ts` holds where the line lies and w
 
 | | Page | What it is drawn from |
 | --- | --- | --- |
-| One thing | `Near.tsx`, `near.css` | `emblems.ts`: the nine pictures, each a height for every point |
-| Today | `Today.tsx`, `today.css` | `dial.ts`: where an hour stands, and room for the words on both sides |
-| Everything | `Far.tsx`, `far.css` | `ridge.ts`: rows, heights and crests; `land.ts`: the hillsides, for the ground to draw |
+| One thing | `Near.tsx`, `near.css` | the scene of the first meeting and the beads on the line |
 
 Taking one out is taking its row out, its entry in `kind.ts`, and its pose. Words: `her.*` and `home.*` in
 `locale/en.home.ts` and `ar.home.ts`.
@@ -365,7 +326,7 @@ three years. Claude Code and Codex are not started for it, and nothing connects 
 
 In the window:
 
-- **Each of the four** still needs its features thought through again and its design adjusted (ADR 0117).
+- **The room above the line** on the right of *One thing* is empty, kept for what comes there next (ADR 0214).
 - **The last visit is kept on each computer.** What was seen on one is still new on a paired one.
 - **A build-up that was broken off** is not told. It stands among the other ways to begin (`#start`).
 - **Her small window** (400 × 620) has no picture of her.
@@ -393,7 +354,7 @@ The daemon's side is `src/athena/home.py`; the route is in `routes_state.py`.
 
 The window's side:
 
-- `home/*.test.ts(x)` (141 tests): the arithmetic of the dial, the hills, the land and the poses; what is told and how it is
+- `home/*.test.ts(x)` : the arithmetic of the poses; what is told and how it is
   worded; when somebody was here, on which page, and when that moment moves on; and the page itself in the running frame
   with the daemon's answers played: each kind, its doors, answering a question, what is settled and what only had no more
   room in the list, keys and wheel, Arabic, a reading that fails, and all of it without her.

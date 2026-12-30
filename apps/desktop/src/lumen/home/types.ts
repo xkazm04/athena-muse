@@ -1,7 +1,7 @@
-// What each of the homes is given (ADR 0117). They read nothing themselves, so each can be drawn from a made-up life.
+// What Home is given (ADR 0117). It reads nothing itself, so it can be drawn from a made-up life.
 
 import type { HomeView } from "../../lib/contract";
-import type { Moment, News, Places, Thing, Wait } from "./model";
+import type { Moment, Places, Thing, Wait } from "./model";
 import type { Pose } from "./poses";
 
 export interface HomeProps {
@@ -11,10 +11,7 @@ export interface HomeProps {
   things: Wait[];
   finds: Thing[];
   moments: Moment[];
-  news: News;
   now: number;
-  /** What she calls the person; "" until they said it. */
-  name: string;
   w: number;
   h: number;
   pose: Pose;

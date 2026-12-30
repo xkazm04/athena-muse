@@ -2,7 +2,7 @@
 // always stands with what it counts.
 
 import type { MessageKey } from "../locale/en";
-import { andList, clockOf, dateFormat } from "../locale/format";
+import { clockOf, dateFormat } from "../locale/format";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { isMany, type Moment, type Thing, type Wait } from "./model";
@@ -84,24 +84,6 @@ export function leadOf(thing: Thing): string {
   return t((thing.reason && HELD[thing.reason]) || (`home.wait.${thing.kind}` as MessageKey));
 }
 
-/** What she did and found since they were here last, and how much waits; "nothing" is said too. */
-export function stateOf(news: number, waits: number): string {
-  const fresh = news ? `${t("home.state.new", { n: news })} ` : "";
-  return fresh + (waits ? t("home.state.waits", { n: waits }) : t("home.state.calm"));
-}
-
-/** All there is, and how much waits: the number she says everywhere. */
-export function allOf(projects: number, needs: number, waits: number): string {
-  const all = [projects ? t("home.far.n", { n: projects }) : "", needs ? t("home.far.once", { n: needs }) : ""].filter(Boolean);
-  return (all.length ? `${t("home.far.all", { list: andList(all) })} ` : "") + stateOf(0, waits);
-}
-
-export function helloOf(now: number, name: string): string {
-  const h = new Date(now).getHours();
-  const hello = t(h >= 5 && h < 12 ? "home.hello.morning" : h >= 12 && h < 18 ? "home.hello.day" : "home.hello.evening");
-  return name ? t("home.hello.to", { hello, name }) : t("home.hello", { hello });
-}
-
 /** What happened, in a word or two. "" where the thing's own name says it. */
 export function deedOf(m: Moment, now: number): string {
   const n = m.n ?? 1;
@@ -144,9 +126,6 @@ export function wholeOf(m: Moment, now: number): string {
   const about = m.came && m.title ? `(${said(m.title, m.title_code)})` : "";
   return [deedOf(m, now), titleOf(m), about].filter(Boolean).join(" ");
 }
-
-/** An hour of the day alone, as the page's own clock has it: "6 AM", "Noon". */
-export const hourWord = (hour: number): string => (hour === 12 ? t("home.noon") : dateFormat({ hour: "numeric" }).format(new Date(2026, 0, 1, hour)));
 
 /** When: "09:30", "yesterday, 09:30", or the day alone where no hour is known. "" of what says its day itself. */
 export function whenOf(m: Moment, now: number): string {

@@ -70,7 +70,7 @@ describe("the portrait", () => {
   });
 
   it("has her from Home with it: no corner takes her on the way", async () => {
-    homeIs("day");
+    homeIs("near");
     vi.mocked(api.home).mockResolvedValue(aHome({}));
     await open();
     const { her } = useHer.getState();

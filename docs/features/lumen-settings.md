@@ -10,10 +10,10 @@ Decisions needing an ADR number are listed under [Decisions](#decisions).
 `#settings` asks what should change ([ADR 0197](../adr/0197-the-pages-beside-home-show-one-thing-first.md)). What is
 typed is looked for among everything that can be changed, in the person's words, without a model, and the answer is the
 control itself, changed where it stands. Under the question stands what needs the person or was changed lately, and
-everything there is by name: six threads, a bead for what stands together. A bead that glows waits for the person, a lit
+everything there is by name: six cards, a bead for what stands together (one card in a low window). A bead that glows waits for the person, a lit
 ring is not as she came. A press opens a group with the window to itself: its parts by name, one of them open.
-`#settings/<item>` opens the part that item is in, the old addresses (`engine`, `look`, `accounts`, `data`, `devices`)
-too. What was spent and the monthly cap are on [Monitoring](lumen-places.md); `#settings/costs` and `#settings/spend`
+`#settings/<item>` opens the part that item is in, the old addresses (`engine`, `look`, `accounts`, `data`)
+too; `#settings/devices` leads to [Devices](devices.md). What was spent and the monthly cap are on [Monitoring](lumen-places.md); `#settings/costs` and `#settings/spend`
 lead there.
 
 | Setting | What it does here | On the daemon |
@@ -101,7 +101,7 @@ These need an ADR number from the Director:
   window (the dock's read is the one Voice shows, and a choice in Voice is what the dock knows); WhatsApp's reason; an app added
   as waiting with its card; the ledger with estimates marked; a failed read and its retry; an export and
   what it left out; an erase asked first.
-- `lumen/settings/devices/*.test.*` (110) and `lumen/settings/people/people.test.tsx` (17): see
+- `lumen/settings/devices/*.test.*` and `lumen/settings/people/people.test.tsx` (17): see
   [devices](devices.md) and [people](people.md). `lumen/gates/`: the sheets and the words of every file here.
 - Driven in Chromium against a scripted daemon (the business fixture's simulated music channel project, a
   scripted try and turn in the ledger, a link waiting) at 1280 × 720, 1366 × 768, 1440 × 900 and

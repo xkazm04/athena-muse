@@ -8,7 +8,7 @@ import { rowPitch } from "../meeting/stage/camera";
 import { Detail, SOFT } from "../meeting/stage/detail";
 import { createLine, type DrawnLine } from "../meeting/stage/line";
 import { createStage, type DrawnStage } from "../meeting/stage/stage";
-import type { AthenaForm, Box, EarsNow, Light, LineGoals, Point, Sheet, StageGoals, VoiceNow } from "../meeting/types";
+import type { AthenaForm, Box, EarsNow, Light, LineGoals, Point, StageGoals, VoiceNow } from "../meeting/types";
 import type { Doing } from "./doing";
 import { Heard } from "./heard";
 import { type Pace, Rest } from "./rest";
@@ -59,8 +59,6 @@ export interface Her {
   says(how: (() => VoiceNow | null) | null): void;
   /** Words stand there, in points of the window: what she is made of steps back behind them, or is not there at all. */
   words(box: Box | null, gone?: boolean): void;
-  /** The lines beside her rise into a picture, at a place given in shares of the window; null: they lie down. */
-  engrave(sheet: Sheet | null, at?: Pick<StageGoals, "rx" | "ry" | "rh">): void;
   /** Whose turn her eyes are: the person's, or a point of the window. */
   look(at: "you" | Point): void;
   /** The hand, in points of the window. */
@@ -92,8 +90,6 @@ const MOVES = 2.6;
  *  what is read. The speed of a spring (meeting/stage/springs.ts), and how long a page may still correct where she goes. */
 const HURRY = 14;
 const HURRY_MS = 350;
-/** One picture lies down before the next one rises, in ms. */
-const LIES_DOWN_MS = 340;
 const WAKES_UP = 4.5;
 /** Behind words a trace of her is left, so that they are said on her. This much of the veil leaves none (shaders.ts). */
 const GONE = 1 / 0.86;
@@ -152,8 +148,6 @@ export function createHer(how: HerHow): Her {
   let says: (() => VoiceNow | null) | null = null;
   let frame = 0;
   let nap: ReturnType<typeof setTimeout> | undefined;
-  let swap: ReturnType<typeof setTimeout> | undefined;
-  let drawn = "";
   let untold = true;
   let closed = false;
 
@@ -389,27 +383,6 @@ export function createHer(how: HerHow): Her {
       stage.to({ veil: box ? (gone ? GONE : 1) : 0 });
       wake(1);
     },
-    engrave(sheet, at) {
-      clearTimeout(swap);
-      const key = sheet?.key ?? "";
-      if (key === drawn) {
-        if (at) stage.to(at);
-        return wake();
-      }
-      drawn = key;
-      const rise = () => {
-        if (closed || !sheet) return;
-        stage.engrave(sheet);
-        stage.jump({ ...at, rel: calm ? 1 : 0, sun: calm ? 1 : 0 });
-        stage.to({ rel: 1 }, 1.7);
-        stage.to({ sun: 1 }, 1.1);
-        moves(4);
-      };
-      if (stage.now("rel") < 0.04) return rise();
-      stage.to({ rel: 0, sun: 0 }, 8);
-      moves(1);
-      swap = setTimeout(rise, LIES_DOWN_MS);
-    },
     look(at) {
       stage.look(at === "you" ? "you" : [at[0], at[1]]);
       wake(1.4);
@@ -432,7 +405,6 @@ export function createHer(how: HerHow): Her {
       seat = null;
       cancelAnimationFrame(frame);
       clearTimeout(nap);
-      clearTimeout(swap);
       heard.dispose();
       stage.dispose();
       line.dispose();

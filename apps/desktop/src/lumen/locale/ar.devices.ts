@@ -11,7 +11,7 @@ export const devices = {
   "devices.say.asksBack": "يطلب {name}، الذي انضم إليه هذا الحاسوب، الدخول هنا أيضًا.",
   "devices.say.knocks": "يريد {name} الاتصال.",
   "devices.say.knocksBack": "وافق {name}. وافق عليه هنا أيضًا.",
-  "devices.connection.all": "العودة إلى ما يُسمح له به",
+  "devices.connection.all": "العودة إلى الجهاز",
   "devices.connect.code": "استعمل رمزًا بدلًا من ذلك",
   "devices.say.asksMore": { zero: "لا شيء آخر ينتظرك هنا", one: "شيء آخر ينتظرك هنا", two: "شيئان آخران ينتظرانك هنا", few: "{n} أشياء أخرى تنتظرك هنا", many: "{n} شيئًا آخر ينتظرك هنا", other: "{n} شيء آخر ينتظرك هنا" },
   "devices.say.needs": "انقطع الطريق بينك وبين {name}.",
@@ -80,7 +80,8 @@ export const devices = {
   "devices.remove.yes": "نعم، أزله",
   "devices.remove.no": "أبقه",
   "devices.remove.doing": "تجري الإزالة…",
-  "devices.more": "الرسائل والتطبيقات والباقي في الإعدادات",
+  "devices.apps": "التطبيقات التي أعرضها",
+  "devices.write": "اكتب إليها هناك",
 
   "devices.add": "أضف جهازًا",
   "devices.add.phone": "أضف هاتفًا",

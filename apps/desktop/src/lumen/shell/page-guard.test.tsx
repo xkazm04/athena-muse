@@ -32,7 +32,7 @@ beforeEach(() => {
   broken = true;
   resetShell();
   resetHome();
-  homeIs("day");
+  homeIs("near");
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.mocked(api.home).mockResolvedValue(aHome());
   vi.mocked(api.needs).mockResolvedValue({ needs: [] });

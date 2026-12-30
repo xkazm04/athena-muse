@@ -13,39 +13,14 @@ export const home = {
   "her.home.title": "Click: home. Hold: talk to Athena",
 
   // the homes that stand side by side
-  "home.pick": "How near she is",
+  "home.pick": "Which home",
   "home.near": "One thing",
   "home.near.sub": "What needs you, one after the other",
-  "home.day": "Today",
-  "home.day.sub": "What happened and what comes",
-  "home.far": "Everything",
-  "home.far.sub": "Where each project stands",
   "home.panels": "Panels",
   "home.panels.sub": "Home as it was before",
   "home.problem": "I cannot read your day right now.",
   "home.stale": "This is how it was at {time}. I can't read it again right now.",
   "home.again": "Try again",
-
-  // what she says first
-  "home.hello.morning": "Good morning",
-  "home.hello.day": "Good afternoon",
-  "home.hello.evening": "Good evening",
-  "home.hello": "{hello}.",
-  "home.hello.to": "{hello}, {name}.",
-  "home.state.waits": { one: "{n} thing waits for you.", other: "{n} things wait for you." },
-  "home.state.new": { one: "{n} thing is new.", other: "{n} things are new." },
-  "home.state.calm": "Nothing waits for you.",
-
-  "home.far.n": { one: "{n} project", other: "{n} projects" },
-  "home.far.once": { one: "{n} need", other: "{n} needs" },
-  "home.far.all": "{list}.",
-  "home.far.none": "Nothing is here yet. Tell me what you need.",
-  "home.far.day": { one: "{day}: {n} thing", other: "{day}: {n} things" },
-  "home.far.asleep": { one: "{n} asleep", other: "{n} asleep" },
-  "home.far.more": { one: "{n} more", other: "{n} more" },
-  "home.far.used": "Quiet since {when}",
-  "home.far.today": "Active today",
-  "home.far.new": { one: "{n} new", other: "{n} new" },
 
   // when
   "home.today": "today",
@@ -55,7 +30,6 @@ export const home = {
   "home.was.due": "was due {when}",
   "home.on": "{day}, {time}",
   "home.now": "Now",
-  "home.noon": "Noon",
 
   // what waits: what she says about it, and over a card what she asks
   "home.wait.draft": "I wrote this. May I send it?",
@@ -104,11 +78,6 @@ export const home = {
   "home.talk.all": "Everything we said",
 
   // what happened, what goes on, what comes
-  "home.moments": "What happened and what comes",
-  "home.moments.more": "The rest of the day",
-  "home.before.more": { one: "{n} more is new", other: "{n} more are new" },
-  "home.before": "While you were away",
-  "home.later": "What comes after today",
   "home.mark.found": { one: "Found {n} new:", other: "Found {n} new:" },
   "home.mark.found.it": { one: "Found:", other: "Found {n}, the newest:" },
   "home.mark.answered": "Answered:",

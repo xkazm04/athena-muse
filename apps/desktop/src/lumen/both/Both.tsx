@@ -44,7 +44,7 @@ function Nobody() {
     <div className="lm-pl-stack">
       <p className="lm-pl-line">{t("both.nobody")}</p>
       <div className="lm-pl-actions">
-        <Go to={{ view: "settings", item: "devices" }} label={t("both.connect")} />
+        <Go to={{ view: "devices" }} label={t("both.connect")} />
       </div>
     </div>
   );

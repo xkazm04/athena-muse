@@ -116,17 +116,17 @@ describe("home", () => {
 });
 
 describe("every project", () => {
-  it("reaches every project from the bar's More, and has nothing there when there are none", async () => {
+  it("is reached from the bar's list of projects, which is not there when there are none", async () => {
     const many = Array.from({ length: 9 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}` }));
     await open("#home", { spaces: many });
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /more/ })));
-    const more = screen.getByRole("dialog", { name: "More projects" });
-    await act(async () => void fireEvent.click(within(more).getByRole("button", { name: /^All projects/ })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Choose a project" })));
+    const list = within(screen.getByRole("dialog", { name: "Your projects" }));
+    expect(list.getAllByRole("button", { name: /^Project / })).toHaveLength(9);
+    await act(async () => void fireEvent.click(list.getByRole("button", { name: /^All projects/ })));
     expect(useMain.getState().route).toEqual({ view: "projects" });
     cleanup();
     await open("#home", { spaces: [] });
-    const rail = screen.getByRole("navigation", { name: "Your projects" });
-    expect(within(rail).queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByRole("navigation", { name: "Your projects" })).toBeNull();
   });
 });
 

@@ -551,7 +551,7 @@ def around(daemon: Any, folder: Path, made: dict[str, Any], *, first: bool, quie
     if not first:
         sample_twins.signed_in(daemon, sample_twins.Post(daemon, folder, filled))
     home_around.put(
-        daemon, "month" if quiet else LIFE, made["around"], folder, filled=None if first else filled
+        daemon, "sample_quiet" if quiet else LIFE, made["around"], folder, filled=None if first else filled
     )
     home_setup.serve(daemon)
     # nothing of the sample runs by itself, so nothing keeps the window's app alive once it is closed

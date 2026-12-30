@@ -34,7 +34,7 @@ const press = (what: "pointerDown" | "pointerUp") => act(async () => void fireEv
 beforeEach(() => {
   localStorage.clear();
   useLocalPrefs.getState().reread();
-  homeIs("day");
+  homeIs("near");
   resetShell();
   resetVoice();
   resetTurn();
@@ -120,13 +120,12 @@ describe("her corner", () => {
     expect(document.querySelector(".lm-her")).toBeNull();
   });
 
-  it("leads from the page of panels to the living home they used last", async () => {
-    homeIs("far");
+  it("leads from the page of panels to the home she is in", async () => {
     homeIs("panels");
     await open("#home");
     await act(async () => void fireEvent.click(her()));
-    expect(useHomeKind.getState().kind).toBe("far");
-    await waitFor(() => expect(document.querySelector('.lm-home[data-kind="far"]')).toBeTruthy());
+    expect(useHomeKind.getState().kind).toBe("near");
+    await waitFor(() => expect(document.querySelector(".lm-home")).toBeTruthy());
     expect(corner()).toBeNull();
   });
 

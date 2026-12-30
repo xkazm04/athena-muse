@@ -4,13 +4,12 @@ import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { Helping, SpaceSummary } from "../../../lib/contract";
-import type { DevicesView } from "../../../lib/fleet";
 import { DaemonError } from "../../../lib/daemon";
 import { resetMain, useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
 import { resetShell } from "../../shell/state";
-import { VIEW, model } from "./fixtures";
-import { DevicesDetail } from "./item";
+import { VIEW } from "./fixtures";
+import { WorksFor } from "./work";
 
 vi.mock("../../../lib/api");
 
@@ -28,18 +27,14 @@ const space = (id: string, name: string, over: Partial<SpaceSummary> = {}): Spac
   ...over,
 });
 const helps = (agreed: boolean): Helping => ({ helpers: [{ device: LAPTOP, name: "Laptop", agreed }], workers: 1 });
-const granted: DevicesView = { ...VIEW, peers: VIEW.peers.map((p) => (p.peer_id === LAPTOP ? { ...p, grants: [...p.grants, "work"] } : p)) };
 
-async function open(view: DevicesView = granted) {
-  await act(async () => void render(<DevicesDetail model={model({}, view)} opening={{ selected: LAPTOP }} />));
-}
+const open = () => act(async () => void render(<WorksFor peer={VIEW.peers.find((p) => p.peer_id === LAPTOP)!} />));
 const fact = () => screen.queryByText("May send work for")?.nextElementSibling?.textContent;
 
 beforeEach(() => {
   resetMain();
   resetShell();
   useMain.setState({ spaces: [space("spc_a", "Shop"), space("spc_b", "Thesis"), space("spc_c", "One question", { life: "once" })] });
-  vi.mocked(api.deviceApps).mockResolvedValue([]);
   vi.mocked(api.isNotBuilt).mockImplementation((e): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
 });
 
@@ -51,7 +46,6 @@ describe("may send work for", () => {
     await open();
     expect(fact()).toBe("Shop");
     expect(vi.mocked(api.helping).mock.calls.map((c) => c[0])).toEqual(["spc_a", "spc_b"]);
-    expect(screen.getByText(/send this computer work, for the projects where you agree/)).toBeTruthy();
   });
 
   it("says that there is none, and where to agree", async () => {
@@ -64,12 +58,6 @@ describe("may send work for", () => {
     vi.mocked(api.helping).mockImplementation(async (id) => (id === "spc_a" ? Promise.reject(new DaemonError(500, "engine_unavailable", "Damaged.")) : helps(false)));
     await open();
     expect(fact()).toBe("Could not be read: Shop");
-  });
-
-  it("is not asked for a computer without the grant, nor shown where the daemon has no such thing", async () => {
-    await open(VIEW);
-    expect(fact()).toBeUndefined();
-    expect(api.helping).not.toHaveBeenCalled();
   });
 
   it("goes away where the daemon has no such route", async () => {

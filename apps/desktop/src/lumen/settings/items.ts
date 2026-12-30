@@ -3,7 +3,6 @@
 
 import { useAccountsItem } from "./accounts";
 import { useDataItem } from "./data";
-import { useDevicesItem } from "./devices/item";
 import { useEngineItem } from "./engine";
 import { useLabItem } from "./lab";
 import { useLinksItem } from "./links";
@@ -22,7 +21,6 @@ export function useItems(): ItemDef[] {
     useVoiceItem(),
     useAccountsItem(),
     useLinksItem(),
-    useDevicesItem(),
     usePeopleItem(),
     useLabItem(),
     useDataItem(),

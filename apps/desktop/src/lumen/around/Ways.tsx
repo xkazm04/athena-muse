@@ -1,17 +1,18 @@
-// Left of the switch: the ways she can think, on all of the person's computers (ADR 0118). In the bar each has its mark,
-// two or three words and its line; as many stand there as have room, the ones to see first before the others. Under it
-// opens the panel with every limit of every way, where she goes it, and what could be used and is not.
+// Left of the switch: the ways she thinks with now, on all of the person's computers (ADRs 0118, 0214). In the bar each has
+// its mark, two or three words and its line; as many stand there as have room. Under it opens the panel with all there
+// are, five plans of one provider as well as one: by the month on one side, by use on the other, in groups of a kind. One
+// that is pressed has all its limits.
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { UsageAcross, UsageWay } from "../../lib/contract";
 import { useNow } from "../home/now";
-import { semicolon } from "../locale/format";
+import { comma, numberFormat, semicolon } from "../locale/format";
 import { t } from "../locale/t";
 import { type BrandId, type GlyphId, Mark } from "../setup/marks";
 import { Pop } from "../shell/Pop";
 import { closePop, togglePop, usePop } from "../shell/state";
 import { Line } from "./Line";
-import { hereOn, lineOf, oldestOf, reachable, toSee } from "./model";
+import { columnsOf, type Group as Kinds, hereOn, inUse, lineOf, oldestOf, toSee } from "./model";
 import { followWays, readAgain, useAround } from "./store";
 import { toHash } from "../../main/route";
 import { TrialEnded } from "../trial/Ended";
@@ -32,9 +33,9 @@ const MARKS: Record<UsageWay["engine"], BrandId | GlyphId> = {
   local: "chip",
 };
 
-/** Between two of them, and what "+3" needs. */
+/** Between two of them, and what "+10" needs with some air before the words in the middle of the bar. */
 const GAP = 22;
-const MORE = 26;
+const MORE = 42;
 
 /** How many of them have room. They all stand in the row, those without room unseen, so each is as wide as its words
  *  are; where nothing can be measured all have room. */
@@ -76,8 +77,7 @@ function Group({ across }: { across: UsageAcross }) {
   const now = useNow();
   const room = useRef<HTMLSpanElement>(null);
   const row = useRef<HTMLSpanElement>(null);
-  const on = reachable(across.ways);
-  const ways = on.length ? on : across.ways;
+  const ways = inUse(across.ways);
   const n = useFit(row, room, ways);
   const shown = toSee(ways, n);
   const rest = across.ways.length - shown.length;
@@ -119,6 +119,7 @@ type Reading = "no" | "now" | "failed";
 function Panel({ across: { ways, silent }, now, old }: { across: UsageAcross; now: number; old: boolean }) {
   const [reading, setReading] = useState<Reading>("no");
   const read = oldestOf(ways);
+  const { plans, keys } = columnsOf(ways);
   /** With one computer, where goes without saying. */
   const alone = !silent.length && ways.every((w) => w.on.every((o) => o.peer_id === undefined));
   const again = () => {
@@ -144,24 +145,10 @@ function Panel({ across: { ways, silent }, now, old }: { across: UsageAcross; no
       }
     >
       <div className="lm-long">
-        <table className="lm-wp">
-          {ways.some((w) => w.kind !== "trial" && rowsOf(w, now).length) ? (
-            <thead>
-              <tr>
-                <td />
-                <th scope="col">
-                  <i className="lm-wp__notch" aria-hidden="true" />
-                  {t("around.col.gone")}
-                </th>
-                <th scope="col">{t("around.col.used")}</th>
-                <th scope="col">{t("around.col.again")}</th>
-              </tr>
-            </thead>
-          ) : null}
-          {ways.map((w) => (
-            <Way key={w.id} way={w} now={now} alone={alone} />
-          ))}
-        </table>
+        <div className="lm-wg" data-two={(plans.length && keys.length) || undefined}>
+          {plans.length ? <Column title={t("around.plans")} groups={plans} now={now} alone={alone} /> : null}
+          {keys.length ? <Column title={t(keys.some((g) => g.kind !== "local") ? "around.keys" : "around.own")} groups={keys} now={now} alone={alone} /> : null}
+        </div>
         {silent.map((o) => (
           <p key={o.peer_id} className="lm-wp__silent">
             {silentOf(o)}
@@ -169,7 +156,13 @@ function Panel({ across: { ways, silent }, now, old }: { across: UsageAcross; no
         ))}
       </div>
       <footer className="lm-wp__foot">
-        <p>{unusedWords(ways)}</p>
+        <p>
+          <span className="lm-wg__key">
+            <i className="lm-wp__notch" aria-hidden="true" />
+            {t("around.col.gone")}
+          </span>
+          {unusedWords(ways)}
+        </p>
         <a href="#settings/engine" onClick={closePop}>
           {t("around.engine")}
         </a>
@@ -178,38 +171,83 @@ function Panel({ across: { ways, silent }, now, old }: { across: UsageAcross; no
   );
 }
 
-function Way({ way, now, alone }: { way: UsageWay; now: number; alone: boolean }) {
-  const [amount, where, note] = [amountOf(way), whereOf(way, alone), noteOf(way, now)];
-  const here = hereOn(way);
+function Column({ title, groups, now, alone }: { title: string; groups: readonly Kinds[]; now: number; alone: boolean }) {
   return (
-    <tbody data-room={way.room} data-here={here?.in_use ? "" : undefined}>
-      <tr className="lm-wp__way">
-        <th colSpan={4} scope="rowgroup">
-          <span className="lm-way__mark">
-            <Mark id={MARKS[way.engine]} />
-          </span>
-          <b dir="auto">{nameOf(way)}</b>
-          {amount ? <span className="lm-wp__sum">{amount}</span> : null}
-          {where ? <small>{where}</small> : null}
-        </th>
-      </tr>
-      {rowsOf(way, now).map((r) => (
-        <tr key={r.id} className="lm-wp__limit" data-first={r.id === way.first ? "" : undefined}>
-          <th scope="row">{r.name}</th>
-          <td>
-            <Line share={r.share} room={r.id === way.first || way.kind !== "plan" ? way.room : "ok"} />
-          </td>
-          <td>{r.used}</td>
-          <td>{r.again}</td>
-        </tr>
+    <section className="lm-wg__side">
+      <h5>{title}</h5>
+      {groups.map(({ kind, ways }) => (
+        <div key={kind} className="lm-wg__kind">
+          {ways.length > 1 ? (
+            <p className="lm-wg__name">
+              <span className="lm-way__mark">
+                <Mark id={MARKS[ways[0]!.engine]} />
+              </span>
+              <b>{t(`around.kind.${kind as Exclude<Kinds["kind"], "trial">}`)}</b>
+              <span>{numberFormat().format(ways.length)}</span>
+            </p>
+          ) : null}
+          <ul>
+            {ways.map((w) => (
+              <Way key={w.id} way={w} now={now} alone={alone} one={ways.length === 1} />
+            ))}
+          </ul>
+        </div>
       ))}
-      {note ? (
-        <tr className="lm-wp__note">
-          <td colSpan={4}>{note}</td>
-        </tr>
+    </section>
+  );
+}
+
+/** Among others of its kind it is called by what sets it apart: the person's name for the account, or whose key it is. */
+const apartOf = (way: UsageWay): string => way.name ?? (way.kind === "key" ? way.on.map((o) => o.name).join(comma()) : nameOf(way));
+
+/** One of them: what it is called, how much is gone and until when. `one`: it is the only one of its kind and has the
+ *  mark itself. */
+function Way({ way, now, alone, one }: { way: UsageWay; now: number; alone: boolean; one: boolean }) {
+  const [amount, where, note, rows] = [amountOf(way), whereOf(way, alone), noteOf(way, now), rowsOf(way, now)];
+  const here = hereOn(way);
+  const [open, setOpen] = useState(!!here?.in_use);
+  const id = useId();
+  const first = rows.find((r) => r.id === way.first) ?? rows[0];
+  const more = rows.length > 1;
+  const words = (
+    <>
+      {one ? (
+        <span className="lm-way__mark">
+          <Mark id={MARKS[way.engine]} />
+        </span>
+      ) : (
+        <i className="lm-wg__dot" aria-hidden="true" />
+      )}
+      <b dir="auto">{one ? nameOf(way) : apartOf(way)}</b>
+      <span className="lm-wg__used">{way.spent || !first ? amount : first.used}</span>
+    </>
+  );
+  return (
+    <li className="lm-wg__way" data-room={way.room} data-here={here?.in_use ? "" : undefined} data-used={way.on.some((o) => o.online && o.in_use) ? "" : undefined}>
+      {more ? (
+        <button type="button" className="lm-wg__row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          {words}
+        </button>
+      ) : (
+        <div className="lm-wg__row">{words}</div>
+      )}
+      {first && !(more && open) ? <Line share={first.share} room={way.room} /> : null}
+      {more && open ? (
+        <ul id={id} className="lm-wg__limits">
+          {rows.map((r) => (
+            <li key={r.id} data-first={r.id === way.first ? "" : undefined}>
+              <span>{r.name}</span>
+              <Line share={r.share} room={r.id === way.first || way.kind !== "plan" ? way.room : "ok"} />
+              <span>{r.used}</span>
+              <span>{r.again}</span>
+            </li>
+          ))}
+        </ul>
       ) : null}
+      <small>{[one || way.kind !== "key" ? where : "", first?.again && !(more && open) ? (way.trial ? first.again : t("around.again", { when: first.again })) : "", way.trial ? amount : ""].filter(Boolean).join(" · ")}</small>
+      {note ? <p className="lm-wg__note">{note}</p> : null}
       {way.kind === "trial" && here ? <Trial /> : null}
-    </tbody>
+    </li>
   );
 }
 
@@ -220,17 +258,15 @@ function Trial() {
   const costs = costsOf(trial);
   const over = trial.state === "used_up";
   return (
-    <tr className="lm-wp__trial">
-      <td colSpan={4}>
-        {costs ? <p>{costs}</p> : null}
-        {over ? (
-          <TrialEnded onLeave={closePop} />
-        ) : (
-          <a href={toHash({ view: "settings", item: "engine" })} onClick={closePop}>
-            {t("trial.way_on")}
-          </a>
-        )}
-      </td>
-    </tr>
+    <div className="lm-wp__trial">
+      {costs ? <p>{costs}</p> : null}
+      {over ? (
+        <TrialEnded onLeave={closePop} />
+      ) : (
+        <a href={toHash({ view: "settings", item: "engine" })} onClick={closePop}>
+          {t("trial.way_on")}
+        </a>
+      )}
+    </div>
   );
 }

@@ -18,6 +18,7 @@ from athena import clock
 from athena.app import Daemon
 from athena.contracts import FriendsAnswer, UsageAcross
 from athena.server import create_app
+from athena.usage import across
 from shape_kit import conforms
 
 SCRIPTS = Path(__file__).parent.parent / "scripts"
@@ -218,3 +219,22 @@ def test_a_week_with_few_calls_is_a_quiet_one_of_the_plan(
     quiet, busy = calls.index(min(calls)), calls.index(max(calls))
     assert weeks[quiet][1] < weeks[busy][1]
     daemon.store.close()
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+def test_the_sample_has_as_many_accounts_as_the_window_must_hold(
+    scripts: tuple[ModuleType, ModuleType], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, around = scripts
+    filled = clock.now().replace(microsecond=0)
+    ways: tuple[across.Told, ...] = ()
+    for computer in around.sample(filled).computers:
+        said = computer.ways(filled) if computer.ways else []
+        kept = across.clean(said)
+        assert kept is not None and len(kept) == len(said), "each is told as another computer tells it"
+        ways += kept
+    engines = [w.engine for w in ways]
+    claude = {w.who for w in ways if w.engine == "claude_code"}
+    # this computer's own Claude plan is the laptop's too, and its own key comes on top
+    assert (len(claude), engines.count("claude_api") + 1) == (5, 5)
+    assert {"muse_code", "codex", "openai_api"} <= set(engines)

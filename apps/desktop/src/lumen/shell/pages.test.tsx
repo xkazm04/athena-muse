@@ -70,7 +70,7 @@ beforeEach(() => {
   localStorage.clear();
   resetShell();
   resetHome();
-  homeIs("day");
+  homeIs("near");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   // what a page reads never comes, but for home and the list: a page has her place whatever it knows

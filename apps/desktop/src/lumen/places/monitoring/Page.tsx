@@ -35,9 +35,13 @@ const AMPLE = 190;
 const ALONE = { line: 0.56, wide: 0.13 };
 /** Under the line the calls have so much room, px, and under them what a half is called and comes to; under the last
  *  lane the days have so much. */
-const CALLS = 12;
-const TITLE = 34;
-const DAYS = 32;
+const CALLS = 14;
+const TITLE = 44;
+const DAYS = 36;
+/** A half lies on a card (ADR 0214): so far out of what is on it, px. */
+const CARD = 18;
+/** The card of a half with nothing in it is so high under its title, px. */
+const INVITE = 74;
 /** The names stand between the halves, under her. They are never cut: they take as much of a half as they need, from this
  *  share up to that one. */
 const NAMES = { least: 0.34, most: 0.6 };
@@ -214,7 +218,8 @@ const Half = memo(function Half({ half, ways, atOnce, scale, now, mirror, w, h, 
   const across = Math.max(left + long, nameAt + nameWide) - start;
   return (
     <section className="lm-monitoring__half" data-half={half} aria-labelledby={`${id}-title`}>
-      <HalfName id={`${id}-title`} half={half} ways={ways} now={now} fit={`${across} ${grown} ${fonts}`} style={{ insetInlineStart: start, inlineSize: across, insetBlockStart: ly + CALLS }} />
+      <i className="lm-monitoring__card" aria-hidden="true" style={{ insetInlineStart: start - CARD, inlineSize: across + 2 * CARD, insetBlockStart: ly + CALLS, blockSize: (ways.length ? under + DAYS * grown : top + INVITE * grown) - ly - CALLS }} />
+      <HalfName id={`${id}-title`} half={half} ways={ways} now={now} fit={`${across} ${grown} ${fonts}`} style={{ insetInlineStart: start, inlineSize: across, insetBlockStart: ly + CALLS + 9 }} />
       {ways.length ? (
         <>
           <svg className="lm-monitoring__time" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">

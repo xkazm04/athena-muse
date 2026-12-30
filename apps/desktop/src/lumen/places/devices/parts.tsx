@@ -1,5 +1,6 @@
 // The parts of Devices (ADR 0197): the page's state, the answer to a device that asks, a device added with her in
-// place, doing it by hand once that failed, and the facts and acts of one device. The acts are those of Settings (settings/devices/store.ts).
+// place, doing it by hand once that failed, and the facts and acts of one device. What they do is in
+// settings/devices/store.ts, which the bar and the waiting card read too.
 
 // the code a phone scans looks as it does in Settings: dark on light, whatever the palette
 import "../../settings/devices/devices.css";
@@ -14,6 +15,7 @@ import { groupCode, isLive, joinPicks, msLeft, WINDOW_MS } from "../../settings/
 import { QrSvg, qrPicture } from "../../settings/devices/QrSvg";
 import { isArmed, startDevices, useDevices } from "../../settings/devices/store";
 import { useShownHere } from "../../settings/devices/asks";
+import { figuresOf } from "../../settings/devices/vitals";
 import { joinWords } from "../../settings/devices/words";
 import { WorksFor } from "../../settings/devices/work";
 import { useAskHandler, useBackHandler, useStageHead } from "../../shell/api";
@@ -267,6 +269,7 @@ function Wrong({ words }: { words: string | null | undefined }) {
 export function Facts({ of, now }: { of: Device; now: number }) {
   const may = mayOf(of);
   const build = of.peer ? buildWords(of.peer) : null;
+  const figures = figuresOf(of.vitals);
   if (of.standing === "asking")
     return (
       <section className="lm-dl-fact">
@@ -298,6 +301,8 @@ export function Facts({ of, now }: { of: Device; now: number }) {
       <section className="lm-dl-fact">
         <h3>{t("devices.room")}</h3>
         <p>{roomWords(of)}</p>
+        {of.vitals?.held ? <p className="lm-dl-note">{of.vitals.held}</p> : null}
+        {figures ? <p className="lm-dl-note">{figures}</p> : null}
       </section>
       <section className="lm-dl-fact">
         <h3>{t("devices.share")}</h3>
@@ -341,6 +346,7 @@ function Reach() {
   const on = useDevices((s) => s.view?.beacon.on ?? false);
   const busy = useDevices((s) => !!s.busy.beacon);
   const error = useDevices((s) => s.errors.beacon);
+  const deaf = useDevices((s) => s.view?.listener.error);
   return (
     <section className="lm-dl-fact">
       <h3>{t("devices.reach")}</h3>
@@ -348,19 +354,21 @@ function Reach() {
       <button type="button" className="lm-dl-quiet" disabled={busy} onClick={() => void useDevices.getState().setBeacon(!on)}>
         {t(on ? "devices.reach.stop" : "devices.reach.let")}
       </button>
-      <Wrong words={error} />
+      <Wrong words={error ?? (deaf ? t("settings.devices.self.cannotListen", { error: deaf }) : null)} />
     </section>
   );
 }
 
+/** What stands in the place of the facts when it is asked for: both do not fit beside a device. */
+export type Instead = "check" | "talk" | "apps";
+
 /** Its name and what can be done with it: renamed here when it is this computer, removed when it is another. */
-export function Acts({ of, onCheck }: { of: Device; onCheck?(): void }) {
+export function Acts({ of, onInstead }: { of: Device; onInstead(what: Instead): void }) {
   const [doing, setDoing] = useState<"rename" | "remove" | null>(null);
   const [name, setName] = useState(of.name);
   const busy = useDevices((s) => !!s.busy[of.standing === "self" ? "rename" : of.key]);
   const error = useDevices((s) => s.errors[of.standing === "self" ? "rename" : of.key]);
   const checking = useDevices((s) => !!s.busy[`check.${of.key}`]);
-  const go = useMain((s) => s.navigate);
   // Escape gives up the question before it leaves the device, and the keyboard goes back to what asked it
   const ask = useRef<HTMLButtonElement>(null);
   const asked = useRef(false);
@@ -438,14 +446,20 @@ export function Acts({ of, onCheck }: { of: Device; onCheck?(): void }) {
               {t("devices.remove")}
             </button>
           )}
-          {onCheck && of.peer?.kind === "pc" ? (
-            <button type="button" className="lm-dl-deed" disabled={checking} title={t("settings.devices.check.hint")} onClick={onCheck}>
-              {t("settings.devices.check")}
+          {self ? (
+            <button type="button" className="lm-dl-deed" onClick={() => onInstead("apps")}>
+              {t("devices.apps")}
             </button>
+          ) : of.peer?.kind === "pc" ? (
+            <>
+              <button type="button" className="lm-dl-deed" onClick={() => onInstead("talk")}>
+                {t("devices.write")}
+              </button>
+              <button type="button" className="lm-dl-deed" disabled={checking} title={t("settings.devices.check.hint")} onClick={() => onInstead("check")}>
+                {t("settings.devices.check")}
+              </button>
+            </>
           ) : null}
-          <button type="button" className="lm-dl-quiet" onClick={() => go({ view: "settings", item: "devices" })}>
-            {t("devices.more")}
-          </button>
         </div>
       )}
       <Wrong words={error} />

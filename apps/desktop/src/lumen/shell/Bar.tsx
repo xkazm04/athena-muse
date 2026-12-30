@@ -1,22 +1,20 @@
-// The bar: the brand and her seal, which lead home; the person's projects, the open one named, the rest
-// under "N more" with every project at its foot; her island when replies stand in the header; and the
+// The bar: the brand and her seal, which lead home; beside it the person's projects, one list by name under the open one
+// (ADR 0214); her island when replies stand in the header; and the
 // chips: Simulated whenever the engine is scripted, Blueprint, Replies, Look (only while the setup is on the
 // stage, as in the prototype), and Pages: every place that is not one project, the setup and Settings among them.
 
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { lumenRoute, type Route } from "../../main/route";
-import { byUse, isClosed, useMain } from "../../main/store";
-import { dateFormat } from "../locale/format";
+import { isClosed, useMain } from "../../main/store";
+import { byName, dateFormat } from "../locale/format";
 import { dirOf, LOCALES, t, useLocale, type Locale, type MessageKey } from "../locale/t";
 import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { inOtherLight } from "../motion/light";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
 import { ARABIC } from "../setup/arabic";
-import { useDots } from "./fit";
 import { Icon, Seal, type SealState } from "./parts";
 import { Pop } from "./Pop";
-import { keepRail, readRail, settled } from "./rail";
 import { closePop, setBlueprint, togglePop, useLayers, usePop } from "./state";
 import type { StageKey } from "./types";
 import { UpdateLine } from "./UpdateLine";
@@ -35,7 +33,7 @@ export interface BarProps {
   reply: ReplyPlacement;
   palette: Palette;
   seal: SealState;
-  /** What stands in the middle, in place of the projects, and on both sides of it. */
+  /** What stands in the middle, and on both sides of it. */
   middle?: ReactNode;
   before?: ReactNode;
   after?: ReactNode;
@@ -49,7 +47,6 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
   const locale = useLocale();
   const bpOn = useLayers((s) => s.blueprint);
   const setup = stage === "setup";
-  const hers = stage === "avatar";
   const bpDisabled = blueprint === "none";
 
   return (
@@ -64,11 +61,10 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
             </span>
           ) : null}
         </a>
+        <Projects project={project} />
         {before}
       </div>
-      {/* on her page she stands there herself, up to the edge of the window */}
-      {middle ? <div className="lm-bar__home">{middle}</div> : hers ? <span className="lm-bar__free" /> : <Projects project={project} />}
-      {reply === "header" ? <Island /> : <span className="lm-bar__gap" />}
+      {middle ? <div className="lm-bar__home">{middle}</div> : reply === "header" ? <Island /> : <span className="lm-bar__free" />}
       <div className="lm-bar__side">
         {after}
         <div className="lm-status">
@@ -107,32 +103,15 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
   );
 });
 
+/** One list of the projects, by name. A closed one stands in it only while it is the one on screen. */
 function Projects({ project }: { project: SpaceSummary | null }) {
   const spaces = useMain((s) => s.spaces);
-  const spacesLoad = useMain((s) => s.spacesLoad);
   const navigate = useMain((s) => s.navigate);
   const setActive = useMain((s) => s.setActive);
   const open = usePop((s) => s.open === "projects");
   const openId = project?.id ?? null;
-  // The open project always stands in the rail, each project keeping its place there (rail.ts); the rest go to
-  // More, the last used first. A closed one stands here only while it is the one on screen.
-  const places = useRef<string[] | null>(null);
-  const { order, more } = useMemo(() => {
-    const may = [...spaces].sort(byUse).filter((s) => s.id === openId || !isClosed(s));
-    const ids = settled((places.current ??= readRail()), openId, may.map((s) => s.id));
-    return { order: ids.map((id) => may.find((s) => s.id === id)!), more: may.filter((s) => !ids.includes(s.id)) };
-  }, [spaces, openId]);
-  const rows = order.map((s) => s.id).join();
-  useEffect(() => {
-    if (spacesLoad !== "ready") return; // before the list is there nothing is known of who left
-    places.current = rows ? rows.split(",") : [];
-    keepRail(places.current);
-  }, [rows, spacesLoad]);
-  // Names give way one at a time from the end, only as many as the bar has no room for (their dots stay).
-  const nav = useRef<HTMLElement>(null);
-  const rail = useRef<HTMLDivElement>(null);
-  const key = JSON.stringify([order.map((s) => [s.id, s.name, s.pending?.total, s.phase]), openId, more.length, useLocale()]);
-  const dots = useDots(nav, rail, key);
+  const list = spaces.filter((s) => s.id === openId || !isClosed(s)).sort(byName);
+  if (!spaces.length) return null;
   const go = (s: SpaceSummary) => {
     closePop();
     if (s.id === openId) return;
@@ -140,65 +119,65 @@ function Projects({ project }: { project: SpaceSummary | null }) {
     // refused while Athena works: the page opens, and its own "Work here" says why
     setActive(s.id).catch(() => undefined);
   };
+  const phase = project?.phase ? t(project.phase === "closed" ? "project.closed" : "project.delivered") : null;
   return (
-    <nav ref={nav} className="lm-projects" aria-label={t("bar.projects")}>
-      <div ref={rail} className="lm-rail">
-        {order.map((s) => (
+    <nav className="lm-popwrap lm-projects" aria-label={t("bar.projects")}>
+      <button
+        type="button"
+        className="lm-projects__open"
+        aria-expanded={open}
+        aria-label={project ? t("bar.projects.at", { name: project.name }) : t("bar.projects.pick")}
+        title={project ? (project.brief ? `${project.name} · ${project.brief}` : project.name) : undefined}
+        data-hue={project ? "" : undefined}
+        style={project ? ({ "--lm-hue": project.hue } as CSSProperties) : undefined}
+        onClick={() => togglePop("projects")}
+      >
+        {project ? <i aria-hidden="true" /> : null}
+        <span className="lm-projects__name" dir="auto">
+          {project?.name ?? t("places.projects")}
+        </span>
+        {phase ? <small>{phase}</small> : null}
+        <svg className="lm-projects__down" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+          <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+        </svg>
+      </button>
+      {open ? (
+        <Pop name="projects" label={t("bar.projects")}>
+          <div className="lm-projects__list">
+            {list.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className="lm-popitem"
+                aria-current={s.id === openId ? "page" : undefined}
+                aria-label={s.pending?.total ? t("use.bar.waiting", { name: s.name, n: s.pending.total }) : s.name}
+                title={s.brief || undefined}
+                data-hue=""
+                style={{ "--lm-hue": s.hue } as CSSProperties}
+                onClick={() => go(s)}
+              >
+                <i aria-hidden="true" />
+                <b dir="auto">{s.name}</b>
+                {s.pending?.total ? (
+                  <em className="lm-projects__n" aria-hidden="true">
+                    {s.pending.total}
+                  </em>
+                ) : null}
+              </button>
+            ))}
+          </div>
           <button
-            key={s.id}
             type="button"
-            className="lm-proj"
-            aria-current={s.id === openId ? "page" : undefined}
-            title={s.brief ? `${s.name} · ${s.brief}` : s.name}
-            aria-label={s.pending?.total ? t("use.bar.waiting", { name: s.name, n: s.pending.total }) : s.name}
-            data-hue=""
-            data-rail={s.id}
-            data-dot={dots.has(s.id) ? "" : undefined}
-            style={{ "--lm-hue": s.hue } as CSSProperties}
-            onClick={() => go(s)}
+            className="lm-popitem lm-popitem--all"
+            onClick={() => {
+              closePop();
+              navigate({ view: "projects" });
+            }}
           >
-            <i aria-hidden="true" />
-            <span className="lm-proj__nm" dir="auto">
-              {s.name}
-            </span>
-            {s.pending?.total ? (
-              <b className="lm-proj__n" aria-hidden="true">
-                {s.pending.total}
-              </b>
-            ) : null}
-            {s.id === openId && s.phase ? <span className="lm-proj__rl">{t(s.phase === "closed" ? "project.closed" : "project.delivered")}</span> : null}
+            <b>{t("places.projects.all")}</b>
           </button>
-        ))}
-        {more.length ? (
-          <span className="lm-popwrap">
-            <button type="button" className="lm-proj lm-proj--more" aria-expanded={open} onClick={() => togglePop("projects")}>
-              {t("bar.more", { n: more.length })}
-            </button>
-            {open ? (
-              <Pop name="projects" label={t("bar.more.label")}>
-                {more.map((s) => (
-                  <button key={s.id} type="button" className="lm-popitem" data-hue="" style={{ "--lm-hue": s.hue } as CSSProperties} onClick={() => go(s)}>
-                    <i aria-hidden="true" />
-                    <b dir="auto">{s.name}</b>
-                    {s.brief ? <small dir="auto">{s.brief}</small> : null}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="lm-popitem lm-popitem--all"
-                  onClick={() => {
-                    closePop();
-                    navigate({ view: "projects" });
-                  }}
-                >
-                  <b>{t("places.projects.all")}</b>
-                  <small>{t("places.projects.all.sub", { n: spaces.length })}</small>
-                </button>
-              </Pop>
-            ) : null}
-          </span>
-        ) : null}
-      </div>
+        </Pop>
+      ) : null}
     </nav>
   );
 }
@@ -353,11 +332,11 @@ function Languages({ locale }: { locale: Locale }) {
   );
 }
 
-/** The pages beyond a project (ADR 0099), the same from everywhere: what she keeps, what she can do, how she is set. */
+/** The pages beyond a project (ADR 0099), the same from everywhere, by name. */
 function Pages() {
   const open = usePop((s) => s.open === "pages");
   const navigate = useMain((s) => s.navigate);
-  const pages: [MessageKey, Route][] = [
+  const all: [MessageKey, Route][] = [
     ["places.projects", { view: "projects" }],
     ["brand.name", { view: "athena" }],
     ["lab.title", { view: "lab" }],
@@ -367,6 +346,7 @@ function Pages() {
     ["pages.setup", { view: "setup", step: null }],
     ["pages.settings", { view: "settings", item: null }],
   ];
+  const pages = all.map(([key, route]) => ({ name: t(key), route })).sort(byName);
   return (
     <span className="lm-popwrap">
       <button type="button" className="lm-chip lm-chip--pages" aria-expanded={open} title={t("chip.pages.title")} onClick={() => togglePop("pages")}>
@@ -375,10 +355,9 @@ function Pages() {
       </button>
       {open ? (
         <Pop name="pages" label={t("pages.head")}>
-          <p className="lm-pop__sub">{t("pages.sub")}</p>
-          {pages.map(([key, route]) => (
+          {pages.map(({ name, route }) => (
             <button
-              key={key}
+              key={route.view}
               type="button"
               className="lm-popitem"
               onClick={() => {
@@ -386,7 +365,7 @@ function Pages() {
                 navigate(route);
               }}
             >
-              <b>{t(key)}</b>
+              <b>{name}</b>
             </button>
           ))}
         </Pop>

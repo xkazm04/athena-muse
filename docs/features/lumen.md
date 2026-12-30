@@ -14,13 +14,11 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
 ([Settings in Lumen](lumen-settings.md)) is a place of its own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). It leads home.
-  The person's projects, each in the place it has had since it came into the rail (`shell/rail.ts`), the open
-  one named, the rest by name or, one by one from the end when the rail has no room (or all of them while her
-  replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
-  the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, nothing. Chips:
+  Beside it the person's projects, one list by name with what waits in each, ending with All projects; the button says
+  which one is open, and with no project there is none (ADR 0214). Chips:
   Simulated whenever the engine is scripted, Blueprint, Replies (where her replies appear), Look
-  (only on the setup) and Pages: every place that is not one project (projects, Athena, monitoring, devices, theming,
-  Think lab, Setup, Settings). On [Home](home.md) the kinds of Home stand in the middle instead, with
+  (only on the setup) and Pages: every place that is not one project, by name (Athena, Devices, Monitoring, Projects,
+  Settings, Setup, Theming, Think lab). On [Home](home.md) the kinds of Home stand in the middle instead, with
   [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
 - **The window's frame (ADR 0129).** The main window has no title bar of the system's. Minimise, fill the screen and close
   stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
@@ -654,14 +652,13 @@ one costs as much as a seen one. So:
   `shell/look.test.tsx`: the chip's presets, axes, hue (kept once, when let go), Athena's choice sending
   none, her why, and a change not kept taken back. `shell/shell.test.tsx`: the frame wearing a project's
   character and its hue, and none on another project or the setup.
-- `lumen/shell/shell.test.tsx`: a project opening with its report's parts as panels, the rail and the
+- `lumen/shell/shell.test.tsx`: a project opening with its report's parts as panels, the list of projects and the
   stepper; reserved outlines, a refusal with its retry, an empty report arranged on request; a project
   with no records; L1 and L2 and Escape back; the sheet's card, its checks and Simulated, signing only on
   the hold; a question streamed into the bubble with the project's id, another turn's words refused; an
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
   setup; B, U, D and `/`; Tab starting at the bar again after the focused thing went with its stage, and a focus
-  on the bar kept; every project in a rail of dots labelled with its name, and the name shown on hover
-  and keyboard focus; `#lumen` and a project that is gone; the Pages menu with every place in it
+  on the bar kept; every project in one list by name, with what waits in it; `#lumen` and a project that is gone; the Pages menu with every place in it
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
 - `lumen/shell/shell.test.tsx` (the sheet): a record's body as its own fields, every key and every value
   of it (a long sentence, a figure, false, null, an empty string, a list, a nested object) on the sheet

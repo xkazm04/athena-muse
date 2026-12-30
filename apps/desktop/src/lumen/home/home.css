@@ -1,7 +1,6 @@
-/* Home (ADR 0117): she above the line, what is the person's on it and below. All three homes stand in one frame,
- * which fills the window behind the bar and the dock; every height is given by poses.ts, the same numbers she
- * stands by. Hers is cool, the person's is amber (--lm-mt-*, theme/palettes.css). What is told on the dial is in
- * today.css, one thing at a time in near.css, all projects in far.css. */
+/* Home (ADR 0117): she above the line, what is the person's on it and below. It fills the window behind the bar and the
+ * dock; every height is given by poses.ts, the same numbers she stands by. Hers is cool, the person's is amber
+ * (--lm-mt-*, theme/palettes.css). What is said of the one thing is in near.css. */
 
 [data-lumen][data-home] {
   --lm-home-ease: cubic-bezier(0.2, 0.75, 0.15, 1);
@@ -59,21 +58,15 @@
   opacity: 0;
 }
 
-/* what one distance shows: it goes before the next one comes, and she is on her way meanwhile */
 [data-lumen] .lm-home__page {
   position: absolute;
   inset: 0;
   pointer-events: none;
   animation: lm-home-comes 0.5s var(--lm-home-ease) 0.14s backwards;
-  transition: opacity 0.16s;
 }
 
-[data-lumen] .lm-home__page :is(button, a, .lm-far__field, .lm-home__say) {
+[data-lumen] .lm-home__page :is(button, a, .lm-home__say) {
   pointer-events: auto;
-}
-
-[data-lumen] .lm-home__page[data-leaves] {
-  opacity: 0;
 }
 
 @keyframes lm-home-comes {
@@ -150,8 +143,8 @@
     opacity 0.25s;
 }
 
-/* a form that rises high goes behind it and what stands beside it (around/): the ground comes closer there, as it does
- * behind the words on the dial */
+/* a form that rises high goes behind it and what stands beside it (around/): the ground comes closer there, but
+ * never over the next word */
 [data-lumen][data-home] .lm-dist {
   position: relative;
 }
@@ -159,8 +152,8 @@
 [data-lumen][data-home] :is(.lm-dist, .lm-ways__all, .lm-devs__all, .lm-friends)::before {
   content: "";
   position: absolute;
-  inset: -14px -40px -10px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-bg) 90%, transparent) 48px calc(100% - 48px), transparent);
+  inset: -14px -12px -10px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-bg) 90%, transparent) 28px calc(100% - 28px), transparent);
   mask-image: linear-gradient(var(--lm-mt-ink) calc(100% - 16px), transparent);
   pointer-events: none;
 }
@@ -186,7 +179,7 @@
 
 /* ---------- the bar and the dock step back ---------- */
 
-[data-lumen][data-home] :is(.lm-projects, .lm-chip--bp, .lm-popwrap:has(> .lm-chip--reply), .lm-siglabel, .lm-sigcard:not([data-refused])) {
+[data-lumen][data-home] :is(.lm-chip--bp, .lm-popwrap:has(> .lm-chip--reply), .lm-siglabel, .lm-sigcard:not([data-refused])) {
   display: none;
 }
 
@@ -246,98 +239,6 @@
 
 [data-lumen][data-home] :is(.lm-dock__voice, .lm-ask, .lm-vrow, .lm-sigdock) > :not(.lm-vrow) {
   pointer-events: auto;
-}
-
-/* ---------- a card: it hangs from the line, and the line is lit where it does ---------- */
-
-[data-lumen] .lm-hcard {
-  position: relative;
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 4px;
-  inline-size: 100%;
-  min-block-size: 112px;
-  padding: 18px 18px 15px;
-  text-align: start;
-  border-end-start-radius: 16px;
-  border-end-end-radius: 16px;
-  background: linear-gradient(var(--lm-mt-glass2), var(--lm-mt-glass) 70%);
-  backdrop-filter: blur(16px) saturate(1.25);
-  box-shadow:
-    inset 0 -1px 0 var(--lm-mt-edge),
-    inset 1px 0 0 var(--lm-mt-edge),
-    inset -1px 0 0 var(--lm-mt-edge),
-    0 26px 50px -18px var(--lm-mt-shade);
-  transition:
-    translate 0.35s var(--lm-home-ease),
-    background-color 0.3s;
-}
-
-[data-lumen] .lm-hcard::before {
-  content: "";
-  position: absolute;
-  inset: -1px 0 auto;
-  block-size: 2px;
-  background: linear-gradient(90deg, transparent, var(--lm-mt-you) 14% 86%, transparent);
-  box-shadow: 0 0 14px 0 color-mix(in srgb, var(--lm-mt-you) 60%, transparent);
-  transition: opacity 0.3s;
-}
-
-[data-lumen] .lm-hcard:hover {
-  translate: 0 5px;
-  background-color: color-mix(in srgb, var(--lm-mt-you) 8%, transparent);
-}
-
-[data-lumen] .lm-hcard:focus-visible {
-  outline-color: var(--lm-mt-you);
-}
-
-[data-lumen] .lm-hcard__kind {
-  overflow: hidden;
-  max-inline-size: 100%;
-  font-size: var(--lm-fs-meta);
-  line-height: 1.3;
-  color: var(--lm-mt-you);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-[data-lumen] .lm-hcard__name {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: var(--lm-fs-home-value);
-  font-weight: 540;
-  line-height: 1.32;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-[data-lumen] .lm-hcard__where {
-  display: flex;
-  gap: 8px;
-  align-self: end;
-  inline-size: 100%;
-  min-inline-size: 0;
-  margin-block-start: 3px;
-  font-size: var(--lm-fs-meta);
-  line-height: 1.35;
-  white-space: nowrap;
-  color: var(--lm-mt-dim);
-}
-
-[data-lumen] .lm-hcard__where bdi {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-[data-lumen] .lm-hcard__where span {
-  flex: none;
-}
-
-[data-lumen] .lm-hcard__where span:not(:empty)::before {
-  content: "· ";
 }
 
 /* ---------- what she answers here hangs from the line too, but it is hers ---------- */
@@ -475,16 +376,16 @@
 }
 
 /* while she speaks, what hangs from the line gives her room, and the rest steps back */
-[data-lumen] .lm-home[data-says] :is(.lm-home__cards, .lm-home__beyond, .lm-near__do, .lm-far__names, .lm-far__dates, .lm-far__field) {
+[data-lumen] .lm-home[data-says] .lm-near__do {
   visibility: hidden;
 }
 
-[data-lumen] .lm-home[data-says] :is(.lm-far__crests, .lm-beads) {
+[data-lumen] .lm-home[data-says] .lm-beads {
   opacity: 0.25;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] :is(.lm-hcard, .lm-home__line, .lm-dist button::after, .lm-home__page) {
+  [data-lumen] :is(.lm-home__line, .lm-dist button::after) {
     transition: none;
   }
 

@@ -93,7 +93,7 @@ function Devices({ view }: { view: DevicesView }) {
             ))}
           </ul>
           <footer className="lm-wp__foot">
-            <a href="#settings/devices" onClick={closePop}>
+            <a href="#devices" onClick={closePop}>
               {t("around.devices.more")}
             </a>
           </footer>

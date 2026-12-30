@@ -39,7 +39,7 @@ const WHILE: Record<string, string[]> = {
   "lumen/meeting/page/meeting.css": ["lm-mt-soon"], // the first meeting: her ears are on their way
   "lumen/needs/needs.css": ["lm-on-slot-build"], // a panel being built
   "lumen/service/waking.css": ["lm-wake-run"], // the window waits for her: a light goes along her line
-  "lumen/settings/devices/devices.css": ["lm-dv-ask", "lm-dv-beat"], // a device waiting to be let in
+  "lumen/settings/devices/devices.css": ["lm-dv-ask"], // a device waiting to be let in
   "lumen/setup/setup.css": ["lm-su-wave"], // a voice sample playing
   "lumen/shell/dock.css": ["lm-blink"], // she is writing
   "lumen/shell/frame.css": ["lm-spin", "lm-spin", "lm-ping"], // she works; a source being read

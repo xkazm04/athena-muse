@@ -16,8 +16,8 @@ export const shell = {
   "window.restore": "Back to its size",
   "window.close": "Close",
   "bar.projects": "Your projects",
-  "bar.more": { one: "{n} more", other: "{n} more" },
-  "bar.more.label": "More projects",
+  "bar.projects.at": "Project: {name}. Choose another",
+  "bar.projects.pick": "Choose a project",
   "bar.clock": "{day} · {time}",
   "project.delivered": "Delivered",
   "project.closed": "Closed",
@@ -60,7 +60,6 @@ export const shell = {
 
   // the pages beside the projects (ADR 0099): devices, Setup and Settings, each a place in Lumen
   "pages.head": "Pages",
-  "pages.sub": "The pages beside your projects: what Athena keeps, what she can do, and how she is set.",
   "pages.beside": "Devices and Settings",
   "pages.beside.line": "Your devices and Settings, each on a page of its own.",
   "pages.setup": "Setup",

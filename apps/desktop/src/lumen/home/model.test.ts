@@ -1,11 +1,11 @@
-// What Home tells, out of one read of the daemon: whose it is, what is new, what is told first, and which door it has.
+// What Home tells, out of one read of the daemon: whose it is, what is new, and which door it has.
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetMain, useMain } from "../../main/store";
 import { aProject } from "../../testing/made";
 import { resetShell, useSheet } from "../shell/state";
 import { useHomeKind } from "./kind";
-import { allNews, findsOf, isWrong, momentsOf, newsOf, openPlace, openThing, placesOf, rankOf, thingsOf } from "./model";
-import { aHome, at, cafe, find, flat, mark, NOW, oven, wait } from "./testing/homes";
+import { findsOf, momentsOf, openPlace, openThing, placesOf, thingsOf } from "./model";
+import { aHome, at, cafe, find, flat, mark, oven, wait } from "./testing/homes";
 
 const places = placesOf([cafe, flat], [oven]);
 /** They were here last at nine that morning. */
@@ -50,29 +50,14 @@ describe("what is new", () => {
     expect(fresh(null)).toEqual([false, false, false, false]);
   });
 
-  it("is new no more once they have been where it is; what came after that is", () => {
-    const more = [...done, mark({ at: at(15), kind: "found", space_id: "spc_cafe" })];
-    const view = aHome({ done: more, news: { spc_cafe: 9, spc_flat: 4 } });
-    const looked = { spc_cafe: Date.parse(at(13)) };
-    const moments = momentsOf(view, places, LAST, looked);
-    expect(moments.map((m) => m.fresh)).toEqual([false, false, false, true]);
-    const news = newsOf(view, moments, looked);
-    expect([...news]).toEqual([["spc_flat", 4], ["spc_cafe", 1]]);
-    expect(allNews(news)).toBe(5);
+  it("is new no more once they have been where it is, or read it in their talk", () => {
+    const view = aHome({ done: [...done, mark({ at: at(15), kind: "found", space_id: "spc_cafe" })] });
+    expect(momentsOf(view, places, LAST, { spc_cafe: Date.parse(at(13)) }).map((m) => m.fresh)).toEqual([false, false, false, true]);
+    const talked = aHome({ done: [mark({ kind: "answered", space_id: "", at: at(12) }), mark({ kind: "found", space_id: "", at: at(11) })] });
+    expect(momentsOf(talked, places, LAST, { talk: Date.parse(at(13)) }).map((m) => m.fresh)).toEqual([false, true]);
   });
 
-  it("is no answer of hers they have read in their talk, and still all else that belongs to no project", () => {
-    const view = aHome({ done: [mark({ kind: "answered", space_id: "", at: at(12) }), mark({ kind: "found", space_id: "", at: at(11) })], news: { "": 3 } });
-    const news = (looked: Record<string, number>) => [...newsOf(view, momentsOf(view, places, LAST, looked), looked, LAST)];
-    expect(news({ talk: Date.parse(at(13)) })).toEqual([["", 2]]);
-    expect(news({ talk: Date.parse(at(11.5)) })).toEqual([["", 3]]); // she answered once more since
-    expect(momentsOf(view, places, LAST, { talk: Date.parse(at(13)) }).map((m) => m.fresh)).toEqual([false, true]);
-  });
-
-  it("counts as the daemon does where they have not been, listed or not, and never the person's own", () => {
-    const view = aHome({ done, news: { spc_cafe: 17 } });
-    expect([...newsOf(view, momentsOf(view, places, LAST))]).toEqual([["spc_cafe", 17]]);
-    expect(allNews(newsOf(aHome(), []))).toBe(0);
+  it("is told apart from what the person did or has to do", () => {
     const theirs = momentsOf(aHome({ done: [mark({ kind: "signed" })], next: [mark({ kind: "event" }), mark({ kind: "due" }), mark({ kind: "looks" })] }), places, LAST);
     expect(theirs.map((m) => m.yours)).toEqual([true, true, true, false]);
   });
@@ -85,26 +70,6 @@ describe("the moments", () => {
     expect(moments.map((m) => m.when)).toEqual(["was", "is", "comes"]);
     expect(new Date(moments[2]!.day!).getDate()).toBe(28);
     expect(moments[0]!.day).toBeNull();
-  });
-
-  it("tells first what is new, and in it what went wrong or waits to be looked over; then what they know already", () => {
-    const of = (over: Parameters<typeof mark>[0]) => momentsOf(aHome({ done: [mark(over)] }), places, LAST)[0]!;
-    const [now, before] = [at(10), at(1)];
-    const [failed, broke, ready] = [now, before].map((at) => [of({ kind: "failed", at }), of({ kind: "worked", how: "failed", at }), of({ kind: "worked", how: "review", at })]).flat();
-    expect([failed!, broke!, ready!].map(isWrong)).toEqual([true, true, false]);
-    const [plain, found, older] = [of({ kind: "worked", how: "done", at: at(18) }), of({ at: at(18) }), of({ at: at(10) })];
-    const known = [of({ kind: "failed", at: before }), of({ kind: "worked", how: "done", at: before }), of({ at: before })];
-    const order = [failed!, plain, found, older, ...known].map((m) => rankOf(m, NOW));
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    for (const first of [broke!, ready!]) expect(rankOf(first, NOW)).toBeLessThan(rankOf(plain, NOW));
-  });
-
-  it("gives words to what has its hour ahead before all they know already, and to one more look last", () => {
-    const next = (kind: "event" | "due" | "looks" | "night") => momentsOf(aHome({ next: [mark({ kind, at: at(23) })] }), places, LAST)[0]!;
-    const known = momentsOf(aHome({ done: [mark({ kind: "worked", how: "done", at: at(1) })] }), places, LAST)[0]!;
-    const order = [next("event"), known, next("night"), next("looks")].map((m) => rankOf(m, NOW));
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(rankOf(next("due"), NOW)).toBe(order[0]);
   });
 });
 

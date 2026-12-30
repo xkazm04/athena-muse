@@ -1,10 +1,10 @@
-// The words the devices page says about a device (ADR 0017): its kind, what it may do, how it stands, how
-// long ago it was seen, and the private network's state. Every sentence through t(); the wire's own
+// The words for a device (ADR 0017), the same on its page, in the bar and on the waiting card: its kind, what it may do,
+// how it stands and how long ago it was seen. Every sentence through t(); the wire's own
 // values (a name, an address) pass as they came.
 
-import type { ConnectView, DeviceKind, Grant, LinkState, OverlayState, PeerView, PendingView, Presence } from "../../../lib/fleet";
+import type { ConnectView, DeviceKind, Grant, LinkState, PeerView, PendingView, Presence } from "../../../lib/fleet";
 import { parseStamp } from "../../../lib/time";
-import { comma, dateFormat } from "../../locale/format";
+import { dateFormat } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 
 export const KIND_WORD: Readonly<Record<DeviceKind, MessageKey>> = {
@@ -40,17 +40,6 @@ export function joinWords(state: string): string {
   const key = JOIN_WORD[state];
   return key ? t(key) : state;
 }
-
-const OVERLAY_WORD: Readonly<Record<OverlayState, MessageKey>> = {
-  absent: "settings.devices.overlay.absent",
-  logged_out: "settings.devices.overlay.logged_out",
-  up: "settings.devices.overlay.up",
-};
-
-export const overlayWords = (state: OverlayState): string => t(OVERLAY_WORD[state]);
-
-export const grantsWords = (grants: readonly Grant[]): string =>
-  grants.length ? grants.map((g) => t(GRANT_WORD[g])).join(comma()) : t("settings.devices.f.nothing");
 
 /**
  * How a peer stands: a presence, or what the link state says where a presence cannot: the other side
@@ -102,7 +91,6 @@ export function clock(raw: string): string {
   if (at === null) return raw;
   return dateFormat({ hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
 }
-
 
 /** The node's caption: how it stands, in a few words. A phone is never probed, so it says when it was seen. */
 export function presenceCaption(peer: PeerView, now: number): string {

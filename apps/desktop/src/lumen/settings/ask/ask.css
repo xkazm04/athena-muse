@@ -11,7 +11,6 @@
   --set-edge: max(44px, 5.2vw);
   --set-dock: 118px;
   --set-bar: 66px;
-  --set-names: 16.5rem;
   --set-hair: color-mix(in srgb, var(--lm-mt-cool) 16%, transparent);
   --lm-fs-set-ask: clamp(var(--fs-2xl), calc(4.9vh + var(--fs-grow)), calc(var(--fs-2xl) + 14px));
   --lm-fs-set-map: clamp(var(--lm-fs-lead), calc(1.85vh + var(--fs-grow)), calc(var(--lm-fs-lead) + 4px));
@@ -68,6 +67,13 @@
 
 [data-lumen] .lm-set[data-there] .lm-set-line {
   opacity: 0;
+}
+
+/* what belongs together lies on one card (ADR 0214) */
+[data-lumen] :is(.lm-set-now li, .lm-set-map:not([data-lit], [data-fit="rolled"]) section, .lm-set-map:is([data-lit], [data-fit="rolled"]), .lm-set-part, .lm-set-best, .lm-set-also, .lm-set-near, .lm-set-one) {
+  border: 1px solid var(--set-hair);
+  border-radius: 18px;
+  background: linear-gradient(var(--lm-mt-glass), color-mix(in srgb, var(--lm-mt-glass) 55%, transparent)), color-mix(in srgb, var(--lm-mt-bg) 46%, transparent);
 }
 
 /* ---------- a control, changed where it stands ---------- */
@@ -498,7 +504,9 @@
 [data-lumen] .lm-set-whole__body {
   flex: 1;
   min-block-size: 0;
-  padding-inline: var(--set-edge);
+  /* under the soft edge a card would lose its own */
+  padding: 18px var(--set-edge) 0;
+  scroll-padding-block-start: 18px;
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -512,7 +520,8 @@
   align-items: flex-start;
   gap: 18px;
   max-inline-size: 64em;
-  padding-block: 30px 44px;
+  margin-block: 22px 44px;
+  padding: 20px 24px 24px;
 }
 
 @keyframes lm-set-comes {
@@ -683,10 +692,11 @@
 [data-lumen] .lm-set-now {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 40px;
+  gap: 14px;
 }
 
 [data-lumen] .lm-set-now li {
+  padding: 13px 18px 14px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -724,9 +734,9 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 10px;
-  font-size: var(--lm-fs-home-say);
-  line-height: 1.25;
-  letter-spacing: -0.012em;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.3;
+  letter-spacing: -0.006em;
 }
 
 [data-lumen] .lm-set-now li > button b {
@@ -750,27 +760,22 @@
   color: var(--lm-mt-dim);
 }
 
-/* everything by name: six threads, and a bead on each for what stands together. The rest is told when it is pointed at */
+/* everything by name: a card for each group, and a bead on it for what stands together. The rest is told when it is
+ * pointed at */
 [data-lumen] .lm-set-map {
   position: relative;
-  display: flex;
+  display: grid;
   flex: 0 1 auto;
-  flex-direction: column;
-  gap: clamp(2px, 1.1vh, 12px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   min-block-size: 0;
   margin-block: auto;
-  /* the light around a bead is not cut off */
-  margin-inline: -18px;
-  padding-inline: 18px;
-  padding-block: 6px 2.2em;
+  padding-block-end: 2.2em;
   overflow: hidden;
 }
 
 [data-lumen] .lm-set-map section {
-  display: grid;
-  flex: none;
-  grid-template-columns: var(--set-names) minmax(0, 1fr);
-  align-items: start;
+  padding: 12px 18px 14px;
   font-size: var(--lm-fs-set-map);
 }
 
@@ -780,29 +785,16 @@
 }
 
 [data-lumen] .lm-set-map button {
-  padding-block: 11px 3px;
+  padding-block: 3px;
   line-height: 1.3;
 }
 
 [data-lumen] .lm-set-map ul {
   display: flex;
   flex-wrap: wrap;
-}
-
-/* the thread runs over the names, from the first bead on, and is lost in the dark after the last */
-[data-lumen] .lm-set-map li {
-  position: relative;
-  padding-inline-end: 30px;
-  background: linear-gradient(var(--set-hair), var(--set-hair)) 0 5px / 100% 1px no-repeat;
-}
-
-[data-lumen] .lm-set-map li:last-child {
-  flex: 1;
-  background-image: linear-gradient(90deg, var(--set-hair), transparent 70%);
-}
-
-[data-lumen] .lm-set-map li:last-child:dir(rtl) {
-  background-image: linear-gradient(270deg, var(--set-hair), transparent 70%);
+  gap: 0 20px;
+  margin-block-start: 2px;
+  font-size: var(--lm-fs-lead);
 }
 
 [data-lumen] .lm-set-map li button {
@@ -812,24 +804,21 @@
 
 [data-lumen] .lm-set-map li button::before {
   content: "";
-  position: absolute;
-  inset-block-start: 2px;
-  inset-inline-start: 0;
+  display: inline-block;
   inline-size: 7px;
   block-size: 7px;
+  margin-inline-end: 9px;
   border-radius: 50%;
-  background: var(--lm-mt-cool);
-  box-shadow: 0 0 0 3px var(--lm-mt-bg);
+  vertical-align: 0.1em;
+  background: color-mix(in srgb, var(--lm-mt-cool) 70%, transparent);
   transition:
     scale 0.25s var(--lm-home-ease),
     background-color 0.2s;
 }
 
 [data-lumen] .lm-set-map li[data-s="own"] button::before {
-  background: var(--lm-mt-bg);
-  box-shadow:
-    inset 0 0 0 1.75px var(--lm-mt-you),
-    0 0 0 3px var(--lm-mt-bg);
+  background: none;
+  box-shadow: inset 0 0 0 1.75px var(--lm-mt-you);
 }
 
 [data-lumen] .lm-set-map li[data-s="needs"] button {
@@ -854,7 +843,7 @@
 [data-lumen] .lm-set-map > p {
   position: absolute;
   inset-block-end: 0;
-  inset-inline: calc(18px + var(--set-names)) 18px;
+  inset-inline: 2px;
   font-size: var(--lm-fs-read);
   line-height: 1.5;
   color: var(--lm-mt-cool);
@@ -867,23 +856,27 @@
 }
 
 [data-lumen] .lm-set-map[data-fit="close"] {
-  gap: 0;
-  padding-block-end: 1.7em;
+  gap: 9px;
+  padding-block-end: 1.8em;
+}
+
+[data-lumen] .lm-set-map[data-fit="close"] section {
+  padding: 7px 16px 8px;
 }
 
 [data-lumen] .lm-set-map[data-fit="close"] button {
-  padding-block: 10px 0;
-  line-height: 1.22;
+  padding-block: 1px;
+  line-height: 1.24;
 }
 
-/* no room for six threads: the names stand in a row, and the one that is pointed at unrolls under them */
+/* no room for six cards: the names stand in a row, and the one that is pointed at unrolls under them */
 [data-lumen] .lm-set-map:is([data-fit="rolled"], [data-lit]) {
   display: grid;
   flex: none;
   grid-template-columns: repeat(6, auto);
   justify-content: space-between;
   gap: 0 18px;
-  margin-block: auto;
+  padding: 10px 20px 2.4em;
 }
 
 [data-lumen] .lm-set-map[data-fit="rolled"] section {
@@ -891,7 +884,8 @@
 }
 
 [data-lumen] .lm-set-map[data-fit="rolled"] > p {
-  inset-inline: 18px;
+  inset-block-end: 9px;
+  inset-inline: 20px;
 }
 
 [data-lumen] .lm-set-map[data-fit="rolled"] section > button {
@@ -920,8 +914,7 @@
 
 /* an answer needs the room: only the six names, and how much of what fits is where */
 [data-lumen] .lm-set-map[data-lit] {
-  padding-block: 9px 0;
-  border-block-start: 1px solid var(--set-hair);
+  padding-block: 10px;
 }
 
 [data-lumen] .lm-set-map[data-lit] section {
@@ -957,7 +950,7 @@
   grid-template-rows: auto auto;
   align-content: start;
   flex: 1;
-  gap: 0 64px;
+  gap: 14px;
   min-block-size: 0;
   /* what is around a chosen thing is not cut off where the words begin */
   margin-inline: -18px;
@@ -971,8 +964,8 @@
 /* what stands in the same part: whoever asked nearly right finds the right one here */
 [data-lumen] .lm-set-near {
   grid-column: 1 / -1;
-  padding-block: 10px 22px;
-  border-block-start: 1px solid var(--set-hair);
+  margin-block-end: 22px;
+  padding: 12px 20px 16px;
   animation: lm-set-hangs 0.4s 0.06s var(--lm-home-ease) backwards;
 }
 
@@ -1045,7 +1038,8 @@
 
 [data-lumen] .lm-set-part {
   container-type: inline-size;
-  padding-block: 16px 18px;
+  margin-block-end: 14px;
+  padding: 14px 20px 16px;
   animation: lm-set-comes 0.3s var(--lm-home-ease) backwards;
 }
 
@@ -1056,10 +1050,6 @@
   padding-block-end: 7px;
   font-size: var(--lm-fs-lead);
   font-weight: 470;
-}
-
-[data-lumen] .lm-set-part + .lm-set-part {
-  border-block-start: 1px solid var(--set-hair);
 }
 
 /* what the address asked for */
@@ -1126,7 +1116,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding-block: 12px 18px;
+  padding: 14px 20px 18px;
   animation: lm-set-hangs 0.34s var(--lm-home-ease) backwards;
 }
 
@@ -1139,7 +1129,7 @@
 
 [data-lumen] .lm-set[data-low] .lm-set-best {
   gap: 9px;
-  padding-block: 8px 12px;
+  padding: 9px 18px 12px;
 }
 
 /* nothing fits: she is asked, and the whole map stays under it to look in */
@@ -1170,7 +1160,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding-block: 16px 14px;
+  padding: 16px 20px;
 }
 
 [data-lumen] .lm-set-also h3 {

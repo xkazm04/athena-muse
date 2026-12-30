@@ -1,4 +1,4 @@
-// All of Settings by name, under the question: six threads, a bead on each for what stands together. A bead that glows
+// All of Settings by name, under the question: six cards, a bead on each for what stands together. A bead that glows
 // waits for the person, a lit ring is not as she comes. What is behind a name is told when it is pointed at.
 
 import { type FocusEvent, memo, type PointerEvent, useLayoutEffect, useRef, useState } from "react";
@@ -9,7 +9,7 @@ import { type Deep, groupLine, groupName, topicName } from "./parts";
 
 /** So many settings behind a bead are named; the rest are a number. */
 const NAMES_MAX = 2;
-/** Ms a pointer rests on a group before its thread is unrolled: on the way to a bead it crosses others. */
+/** Ms a pointer rests on a group before it is unrolled: on the way to a bead it crosses others. */
 const REST_MS = 140;
 
 /** What is behind a bead, in a line. */
@@ -25,7 +25,7 @@ function shelfLine({ controls }: Shelf): string {
   return t("settings.map.own", { names: named(own, (c) => `${c.title} (${c.value ?? ""})`) });
 }
 
-/** How the six threads stand in the room there is: with air, close under each other, or rolled up with one unrolled. */
+/** How the six stand in the room there is: as cards with air, as cards close together, or in a row with one unrolled. */
 const FITS = ["wide", "close", "rolled"] as const;
 type Fit = (typeof FITS)[number];
 

@@ -5,7 +5,7 @@ import { clockOf, dateFormat } from "../locale/format";
 import { setLocale } from "../locale/t";
 import { findsOf, momentsOf, placesOf, thingsOf } from "./model";
 import { aHome, at, cafe, find, flat, mark, NOW, oven, wait } from "./testing/homes";
-import { allOf, daysApart, dayWord, deedOf, helloOf, hourWord, kindOf, leadOf, nameOf, sinceOf, stateOf, tellOf, titleOf, whenOf, wholeOf } from "./words";
+import { daysApart, dayWord, deedOf, kindOf, leadOf, nameOf, sinceOf, tellOf, titleOf, whenOf, wholeOf } from "./words";
 
 const places = placesOf([cafe, flat], [oven]);
 const thing = (over: Parameters<typeof wait>[0]) => thingsOf(aHome({ waits: [wait(over)] }), places)[0]!;
@@ -60,30 +60,6 @@ describe("what waits", () => {
   });
 });
 
-describe("what she says first", () => {
-  it("greets by the hour, and by the name when she knows it", () => {
-    const hello = (h: number, name = "") => helloOf(new Date(2026, 11, 27, h).getTime(), name);
-    expect([4, 5, 11, 12, 17, 18, 23].map((h) => hello(h))).toEqual(["Good evening.", "Good morning.", "Good morning.", "Good afternoon.", "Good afternoon.", "Good evening.", "Good evening."]);
-    expect(hello(8, "Magda")).toBe("Good morning, Magda.");
-  });
-
-  it("says how much is new and how much waits, and says it when nothing does", () => {
-    expect([stateOf(0, 0), stateOf(0, 1), stateOf(2, 0), stateOf(1, 5)]).toEqual([
-      "Nothing waits for you.",
-      "1 thing waits for you.",
-      "2 things are new. Nothing waits for you.",
-      "1 thing is new. 5 things wait for you.",
-    ]);
-  });
-
-  it("counts projects and needs apart, and what waits as everywhere", () => {
-    expect(allOf(0, 1, 1)).toBe("1 need. 1 thing waits for you.");
-    expect(allOf(8, 1, 4)).toBe("8 projects and 1 need. 4 things wait for you.");
-    expect(allOf(2, 0, 0)).toBe("2 projects. Nothing waits for you.");
-    expect(allOf(0, 0, 2)).toBe("2 things wait for you.");
-  });
-});
-
 describe("a moment", () => {
   it("says what happened in a word or two; an event is what it is called", () => {
     for (const kind of ["found", "answered", "worked", "sent", "failed", "signed", "looking", "working", "answering", "looks", "night", "due", "forgets"] as const) expect(deed({ kind }), kind).toMatch(/\S/);
@@ -123,7 +99,6 @@ describe("a moment", () => {
     expect(whenOf(moment({ at: at(8, 1) }), NOW)).toBe(`yesterday, ${time(at(8))}`);
     expect(whenOf(moment({ kind: "event", at: at(0, -1), day: "2026-12-28" }), NOW)).toBe("tomorrow");
     expect(whenOf(moment({ kind: "forgets", at: at(18.4, -5) }), NOW)).toBe(""); // it says its day itself
-    expect([6, 12, 18].map(hourWord)).toEqual(["6 AM", "Noon", "6 PM"]);
   });
 
   it("keeps the person's words as they are, whatever language she speaks", () => {

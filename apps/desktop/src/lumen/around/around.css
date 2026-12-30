@@ -1,6 +1,6 @@
-/* The bar at home (ADR 0118): what she can think with left of the switch, the person's devices and friends right of it,
+/* The bar at home (ADR 0118): what she thinks with left of the switch, the person's devices and friends right of it,
  * and the panels that open under them. The bar speaks as softly as the switch does; only what runs out is in the
- * person's colour. In a panel everything has its place in one table, so that the lines can be compared. */
+ * person's colour. */
 
 /* ---------- the two sides ---------- */
 
@@ -312,8 +312,12 @@
   --lm-notch: 3px;
 
   inset-inline: 0 auto;
-  inline-size: 480px;
+  inline-size: 400px;
   max-inline-size: none;
+}
+
+[data-lumen] .lm-ways > .lm-pop:has(.lm-wg[data-two]) {
+  inline-size: 760px;
 }
 
 [data-lumen] :is(.lm-ways, .lm-company) .lm-pop {
@@ -360,25 +364,6 @@
   text-decoration-color: currentColor;
 }
 
-[data-lumen] .lm-wp {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-size: var(--lm-fs-meta);
-  font-variant-numeric: tabular-nums;
-}
-
-[data-lumen] .lm-wp :is(th, td) {
-  padding: 0;
-  font-weight: 400;
-  text-align: start;
-  vertical-align: middle;
-}
-
-[data-lumen] .lm-wp thead th {
-  font-size: var(--lm-fs-label);
-  color: var(--lm-ink3);
-}
-
 /* the sign on the lines, where it is told what it means */
 [data-lumen] .lm-wp__notch {
   display: inline-block;
@@ -389,83 +374,148 @@
   background: var(--lm-mt-ink);
 }
 
-[data-lumen] .lm-wp__way > th {
-  padding-block: 12px 2px;
+/* by the month on one side, by use on the other */
+[data-lumen] .lm-wg {
+  display: grid;
+  gap: 0 32px;
+  align-items: start;
+  font-size: var(--lm-fs-meta);
+  font-variant-numeric: tabular-nums;
 }
 
-[data-lumen] .lm-wp thead + tbody .lm-wp__way > th {
-  padding-block-start: 5px;
+[data-lumen] .lm-wg[data-two] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-[data-lumen] .lm-wp__way > th > :is(b, span, small) {
-  vertical-align: middle;
+[data-lumen] .lm-wg :is(ul, p) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-[data-lumen] .lm-wp__way .lm-way__mark {
-  display: inline-block;
-  inline-size: 15px;
-  block-size: 15px;
-  margin-inline-end: 9px;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-wp tbody[data-here] .lm-way__mark {
-  color: var(--lm-mt-cool);
-}
-
-[data-lumen] .lm-wp__way b {
-  font-size: var(--lm-fs-body);
-  font-weight: 500;
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-wp__sum {
-  margin-inline-start: 10px;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-wp__way small {
-  margin-inline-start: 10px;
+[data-lumen] .lm-wg h5 {
+  margin: 4px 0 10px;
   font-size: var(--lm-fs-label);
+  font-weight: 500;
   color: var(--lm-ink3);
 }
 
-/* what is told of it stands under its name, not under its mark */
-[data-lumen] .lm-wp :is(.lm-wp__limit > th, .lm-wp__note > td) {
-  padding-inline-start: 24px;
+[data-lumen] .lm-wg__kind + .lm-wg__kind {
+  margin-block-start: 10px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--lm-line);
 }
 
-[data-lumen] .lm-wp__limit > :is(th, td) {
-  block-size: 23px;
+[data-lumen] .lm-wg__name,
+[data-lumen] .lm-wg__row {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  inline-size: 100%;
+  text-align: start;
+}
+
+[data-lumen] .lm-wg__name {
+  margin-block-end: 6px;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-wg__name b {
+  font-weight: 500;
+}
+
+[data-lumen] .lm-wg .lm-way__mark {
+  inline-size: 15px;
+  block-size: 15px;
   color: var(--lm-ink2);
-  white-space: nowrap;
 }
 
-/* the one the bar speaks of */
-[data-lumen] .lm-wp__limit[data-first] > :is(th, td) {
+[data-lumen] .lm-wg__way {
+  padding-block: 5px;
+}
+
+[data-lumen] .lm-wg__way .lm-wg__row b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-wg__way[data-used] .lm-wg__row b {
   color: var(--lm-ink);
 }
 
-[data-lumen] .lm-wp__limit > td:nth-of-type(1) {
-  inline-size: 40%;
-  padding-inline: 14px 4px;
+[data-lumen] button.lm-wg__row:hover b {
+  color: var(--lm-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--lm-line2);
+  text-underline-offset: 0.25em;
 }
 
-[data-lumen] .lm-wp__limit > td:nth-of-type(2) {
-  padding-inline-end: 16px;
+/* she goes this one now, or could */
+[data-lumen] .lm-wg__dot {
+  justify-self: center;
+  inline-size: 6px;
+  block-size: 6px;
+  border: 1.5px solid var(--lm-ink3);
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-wg__way[data-used] .lm-wg__dot {
+  border-color: var(--lm-mt-cool);
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-wg__way[data-here] .lm-way__mark {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-wg__used {
+  white-space: nowrap;
+  color: var(--lm-ink2);
+}
+
+/* what is told of it stands under its name, not under its mark */
+[data-lumen] .lm-wg__way > :not(.lm-wg__row) {
+  margin-inline-start: 24px;
+}
+
+[data-lumen] .lm-wg__way > .lm-gone {
+  margin-block: 5px 4px;
+}
+
+[data-lumen] .lm-wg__way > small {
+  display: block;
+  font-size: var(--lm-fs-label);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-wg__way > small:empty {
+  display: none;
+}
+
+[data-lumen] .lm-wg__limits > li {
+  display: grid;
+  grid-template-columns: 6.2em minmax(48px, 1fr) 2.6em max-content;
+  gap: 10px;
+  align-items: center;
+  min-block-size: 22px;
+  white-space: nowrap;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-wg__limits > li[data-first] {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-wg__limits > li > span:nth-of-type(3) {
   text-align: end;
 }
 
-[data-lumen] .lm-wp thead th:nth-of-type(1) {
-  padding-inline-start: 14px;
-}
-
-[data-lumen] .lm-wp thead th:nth-of-type(2) {
-  padding-inline-end: 16px;
-  text-align: end;
-}
-
-[data-lumen] .lm-wp__limit .lm-gone__used {
+[data-lumen] .lm-wg .lm-gone__used {
   animation: lm-gone-fills 0.7s var(--lm-home-ease) backwards;
 }
 
@@ -475,15 +525,18 @@
   }
 }
 
-[data-lumen] .lm-wp__note > td {
-  padding-block: 1px 3px;
+[data-lumen] .lm-wg__note {
   font-size: var(--lm-fs-label);
   line-height: 1.45;
   color: var(--lm-ink3);
 }
 
-[data-lumen] .lm-wp tbody:is([data-room="low"], [data-room="out"]) .lm-wp__note > td {
+[data-lumen] .lm-wg__way:is([data-room="low"], [data-room="out"]) :is(.lm-wg__note, .lm-wg__used) {
   color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-wg__key {
+  margin-inline-end: 14px;
 }
 
 [data-lumen] .lm-wp__silent {
@@ -600,7 +653,7 @@
     transition: none;
   }
 
-  [data-lumen] .lm-wp__limit .lm-gone__used {
+  [data-lumen] .lm-wg .lm-gone__used {
     animation: none;
   }
 }

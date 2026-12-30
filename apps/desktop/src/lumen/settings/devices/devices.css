@@ -12,8 +12,7 @@
   stroke-linejoin: round;
 }
 
-[data-lumen] .lm-dv-asks,
-[data-lumen] .lm-dv-pending > .lm-st-mark {
+[data-lumen] .lm-dv-asks {
   animation: lm-dv-ask 2.4s var(--lm-ease) infinite;
 }
 
@@ -35,33 +34,7 @@
   color: var(--lm-ink3);
 }
 
-[data-lumen] .lm-dv-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-[data-lumen] .lm-dv-row > .lm-st-input {
-  flex: 1 1 220px;
-  inline-size: auto;
-}
-
-[data-lumen] .lm-dv-rename {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 /* ---------- a request waiting on the person ---------- */
-
-[data-lumen] .lm-dv-pending {
-  align-items: start;
-}
-
-[data-lumen] .lm-dv-pending > .lm-dv-card {
-  grid-column: 2 / -1;
-}
 
 [data-lumen] .lm-dv-card {
   display: flex;
@@ -122,57 +95,11 @@
 
 /* ---------- a computer's room ---------- */
 
-[data-lumen] .lm-dv-load {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-[data-lumen] .lm-dv-vmeter {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-[data-lumen] .lm-dv-vmeter__bar {
-  flex: none;
-  inline-size: 96px;
-  block-size: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--lm-raised);
-}
-
-[data-lumen] .lm-dv-vmeter__bar i {
-  display: block;
-  inline-size: calc(var(--fill) * 100%);
-  block-size: 100%;
-  border-radius: inherit;
-  background: var(--lm-a1);
-  transition: inline-size 0.5s var(--lm-ease);
-}
-
-[data-lumen] .lm-dv-vmeter[data-high] .lm-dv-vmeter__bar i {
-  background: var(--lm-warn);
-}
-
-[data-lumen] .lm-dv-vmeter__text {
-  font-family: var(--lm-mono);
-  font-size: var(--lm-fs-label);
-  color: var(--lm-ink2);
-}
-
 [data-lumen] .lm-dv-line {
   display: block;
 }
 
 /* ---------- the message box ---------- */
-
-[data-lumen] .lm-dv-talk {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 
 [data-lumen] .lm-dv-log {
   display: flex;
@@ -212,182 +139,7 @@
 
 /* ---------- pairing ---------- */
 
-[data-lumen] .lm-dv-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: var(--lm-r-md);
-  border: 1px solid var(--lm-line2);
-  background: var(--lm-wash);
-}
-
-[data-lumen] .lm-dv-steps__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-[data-lumen] .lm-dv-steps__titles {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-inline-size: 0;
-}
-
-[data-lumen] .lm-dv-steps__titles small {
-  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
-  letter-spacing: var(--lm-track-label);
-  text-transform: uppercase;
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-dv-steps__titles h4 {
-  margin: 0;
-  font: var(--lm-heading-weight) var(--lm-fs-lead) / 1.3 var(--lm-heading);
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-dv-steps__titles h4:focus {
-  outline: none;
-}
-
-[data-lumen] .lm-dv-rail {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
-  letter-spacing: var(--lm-track-tag);
-  color: var(--lm-ink4);
-}
-
-[data-lumen] .lm-dv-rail li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-[data-lumen] .lm-dv-rail i {
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 50%;
-  border: 1px solid var(--lm-line3);
-}
-
-[data-lumen] .lm-dv-rail li[data-state="done"] {
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-dv-rail li[data-state="done"] i {
-  border-color: var(--lm-good);
-  background: var(--lm-good);
-}
-
-[data-lumen] .lm-dv-rail li[data-state="now"] {
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-dv-rail li[data-state="now"] i {
-  border-color: var(--lm-a1);
-  background: var(--lm-a1);
-}
-
-[data-lumen] .lm-dv-code,
-[data-lumen] .lm-dv-paired {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 18px 22px;
-}
-
-[data-lumen] .lm-dv-says {
-  display: flex;
-  flex: 1 1 260px;
-  flex-direction: column;
-  gap: 8px;
-  min-inline-size: 0;
-}
-
-[data-lumen] .lm-dv-says > p {
-  margin: 0;
-  font-size: var(--lm-fs-body);
-  line-height: 1.5;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-dv-says > p.lm-st-hint {
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-ink3);
-}
-
 /* the countdown ring around the code: a full turn is five minutes */
-[data-lumen] .lm-dv-lens {
-  position: relative;
-  flex: none;
-  inline-size: 220px;
-  aspect-ratio: 1;
-}
-
-[data-lumen] .lm-dv-lens__ring {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  transform: rotate(-90deg);
-  fill: none;
-  stroke-width: 2.2;
-}
-
-[data-lumen] .lm-dv-lens__track {
-  stroke: var(--lm-line2);
-}
-
-[data-lumen] .lm-dv-lens__left {
-  stroke: var(--lm-a1);
-  stroke-linecap: round;
-  transition: stroke-dasharray 1s linear;
-}
-
-[data-lumen] .lm-dv-lens[data-low] .lm-dv-lens__left {
-  stroke: var(--lm-warn);
-}
-
-[data-lumen] .lm-dv-lens__paper {
-  position: absolute;
-  inset: 16%;
-  display: grid;
-  place-items: center;
-  border-radius: var(--lm-r-xs);
-  background: var(--lm-record-bg);
-}
-
-[data-lumen] .lm-dv-lens[data-empty] .lm-dv-lens__paper {
-  border: 1px dashed var(--lm-line2);
-  background: transparent;
-}
-
-[data-lumen] .lm-dv-lens[data-expired] .lm-dv-lens__paper {
-  opacity: 0.35;
-}
-
-[data-lumen] .lm-dv-lens__over {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-
-[data-lumen] .lm-dv-lens__code,
-[data-lumen] .lm-dv-codetext {
-  font: 500 var(--lm-fs-lead) / 1.2 var(--lm-mono);
-  letter-spacing: 0.12em;
-  color: var(--lm-ink);
-}
-
 /* A phone's camera reads dark on light, so the code is drawn that way in every palette. The two look
  * swatches are the same in each palette: the Pearl paper and the Lumen night. */
 [data-lumen] .lm-dv-qr {
@@ -405,137 +157,7 @@
   fill: var(--lm-look-lumen-a);
 }
 
-[data-lumen] .lm-dv-codeline {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0;
-}
-
-[data-lumen] .lm-dv-time {
-  font-family: var(--lm-mono);
-}
-
-[data-lumen] .lm-dv-address {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-[data-lumen] .lm-dv-address code {
-  flex: 1 1 200px;
-  min-inline-size: 0;
-  padding: 6px 9px;
-  border-radius: var(--lm-r-xs);
-  border: 1px solid var(--lm-line);
-  background: var(--lm-record-bg);
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-dv-join {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-inline-size: 560px;
-}
-
-[data-lumen] .lm-dv-picks {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-[data-lumen] .lm-dv-pick {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  inline-size: 100%;
-  padding: 7px 10px;
-  border-radius: var(--lm-r-xs);
-  border: 1px solid var(--lm-line);
-  background: var(--lm-wash);
-  font-size: var(--lm-fs-meta);
-  text-align: start;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-dv-pick[aria-pressed="true"] {
-  border-color: color-mix(in oklab, var(--lm-a1) 55%, transparent);
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-dv-asked {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-[data-lumen] .lm-dv-asked li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-[data-lumen] .lm-dv-asked i {
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: var(--lm-a1);
-  animation: lm-dv-beat 1.6s var(--lm-ease) infinite;
-}
-
-@keyframes lm-dv-beat {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-
-  50% {
-    opacity: 1;
-  }
-}
-
-[data-lumen] .lm-dv-paired__mark {
-  flex: none;
-  inline-size: 56px;
-  block-size: 56px;
-  fill: none;
-  stroke: var(--lm-ink3);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-[data-lumen] .lm-dv-paired[data-in] .lm-dv-paired__mark {
-  stroke: var(--lm-good);
-}
-
 /* ---------- connecting the other computer, and the check ---------- */
-
-[data-lumen] .lm-dv-connect {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-[data-lumen] .lm-dv-connect:focus {
-  outline: none;
-}
-
-[data-lumen] .lm-dv-connect [role="status"]:empty {
-  display: none;
-}
-
-[data-lumen] .lm-dv-connect [role="status"] > p {
-  margin: 0;
-}
 
 [data-lumen] .lm-dv-checks {
   display: grid;
@@ -606,15 +228,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-dv-float,
-  [data-lumen] .lm-dv-asks,
-  [data-lumen] .lm-dv-pending > .lm-st-mark,
-  [data-lumen] .lm-dv-asked i {
+  [data-lumen] .lm-dv-asks {
     animation: none;
   }
 
-  [data-lumen] .lm-dv-tick,
-  [data-lumen] .lm-dv-vmeter__bar i,
-  [data-lumen] .lm-dv-lens__left {
+  [data-lumen] .lm-dv-tick {
     transition: none;
   }
 }

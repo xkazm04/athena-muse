@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { PanelState } from "../shell/types";
 
 /** The names `#settings/<item>` is opened by, from everywhere in the app. */
-export const ITEMS = ["engine", "spend", "look", "manner", "voice", "accounts", "links", "devices", "people", "lab", "costs", "data", "version"] as const;
+export const ITEMS = ["engine", "spend", "look", "manner", "voice", "accounts", "links", "people", "lab", "costs", "data", "version"] as const;
 export type Item = (typeof ITEMS)[number];
 
 export function isItem(name: string | null | undefined): name is Item {
@@ -34,8 +34,8 @@ export interface ItemDef {
   detail?: () => ReactNode;
   /** What it does, where it is kept, what follows from it. */
   about?: () => ReactNode;
-  // What the panels of the page before were drawn from. Only devices/item.tsx, spend.tsx and costs.tsx still fill
-  // these; they go when those are taken up by Devices and Monitoring.
+  // What the panels of the page before were drawn from. Only spend.tsx and costs.tsx still fill
+  // these; they go when those are taken up by Monitoring.
   sub?: string;
   question?: string;
   span?: number;

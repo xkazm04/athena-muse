@@ -8,7 +8,6 @@ import type { PeerView } from "../../../lib/fleet";
 import { useMain } from "../../../main/store";
 import { comma } from "../../locale/format";
 import { isolated, t } from "../../locale/t";
-import { Fact } from "./parts";
 
 interface Found {
   /** The names of the projects it may send work for. */
@@ -64,16 +63,5 @@ export function WorksFor({ peer }: { peer: PeerView }) {
       {words ? <p>{words}</p> : null}
       {found?.unread.length ? <p className="lm-dl-note">{t("settings.devices.work.unread", { names: names(found.unread) })}</p> : null}
     </section>
-  );
-}
-
-export function MayWorkOn({ peer }: { peer: PeerView }) {
-  const found = useWorkFor(peer);
-  if (found === "none") return null;
-  return (
-    <Fact label={t("settings.devices.f.work")}>
-      {agreedWords(found)}
-      {found?.unread.length ? <span className="lm-dv-sub">{t("settings.devices.work.unread", { names: names(found.unread) })}</span> : null}
-    </Fact>
   );
 }

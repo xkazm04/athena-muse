@@ -1,7 +1,6 @@
-// The small pieces the devices page draws with: what it reads (the model), a list of facts, a state chip,
-// a device drawn small, and the pending card a person answers.
+// The small pieces that show a device outside of its page: a state chip, a device drawn small, and the pending card a
+// person answers (Waiting.tsx).
 
-import { Fragment, type ReactNode } from "react";
 import { GRANTS, type DeviceKind, type PendingView } from "../../../lib/fleet";
 import { t } from "../../locale/t";
 import { Refused } from "../parts";
@@ -26,20 +25,6 @@ export interface Answered {
   pairingId: string;
   name: string;
   choice: "approve" | "decline";
-}
-
-/** A list of what is known about a device. */
-export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="lm-st-facts lm-dv-facts">{children}</dl>;
-}
-
-export function Fact({ label, mono, children }: { label: string; mono?: boolean; children: ReactNode }) {
-  return (
-    <Fragment>
-      <dt>{label}</dt>
-      <dd className={mono ? "lm-st-mono" : undefined}>{children}</dd>
-    </Fragment>
-  );
 }
 
 export function Chip({ words, tone }: { words: string; tone?: Tone }) {

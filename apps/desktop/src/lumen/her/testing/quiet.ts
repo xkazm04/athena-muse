@@ -1,15 +1,13 @@
 // She, without a graphics card: nothing is drawn, and what she was asked for is remembered.
 
 import { quietLine, quietStage } from "../../meeting/testing/quiet";
-import type { AthenaForm, Box, Light, Sheet } from "../../meeting/types";
+import type { AthenaForm, Box, Light } from "../../meeting/types";
 import type { Doing } from "../doing";
 import type { Her, SeatId, Stand } from "../scene";
 import { useHer } from "../store";
 
 export function quietHer() {
   const told = {
-    /** The picture that stands beside her; "" none. */
-    picture: "",
     looks: [] as ("you" | readonly [number, number])[],
     words: null as Box | null,
     stands: [] as Stand[],
@@ -47,7 +45,6 @@ export function quietHer() {
     moves() {},
     says() {},
     words: (box: Box | null) => void (told.words = box),
-    engrave: (sheet: Sheet | null) => void (told.picture = sheet?.key ?? ""),
     look: (at: "you" | readonly [number, number]) => void told.looks.push(at),
     hand() {},
     handGone() {},
