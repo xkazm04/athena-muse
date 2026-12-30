@@ -237,13 +237,13 @@ project. A part that would be the same in any other project is not worth a place
 
 Answer with one JSON object and nothing else: {{"changes":[...],"holds":[]}}"""
 
-#: What of a person's words the design takes, and how.
 #: How near the canvas goes with a sentence of hers. They need no hand on it: what they ask to see, she shows.
-STEPS = """"near": "near" to read a point, "area" for an area with all in it, "whole" for several things from \
-afar, "into" to put one with parts of its own in the middle, "above" to light them on all of the design at once, \
-such as what one thing reaches. No hand of theirs is needed for it: when they ask to see something, go there \
-with the first sentence."""
+STEPS = """"near": "near" to read a point, "area" for an area with all in it, "whole" for several things \
+from afar, "into" to put one with parts of its own in the middle, "above" to light them on all of the \
+design at once, such as what one thing reaches. No hand of theirs is needed for it: when they ask to see \
+something, go there with the first sentence."""
 
+#: What of a person's words the design takes, and how.
 ON_CANVAS = f"""What goes on the canvas
 - Their words win over everything that is there, kept or not. Every point they touch gets its new words or \
 goes out, also the ones they did not name: look through the whole design for what is no longer true, in \

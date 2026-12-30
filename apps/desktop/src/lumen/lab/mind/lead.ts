@@ -33,8 +33,8 @@ export interface Lead {
   read(id: string | null): void;
   /** Only while something new is on the table there. */
   through?(): Through | null;
-  /** Part of a window to a side: -1 is left or up. */
-  move?(x: number, y: number): void;
+  /** Part of a window to a side: -1 is left or up; false where all of it is in sight anyway. */
+  move?(x: number, y: number): boolean;
   /** What waits for the person, one after the other. */
   walk?(which: WalkOf): void;
   /** The next of what is gone through, or the one before it; false where nothing is. */

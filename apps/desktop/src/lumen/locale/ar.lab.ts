@@ -586,6 +586,7 @@ export const lab = {
   "lab.wish.up": "خطوة إلى الخارج.",
   "lab.wish.whole.is": "هذه هي الخريطة كلها.",
   "lab.wish.move": "أبعد قليلًا.",
+  "lab.wish.move.all": "كله ظاهر أمامك.",
   "lab.wish.next.none": "لا شيء هنا ننتقل إليه.",
   "lab.wish.touches": "{what}: {name}.",
   "lab.wish.touches.none": "لا شيء من هذا النوع.",

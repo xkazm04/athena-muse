@@ -1304,6 +1304,7 @@ export function MindMap(props: MindMapProps) {
       const c = canvas.current!;
       const { size } = c.view();
       c.fly(panBy(c.camera(), c.view(), -x * size.w * MOVES, -y * size.h * MOVES));
+      return true;
     },
     next: (by) => {
       const { pass } = useWalking.getState();

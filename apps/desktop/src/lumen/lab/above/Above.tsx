@@ -9,7 +9,7 @@ import type { Insets } from "../../canvas/types";
 import { t } from "../../locale/t";
 import { useColors } from "./colors";
 import { withAdded, type AboveDesign, type AboveProps, type Lane } from "./design";
-import { ALL, ringOf, underOf, type Eye, type Ring as Laid } from "./round";
+import { ALL, held, ringOf, underOf, type Eye, type Ring as Laid } from "./round";
 import { headOf, LANES, laneOf, lightOf, NOTE, stepFrom, type Light } from "./light";
 import { beamsOf, heldBy, paintLight, paintMarks, paintTree, type Box, type Tied } from "./paint";
 import { branchesOf } from "./plan";
@@ -20,6 +20,8 @@ import { namesOf } from "../words";
 
 const NONE: ReadonlySet<string> = new Set();
 const TONE: Record<Lane, Told["tone"]> = { clash: "bad", again: "you", changes: "cool", helps: "cool", new: "new" };
+/** Part of the window one step to a side takes. */
+const MOVES = 0.3;
 /** Px of the small ring. */
 const MINI = 132;
 const NO_BOXES: readonly Box[] = [];
@@ -146,6 +148,14 @@ export function Above(given: AboveProps) {
     zoom: (by) => {
       steps();
       stage.zoom(by);
+    },
+    move: (x, y) => {
+      const eye = stage.aim();
+      const el = root.current;
+      if (eye.z === 1 || !el) return false;
+      steps();
+      stage.go(held({ ...eye, x: eye.x - x * el.clientWidth * MOVES, y: eye.y - y * el.clientHeight * MOVES }, stage.window().frame), true);
+      return true;
     },
     back: () => {
       const to = was.current.pop();

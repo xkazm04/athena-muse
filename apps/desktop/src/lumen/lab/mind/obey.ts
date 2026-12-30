@@ -90,8 +90,7 @@ export function obey(text: string): boolean {
       }
       case "move":
         lead.begin("theirs");
-        lead.move?.(w.x, w.y);
-        return line(t("lab.wish.move"), {}, null);
+        return line(t(lead.move?.(w.x, w.y) ? "lab.wish.move" : "lab.wish.move.all"), {}, null);
       case "next": {
         const through = lead.through?.();
         if (!through) return lead.next?.(w.by) ? useWished.setState({ line: null, which: null }) : line(t("lab.wish.next.none"));

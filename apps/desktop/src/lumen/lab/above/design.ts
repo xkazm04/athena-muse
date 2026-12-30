@@ -69,6 +69,8 @@ export interface AboveHands {
   /** One is flown to, and read where the new thing touches it; several are seen together; none: all of the tree. */
   show: (ids: readonly string[], near: boolean) => void;
   zoom: (by: number) => void;
+  /** Part of the window to a side: -1 is left or up; false while all of it is in sight. */
+  move: (x: number, y: number) => boolean;
   /** Where one was before the last of these; false where that was nowhere else. */
   back: () => boolean;
   /** The first of a kind; without one, the first of what matters most. Null where there is none. */

@@ -559,6 +559,7 @@ export const lab = {
   "lab.wish.up": "One step out.",
   "lab.wish.whole.is": "This is the whole map already.",
   "lab.wish.move": "A bit further.",
+  "lab.wish.move.all": "All of it is in sight already.",
   "lab.wish.next.none": "There is nothing to go on to here.",
   "lab.wish.touches": "{what}: {name}.",
   "lab.wish.touches.none": "There is nothing of that kind.",

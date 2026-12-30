@@ -34,7 +34,7 @@ export function standIn(through?: readonly string[]): StandIn {
     show: (ids, near) => call("show", near, ids.join(" ")),
     depth: (d) => call("depth", d),
     zoom: (by) => call("zoom", by),
-    move: (x, y) => call("move", x, y),
+    move: (x, y) => (call("move", x, y), true),
     walk: (which) => call("walk", which),
     next: (by) => (call("next", by), true),
     ...(through ? { through: () => way } : {}),

@@ -123,7 +123,8 @@ and while words lie under it. From more than 40 places on it is the round tree b
 it, every place further out the deeper it lies, and the ends sharing the circle in the order of the design (`round.ts`, pure). What
 is decided is strong, a draft fainter, what only the person can decide a large amber dot, what nobody wrote an empty one, and a
 ring stands where one is on the map. The wheel, `+` and a drag go nearer, and names come up as they find room; pointing at a place
-lights the way to it and what is tied to it. A press goes there on the map, which waits under it as it was left. "What next" and the
+lights the way to it and what is tied to it. Beside each area an amber number says how many of its places wait for the
+person. A press goes there on the map, which waits under it as it was left. "What next" and the
 other lists light the tree instead of walking the map: an open decision with all that waits for it, one after another
 (`shown.ts`). Athena and a wish lead this view in the map's place while it is open (`mind/lead.ts`). It is no view a lab opens with.
 
@@ -134,7 +135,8 @@ clash, anything else touched a tie from that point to the new one, each a part o
 `changes`, `again`, `helps`) and why; and up to 12 points it still needs. So it is taken whole or without some, taken back, and
 gone on with like any offer. `says` is what it comes to, `ask` what only the person can answer; what they say while it waits is said
 to it, and is gone through again. The view from above opens by itself when it comes, unless they are writing; her panel and the map
-only name how many decisions it touches. When she cannot say it, the offer waits without it and is not tried again.
+only name how many decisions it touches. A clash one has read has a hole, the next one a white ring, what is left out is struck
+through, and near a place only its way stays bright (`lab/above/labels.ts`, `plan.ts`, and `stage.ts`, which draws without React). When she cannot say it, the offer waits without it and is not tried again.
 
 **What much rests on** (`carries` in `mind/tree.ts`, from `views/reach.ts`). What rests on a decision is counted near and far
 together, in whatever area it hangs. The three of the whole design that carry most say so under their name ("carries 26"), never two

@@ -91,6 +91,10 @@ describe("the view from above", () => {
     cleanup();
     expect(useLead.getState().lead).toBe(map);
   });
+  it("goes to a side only where not all of it is in sight", () => {
+    view(null);
+    expect(useLead.getState().lead!.move!(1, 0)).toBe(false);
+  });
   it("goes through what the new thing touches without a hand on it, and takes it without what is left out", () => {
     const { onParts } = view(null, { lab: offered });
     const through = () => useLead.getState().lead!.through!()!;

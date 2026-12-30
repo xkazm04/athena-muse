@@ -95,6 +95,7 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
         useLead.getState().map?.depth(d);
       },
       zoom: (by) => hands.current?.zoom(by > 0 ? 1.7 : 1 / 1.7),
+      move: (x, y) => hands.current?.move(x, y) ?? false,
       // the tree comes along with what is lit on it
       walk: (which) => {
         say.current(which === "open" ? { of: which, nth: 0 } : { of: which });
