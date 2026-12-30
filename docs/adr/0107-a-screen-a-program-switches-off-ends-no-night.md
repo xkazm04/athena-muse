@@ -57,7 +57,14 @@ What was found, on this one computer (Windows 11, only Modern Standby):
 - A computer that was put to sleep and wakes by itself is not held any more. ADR 0103 took the request again at the
   first look after any sleep; now somebody has to be back. It stays as it was on a computer without Modern Standby,
   which writes nothing of this, and after a restart of Athena, who forgets it.
-- **Open:** that her own request, made after such a dark, holds as the maintenance's did has not been tried.
+- Her own request, made after such a dark, holds: on 30 December 2026 the screen went dark at 06:27:27 and the computer
+  worked on for an hour, until the screen was lit again. The log called it "screen".
+- **Open: in the dark it works at a fraction of its speed.** On the same night, on this computer, plugged in: the clock stood at
+  35 to 40 percent of its rate and at 94 percent once the screen was lit. Eight programs that only count did 24 (behind other
+  work, as agents run), 34 (as usual) and 56 (before other work) million steps a second in the dark, and 56, 69 and 68 lit. A project's
+  4,000 tests that take 85 seconds took over 12 minutes, and a swarm of eight joined nothing for an hour. Asking Windows not to slow a
+  program down (`ProcessPowerThrottling`) made it slower still. Only a lit screen helped, which this decision rejects. Whether a night with
+  many agents is worth one is the person's to say.
 - Windows only, like the request itself.
 - Rejected: asking for a lit screen (it burns all night, and that program switches it off all the same); changing
   the power settings or the other program's (they are the person's); asking the person to switch their screen saver
