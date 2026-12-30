@@ -183,6 +183,8 @@ class Renewal:
     # --- the route ------------------------------------------------------------------------------------
 
     def view(self) -> RenewalView:
+        # First: what it came to is written down before the order goes, so without one `kept` has it.
+        under_way = self._need().data_dir is not None and self._desk().read() is not None
         kept, on = self._row(KEPT), self._agreed()
         out: RenewalView = {"state": "off", "on": on, "version": self.version}
         checkout, why = self._checkout(), self._why_not()
@@ -194,7 +196,7 @@ class Renewal:
                 cast("dict[str, Any]", out)[name] = kept[name]
         if on and why is None:
             why = self._stands(address)
-        if self._need().data_dir is not None and self._desk().read() is not None:
+        if under_way:
             out["state"] = "switching"  # until what it came to is taken, too
             return out
         if why is not None:

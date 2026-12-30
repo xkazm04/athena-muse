@@ -557,3 +557,27 @@ def test_a_copy_opened_to_be_tried_is_brought_up_to_date_and_touches_nothing_els
                 assert client.get(path, headers={"Authorization": "Bearer t"}).status_code == 200
     finally:
         tried.store.close()
+
+
+def test_a_window_that_asks_while_a_renewal_ends_is_told_of_it(
+    renews: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    renews.agree()
+    renews.folder.version("One")
+    renews.look()
+    renews.ends("done")
+    held, read = [False], part.Renewal._row
+
+    def row(self: part.Renewal, key: str) -> dict[str, object]:
+        found = read(self, key)
+        if (
+            key == part.KEPT and not held[0]
+        ):  # it ends between what the view reads first and what it reads then
+            held[0] = True
+            renews.renewal.tick()
+        return found
+
+    monkeypatch.setattr(part.Renewal, "_row", row)
+    view = renews.view()
+    assert view["state"] == "switching" or "was" in view
+    assert "was" in renews.view()
