@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -37,8 +37,10 @@ class Shop:
 
 
 @pytest.fixture
-def shop(tmp_path: Path) -> Shop:
-    return Shop(tmp_path)
+def shop(tmp_path: Path) -> Iterator[Shop]:
+    made = Shop(tmp_path)
+    yield made
+    made.keeper.close()
 
 
 def _whole(root: Path) -> bool:
@@ -119,3 +121,48 @@ def test_it_goes_when_nobody_asked_for_a_while(shop: Shop, monkeypatch: pytest.M
     shop.stand("01")
     until(lambda: not (shop.data / box.FOLDER / box.READY / "one").exists())
     assert _whole(shop.stand("02")) and shop.installs == 2
+
+
+def _ahead(shop: Shop, name: str = "one") -> int:
+    return len(shop.keeper._kept[name].spares) if name in shop.keeper._kept else 0
+
+
+def test_copies_stand_ready_and_each_is_used_once(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
+    shop.stand("01")
+    until(lambda: _ahead(shop) == ready.SPARES)
+    with monkeypatch.context() as now:
+        now.setattr(ready, "_copy", lambda *_: pytest.fail("nobody has to wait for a copy"))
+        now.setattr(shop.keeper, "_fill", lambda *_: None)
+        for n in range(2, 2 + ready.SPARES):
+            (shop.stand(f"{n:02}") / "node_modules/a/b/c.js").write_text("bad", encoding="utf-8")
+    assert _ahead(shop) == 0 and shop.installs == 1
+    assert _whole(shop.stand("09"))
+    until(lambda: _ahead(shop) == ready.SPARES)
+    held = shop.data / box.FOLDER / box.READY
+    assert all(_whole(one) for one in held.iterdir()) and len(list(held.iterdir())) == 1 + ready.SPARES
+
+
+def test_a_copy_ahead_that_cannot_be_moved_is_no_loss(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
+    shop.stand("01")
+    until(lambda: _ahead(shop) == ready.SPARES)
+
+    def held(*_: object) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr(ready.os, "replace", held)
+    assert _whole(shop.stand("02")) and shop.installs == 1
+
+
+def test_none_is_made_ahead_on_a_full_disk(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ready, "ROOM", 1 << 60)
+    shop.stand("01")
+    until(lambda: not shop.keeper._kept["one"].filling)
+    assert _whole(shop.stand("02")) and _ahead(shop) == 0
+
+
+def test_what_was_made_ahead_goes_with_the_rest(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
+    shop.stand("01")
+    until(lambda: _ahead(shop) == ready.SPARES)
+    monkeypatch.setattr(ready, "KEEP_S", 0.0)
+    shop.keeper._tidy()
+    until(lambda: not list((shop.data / box.FOLDER / box.READY).iterdir()))

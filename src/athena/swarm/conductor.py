@@ -157,6 +157,8 @@ class Conductor:
         """Ends the agents on this computer; what they came to is not taken for an end. A paired computer
         works on."""
         self._closing = True
+        if self._daemon is not None:
+            here.close(self._daemon)
         with self._lock:
             for cut_ in self._cuts.values():
                 cut_.set()

@@ -3,12 +3,15 @@
 Every try and every look stands in a copy of its own, set up on the person's own commit. For a project of a
 thousand packages that takes a minute alone and five when several do it at once, and it comes to the same
 each time. So the first one keeps what its setup left, before anyone has worked in its copy, and the others
-get a copy of that. No agent's process can reach the folder (`runs/box.py`), so none can leave anything in it
-for the next. What nobody asked for in a while is deleted; a start of the app deletes all of it."""
+get a copy of that. A few copies are made ahead, while nobody waits for one: each is moved into place, once,
+and that takes no time. No agent's process can reach the folder (`runs/box.py`), so none can leave anything
+in it for the next. What nobody asked for in a while is deleted; a start of the app deletes all of it."""
 
 from __future__ import annotations
 
 import logging
+import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -27,6 +30,8 @@ KEEP_S = 20 * 60.0
 #: Below this many threads a copy waits for the disk, above it the disk for itself.
 _THREADS = 16
 _ASK_S = 0.25
+#: So many copies stand ready, made with so many threads, and none where the disk has less room than this.
+SPARES, _BEHIND, ROOM = 3, 8, 40 * 1024**3
 
 
 @dataclass
@@ -35,6 +40,9 @@ class _Kept:
     paths: list[str] | None = None  # what the setup left, from the copy's root; None: not made yet
     users: int = 0
     asked: float = 0.0
+    copying: int = 0  # who waits for a copy right now
+    spares: list[Path] = field(default_factory=list)
+    filling: bool = False
 
 
 class Ready:
@@ -45,6 +53,11 @@ class Ready:
         self._at = data / box.FOLDER / box.READY
         self._lock = threading.Lock()
         self._kept: dict[str, _Kept] = {}
+        self._over = threading.Event()
+
+    def close(self) -> None:
+        """No more copies are made ahead."""
+        self._over.set()
 
     def stand(
         self,
@@ -61,8 +74,7 @@ class Ready:
         try:
             if one.paths is None and not self._first(name, one, root, install, left, stop):
                 return
-            kept = self._at / name
-            came = all(_copy(kept / path, root / path, stop) for path in one.paths or ())
+            came = self._spare(one, root) or self._copied(name, one, root, stop)
             if not came and not stop.is_set():
                 log.warning("the packages kept could not be copied; they are installed")
                 install()
@@ -70,6 +82,7 @@ class Ready:
             with self._lock:
                 one.users -= 1
                 one.asked = time.monotonic()
+            self._fill(name, one)
             later = threading.Timer(KEEP_S + 1, self._tidy)
             later.daemon = True
             later.start()
@@ -100,15 +113,71 @@ class Ready:
         finally:
             one.turn.release()
 
+    def _copied(self, name: str, one: _Kept, root: Path, stop: threading.Event) -> bool:
+        with self._lock:
+            one.copying += 1
+        try:
+            return all(_copy(self._at / name / path, root / path, stop) for path in one.paths or ())
+        finally:
+            with self._lock:
+                one.copying -= 1
+
+    def _spare(self, one: _Kept, root: Path) -> bool:
+        """Moves a copy made ahead into `root`. False when there is none, or not all of it could be moved."""
+        with self._lock:
+            if not one.spares:
+                return False
+            spare = one.spares.pop(0)
+        try:
+            for path in one.paths or ():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                os.replace(spare / path, root / path)
+            return True
+        except OSError:
+            return False
+        finally:
+            box.put_away(spare, self._data)
+
+    def _fill(self, name: str, one: _Kept) -> None:
+        with self._lock:
+            if one.filling or not one.paths:
+                return
+            one.filling = True
+        threading.Thread(target=self._make_ahead, args=(name, one), name="swarm-spares", daemon=True).start()
+
+    def _make_ahead(self, name: str, one: _Kept) -> None:
+        """Copies until enough stand ready, one after another, and none while somebody waits for theirs."""
+        while True:
+            with self._lock:
+                known = self._kept.get(name) is one and not self._over.is_set()
+                if not known or len(one.spares) >= SPARES or shutil.disk_usage(self._at).free < ROOM:
+                    one.filling = False
+                    return
+                waits = one.copying > 0
+            if waits:
+                self._over.wait(_ASK_S)
+                continue
+            spare = self._at / f"{name}.{secrets.token_hex(4)}"
+            whole = all(
+                _copy(self._at / name / path, spare / path, self._over, _BEHIND) for path in one.paths or ()
+            )
+            with self._lock:
+                if whole and self._kept.get(name) is one:
+                    one.spares.append(spare)
+                    continue
+                one.filling = False
+            box.put_away(spare, self._data)
+            return
+
     def _tidy(self) -> None:
         with self._lock:
             now = time.monotonic()
             for name in [n for n, k in self._kept.items() if not k.users and now - k.asked >= KEEP_S]:
-                del self._kept[name]
-                box.put_away(self._at / name, self._data)
+                for folder in (self._at / name, *self._kept.pop(name).spares):
+                    box.put_away(folder, self._data)
 
 
-def _copy(source: Path, target: Path, stop: threading.Event) -> bool:
+def _copy(source: Path, target: Path, stop: threading.Event, threads: int = _THREADS) -> bool:
     """A file or a folder with all in it, with many threads and behind the person's own work."""
     if stop.is_set():
         return False
@@ -124,7 +193,7 @@ def _copy(source: Path, target: Path, stop: threading.Event) -> bool:
         return True
     quiet = ["/NFL", "/NDL", "/NJH", "/NJS", "/NP", "/R:1", "/W:1"]
     program = subprocess.Popen(
-        ["robocopy", str(source), str(target), "/E", "/SJ", "/SL", f"/MT:{_THREADS}", *quiet],
+        ["robocopy", str(source), str(target), "/E", "/SJ", "/SL", f"/MT:{threads}", *quiet],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         stdin=subprocess.DEVNULL,

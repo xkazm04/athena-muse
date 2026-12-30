@@ -177,7 +177,8 @@ without the network at all. A setup command that is not known as an install is a
 
 **Packages once.** What npm or yarn installed on the person's commit is kept (`box/ready`, `swarm/ready.py`) before anyone
 works in the copy, and every later try and look on that commit gets a copy of it. Several installs at once took five
-minutes each where one alone took 80 seconds. No agent reaches the folder; it goes 20 minutes after the last use, and at a start of the app.
+minutes each where one alone took 80 seconds. Three copies are made ahead while nobody waits for one, and moved into place: with
+eight agents at work a copy had come to take five minutes, before every look and every join. None is made ahead with less than 40 GB free. No agent reaches the folder; it goes 20 minutes after the last use, and at a start of the app.
 Other package managers are not copied: pnpm and uv link to a store and write the folder's own path.
 
 A new source file that begins with a byte order mark loses it before she commits (`Git.stage`, for a single run too): Windows'

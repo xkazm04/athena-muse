@@ -546,6 +546,14 @@ def _desk(daemon: Daemon) -> _Desk:
         return held
 
 
+def close(daemon: Daemon) -> None:
+    """The app closes: nothing more is prepared for work that will not come."""
+    with _making:
+        held = _desks.get(daemon.data_dir)
+    if held is not None and held.daemon is daemon:
+        held.ready.close()
+
+
 class HereHands:
     """`athena.swarm.hands.Hands` on this computer."""
 
