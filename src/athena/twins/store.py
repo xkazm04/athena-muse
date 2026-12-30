@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import typing
 from typing import Any, cast
 
 from athena.clock import mint, now_iso
-from athena.contracts import TWINS_MAX, Sketch, TwinAsk, TwinState
+from athena.codes import said
+from athena.contracts import TWINS_MAX, ChannelKind, Sketch, TwinAsk, TwinState
 from athena.errors import ApiError
 from athena.sketching.sketch import empty
 from athena.store import Store
@@ -34,25 +36,37 @@ PARTS = (
 )
 
 
+#: Every channel a twin may write on.
+CHANNELS: tuple[ChannelKind, ...] = typing.get_args(ChannelKind)
+
+
+def channels_of(raw: Any) -> list[ChannelKind]:
+    """The channels a model named, each once and in its order; what is no channel of a twin is left out."""
+    named = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
+    plain = dict.fromkeys(c.strip().casefold() for c in named if isinstance(c, str))
+    return [k for c in plain for k in CHANNELS if k == c]
+
+
 class Twins:
     def __init__(self, store: Store) -> None:
         self._store = store
 
     # --- the twin's own row -------------------------------------------------------------------------
 
-    def create(self, space_id: str) -> str:
-        """A new twin at `setting_up` with an empty sketch. One per Project, TWINS_MAX in all."""
+    def create(self, space_id: str, sketch: Sketch | None = None) -> str:
+        """A new twin at `setting_up`, one per Project and TWINS_MAX in all, on `sketch` when something was
+        agreed before it, else on an empty one. One row, so a twin is there whole or not at all."""
         twin_id = mint(TWIN_PREFIX)
         now = now_iso()
         with self._store.tx() as db:
             if db.execute("SELECT COUNT(*) FROM twins").fetchone()[0] >= TWINS_MAX:
                 raise ApiError("bad_request", f"at most {TWINS_MAX} twins")
             if db.execute("SELECT 1 FROM twins WHERE space_id = ?", (space_id,)).fetchone():
-                raise ApiError("bad_request", "this project already has a twin; open that one")
+                raise ApiError("bad_request", said("cards.twin.there"), status=409)
             db.execute(
                 "INSERT INTO twins(id, space_id, state, need, sketch, asked, created, updated)"
                 " VALUES (?,?,?,?,?,?,?,?)",
-                (twin_id, space_id, "setting_up", "", json.dumps(empty()), "{}", now, now),
+                (twin_id, space_id, "setting_up", "", json.dumps(sketch or empty()), "{}", now, now),
             )
         return twin_id
 

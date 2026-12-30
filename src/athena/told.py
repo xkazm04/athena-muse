@@ -30,7 +30,9 @@ OUTCOME_SHOWN = 120
 #: Titles Athena words from what the person signed (a goal of the roadmap), whoever files the card.
 OWN_TITLES = frozenset({"runs.merge_card"})
 #: The actions whose outcome is Athena's own sentence, never a page's, an app's or a program's.
-OWN_OUTCOMES = frozenset({"propose_brief", "add_app", "forget", "remember", "record_put", "run_merge"})
+OWN_OUTCOMES = frozenset(
+    {"propose_brief", "add_app", "twin_add", "forget", "remember", "record_put", "run_merge"}
+)
 #: The computer's zone; a test sets one.
 ZONE: tzinfo | None = None
 

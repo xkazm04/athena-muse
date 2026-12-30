@@ -48,6 +48,11 @@ CODES: dict[str, Entry] = {
     ),
     # A twin for this project (twins/propose.py): signed, it is there and still to be set up.
     "cards.twin.add": "Add a twin that writes to people as you in this project: {why}",
+    # The same from a turn that read outside words.
+    "cards.twin.add.read": (
+        'Add a twin that writes to people as you in this project: "{why}"? It came from a turn that read '
+        "{read}."
+    ),
     "cards.twin.added": (
         "Your twin is in this project. It writes to nobody until you have set it up together."
     ),

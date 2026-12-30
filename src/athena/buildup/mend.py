@@ -23,6 +23,7 @@ from athena.contracts.buildup import (
     BUILDUP_TITLE_MAX,
     OPTION_LABEL_MAX,
     PART_LABEL_MAX,
+    TWIN_WHY_MAX,
     ConditionOp,
     PartRole,
     PartSourceKind,
@@ -233,6 +234,8 @@ def mend(raw: Any) -> Any:
     _clips(d, {"title": BUILDUP_TITLE_MAX, "request": BUILDUP_SENTENCE_MAX, "domain": plans.SHORT_MAX})
     if not isinstance(d.get("domain"), str) or not d["domain"]:
         d.pop("domain", None)
+    if isinstance(d.get("twin"), dict):
+        _clips(d["twin"], {"why": TWIN_WHY_MAX})
     d["profile"] = _profile(d.get("profile"))
     for k in ("gates", "locks", "done"):
         d[k] = _lines(d.get(k))

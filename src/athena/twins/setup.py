@@ -15,11 +15,12 @@ channel piece is inked by the account being connected (`sync`), never by a quote
 from __future__ import annotations
 
 import copy
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import Any, ClassVar, cast
 
 from athena import regions
 from athena.app import Daemon
+from athena.codes import said
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import (
     ASK_TEXT_MAX,
@@ -77,6 +78,15 @@ WEB_SCOPE: dict[ChannelKind, str] = {
 SLIP_PLACES = frozenset({"knowledge", "chores", "autonomy", "memory"})
 #: What a Notion channel may touch, in plain words.
 NOTION_SCOPE = "the pages you picked, and its practice page"
+#: The piece that says what it is for when that was agreed before the twin was made (`begun`).
+AGREED = "p_purpose"
+#: What her frame adds then: the person signed those words, so they are not asked for them again.
+AGREED_FRAME = (
+    "### Agreed before you began\n"
+    'The person signed for this twin with these words of yours: "{why}" Never ask what it is for, nor on '
+    "which channel it writes while one stands on the sketch; an account still has to be connected. Begin "
+    "with who it speaks as."
+)
 #: The name of a Project a twin made for itself, until the setup names the twin.
 NEW_TWIN = "New twin"
 
@@ -295,7 +305,10 @@ class TwinDesign(SketchDesign):
         return super().progressed or bool(self.dialled)
 
     def frame(self) -> str:
-        return super().frame() + "\n" + self._slips()
+        # a twin the person began themselves has their own words for it (`need`) and nothing signed before
+        signed = [n for n in self.sketch["nodes"] if n["id"] == AGREED and not self.need]
+        agreed = [AGREED_FRAME.format(why=n.get("detail") or n["label"]) for n in signed]
+        return "\n".join([super().frame(), *agreed, self._slips()])
 
     def call(self, call: ToolCall) -> tuple[str, list[dict[str, Any]]]:
         args = dict(call.arguments)
@@ -445,14 +458,31 @@ def not_busy(daemon: Daemon, space_id: str) -> None:
         raise ApiError("space_busy", "Athena is still working on this twin; try again when she is done")
 
 
-def create(daemon: Daemon, space_id: Any) -> str:
-    """A new twin at `setting_up` in a Project of its own (never core). With `space_id` "" the twin
-    makes its own Project, as a draft does, named "New twin" until the setup names the twin."""
+def begun(why: str, channels: Sequence[ChannelKind]) -> Sketch:
+    """Where the setup of a twin the person signed for begins: what it is for, in her words and agreed by
+    their signature (ADR 0028), and each line as her proposal, which only connecting it makes theirs."""
+    label = cut(why, LABEL_MAX)
+    purpose = {"id": AGREED, "slot": "who", "kind": "purpose", "label": label}
+    if label != why:
+        purpose["detail"] = why
+    lines = [{"id": f"p_{k}", "slot": "channels", "kind": k, "label": CHANNEL_LABELS[k]} for k in channels]
+    ops: list[Any] = [{"op": "add", "node": node} for node in (purpose, *lines)]
+    sketch, _ = sketches.apply(sketches.empty(), ops, TWIN_RUBRIC)
+    sketch["nodes"][0]["confirmed"] = True
+    return sketch
+
+
+def create(daemon: Daemon, space_id: Any, sketch: Sketch | None = None) -> str:
+    """A new twin at `setting_up` in a Project (never core): one that is kept, open and has no twin. With
+    `space_id` "" the twin makes its own Project, named "New twin" until the setup names the twin."""
     if not isinstance(space_id, str):
         raise ApiError("bad_request", 'send the twin\'s project, or "" for a new one')
     if space_id != "":
         daemon.spaces.get(space_id)  # unknown_ref when absent
-        return daemon.twins.create(space_id)
+        if daemon.spaces.is_need(space_id):
+            raise ApiError("bad_request", said("twins.unkept"), status=409)
+        daemon.spaces.ensure_open(space_id, "nothing starts in it")
+        return daemon.twins.create(space_id, sketch)
     made = daemon.spaces.create({"name": NEW_TWIN})["id"]
     try:
         twin_id = daemon.twins.create(made)
@@ -496,7 +526,8 @@ def say(
     if len(words) > TEXT_MAX:
         raise ApiError("bad_request", f"say it in at most {TEXT_MAX} characters")
     not_busy(daemon, row["space_id"])
-    if not row["need"]:
+    known = any(str(n["kind"]) == "purpose" for n in daemon.twins.sketch(twin_id)["nodes"])
+    if not row["need"] and not known:
         if picked or len(words) > NEED_MAX:
             raise ApiError("bad_request", f"first say what the twin is for, in 1 to {NEED_MAX} characters")
         daemon.twins.put(twin_id, need=words)

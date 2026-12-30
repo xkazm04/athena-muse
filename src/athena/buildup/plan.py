@@ -35,6 +35,7 @@ from athena.contracts import (
     BUILDUP_TITLE_MAX,
     OPTION_LABEL_MAX,
     PART_LABEL_MAX,
+    TWIN_WHY_MAX,
     BuildUpPlan,
     ConditionOp,
     PartGlyph,
@@ -48,6 +49,7 @@ from athena.contracts import (
     QuestionKind,
 )
 from athena.report.validate import key_in
+from athena.twins.store import channels_of
 
 ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 HEARD_MAX = 24  # facts read out of one message
@@ -417,6 +419,15 @@ def _example(raw: Any) -> dict[str, Any] | None:
     return {"n": n, "id": eid, "persona": persona, "basis": [str(b) for b in basis]}
 
 
+def _twin(raw: Any) -> dict[str, Any] | None:
+    """The twin the plan calls for. Anything else said there is no twin: the plan stands without one."""
+    why = raw.get("why") if isinstance(raw, dict) else None
+    why = " ".join(why.split()) if isinstance(why, str) else ""
+    if not 1 <= len(why) <= TWIN_WHY_MAX:
+        return None
+    return {"why": why, "channels": channels_of(raw.get("channels"))}
+
+
 def _structure(raw: Any, *, profile: Profile | None) -> dict[str, Any]:
     """The draft checked against the schema; `profile` (the person's correction) stands over the model's."""
     if not isinstance(raw, dict):
@@ -475,6 +486,9 @@ def _structure(raw: Any, *, profile: Profile | None) -> dict[str, Any]:
     example = _example(raw.get("example"))
     if example is not None:
         out["example"] = example
+    twin = _twin(raw.get("twin"))
+    if twin is not None:
+        out["twin"] = twin
     return out
 
 
@@ -607,6 +621,7 @@ def read(
         "develop": develop,
         "done": d["done"],
         **({"example": d["example"]} if "example" in d else {}),
+        **({"twin": d["twin"]} if "twin" in d else {}),
     }
     built = cast("BuildUpPlan", plan)
     # §1.2: a question that changes nothing in the blueprint is not asked.

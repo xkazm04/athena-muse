@@ -287,7 +287,7 @@ def test_a_twin_needs_a_project_of_its_own(world: World) -> None:
     twin_id = world.create()
     space = world.get(twin_id)["space_id"]
     again = world.client.post(contracts.ROUTES["twins"], json={"space_id": space})
-    assert again.status_code == 400 and "already has a twin" in again.json()["reason"]
+    assert again.status_code == 409 and again.json()["reason_code"]["code"] == "cards.twin.there"
     assert (
         world.client.post(
             contracts.ROUTES["twin_say"].format(id=twin_id), json={"text": "", "choice": "x"}
@@ -302,7 +302,7 @@ def test_a_twin_without_a_project_makes_its_own_and_the_setup_names_it(world: Wo
     twin_id, space = r.json()["id"], r.json()["space_id"]
     assert space != "" and daemon.spaces.get(space)["name"] == setup.NEW_TWIN
     again = world.client.post(contracts.ROUTES["twins"], json={"space_id": space})
-    assert again.status_code == 400 and "already has a twin" in again.json()["reason"]
+    assert again.status_code == 409 and again.json()["reason_code"]["code"] == "cards.twin.there"
 
     world.say(twin_id, NEED)
     world.say(twin_id, choice="As Alex from Low Tide Visuals")  # her `name` piece: "Partnerships"

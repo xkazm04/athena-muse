@@ -124,7 +124,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     def sign(request: Request) -> Response:
         body = body_of(_body, request)
-        signed = session.sign(daemon, keys, request.path_params["id"], body.get("rev"))
+        twin = body.get("twin", True)
+        if not isinstance(twin, bool):
+            raise ApiError("bad_request", "send twin as false to leave it off the paper, or leave it out")
+        signed = session.sign(daemon, keys, request.path_params["id"], body.get("rev"), twin=twin)
         return JSONResponse(signed)
 
     def workspace(request: Request) -> Response:

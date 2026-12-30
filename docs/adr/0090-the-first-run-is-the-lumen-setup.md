@@ -1,6 +1,6 @@
 # 0090 - The first run is the Lumen setup, and what it stores lives in the daemon
 
-Status: accepted
+Status: accepted; §5 amended by [0205](0205-twins-belong-to-projects.md) on 2026-12-30 (the setup makes no twin; a twin is made in a project)
 Date: 2026-12-21
 
 ## Context

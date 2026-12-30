@@ -206,6 +206,7 @@ export const codes = {
   "codes.cards.schedule.site.unseen": "Add the schedule \"{name}\" and let Athena open and read {site} in this project: read {url} {when} and keep \"{ask}\"? It came from {read}, and Athena cannot see what it read.",
   "codes.cards.site.trust": "Let Athena open and read {site} in this project, so the schedule \"{name}\" can run? Clicking, filling in and sending there still wait for your signature.",
   "codes.cards.twin.add": "Add a twin that writes to people as you in this project: {why}",
+  "codes.cards.twin.add.read": "Add a twin that writes to people as you in this project: \"{why}\"? It came from a turn that read {read}.",
   "codes.cards.twin.added": "Your twin is in this project. It writes to nobody until you have set it up together.",
   "codes.cards.twin.there": "This project has a twin already, so nothing was added.",
   "codes.cards.forget": "Forget: {line}",
@@ -495,6 +496,7 @@ export const codes = {
   "codes.connectors.stopped": "The sign-in was stopped.",
   "codes.connectors.unfinished": "Signing in with {who} did not finish. Try again.",
   // twins
+  "codes.twins.unkept": "This is not kept as a project yet, so it cannot have a twin.",
   "codes.twins.beat.write": "Write to {who}",
   "codes.twins.beat.hear": "Hear back from {who}",
   "codes.twins.beat.goal": "Get what the goal asks for",

@@ -21,7 +21,7 @@ one read-only signature.
 | `PUT /buildups/{id}/answers/{question}` `{values, note?, payload?}` | an answer, or a change to one; what no longer applies is pruned |
 | `POST .../answers/{question}/decide` / `.../assume` | Decide for me; Not sure yet (flagged, and shown again in the signature) |
 | `POST /buildups/{id}/decide-rest` | every open question takes her suggestion |
-| `POST /buildups/{id}/sign` `{rev}` | builds the project on the revision seen; another revision is `409 review_stale` |
+| `POST /buildups/{id}/sign` `{rev, twin?}` | builds the project on the revision seen; another revision is `409 review_stale`. `twin: false` takes the proposed twin off the paper; the answer's `twin` is the id of the one it made |
 | `GET /spaces/{id}/workspace` | the workspace spec the signature built; a project built up is listed with `built_up`, and the window asks only of those |
 
 ## How a build-up runs
@@ -48,6 +48,11 @@ one read-only signature.
    and a simulated engine keeps the default layout at signing. The workspace spec
    carries the plan's title, its key words (`title_key`, which the door keeps only as they stand in the
    title, for the stage's head to accent) and its domain (the head's role).
+   **A twin on the paper ([ADR 0205](../adr/0205-twins-belong-to-projects.md)).** When the project
+   means writing to people as the person again and again, the plan carries `twin` (`why`, `channels`); any
+   other plan leaves the key out, and so does a growth of a project that has a twin. She says it in one
+   sentence and asks nothing about it. The signature makes it in the same step, still to be set up. If it
+   cannot be made, the project is signed all the same and a card in it proposes the twin again.
 4. **Growing.** A build-up that grows a project carries the earlier plan and answers; the answers that
    still hold come back as `memory`, and only what changed is asked.
 
@@ -141,7 +146,9 @@ Software is files in a folder, so a request for it has to have one before a plan
 The scripted engine replays the 50 golden paths: a sentence that tells one is answered with its plan, and
 any other with a small generic plan. Every reading it streams starts with "(Simulated)". The daemon's
 copy of the paths is `src/athena/buildup/golden.json`; `node scripts/golden_buildup.mjs` writes it from
-the concept and `--check` fails on drift.
+the concept and `--check` fails on drift. The twins that `support-inbox`, `unpaid-invoices` and
+`trade-fair-leads` propose are said in that script, as the concept is older; no other path writes to people
+as the person.
 
 ## How it was verified
 

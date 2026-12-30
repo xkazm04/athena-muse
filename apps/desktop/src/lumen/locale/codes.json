@@ -1020,6 +1020,13 @@
       "why"
     ]
   },
+  "cards.twin.add.read": {
+    "en": "Add a twin that writes to people as you in this project: \"{why}\"? It came from a turn that read {read}.",
+    "slots": [
+      "read",
+      "why"
+    ]
+  },
   "cards.twin.added": {
     "en": "Your twin is in this project. It writes to nobody until you have set it up together.",
     "slots": []
@@ -6981,6 +6988,10 @@
   },
   "twins.paused.you": {
     "en": "You paused it.",
+    "slots": []
+  },
+  "twins.unkept": {
+    "en": "This is not kept as a project yet, so it cannot have a twin.",
     "slots": []
   }
 }
