@@ -588,6 +588,7 @@ def words(
     name: str = "",
     way: ChangeWay = "do",
     later: dict[str, Any] | None = None,
+    wide: bool = False,
 ) -> LabMoved:
     """The person's own words, read by a model as changes; they answer that question when it still waits.
     `stay`: the waiting questions that still make sense beside them, which no rule could tell; the others
@@ -604,12 +605,14 @@ def words(
 
     `way`: how they wanted it when they said it. With `ask`, then or now, what the words would change and the
     ideas they took make an offer, and the design is as it was; an idea they refused is refused, since that
-    changes nothing they decided. A question answered so waits with the offer."""
+    changes nothing they decided. A question answered so waits with the offer. `wide`: they brought something
+    new that much would have to answer for, so it is offered too, and gone through (`put`)."""
     with _changing(daemon, space_id) as (labs, kept):
         if labs.newest(space_id, "undo", "again") != basis.undone:
             raise ApiError("space_busy", said("lab.words.overtaken"))
         ask = next((a for a in kept["asks"] if a["id"] == ask_id), None)
-        asking = way == "ask" or asks_first(kept)
+        wide = wide or _gone_through(kept)
+        asking = wide or way == "ask" or asks_first(kept)
         gone = [] if stay is None else [a["id"] for a in kept["asks"] if a["id"] not in stay]
         had = kept["design"]["ideas"]  # one they took or refused on the canvas meanwhile stays as it is
         yes, no = ([had[k] for k in keys if had[k]["state"] == "open"] for keys in (took, refused))
@@ -626,6 +629,7 @@ def words(
             if parts:
                 offer = _offered(kept, "words", basis.rev, parts, said=said_, reply=reply)
                 offer |= {"asked": ask or _still_asked(kept), "over": gone, "settled": list(settled)}
+                _to_go_through(offer, wide)
                 gone, settled = [], ()
             yes = []
         else:
@@ -675,10 +679,14 @@ def put(
     changes: list[Any],
     ideas: Iterable[dict[str, Any]],
     basis: Basis,
+    *,
+    wide: bool = False,
 ) -> LabRound | None:
     """What they said in those rounds, on the map: a round of its own, which goes when the words are taken
-    back. While they want to be asked first it makes an offer instead, as `words` does. None when nothing of
-    it belongs there, or when they took a step back meanwhile."""
+    back. While they want to be asked first it makes an offer instead, as `words` does, and also when it is
+    something new that much would have to answer for (`wide`), or is said to such an offer: then she goes
+    through what it touches (lab/think.py). None when nothing of it belongs there, or when they took a step
+    back meanwhile."""
     nothing: list[str] = []
     try:
         with _changing(daemon, space_id) as (labs, kept):
@@ -689,7 +697,8 @@ def put(
                 raise _Nothing
             design, rev = kept["design"], kept["rev"]
             offer: offers.Offer | None = None
-            asking = asks_first(kept) or any(x["way"] == "ask" for x in rows)
+            wide = wide or _gone_through(kept)
+            asking = wide or asks_first(kept) or any(x["way"] == "ask" for x in rows)
             wanted = homed(design, changes)
             made = lab.apply(design, [] if asking else wanted, "put", rev, basis_rev=basis.rev)
             if asking:
@@ -699,6 +708,7 @@ def put(
                     offer = _offered(kept, "words", basis.rev, parts, said=last["said"], reply=last["reply"])
                     asked = next((x["ask"] for x in reversed(rows) if x.get("ask")), None)
                     offer |= {"asked": asked or _still_asked(kept), "over": [], "settled": []}
+                    _to_go_through(offer, wide)
             brought = _offer(kept, made, ideas, basis.rev)
             if not made.before and offer is None and not brought:
                 nothing = [x["round"] for x in rows]
@@ -713,6 +723,23 @@ def put(
                 kept["unput"] = [x for x in kept.get("unput", []) if x["round"] not in nothing]
         return None
     return told
+
+
+def reached(daemon: Daemon, space_id: str, offer_id: str, found: dict[str, Any], basis: Basis) -> None:
+    """What the offer that waits touches, as parts of it. The design does not move; nothing is done when they
+    answered it, or it was changed, while she looked."""
+    try:
+        with _changing(daemon, space_id) as (labs, kept):
+            offer = kept.get("offer")
+            brings = [
+                c for p in (offer or {}).get("parts", []) for c in p["changes"] if c["do"] == "point_add"
+            ]
+            if offer is None or offer["id"] != offer_id or not brings or _late(labs, space_id, basis.undone):
+                raise _Nothing
+            whole = offers.reached(kept["design"], offer, found, basis.rev, kept["rev"])
+            kept["offer"], _ = offers.fitted(kept["design"], whole, kept["rev"])
+    except _Nothing:
+        return
 
 
 def not_put(daemon: Daemon, space_id: str, rounds_: Collection[str]) -> None:
@@ -800,6 +827,16 @@ def _offered(
 ) -> offers.Offer:
     head = {"id": mint(offers.OFFER_PREFIX), "at": now_iso(), "why": why, "basis_rev": basis_rev}
     return {**head, **said_, "parts": parts}
+
+
+def _gone_through(kept: Kept) -> bool:
+    """Whether she has said the reach of the offer that waits: what is said now is said to it."""
+    return bool((kept.get("offer") or {}).get("says"))
+
+
+def _to_go_through(offer: offers.Offer, wide: bool) -> None:
+    if wide and any(c["do"] == "point_add" for p in offer["parts"] for c in p["changes"]):
+        offer["reach_due"] = True
 
 
 def _still_asked(kept: Kept) -> Ask | None:

@@ -8,6 +8,7 @@ import { canAhead, fold, home, keepSides, move as moved, settle, tidyUp, useGrou
 import { t } from "../../locale/t";
 import { DOCK } from "../LabStage";
 import { aboveOf } from "../above/design";
+import { onlyHits } from "../above/impact";
 import { MiniRing } from "../above/Ring";
 import { useStanding } from "../above/standing";
 import { atDepth, type Folds } from "../mind/folds";
@@ -124,7 +125,8 @@ export function CanvasView(props: ViewProps) {
   // ---------- hers ----------
   // what she adds has names of its own, also where the design has something under the same one
   const parts = useMemo(() => {
-    const all = lab.offer?.parts ?? [];
+    // what something new touches is told from above: forty ties drawn here would hide the map
+    const all = (lab.offer?.parts ?? []).filter((p) => !onlyHits(p));
     const own = apart(lab, all.map((p) => p.changes));
     const each = all.map((p, i) => ({ ...p, changes: inside ? inward(inside, own[i]!) : own[i]! }));
     return inside ? each.filter((p) => p.changes.length) : each;

@@ -185,6 +185,7 @@ function Design({ space }: { space: SpaceSummary }) {
         onPick={(e, option) => ask && choose(e, ask, option)}
         onOwn={() => ask && write(ask.id)}
         onLater={() => ask && void putAway(ask)}
+        onParts={(take, leave) => void answerOffer(take, leave)}
         onPart={(part, take) => void answerOffer(take ? [part] : [], take ? [] : [part])}
         picked={picked}
         waits={waits}

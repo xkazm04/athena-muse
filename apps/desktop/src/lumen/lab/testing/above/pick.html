@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The three takes on the view from above, one press apart, on the same design and the same new thing. -->
+<!-- Three takes on top of the round tree and the tree alone, one press apart, on the same design and the same new thing. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -22,7 +22,7 @@
       const all = Object.keys(import.meta.glob("./*.private.json")).map((k) => k.slice(2, -".private.json".length)).sort((a, b) => a.length - b.length);
       const own = all[0];
       const rows = {
-        seat: [["astra", "Astra"], ["fable", "Fable"], ["opus", "Opus"]],
+        seat: [["astra", "Astra"], ["fable", "Fable"], ["opus", "Opus"], ["ring", "The tree alone"]],
         impact: [["", "The design as it is"], ["0", "A new mechanic comes in"]],
         data: own ? all.map((d, i) => [d, i ? "Four times as large" : "Its real size"]) : [["made", "Made up"], ["full", "Made up, large"]],
         palette: [["", "Dark"], ["pearl", "Light"]],

@@ -127,6 +127,15 @@ lights the way to it and what is tied to it. A press goes there on the map, whic
 other lists light the tree instead of walking the map: an open decision with all that waits for it, one after another
 (`shown.ts`). Athena and a wish lead this view in the map's place while it is open (`mind/lead.ts`). It is no view a lab opens with.
 
+**Something new in a large design** (`prompts.REACH`, `reading.reach`, `offers.reached`). From 40 points on, words that bring in
+something decisions in several areas have to answer for (`wide`, which her call says) are offered, however she changes the design
+else, and she goes through all of it once more (`reach` in `lab/think.py`). What she finds is part of the same offer: a clash is a
+clash, anything else touched a tie from that point to the new one, each a part of its own with `hits` that says how (`clash`,
+`changes`, `again`, `helps`) and why; and up to 12 points it still needs. So it is taken whole or without some, taken back, and
+gone on with like any offer. `says` is what it comes to, `ask` what only the person can answer; what they say while it waits is said
+to it, and is gone through again. The view from above opens by itself when it comes, unless they are writing; her panel and the map
+only name how many decisions it touches. When she cannot say it, the offer waits without it and is not tried again.
+
 **What much rests on** (`carries` in `mind/tree.ts`, from `views/reach.ts`). What rests on a decision is counted near and far
 together, in whatever area it hangs. The three of the whole design that carry most say so under their name ("carries 26"), never two
 of one area and none that carries fewer than three; every card says it whole ("26 rest on it in the end, 12 of them directly").

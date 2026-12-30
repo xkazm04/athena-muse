@@ -1116,6 +1116,7 @@ export const codes = {
   "codes.lab.beside.unset": "هذا التصميم ليس بجانبه أداة.",
   "codes.lab.beside.gone": "ذلك القرار لم يعد هناك.",
   "codes.lab.trouble.beside": "لم تستطع Athena مقارنة الاثنين.",
+  "codes.lab.trouble.reach": "لم تستطع Athena مراجعة ما يمسّه هذا.",
   "codes.lab.trouble.sheet": "لم تستطع Athena كتابة الصفحة.",
   "codes.lab.trouble.lookup": "لم تستطع Athena الاستفادة مما بحثت عنه.",
   "codes.lab.trouble.query": "لم تستطع Athena تحويل هذا إلى بحث. قل بطريقة أخرى عمّ تبحث.",

@@ -22,6 +22,7 @@ from athena.contracts import (
     LAB_STEPS_MAX,
     LAB_TEXT_MAX,
     LAB_WANTS_MAX,
+    LabHitHow,
     LabNear,
     LabSheetKind,
     LabSource,
@@ -31,7 +32,7 @@ from athena.contracts import (
 )
 from athena.lab import changes as lab
 from athena.lab import sums
-from athena.lab.changes import Design, alive
+from athena.lab.changes import Design, alive, headline
 from athena.lab.lists import homed, renamed, taken
 from athena.lab.plain import LONG, cut, plain, plain_all, sentences, shortened
 
@@ -102,6 +103,10 @@ class Read:
     sheet: dict[str, Any] | None = None
     #: Of the tool beside the design: how each decision stands to the map, by its key.
     beside: dict[str, dict[str, Any]] = field(default_factory=dict)
+    #: Of what they said: it brings something new that decisions in several areas have to answer for.
+    wide: bool = False
+    #: What something new touches: `says`, `ask`, `hits` and what it still needs, `new`.
+    reach: dict[str, Any] | None = None
     #: Of the person's words: not all they asked for is in it, so it is asked for once more.
     short: bool = False
 
@@ -532,7 +537,12 @@ def words(text: str, design: Design, rev: int) -> Read:
     out.steps = _steps(raw.get("steps"), out.reply)
     out.over = _numbers(raw.get("over"))
     out.look_up = _query(raw.get("look_up"))
+    out.wide = _wide(raw, out)
     return out
+
+
+def _wide(raw: dict[str, Any], out: Read) -> bool:
+    return raw.get("wide") is True and any(c["do"] == "point_add" for c in out.changes)
 
 
 def _spoken(raw: dict[str, Any], out: Read) -> bool:
@@ -599,6 +609,55 @@ def onto(text: str, design: Design, rev: int, ideas: int = 0) -> Read:
         out.ideas = _ideas(raw.get("ideas"), made, rev, ideas, out)
         out.short, out.left_out = out.short or not out.ideas, left
     out.usable = bool(out.changes or out.ideas) or not (wanted or ideas)
+    out.wide = _wide(raw, out)
+    return out
+
+
+REACH_MAX = 40  # points one new thing is said to touch
+REACH_WHY = 200
+REACH_SAYS = 300
+
+
+def reach(text: str, design: Design, new: Collection[str]) -> Read:
+    """What something new touches. `new`: the ids of what it brings, which are not in `design`. A hit that
+    names no point there, or has no reason, is left out and asked for again."""
+    out = Read()
+    raw = _object(text, "hits", out)
+    if raw is None:
+        return out
+    hits: dict[str, dict[str, Any]] = {}
+    listed = _listed(raw["hits"])
+    for row in listed:
+        key = str(row.get("id")) if isinstance(row, dict) else ""
+        if not alive(design["points"].get(key)):
+            out.problems.append(f"hits: {key[:40] or 'one'} is no point of the design")
+            continue
+        why, how = cut(plain(str(row.get("why") or "")), REACH_WHY), row.get("how")
+        if how not in get_args(LabHitHow) or not why:
+            out.problems.append(f'hits: {key} needs a "how" of the four and a "why"')
+            continue
+        hits.setdefault(key, {"id": key, "how": how, "why": why, "by": str(row.get("by"))})
+    fresh: list[dict[str, Any]] = []
+    known = {k for name in ("areas", "points") for k, x in design[name].items() if alive(x)} | set(new)
+    for row in _listed(raw.get("new")):
+        one = (
+            {k: str(row.get(k) or "").strip() for k in ("id", "under", "name", "text")}
+            if isinstance(row, dict)
+            else {}
+        )
+        if not all(one.values()) or not one or one["under"] not in known:
+            out.problems.append('new: each needs "id", "name", "text", and "under" with an id that is there')
+            continue
+        known.add(one["id"])
+        named = headline(plain(one["name"]))
+        fresh.append({**one, "name": named, "text": plain(one["text"]), "open": row.get("open") is True})
+    says = cut(plain(str(raw.get("says") or "")), REACH_SAYS)
+    if not says:
+        out.problems.append('"says" is missing')
+    found = {"says": says, "ask": cut(plain(str(raw.get("ask") or "")), REACH_WHY), "new": fresh}
+    out.reach = {**found, "hits": list(hits.values())[:REACH_MAX]}
+    out.held, out.left_out = len(listed), len(listed) - len(hits)
+    out.usable = bool(says) and (bool(hits) or not listed)
     return out
 
 

@@ -9588,9 +9588,24 @@ export type LabNear = "near" | "area" | "whole";
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
 /**
  * `map`: she puts on the map what they said; `sheet`: she writes the design on one page; `beside`: she reads
- * where the decisions of the tool beside it stand on the map.
+ * where the decisions of the tool beside it stand on the map; `reach`: she goes through all of it for what
+ * something new would touch.
  */
-export type LabDoingWhat = "asks" | "drafts" | "words" | "map" | "sheet" | "beside" | "lookup" | "picture";
+export type LabDoingWhat =
+  | "asks"
+  | "drafts"
+  | "words"
+  | "map"
+  | "reach"
+  | "sheet"
+  | "beside"
+  | "lookup"
+  | "picture";
+/**
+ * What something new does to a point that is there. `clash`: both cannot stand as they are; `changes`: it has
+ * to be made anew or added to; `again`: it may still hold, somebody has to look; `helps`: it gets better.
+ */
+export type LabHitHow = "clash" | "changes" | "again" | "helps";
 /**
  * What a part of the page holds: what holds now and why, the sums that decide, what nobody has looked at yet,
  * what comes next with its day, what would show that this way is wrong, what is not decided, anything else.
@@ -9956,6 +9971,13 @@ export interface LabChanged {
   was?: LabWords;
 }
 
+/** What something new she offers would do to a point that is there. */
+export interface LabHit {
+  id: string;
+  how: LabHitHow;
+  why: string;
+}
+
 /** The smallest thing of an offer one can say yes or no to on its own. */
 export interface LabOfferPart {
   id: string;
@@ -9966,6 +9988,8 @@ export interface LabOfferPart {
   needs?: string[];
   /** the idea of hers it takes in */
   idea?: string;
+  /** one, when the part is the tie or the clash that stands for it */
+  hits?: LabHit[];
 }
 
 /**
@@ -9981,6 +10005,10 @@ export interface LabOffer {
   /** the person's words it answers */
   said?: string;
   reply?: string;
+  /** what it comes to for the whole design, once she has gone through all of it */
+  says?: string;
+  /** what only the person can answer before they take it */
+  ask?: string;
   /** each after those it needs */
   parts: LabOfferPart[];
   basis_rev: number;

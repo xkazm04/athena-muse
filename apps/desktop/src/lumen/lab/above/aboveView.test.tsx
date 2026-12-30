@@ -9,6 +9,7 @@ import { LABS } from "../testing/variants";
 import { NOT_READ } from "../views/again";
 import { AboveView } from "./AboveView";
 import { aboveOf } from "./design";
+import { impactOf, onlyHits, partsOf } from "./impact";
 import { sayingOf, type Shown } from "./shown";
 
 const open: Lab = { ...LABS.whole, points: LABS.whole.points.map((p, i) => (i === 3 || i === 9 ? { ...p, open: true } : p)) };
@@ -33,9 +34,41 @@ describe("what is lit", () => {
   });
 });
 
+/** She offers a new place in the first area, one under it, and two hits: one of them by the place under it. */
+const [first, second] = open.points;
+const offered: Lab = {
+  ...open,
+  offer: {
+    id: "f_1", at: "2026-12-30T10:00:00Z", why: "words", said: "We buy a van.", says: "It needs a driver.", ask: "Who drives?", basis_rev: 1,
+    parts: [
+      { id: "t_van", changed: [], changes: [{ do: "point_add", id: "p_van", area: open.areas[0]!.id, name: "A van", text: "White." }] },
+      { id: "t_box", changed: [], needs: ["t_van"], changes: [{ do: "point_add", id: "p_box", area: open.areas[0]!.id, under: "p_van", name: "Boxes", text: "Warm.", open: true }] },
+      { id: "t_one", changed: [], needs: ["t_van"], changes: [{ do: "clash", a: "p_van", b: first!.id, why: "Nobody has time." }], hits: [{ id: first!.id, how: "clash", why: "Nobody has time." }] },
+      { id: "t_two", changed: [], needs: ["t_box"], changes: [{ do: "link", point: second!.id, on: "p_box", why: "It stays warm." }], hits: [{ id: second!.id, how: "helps", why: "It stays warm." }] },
+    ],
+  },
+};
+
+describe("what something new touches", () => {
+  it("is read from her offer, and from none she has not gone through", () => {
+    const got = impactOf(offered)!;
+    expect(got.hits.map((h) => h.how)).toEqual(["clash", "helps"]);
+    expect(got.added.map((a) => [a.id, a.up, a.state])).toEqual([["p_van", open.areas[0]!.id, "draft"], ["p_box", "p_van", "open"]]);
+    expect(offered.offer!.parts.map(onlyHits)).toEqual([false, false, true, true]);
+    expect(impactOf(open)).toBeNull();
+    expect(impactOf({ ...offered, offer: { ...offered.offer!, says: undefined } })).toBeNull();
+  });
+  it("is taken without what is left out, and without all that needs it", () => {
+    expect(partsOf(offered, []).leave).toEqual([]);
+    expect(partsOf(offered, [first!.id])).toEqual({ take: ["t_van", "t_box", "t_two"], leave: ["t_one"] });
+    expect(partsOf(offered, ["p_box"])).toEqual({ take: ["t_van", "t_one"], leave: ["t_box", "t_two"] });
+    expect(partsOf(offered, ["p_van"]).take).toEqual([]);
+  });
+});
+
 describe("the view from above", () => {
   const view = (shown: Shown | null, over: object = {}) => {
-    const said = { onShown: vi.fn(), onAbout: vi.fn() };
+    const said = { onShown: vi.fn(), onAbout: vi.fn(), onParts: vi.fn() };
     render(<AboveView lab={open} again={NOT_READ} shown={shown} free={500} dock={0} under={false} {...said} {...over} />);
     return said;
   };
@@ -48,6 +81,16 @@ describe("the view from above", () => {
     expect(onAbout).toHaveBeenCalledWith(id);
     fireEvent.click(next!);
     expect(onShown).toHaveBeenCalledWith({ of: "open", nth: 1 });
+  });
+  it("says what something new comes to, and takes or leaves it whole", () => {
+    const { onParts } = view(null, { lab: offered });
+    expect(screen.getByRole("heading", { name: "We buy a van." })).toBeTruthy();
+    expect(screen.getByText("Who drives?")).toBeTruthy();
+    const [take, leave] = screen.getAllByRole("button").filter((b) => b.closest(".lm-above-said"));
+    fireEvent.click(take!);
+    expect(onParts).toHaveBeenLastCalledWith(["t_van", "t_box", "t_one", "t_two"], []);
+    fireEvent.click(leave!);
+    expect(onParts).toHaveBeenLastCalledWith([], ["t_van", "t_box", "t_one", "t_two"]);
   });
   it("is lit by whoever leads the map, and gives the map back when it closes", () => {
     const map = useLead.getState().lead;

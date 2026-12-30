@@ -18,6 +18,7 @@ from athena.lab.prompts import (
     NAME_IT,
     ONTO_HEADING,
     PAGES_HEADING,
+    REACH_HEADING,
     SCENES_HEADING,
     SHEET_HEADING,
     TALK_HEADING,
@@ -338,7 +339,8 @@ def words(user: str) -> dict[str, Any]:
     area = at or (areas[-1] if areas else "a_words")
     if _LOOKS_UP in user and (m := re.match(r"look up (.+)", " ".join(said.split()), re.I)):
         return {"said": f"{MARK} I look it up.", "changes": [], "look_up": m.group(1)}
-    return {"said": reply, "changes": [*opened, {**_point("words", area, name), "text": text}]}
+    changes = [*opened, {**_point("words", area, name), "text": text}]
+    return {"said": reply, "changes": changes, **_wide(user)}
 
 
 def talk(user: str) -> dict[str, Any]:
@@ -354,7 +356,34 @@ def talk(user: str) -> dict[str, Any]:
 def onto(user: str) -> dict[str, Any]:
     """What was said, on the map, by the same rule as `words`."""
     made = words(user)
-    return {k: v for k, v in made.items() if k in ("changes", "ideas")}
+    return {k: v for k, v in made.items() if k in ("changes", "ideas", "wide")}
+
+
+def _wide(user: str) -> dict[str, Any]:
+    """By rule: what is called new is wide, where a large design asks for it."""
+    told = _SAYS.search(user)
+    wide = '"wide":true' in user and told and re.search(r"\bnew\b", told.group(1), re.IGNORECASE)
+    return {"wide": True} if wide else {}
+
+
+def reach(user: str) -> dict[str, Any]:
+    """By rule: the new thing touches points from all over the design, each fourth in the same way."""
+    there, _, brings = user.partition("WHAT IS NEW, ")
+    new = re.search(r"^(p_\S+) ", brings, re.M)
+    points = [(key, name) for key, _, name in _POINT.findall(there)]
+    by = new.group(1) if new else ""
+    ways = ("changes", "again", "helps", "clash")
+    spread = points[:: max(1, len(points) // 14)][:14]
+    hits = [
+        {"id": key, "by": by, "how": ways[n % 4], "why": f"{MARK} It is felt at {name}."}
+        for n, (key, name) in enumerate(spread)
+    ]
+    needs = [
+        {"id": f"p_need_{n}", "under": by, "name": f"What it needs {n}", "text": f"{MARK} Nobody named it."}
+        for n in (1, 2)
+    ]
+    says = f"{MARK} It touches {len(hits)} decisions."
+    return {"says": says, "ask": f"{MARK} How far may it go?", "hits": hits, "new": needs}
 
 
 def sheet(user: str) -> dict[str, Any]:
@@ -382,6 +411,7 @@ def answer(system: str, user: str) -> str | None:
         SHEET_HEADING: sheet,
         PAGES_HEADING: pages,
         BESIDE_HEADING: beside,
+        REACH_HEADING: reach,
         SCENES_HEADING: scenes,
     }
     for heading, made in made_by.items():

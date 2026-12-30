@@ -953,6 +953,7 @@ export const codes = {
   "codes.lab.trouble.map": "Athena could not put what you said on the map yet. Nothing you said is lost.",
   "codes.lab.trouble.sheet": "Athena could not write the page.",
   "codes.lab.trouble.beside": "Athena could not compare the two.",
+  "codes.lab.trouble.reach": "Athena could not go through what this touches.",
   "codes.lab.trouble.lookup": "Athena could not use what she looked up.",
   "codes.lab.trouble.query": "Athena could not put this into a search. Say another way what to look up.",
   "codes.lab.trouble.nothing": "Athena looked up “{query}” and found no page she could read.",

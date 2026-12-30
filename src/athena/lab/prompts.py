@@ -38,6 +38,7 @@ TALK_HEADING = "## Think lab: she answers the person"
 ONTO_HEADING = "## Think lab: what was said goes onto the design"
 SHEET_HEADING = "## Think lab: the design on one page"
 BESIDE_HEADING = "## Think lab: a design beside the tool its thing is built with"
+REACH_HEADING = "## Think lab: what something new touches in a design"
 PAGES_HEADING = "## Think lab: what some pages say to a design"
 SCENES_HEADING = "## Think lab: what the pictures of a design show"
 
@@ -488,6 +489,35 @@ Answer with one JSON object and nothing else: {{"decisions":[{{"key":"...","poin
 "says":"...","words":"..."}}]}}"""
 
 
+REACH = f"""{REACH_HEADING}
+{VOICE}
+
+A person brings something new into a design that is already large. Below is the whole design, and what the \
+new thing would add. They decide by your answer whether it is worth it, so go through the design area by \
+area and say what the new thing does to what is there. What you miss breaks later, and what you make up \
+costs them days.
+
+"hits": the points of the design it touches, the weightiest first, at most 40, each once:
+- "id": the point where it is felt: the rule, the scene, the level, the person, the price itself. The one \
+over it only when all under it is touched. Never two for the same reason where one says it.
+- "by": the id of the new point that does it.
+- "how": "clash" when both cannot stand as they are written: a promise, a rule or a number that it breaks. \
+"changes" when that point has to be made anew or added to. "again" when it may still hold and somebody \
+has to look. "helps" when the new thing makes it better, cheaper or easier.
+- "why": what happens there, in one plain sentence of at most 25 words that could be said of no other point. \
+Name the things: who does what, which number, which rule.
+A point that only shares a word is not touched. Follow it further than the first step: what it costs, what \
+others do about it, what becomes too easy, what has to be drawn, heard, taught, tested or paid for it.
+"new": what it still needs that nobody named and the design has no point for, at most 12, each \
+{{"id":"p_short_name","under":"the id of the point or area it is a part of, a new one too","name":"1 to 5 \
+words","text":"what you propose, one or two sentences"}}, with "open":true when only the person can decide it.
+"says": what it comes to, in one or two sentences of at most 40 words: the heaviest first.
+"ask": the one question only the person can answer that changes the most of this, or "".
+
+Answer with one JSON object and nothing else: {{"says":"...","ask":"...","hits":[{{"id":"p_x","by":"p_new",\
+"how":"changes","why":"..."}}],"new":[...]}}"""
+
+
 PAGES = f"""{PAGES_HEADING}
 {VOICE}
 
@@ -587,6 +617,14 @@ OFFER_WAITS = (
     "What you would change is not answered yet. New changes take its place, all of it: write again what of "
     "it still holds beside these words, and leave out the rest."
 )
+
+WIDE = (
+    "This design is large. When what they said brings in something new that decisions in several areas would "
+    'have to answer for, such as another mechanic, product, rule or person, add "wide":true beside '
+    '"changes", and bring in the new thing itself: what it does to the rest is gone through after this, and '
+    "they are asked before any of it holds. An answer, a detail, or a change to one matter is not wide."
+)
+WIDE_FROM = 40  # points: a smaller design is seen at a glance
 
 # --- her tools, told only while they are there -----------------------------------------------------------
 
@@ -1213,6 +1251,7 @@ def words(
         ("LOOKING THINGS UP", look_up),
         ("YOUR IDEAS THAT WAIT FOR THEM", _ideas(design, True)),
         ("TOLD, AND NOT ON THE CANVAS: put it where it belongs now, if it matters", _nowhere(kept, rounds)),
+        ("WHEN IT IS LARGE AND NEW", [WIDE] if large(design) else []),
         ("NOW", [*([OFFER_WAITS] if kept.get("offer") else []), *now]),
     ]
     by_name = _found_by_name(kept, about)
@@ -1300,6 +1339,7 @@ def onto(
         ("PICTURES", [DRAW] if have.draws else []),
         ("YOUR IDEAS THAT WAIT FOR THEM", _ideas(design, True)),
         ("TOLD, AND NOT ON THE CANVAS: put it where it belongs now, if it matters", _nowhere(kept, rounds)),
+        ("WHEN IT IS LARGE AND NEW", [WIDE] if large(design) else []),
         ("NOW", [*([OFFER_WAITS] if kept.get("offer") else []), *now]),
     ]
     whole = [k for k, a in design["areas"].items() if alive(a)]
@@ -1343,6 +1383,31 @@ def beside(kept: Kept, tool: str, facts: list[dict[str, Any]], at: Collection[st
     parts = ["THE DESIGN", wrap_untrusted(text, "design"), "", f"DECISIONS IN {tool}, the tool"]
     parts += [wrap_untrusted("\n".join(rows), "tool"), "", f"Answer for all {len(rows)}, in this order."]
     return _messages(BESIDE, "\n".join(parts))
+
+
+def large(design: Design) -> bool:
+    """Whether nobody has all of it in sight, so that something new is gone through first."""
+    return sum(alive(p) for p in design["points"].values()) >= WIDE_FROM
+
+
+def reach(kept: Kept, offer: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the offer that waits would touch, all of the design told."""
+    design = kept["design"]
+    whole = [k for k, a in design["areas"].items() if alive(a)]
+    text, _ = design_text(design, whole, BESIDE_CHARS, by_name=_found_by_name(kept))
+    rows = [
+        f"{c['id']} {c['name']}, under {c.get('under') or c['area']}: {c['text']}"
+        for p in offer["parts"] for c in p["changes"] if c["do"] == "point_add"
+    ]  # fmt: skip
+    rows += [
+        f"also: {offers.would(design, p)}" for p in offer["parts"] if p["changes"][0]["do"] != "point_add"
+    ]
+    said_ = offer.get("said", "")
+    parts = ["THE DESIGN", wrap_untrusted(text, "design"), "", "WHAT IS NEW, and stands nowhere in it yet"]
+    parts += [wrap_untrusted("\n".join(rows), "design"), "", f"THE PERSON SAID: {_quoted(said_, len(said_))}"]
+    if offer.get("reply"):
+        parts.append(f"You answered: {_quoted(offer['reply'], LONG_SAID)}")
+    return _messages(REACH, "\n".join([*parts, "Go through all of it now."]))
 
 
 def repair(messages: list[dict[str, Any]], answer: str, problems: list[str]) -> list[dict[str, Any]]:

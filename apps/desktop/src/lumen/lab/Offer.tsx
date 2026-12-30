@@ -7,10 +7,12 @@ import type { ReactNode } from "react";
 import type { Lab, LabOfferPart } from "../../lib/contract";
 import { andList, comma } from "../locale/format";
 import { isolated, t, type MessageKey } from "../locale/t";
+import { impactOf, onlyHits } from "./above/impact";
 import { nameOf } from "./model";
 import { linesOf, needing, partDid, type OfferLine, type OfferSign } from "./offers";
 import { answerOffer, useLab } from "./store";
 import { useAttention } from "./views/attention";
+import { show } from "./views/Switch";
 
 const icon = (d: string) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -38,7 +40,10 @@ export function Offer({ lab, onOffer }: OfferProps): ReactNode {
   const offered = useLab((s) => s.offered);
   const busy = useLab((s) => !!s.move);
   const talks = useLab((s) => s.talks);
-  const lines = linesOf(lab, offered);
+  // what it touches is seen on the design, and is no line to be answered here
+  const whole = linesOf(lab, offered);
+  const lines = whole.filter((l) => !onlyHits(l.part));
+  const hits = impactOf(lab)?.hits.length ?? 0;
   if (!lines.length) return null;
   const open = lines.filter((l) => !l.done);
   // while she talks her answer stands by itself, and is not said over them again
@@ -47,7 +52,7 @@ export function Offer({ lab, onOffer }: OfferProps): ReactNode {
   const from = lines.findIndex((l) => l.part.id === offered?.at);
   const next = lines.slice(from + 1).find((l) => !l.done) ?? open[0];
   const parts = lines.map((l) => l.part);
-  const all = open.map((l) => l.part.id);
+  const all = whole.filter((l) => !l.done).map((l) => l.part.id);
   return (
     <section className="lm-offer" aria-label={t("lab.offer")}>
       <p className="lm-lab-told__reply" dir="auto">
@@ -58,10 +63,15 @@ export function Offer({ lab, onOffer }: OfferProps): ReactNode {
           <Line key={l.part.id} line={l} parts={parts} next={l === next} busy={busy} onOffer={onOffer} />
         ))}
       </ul>
-      {open.length > 1 ? (
+      {hits ? (
+        <button type="button" className="lm-link lm-offer__touches" onClick={() => show("above")}>
+          {t("lab.above.touches", { n: hits })}
+        </button>
+      ) : null}
+      {all.length > 1 ? (
         <div className="lm-offer__all">
           <button type="button" className="lm-link" aria-disabled={busy || undefined} onClick={() => void answerOffer(all, [])}>
-            {t("lab.offer.take.all", { n: open.length })}
+            {hits ? t("lab.above.take") : t("lab.offer.take.all", { n: open.length })}
           </button>
           <button type="button" className="lm-link" aria-disabled={busy || undefined} onClick={() => void answerOffer([], all)}>
             {t("lab.offer.leave.all")}

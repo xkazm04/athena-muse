@@ -103,6 +103,7 @@ KINDS = {
     prompts.ONTO_HEADING: "onto",
     prompts.SHEET_HEADING: "sheet",
     prompts.BESIDE_HEADING: "beside",
+    prompts.REACH_HEADING: "reach",
     prompts.PAGES_HEADING: "pages",
     prompts.SCENES_HEADING: "scenes",
 }
@@ -161,6 +162,8 @@ class Model:
             return {**NOTHING, "holds": re.findall(r"^(p_\S+>p_\S+|c_\d+(?=: .* AGAINST )): ", told, re.M)}
         if kind == "sheet":
             return PAGE
+        if kind == "reach":
+            return {"says": "It touches nothing.", "ask": "", "hits": [], "new": []}
         if kind == "onto":
             return {"changes": OVEN if "This is the beginning" in told else []}
         if "This is the beginning" in told:

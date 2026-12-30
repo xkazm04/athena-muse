@@ -9,7 +9,8 @@ import { leadOver, useLead, type Lead } from "../mind/lead";
 import { HEART } from "../mind/tree";
 import type { Again } from "../views/again";
 import { show } from "../views/Switch";
-import { aboveOf } from "./design";
+import { aboveOf, withAdded, type Lit, type Tone, type ImpactHow } from "./design";
+import { impactOf, partsOf } from "./impact";
 import { Ring, type RingHands } from "./Ring";
 import { sayingOf, type Shown } from "./shown";
 import { useStanding } from "./standing";
@@ -19,6 +20,8 @@ export interface AboveViewProps {
   again: Again;
   shown: Shown | null;
   onShown: (shown: Shown | null) => void;
+  /** Answers her offer: these parts are taken, those left. */
+  onParts: (take: readonly string[], leave: readonly string[]) => void;
   /** Puts it into the question box. */
   onAbout: (id: string) => void;
   /** Px of the window over the line under the design, and px her panel takes at the end of it. */
@@ -30,6 +33,7 @@ export interface AboveViewProps {
 
 /** Px it reaches out over its place at the top (above.css). */
 const OVER = 6;
+const HOW: Record<ImpactHow, Tone> = { clash: "bad", again: "you", changes: "cool", helps: "soft" };
 
 /** To a place on the map: one with something in it stands in the middle there, an end is read beside its like. The map is
  *  led itself: this view is led in its place until it is gone. */
@@ -44,8 +48,16 @@ export function goFromAbove(lab: Lab, id: string): void {
   else lead?.read(id);
 }
 
-export function AboveView({ lab, again, shown, onShown, onAbout, free, dock, under }: AboveViewProps) {
-  const design = useMemo(() => aboveOf(lab), [lab]);
+export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, dock, under }: AboveViewProps) {
+  // something new she offers stands on it already, with all it touches lit, until it is taken or left
+  const impact = useMemo(() => impactOf(lab), [lab]);
+  const found = shown ? null : impact;
+  const design = useMemo(() => withAdded(aboveOf(lab), found?.added ?? []), [lab, found]);
+  const touched = useMemo<readonly Lit[]>(() => found?.hits.map((h) => ({ id: h.id, tone: HOW[h.how] })) ?? [], [found]);
+  const answer = (without: readonly string[]) => {
+    const { take, leave } = partsOf(lab, without);
+    onParts(take, leave);
+  };
   const middle = useStanding((s) => s.middle);
   const hands = useRef<RingHands>(null);
   const saying = useMemo(() => (shown ? sayingOf(shown, lab, again) : null), [shown, lab, again]);
@@ -99,7 +111,7 @@ export function AboveView({ lab, again, shown, onShown, onAbout, free, dock, und
   const go = (id: string) => goFromAbove(lab, id);
   return (
     <div ref={root} className="lm-above" role="region" aria-label={t("lab.map.view.above")}>
-      <Ring design={design} at={middle ?? HEART} lit={saying?.lit} onGo={go} onBeside={() => shown && onShown(null)} insets={insets} hands={hands} />
+      <Ring design={design} at={middle ?? HEART} lit={saying?.lit ?? touched} onGo={go} onBeside={() => shown && onShown(null)} insets={insets} hands={hands} />
       {saying?.head ? (
         <section key={saying.id ?? saying.head} className="lm-above-said" style={{ insetBlockStart: insets.top + 14 }} aria-live="polite">
           <h2 dir="auto">{saying.head}</h2>
@@ -130,6 +142,25 @@ export function AboveView({ lab, again, shown, onShown, onAbout, free, dock, und
                 {t("lab.above.done")}
               </button>
             )}
+          </div>
+        </section>
+      ) : null}
+      {found ? (
+        <section key={found.id} className="lm-above-said" style={{ insetBlockStart: insets.top + 14 }} aria-live="polite">
+          <h2 dir="auto">{found.said}</h2>
+          <p dir="auto">{found.says}</p>
+          {found.ask ? (
+            <p data-you="" dir="auto">
+              {found.ask}
+            </p>
+          ) : null}
+          <div>
+            <button type="button" onClick={() => answer([])}>
+              {t("lab.above.take")}
+            </button>
+            <button type="button" onClick={() => onParts([], lab.offer!.parts.map((p) => p.id))}>
+              {t("lab.offer.leave")}
+            </button>
           </div>
         </section>
       ) : null}

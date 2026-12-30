@@ -6,12 +6,14 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode
 import { createPortal } from "react-dom";
 import { LAB_LOOSE, type Lab } from "../../lib/contract";
 import { t } from "../locale/t";
+import { impactOf } from "./above/impact";
 import { apartIn } from "./beside";
 import { useLab } from "./store";
 import { CutText } from "../shell/parts";
 import { useWalking } from "./mind/walk";
 import type { Marks } from "./model";
 import { useAttention } from "./views/attention";
+import { show, useView } from "./views/Switch";
 import { doingWords, tiesWords } from "./words";
 
 interface Mark {
@@ -80,6 +82,8 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
   const sorts = lab.points.filter((p) => p.area === LAB_LOOSE).length;
   const open = lab.points.filter((p) => p.open).length;
   const differ = lab.beside ? apartIn(lab.beside) : 0;
+  const hits = impactOf(lab)?.hits.length ?? 0;
+  const on = useView((s) => s.view);
   const near = useLab((s) => s.near);
   const ideas = lab.ideas.filter((i) => i.state === "open").length;
   const above = useAttention((s) => s.news);
@@ -114,13 +118,18 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
     for (const e of [foot, ...foot.children]) ro?.observe(e);
     return () => ro?.disconnect();
-  }, [plain, open, differ, near, drafts, again, loose, sorts, ideas, lab.clashes.length, lab.out.length, pill, onList]);
+  }, [plain, open, hits, on, differ, near, drafts, again, loose, sorts, ideas, lab.clashes.length, lab.out.length, pill, onList]);
   return (
     <div ref={el} data-two={two || undefined} className={`lm-lab-foot${plain ? " lm-mind-words" : ""}`} data-plain={plain || undefined}>
       <div className="lm-lab-foot__now">
         {view}
         {/* the map has a place of its own for it, so that neither this line nor what waits is cut for it */}
         {plain && above ? createPortal(news, above) : news}
+        {hits && plain && on !== "above" ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={() => show("above")}>
+            <Waits plain={plain} full={t("lab.above.touches", { n: hits })} />
+          </button>
+        ) : null}
         {onList && open ? (
           <button type="button" className="lm-lab-foot__drafts" title={t("lab.what.title")} onClick={() => onList("open")}>
             <Waits plain={plain} full={t("lab.what.full", { n: open })} short={t("lab.what")} />

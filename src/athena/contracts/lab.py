@@ -52,8 +52,12 @@ LabNear = Literal["near", "area", "whole"]
 #: `shaken`: kept, and it rested on something that was taken out.
 LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
 #: `map`: she puts on the map what they said; `sheet`: she writes the design on one page; `beside`: she reads
-#: where the decisions of the tool beside it stand on the map.
-LabDoingWhat = Literal["asks", "drafts", "words", "map", "sheet", "beside", "lookup", "picture"]
+#: where the decisions of the tool beside it stand on the map; `reach`: she goes through all of it for what
+#: something new would touch.
+LabDoingWhat = Literal["asks", "drafts", "words", "map", "reach", "sheet", "beside", "lookup", "picture"]
+#: What something new does to a point that is there. `clash`: both cannot stand as they are; `changes`: it has
+#: to be made anew or added to; `again`: it may still hold, somebody has to look; `helps`: it gets better.
+LabHitHow = Literal["clash", "changes", "again", "helps"]
 #: What a part of the page holds: what holds now and why, the sums that decide, what nobody has looked at yet,
 #: what comes next with its day, what would show that this way is wrong, what is not decided, anything else.
 LabSheetKind = Literal["decided", "sums", "checks", "steps", "wrong", "open", "more"]
@@ -388,6 +392,14 @@ class LabChanged(TypedDict):
     was: NotRequired[LabWords]  # what a changed or taken out point said before; only in the list of rounds
 
 
+class LabHit(TypedDict):
+    """What something new she offers would do to a point that is there."""
+
+    id: str
+    how: LabHitHow
+    why: str
+
+
 class LabOfferPart(TypedDict):
     """The smallest thing of an offer one can say yes or no to on its own."""
 
@@ -396,6 +408,7 @@ class LabOfferPart(TypedDict):
     changed: list[LabChanged]  # what taking it does, after what it needs
     needs: NotRequired[list[str]]  # parts taken with it; left, it goes with them
     idea: NotRequired[str]  # the idea of hers it takes in
+    hits: NotRequired[list[LabHit]]  # one, when the part is the tie or the clash that stands for it
 
 
 class LabOffer(TypedDict):
@@ -407,6 +420,8 @@ class LabOffer(TypedDict):
     why: Literal["words", "own"]  # they said something, or it is of her own accord
     said: NotRequired[str]  # the person's words it answers
     reply: NotRequired[str]
+    says: NotRequired[str]  # what it comes to for the whole design, once she has gone through all of it
+    ask: NotRequired[str]  # what only the person can answer before they take it
     parts: list[LabOfferPart]  # each after those it needs
     basis_rev: int
 

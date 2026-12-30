@@ -38,6 +38,8 @@ export function doingWords(lab: Lab, d: LabDoing, talks = false): string {
       return t("lab.doing.sheet");
     case "beside":
       return t("lab.doing.beside");
+    case "reach":
+      return t("lab.doing.reach");
     case "lookup":
       return about ? t("lab.doing.lookup.about", { about }) : t("lab.doing.lookup");
     case "picture":

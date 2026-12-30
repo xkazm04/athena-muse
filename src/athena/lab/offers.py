@@ -34,6 +34,7 @@ _ORIGIN: dict[By, LabOrigin] = {"words": "person", "idea": "athena", "draft": "a
 #: The door each is read at: what she brings by herself may do less than what the person said.
 _DOOR: dict[By, LabSourceOf] = {"words": "words", "idea": "idea", "draft": "draft", "page": "page"}
 _OURS = ("by", "rev")
+NEW_MAX = 12  # points something new still needs, which nobody named
 WOULD_MAX = 200  # characters of what a part would have done, as it is remembered
 
 
@@ -68,6 +69,54 @@ def made(
     stands, _ = weighed(design, [*had, *_tried(design, had, whole, rev)], rev)
     old = {p["id"] for p in had}
     return [p for p in stands if p["id"] not in old], done.dropped
+
+
+def reached(design: Design, offer: Offer, found: dict[str, Any], basis_rev: int, rev: int) -> Offer:
+    """The offer with what it touches (`reading.reach`): a clash, or a tie from the point touched to the new
+    one, as a part of its own, so that it is taken or left like any other; and the points it still needs. What
+    is tied already is told by the part that ties it."""
+    had: list[Part] = [dict(p) for p in offer["parts"]]
+    base = _with(design, had, rev)
+    names: dict[str, str] = {}
+    parts: list[Part] = []
+
+    def bring(change: dict[str, Any], by: By, **more: Any) -> bool:
+        nonlocal base
+        fits, done = lab.exact(base, [(change, basis_rev)], _DOOR[by], rev)
+        if not fits:
+            return False
+        names.update(done.ids)
+        base = done.design
+        changes = [c for _, c in fits]
+        parts.append({"id": mint(PART_PREFIX), "changes": changes, "by": by, "rev": basis_rev, **more})
+        return True
+
+    for one in found["new"][:NEW_MAX]:
+        up = names.get(one["under"], one["under"])
+        home = base["points"].get(up)
+        where = {"area": home["area"], "under": up} if home else {"area": up}
+        more = {"open": True} if one.get("open") else {}
+        bring(
+            {"do": "point_add", "id": one["id"], **where, "name": one["name"], "text": one["text"], **more},
+            "draft",
+        )
+    first = next(c["id"] for p in had for c in p["changes"] if c["do"] == "point_add")
+    for hit in found["hits"]:
+        by = names.get(hit["by"], hit["by"])
+        by = by if by in base["points"] and by not in design["points"] else first
+        told = [{k: hit[k] for k in ("id", "how", "why")}]
+        change = (
+            {"do": "clash", "a": by, "b": hit["id"], "why": hit["why"]}
+            if hit["how"] == "clash"
+            else {"do": "link", "point": hit["id"], "on": by, "why": hit["why"]}
+        )
+        if not bring(change, "words", hits=told):
+            part = next((p for p in (*had, *parts) if any(c.get("id") == by for c in p["changes"])), had[0])
+            part["hits"] = [*part.get("hits", []), *told]
+    _need(design, had, parts)
+    rest = {k: v for k, v in offer.items() if k not in ("reach_due", "says", "ask")}
+    more_ = {k: found[k] for k in ("says", "ask") if found.get(k)}
+    return {**rest, **more_, "parts": [*had, *_ordered(parts)]}
 
 
 def _grouped(
@@ -294,7 +343,9 @@ def without(parts: list[Part], ids: Collection[str]) -> list[Part]:
 
 def shown(design: Design, offer: Offer) -> dict[str, Any]:
     """As the wire carries it."""
-    out = {k: offer[k] for k in ("id", "at", "why", "said", "reply", "basis_rev") if offer.get(k)}
+    out = {
+        k: offer[k] for k in ("id", "at", "why", "said", "reply", "says", "ask", "basis_rev") if offer.get(k)
+    }
     # read together, since a sum in one part may add up what another brings
     listed = iter(in_numbers(design, [c for p in offer["parts"] for c in p["changes"]]))
     parts = [{**p, "changes": [next(listed) for _ in p["changes"]]} for p in offer["parts"]]

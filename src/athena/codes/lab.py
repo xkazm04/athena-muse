@@ -40,6 +40,7 @@ CODES: dict[str, Entry] = {
     "lab.trouble.map": "Athena could not put what you said on the map yet. Nothing you said is lost.",
     "lab.trouble.sheet": "Athena could not write the page.",
     "lab.trouble.beside": "Athena could not compare the two.",
+    "lab.trouble.reach": "Athena could not go through what this touches.",
     "lab.trouble.lookup": "Athena could not use what she looked up.",
     "lab.trouble.query": "Athena could not put this into a search. Say another way what to look up.",
     "lab.trouble.nothing": "Athena looked up “{query}” and found no page she could read.",

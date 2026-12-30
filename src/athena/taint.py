@@ -324,6 +324,7 @@ FENCES: dict[str, Fence] = {
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
     "athena.lab.prompts.beside": A_TOOL_BESIDE,
+    "athena.lab.prompts.reach": A_DESIGN,
     "athena.lab.prompts._there": A_TOOL_BESIDE,
     "athena.lab.think.say": A_SEAT_IN_THE_LAB,
     "athena.many.ask.material": A_FOLDER_LOOKED_AT,  # ADR 0189

@@ -97,6 +97,8 @@ export interface LabStageProps {
   onOwn?: () => void;
   onLater?: () => void;
   onPart?: (part: string, take: boolean) => void;
+  /** Several of them at once. */
+  onParts?: (take: readonly string[], leave: readonly string[]) => void;
   onUndo?: () => void;
   onRedo?: () => void;
   /** Asks for something back that was taken out. */
@@ -139,7 +141,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, stays = false, talks = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onPlaces, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, talks = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onPlaces, onChange, onOwn, onLater, onPart, onParts, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -157,6 +159,16 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
   useEffect(() => {
     if (!above) setShown(null);
   }, [above]);
+  // what something new would touch is shown where all of it is in sight, once, and never over words that are being written
+  const said = lab.offer?.says ? lab.offer.id : null;
+  const showed = useRef(said);
+  useEffect(() => {
+    if (said === showed.current) return;
+    showed.current = said;
+    const on = document.activeElement;
+    const writes = (on instanceof HTMLTextAreaElement || on instanceof HTMLInputElement) && !!on.value.trim();
+    if (said && !writes && view === "canvas") show("above");
+  }, [said, view]);
   const docked = !!panel && (open ?? (lab.areas.length && !talks ? cards && (besideFits || stays) : true));
   const roomOf = (width: number): Room | null => (size.width && size.height > 0 && width > 0 ? { width, height: size.height } : null);
   const beside = roomOf(size.width - DOCK - size.gap);
@@ -460,7 +472,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
                 onList={list}
               />
             </Suspense>
-            {above ? <AboveView lab={lab} again={again} shown={shown} onShown={setShown} onAbout={onAbout ?? NOBODY} free={size.height} dock={docked ? DOCK + size.gap : 0} under={under} /> : null}
+            {above ? <AboveView lab={lab} again={again} shown={shown} onShown={setShown} onParts={onParts ?? NOBODY} onAbout={onAbout ?? NOBODY} free={size.height} dock={docked ? DOCK + size.gap : 0} under={under} /> : null}
           </Guard>
         ) : (
           <Canvas

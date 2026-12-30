@@ -134,7 +134,7 @@ export function PageButton({ lab, onPage }: { lab: Lab; onPage: () => void }): R
 }
 
 /** What goes on behind her answer and is said there whatever stands above. */
-export const BEHIND: ReadonlySet<LabDoingWhat> = new Set(["map", "sheet", "beside"]);
+export const BEHIND: ReadonlySet<LabDoingWhat> = new Set(["map", "reach", "sheet", "beside"]);
 
 /** To the question on show: the keyboard goes there too. */
 export function toQuestion(): void {

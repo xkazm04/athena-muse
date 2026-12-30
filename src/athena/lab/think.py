@@ -72,7 +72,7 @@ def after(daemon: Daemon, space_id: str, *, afresh: bool = False, undone: bool =
     they took a step back, so what is under way, a look-up too, was begun for a design that is gone. It ends
     and begins again. A picture goes on either way: it changes nothing."""
     if afresh or undone:
-        kinds: tuple[LabDoingWhat, ...] = ("map", "lookup") if undone else ()
+        kinds: tuple[LabDoingWhat, ...] = ("map", "reach", "lookup") if undone else ()
         _overtaken(daemon, space_id, ("asks", "drafts", "sheet", *kinds))
     daemon.lab.moved(space_id)
     _clear(daemon, space_id)
@@ -101,10 +101,12 @@ def stop(daemon: Daemon, space_id: str) -> None:
     nothing starts until they do something."""
     daemon.lab.rest(space_id)
     kept = session.stand(daemon, space_id).kept
-    if kept.get("lookups") or kept.get("wishes") or kept.get("sheet_due") or beside.due(kept):
+    reads = (kept.get("offer") or {}).get("reach_due")
+    if reads or kept.get("lookups") or kept.get("wishes") or kept.get("sheet_due") or beside.due(kept):
         with session.noting(daemon, space_id) as kept:
             kept["lookups"], kept["wishes"] = [], []
             kept.pop("sheet_due", None)
+            (kept.get("offer") or {}).pop("reach_due", None)
             beside.rest(kept)
     session.tell(daemon, space_id)
 
@@ -200,6 +202,7 @@ def say(
             decide=got.decide, settled=settled, steps=got.steps, look_up=wanted[0] if wanted else "",
             wants=got.wants, fork=got.fork, counts_on=got.counts_on,
             way="ask" if first or session.asks_first(now.kept) else "do", later=later,
+            wide=got.wide,
         )  # fmt: skip
     except EngineError as e:
         if not daemon.lab.on(space_id, call):
@@ -240,7 +243,7 @@ def _ended(daemon: Daemon, space_id: str, basis: session.Basis) -> ApiError:
 #: what failed, since it began; it starts empty each time the lab moved.
 Step = Callable[["Daemon", str, Call, set[Any]], bool]
 #: What she prepares, in the order it is begun.
-KINDS: tuple[LabDoingWhat, ...] = ("map", "asks", "beside", "drafts", "sheet", "lookup", "picture")
+KINDS: tuple[LabDoingWhat, ...] = ("map", "reach", "asks", "beside", "drafts", "sheet", "lookup", "picture")
 
 
 def _prepare(daemon: Daemon, space_id: str, kinds: tuple[LabDoingWhat, ...] = KINDS) -> None:
@@ -272,6 +275,8 @@ def _needs(daemon: Daemon, space_id: str, what: LabDoingWhat) -> Any:
     if what == "sheet":  # not while a call that may still move the design is under way
         moves = any(d["what"] in ("map", "drafts") for d in daemon.lab.doing(space_id))
         return kept.get("sheet_due") and not session.unput(kept) and not moves
+    if what == "reach":
+        return not session.unput(kept) and (kept.get("offer") or {}).get("reach_due")
     if what == "beside":
         return beside.due(kept)
     if what == "asks":
@@ -297,7 +302,7 @@ def _waits(daemon: Daemon, space_id: str, what: LabDoingWhat, needed: Any) -> bo
     the person asked for. A picture is drawn on a plan of its own; saying what one shows is a call of hers."""
     if what == "lookup":
         return lookup.waits(daemon, space_id, needed)
-    if what in ("map", "sheet", "beside"):
+    if what in ("map", "reach", "sheet", "beside"):
         return False
     if what == "asks" and any(not w.get("hers") for w in _wishes(session.stand(daemon, space_id).kept)):
         return False
@@ -342,6 +347,8 @@ def _could_not(what: LabDoingWhat) -> Said:
         return said("lab.trouble.lookup")
     if what == "map":
         return said("lab.trouble.map")
+    if what == "reach":
+        return said("lab.trouble.reach")
     if what == "sheet":
         return said("lab.trouble.sheet")
     if what == "beside":
@@ -499,7 +506,7 @@ def _map(daemon: Daemon, space_id: str, call: Call, _told: set[Any]) -> bool:
         )  # fmt: skip
         if got.usable:
             if daemon.lab.on(space_id, call):
-                session.put(daemon, space_id, which, got.changes, got.ideas, now.basis)
+                session.put(daemon, space_id, which, got.changes, got.ideas, now.basis, wide=got.wide)
                 return True
             return False
         why: Said | EngineError = _could_not("map")
@@ -508,6 +515,33 @@ def _map(daemon: Daemon, space_id: str, call: Call, _told: set[Any]) -> bool:
     if daemon.lab.on(space_id, call):  # else it was ended, and begins again when it is needed
         session.not_put(daemon, space_id, which)
         calls.failed(daemon, space_id, "map", why)
+    return False
+
+
+def _reach(daemon: Daemon, space_id: str, call: Call, _told: set[Any]) -> bool:
+    """What something new would touch, gone through once. The offer waits and can be answered without it."""
+    now = session.stand(daemon, space_id)
+    offer, design = now.kept.get("offer") or {}, now.kept["design"]
+    if not offer.get("reach_due"):
+        return False
+    new = [c["id"] for p in offer["parts"] for c in p["changes"] if c["do"] == "point_add"]
+    try:
+        got = calls.read(
+            daemon, space_id, call, "reach", prompts.reach(now.kept, offer),
+            lambda answer: reading.reach(answer, design, new),
+        )  # fmt: skip
+        why: Said | EngineError | None = None if got.usable else _could_not("reach")
+    except EngineError as e:
+        why = e
+    if not daemon.lab.on(space_id, call):
+        return False
+    if why is None:
+        session.reached(daemon, space_id, offer["id"], got.reach or {}, now.basis)
+    with session.noting(daemon, space_id) as kept:  # not tried again by herself
+        if (waits := kept.get("offer")) and waits["id"] == offer["id"]:
+            waits.pop("reach_due", None)
+    if why is not None:
+        calls.failed(daemon, space_id, "reach", why)
     return False
 
 
@@ -661,6 +695,7 @@ def _drafts(daemon: Daemon, space_id: str, call: Call, _told: set[Any]) -> bool:
 
 _STEPS: dict[LabDoingWhat, Step] = {
     "map": _map,
+    "reach": _reach,
     "sheet": _sheet,
     "beside": beside.step,
     "asks": _asks,
