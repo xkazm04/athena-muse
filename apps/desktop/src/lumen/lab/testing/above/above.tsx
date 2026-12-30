@@ -94,6 +94,8 @@ useMain.setState({
   spaces: [{ id: "spc_simulated", name: DATA[show.data]?.design.places[0]?.name ?? "", brief: "", apps: [], hue: 205, created: "2026-12-26T09:00:00Z", updated: "2026-12-26T09:00:00Z", counts: { episodes: 0, facts: 0 }, kinds: [] }],
   spacesLoad: "ready",
 });
+// no daemon stands behind this page, and that is nothing to say over a take
+document.head.append(Object.assign(document.createElement("style"), { textContent: ".lm-service { display: none !important }" }));
 createRoot(document.getElementById("root")!).render(<LumenShell route={{ view: "lumen", id: "spc_simulated", phase: "use" }} />);
 
 declare global {
