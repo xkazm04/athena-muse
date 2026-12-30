@@ -18,6 +18,8 @@ import { setLocale } from "../locale/t";
 import { resetNeeds } from "../needs/store";
 import { resetDevicesForTests } from "../settings/devices/store";
 import { resetShell, usePop } from "../shell/state";
+import { resetTrial } from "../trial/store";
+import { trialOf, trialWay, USED_UP } from "../trial/testing/trials";
 import { resetAround, useAround } from "./store";
 import { across, devices, friend, friends, gpt, HERE, inHours, key, local, pc, phone, plan, there } from "./testing/around";
 
@@ -239,4 +241,58 @@ it("in Arabic all of it is said too", async () => {
   expect(says(bar().getByRole("button", { name: /^ما أستطيع التفكير به/ }))).toContain("استُخدم 62%");
   await click(bar().getByRole("button", { name: /^الأصدقاء/ }));
   expect(named(screen.getByRole("dialog"))).toBe("الأصدقاء");
+});
+
+describe("the free trial", () => {
+  beforeEach(() => void resetTrial());
+
+  it("stands in the row as any other way: its mark, what is left, and its line", async () => {
+    await home({ ways: across([plan(), trialWay()]) });
+    const [max, trial] = [...document.querySelectorAll<HTMLElement>(".lm-way")];
+    expect(text(trial)).toBe("$3.20 left");
+    expect([...trial!.children].map((el) => el.className)).toEqual([...max!.children].map((el) => el.className));
+    const mark = trial!.querySelector(".lm-way__mark ellipse")!;
+    // the oval that holds her and the line through it, as in a box of 100: 32.8 by 38, and 4 to 96
+    expect([Number(mark.getAttribute("rx")) / 0.24, Number(mark.getAttribute("ry")) / 0.24].map(Math.round)).toEqual([33, 38]);
+    expect(trial!.querySelector<HTMLElement>(".lm-gone__used")!.style.getPropertyValue("--lm-at")).toBe(String(1 - 3.2 / 5));
+  });
+
+  it("its panel says what was given, what is used and until when, what an answer and a page took, and leads on", async () => {
+    vi.mocked(api.trial).mockResolvedValue(trialOf({ question: { n: 4, usd: 0.06 }, page: { n: 1, usd: 1.4 } }));
+    await home({ ways: across([trialWay()]) });
+    const it = await open(WAYS);
+    expect(it.getByText("$3.20 of $5 left")).toBeTruthy();
+    expect([...document.querySelector(".lm-wp__limit")!.children].map(text)).toEqual(["Used", "", "36%", "ends January 19"]);
+    expect(await it.findByText("So far an answer took about $0.06 and a page about $1.40 (est.).")).toBeTruthy();
+    expect(it.getByRole("link", { name: "How to go on" }).getAttribute("href")).toBe("#settings/engine");
+    // "starts again" would be a promise: a gift does not
+    expect(it.queryByText("starts again")).toBeNull();
+  });
+
+  it("is in the person's colour when little is left, and when nothing is the ways on stand in its panel", async () => {
+    vi.mocked(api.trial).mockResolvedValue(USED_UP);
+    await home({ ways: across([trialWay({ room: "low" }, { left_usd: 0.8 })]) });
+    expect(document.querySelector<HTMLElement>(".lm-way")!.dataset.room).toBe("low");
+    vi.mocked(api.usageAcross).mockResolvedValue(across([trialWay({ room: "out" }, { state: "used_up", left_usd: 0 })]));
+    await act(async () => useMain.getState().handleEvent({ type: "trial" }));
+    await waitFor(() => expect(text(document.querySelector(".lm-way"))).toBe("used up"));
+    const it = await open(WAYS);
+    expect(within(await it.findByRole("group", { name: "Ways to go on" })).getAllByRole("button")).toHaveLength(1);
+    await click(it.getByRole("link", { name: /^Something of your own/ }));
+    expect(usePop.getState().open).toBeNull();
+    await waitFor(() => expect(useMain.getState().route).toMatchObject({ view: "setup", step: "engine" }));
+  });
+
+  it("is not named among what is not in use: who has no invitation is not told of one", async () => {
+    await home({ ways: across([plan()]) });
+    const it = await open(WAYS);
+    expect(text(it.getByText(/^Not in use/))).not.toMatch(/trial/i);
+    expect(api.trial).not.toHaveBeenCalled();
+  });
+
+  it("without a figure of our service's its line is dotted, and it says so", async () => {
+    await home({ ways: across([trialWay({ room: "unknown" }, { state: "unreachable" })]) });
+    expect(document.querySelector<HTMLElement>(".lm-way .lm-gone")!.dataset.room).toBe("unknown");
+    expect((await open(WAYS)).getByText("Our service does not answer right now. This is what it said last.")).toBeTruthy();
+  });
 });

@@ -17,6 +17,8 @@ import { Icon } from "../shell/parts";
 import { openSheet } from "../shell/state";
 import { byPerson, runTurn } from "../shell/turn";
 import { useThreadSpeaks } from "../shell/words";
+import { TrialEnded } from "../trial/Ended";
+import { endOf } from "../trial/words";
 import { ReadControls } from "../voice/Mic";
 import { About } from "./About";
 import { useTalk, type TalkPart } from "./live";
@@ -237,6 +239,7 @@ function Ending({ x, last }: { x: Said; last: boolean }) {
   const mine = useTalk((s) => !!live || (!!reply && s.talk?.turnId === reply.id));
   const simulated = useTalk((s) => mine && s.talk?.simulated === true);
   const error = useTalk((s) => (mine ? s.talk?.error : undefined));
+  const code = useTalk((s) => (mine ? s.talk?.code : undefined)) ?? reply?.stopped_code?.code;
   const why = live ? live.why : reply?.stopped ? said(reply.stopped, reply.stopped_code) : "";
   const byYou = live ? live.byYou : !!reply && byPerson(reply);
   const engine = error === "engine_unavailable" || ENGINE.test(reply?.stopped_code?.code ?? "");
@@ -244,10 +247,15 @@ function Ending({ x, last }: { x: Said; last: boolean }) {
   const told = useMain((s) => !!s.engine?.blocked);
   const running = live?.running === true;
   const lost = live?.lost;
+  const again = last && !running && !lost && x.asked !== null && x.app === undefined ? () => void runTurn(x.asked!) : undefined;
+  // the free trial ended under it: only where it is the last thing said is there something to choose
+  const end = again && why ? endOf(code) : null;
   if (!live && !reply) return <p className="lm-tk-note">{t("partner.unanswered")}</p>;
   return (
     <>
-      {why ? (
+      {end ? (
+        <TrialEnded end={end} again={again} />
+      ) : why ? (
         <p className={byYou ? "lm-tk-note" : "lm-pl-refusal"} dir={wordsDir(why)}>
           {why}
         </p>
@@ -267,9 +275,9 @@ function Ending({ x, last }: { x: Said; last: boolean }) {
             {t("ask.lost.retry")}
           </button>
         ) : null}
-        {why && engine && !told ? <Go to={{ view: "settings", item: "engine" }} label={t("partner.settings")} /> : null}
-        {why && last && !running && !lost && x.asked !== null && x.app === undefined ? (
-          <button type="button" className="lm-btn" onClick={() => void runTurn(x.asked!)}>
+        {why && engine && !told && !end ? <Go to={{ view: "settings", item: "engine" }} label={t("partner.settings")} /> : null}
+        {why && again && !end ? (
+          <button type="button" className="lm-btn" onClick={again}>
             {t("partner.again")}
           </button>
         ) : null}

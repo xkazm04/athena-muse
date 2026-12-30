@@ -52,6 +52,10 @@ class Usage:
         """One look at everything due, then what follows from it. Blocking."""
         with self._one:
             changed = False
+            try:
+                daemon.trial.poll(force=force)  # it tells its own news
+            except Exception as e:
+                log.warning("the trial was not read (%s)", type(e).__name__)
             for poll in (self.plans.poll, self.money.poll):
                 try:
                     changed = poll(daemon, force=force) or changed

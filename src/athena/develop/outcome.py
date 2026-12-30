@@ -88,7 +88,7 @@ def _cost(h: History) -> OutcomeFact | None:
     """What the project's calls came to, on the ledger's definition (ADR NEXT-ae): billed first, plan use
     apart, unpriced calls said. None when no call had anything to bill (all on this computer)."""
     led = h.ledger
-    if not (led.cost_usd or led.unpriced or led.plan_calls):
+    if not (led.cost_usd or led.unpriced or led.plan_calls or led.gift_calls):
         return None
     parts = []
     if led.cost_usd:
@@ -99,6 +99,8 @@ def _cost(h: History) -> OutcomeFact | None:
         parts.append(phrase("develop.outcome.cost.plan", usd=led.plan_usd))
     elif led.plan_calls:
         parts.append(phrase("develop.outcome.cost.plan.calls", n=led.plan_calls))
+    if led.gift_calls:
+        parts.append(phrase("develop.outcome.cost.gift", usd=led.gift_usd))
     if led.unpriced:
         parts.append(phrase("develop.outcome.cost.unpriced", n=led.unpriced))
     if not led.cost_usd:

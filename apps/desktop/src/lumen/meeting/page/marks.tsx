@@ -26,6 +26,8 @@ const sky = (light: "night" | "dusk" | "day") => (
 const MARKS: Record<Exclude<MarkId, BrandId>, ReactNode> = {
   key: line("M12.2 13.8 22 4M18.2 7.8l3 3M15.2 10.8l2.2 2.2", <circle cx="8.6" cy="17.4" r="5" />),
   local: line("M4 6h18v12H4zM10 22h6M13 18v4"),
+  /** Athena's own sign, as at the top of the page. */
+  theta: line("M1 13h24", <ellipse cx="13" cy="13" rx="8.5" ry="9.9" />),
   words: line("M4 7h18M4 13h13M4 19h16"),
   tell: line("M4 13h15M14 7l6 6-6 6"),
   ask: line("M9 9.5a4 4 0 1 1 5.6 3.7c-1 .5-1.6 1.2-1.6 2.6M13 20v.1"),

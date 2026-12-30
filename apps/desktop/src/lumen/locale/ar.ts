@@ -54,6 +54,7 @@ import { monitoring } from "./ar.monitoring";
 import { devices } from "./ar.devices";
 import { portfolio } from "./ar.portfolio";
 import { making } from "./ar.making";
+import { trial } from "./ar.trial";
 import type { MessageKey } from "./en";
 import type { ArEntry } from "./entry";
 
@@ -61,7 +62,7 @@ import type { ArEntry } from "./entry";
 export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsAsk, settingsDevices, settingsPeople, twins, places, athena, golden, locale, figures, standing, once, runs, openwork, swarm, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
   frame, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
-  portfolio, both } as const;
+  portfolio, trial, both } as const;
 
 export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...shell,
@@ -105,6 +106,7 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...portfolio,
   ...around,
   ...making,
+  ...trial,
   ...codes,
   // a page of her own (wave 1)
   ...frame,

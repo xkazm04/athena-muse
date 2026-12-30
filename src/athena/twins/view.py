@@ -150,7 +150,8 @@ def week(daemon: Daemon, space_id: str, found: list[Mission]) -> TwinWeek:
         out["sent_alone"] = sum(t.get("decision") == "sent_alone" for t in sent)
         out["held_by_risk"] = sum(t.get("reason") == "risk" for t in ruled)
     money = totals_of(row)
-    if money["cost_usd"] or (money["plan_calls"] and not money["unpriced"]):  # a plan alone: nothing billed
+    unbilled = money["plan_calls"] or money.get("gift_calls")
+    if money["cost_usd"] or (unbilled and not money["unpriced"]):  # a plan or the trial alone: nothing
         out["cost_usd"] = round(money["cost_usd"], 4)
     return out
 

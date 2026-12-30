@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 52,
-    "files": 2735
+    "contexts": 53,
+    "files": 2760
   },
   "groups": [
     {
@@ -464,6 +464,53 @@
         "src/athena/usage/part.py"
       ],
       "api_surface": ""
+    },
+    {
+      "id": "free-trial",
+      "name": "free-trial",
+      "group": "engines",
+      "category": "logic",
+      "description": "An invited person thinks on our key: taking an invitation, the sealed pass and its key pair, signed calls to our service, what is left, and the ways on when it is used up.",
+      "keywords": [
+        "trial",
+        "invitation",
+        "pass",
+        "gift",
+        "gateway",
+        "used up"
+      ],
+      "file_paths": [
+        "apps/desktop/src/lumen/locale/ar.trial.ts",
+        "apps/desktop/src/lumen/locale/en.trial.ts",
+        "apps/desktop/src/lumen/trial/Ended.tsx",
+        "apps/desktop/src/lumen/trial/Settings.tsx",
+        "apps/desktop/src/lumen/trial/store.ts",
+        "apps/desktop/src/lumen/trial/testing/trials.ts",
+        "apps/desktop/src/lumen/trial/trial.css",
+        "apps/desktop/src/lumen/trial/trial.test.tsx",
+        "apps/desktop/src/lumen/trial/words.ts",
+        "src/athena/codes/trial.py",
+        "src/athena/contracts/trial.py",
+        "src/athena/engine/athena_trial.py",
+        "src/athena/trial/__init__.py",
+        "src/athena/trial/address.py",
+        "src/athena/trial/costs.py",
+        "src/athena/trial/custody.py",
+        "src/athena/trial/gateway.py",
+        "src/athena/trial/part.py",
+        "src/athena/trial/routes.py",
+        "src/athena/trial/wire.py",
+        "tests/test_trial_engine.py",
+        "tests/test_trial_standing.py",
+        "tests/test_trial_taking.py",
+        "tests/test_trial_wire.py",
+        "tests/trial_app_kit.py"
+      ],
+      "entry_points": [
+        "src/athena/trial/part.py",
+        "apps/desktop/src/lumen/trial/Ended.tsx"
+      ],
+      "api_surface": "/trial /trial/ask /trial/code /trial/refresh /trial/plan"
     },
     {
       "id": "engines",

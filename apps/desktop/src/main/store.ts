@@ -104,6 +104,8 @@ interface Data {
   /** Counts what may change the ways she can think (a plan read, an engine or a setting chosen), and friends who came or
    *  went: the bar at home reads them again (ADR 0118). */
   waysRev: number;
+  /** The daemon said that the free trial moved. */
+  trialRev: number;
   friendsRev: number;
   /** Moves when what is known of a newer version may be another. */
   updatesRev: number;
@@ -198,6 +200,7 @@ const initial = (): Data => ({
   buildupsRev: 0,
   resynced: 0,
   waysRev: 0,
+  trialRev: 0,
   friendsRev: 0,
   updatesRev: 0,
   cardsRev: 0,
@@ -360,6 +363,7 @@ export const useMain = create<MainState>()((set, get) => ({
           resynced: s.resynced + 1,
           cardsRev: s.cardsRev + 1,
           waysRev: s.waysRev + 1,
+          trialRev: s.trialRev + 1,
           updatesRev: s.updatesRev + 1,
           friendsRev: s.friendsRev + 1,
           offersRev: s.offersRev + 1,
@@ -456,6 +460,11 @@ export const useMain = create<MainState>()((set, get) => ({
         void notifyUsage(e);
         if (isEcho(e)) break;
         set({ updatesRev: s.updatesRev + 1 });
+        void s.loadSettings();
+        break;
+      case "trial":
+        // it is one of the ways she can think, and whether it can be chosen stands in the settings
+        set({ waysRev: s.waysRev + 1, trialRev: s.trialRev + 1 });
         void s.loadSettings();
         break;
       case "friends":

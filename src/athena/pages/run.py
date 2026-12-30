@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 from athena import admission, clock
 from athena import engine as engine_mod
 from athena.calls import Call
-from athena.codes import phrase
+from athena.codes import phrase, sentence
 from athena.contracts import (
     PageActed,
     PageAtWork,
@@ -34,6 +34,7 @@ from athena.contracts import (
     PagesAtWork,
     PageView,
     Phrase,
+    PhraseValue,
 )
 from athena.engine import EngineError
 from athena.engine.cli import CallLimits
@@ -422,6 +423,11 @@ def _chooses(daemon: Daemon, body: dict[str, Any]) -> bool:
     return body.get("theme", {}) is None and Params(daemon.settings).on("page_own_look")
 
 
+def _why(e: EngineError) -> PhraseValue:
+    """Its words by their code where they have one, so the window says them and knows what stopped it."""
+    return getattr(e, "code", None) or sentence(e.reason) or e.reason
+
+
 def _begin(daemon: Daemon, space_id: str, run: str, part: Part) -> None:
     key, live = (id(daemon.store), space_id, part), _Live(threading.Event())
     with _lock:
@@ -439,7 +445,7 @@ def _begin(daemon: Daemon, space_id: str, run: str, part: Part) -> None:
             return
         except EngineError as e:
             log.info("the %s of a project was not made: %s", part, e.reason)
-            _end(daemon, space_id, run, part, live.stop, phrase("pages.run.engine", reason=e.reason))
+            _end(daemon, space_id, run, part, live.stop, phrase("pages.run.engine", reason=_why(e)))
         except Exception:  # said to the person; what was made so far stays
             log.exception("the making of a page failed")
             _end(daemon, space_id, run, part, live.stop, phrase("pages.run.failed"))

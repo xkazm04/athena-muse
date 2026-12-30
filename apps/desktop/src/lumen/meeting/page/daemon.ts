@@ -6,6 +6,7 @@ import * as api from "../../../lib/api";
 import type { LiveStatus, SettingsView, TwinDetail } from "../../../lib/contract";
 import { showcase } from "../../../lib/dev/devModes";
 import { DaemonError } from "../../../lib/daemon";
+import { openExternal } from "../../../lib/windows";
 import { useMain } from "../../../main/store";
 import { refusal } from "../../locale/said";
 import { t } from "../../locale/t";
@@ -88,6 +89,16 @@ export const daemon: Daemon = {
     useMain.getState().setEngine(await api.saveKey(key, provider));
     // which engines can think now stands in the settings
     await useMain.getState().loadSettings();
+  },
+  trial: {
+    read: () => api.trial(),
+    async ask() {
+      const now = await api.askTrial();
+      if (now.asking) await openExternal(now.asking.url);
+      return now;
+    },
+    unask: () => api.unaskTrial(),
+    code: (code) => api.trialCode(code),
   },
   cap: async () => (await api.globalSpend()).month_usd ?? null,
   async setCap(usd) {

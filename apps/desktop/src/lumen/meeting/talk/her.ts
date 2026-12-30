@@ -34,11 +34,11 @@ export interface Picks {
 export type HearPick = "here" | "half" | "openai" | "text";
 /** The same as the settings may have it. `ear` is on no card: she listens on this computer, and writes back. */
 export type HearNow = HearPick | "ear";
-export type EnginePick = "claude" | "chatgpt" | "key" | "local";
+export type EnginePick = "claude" | "chatgpt" | "key" | "local" | "invite";
 /** In a showcase window only the simulated engine may answer, and everything it writes says so (ADR 0098). */
 export type MindPick = EnginePick | "simulated";
 
-const isEnginePick = (v: string): v is EnginePick => v === "claude" || v === "chatgpt" || v === "key" || v === "local";
+const isEnginePick = (v: string): v is EnginePick => v === "claude" || v === "chatgpt" || v === "key" || v === "local" || v === "invite";
 const isLightPick = (v: string): v is LightPick => v === "sun" || v === "night" || v === "dusk" || v === "day";
 const isCandour = (v: string): v is CandourPick => v === "push" || v === "once" || v === "along";
 const isHear = (v: string): v is HearPick => v === "here" || v === "half" || v === "openai" || v === "text";
@@ -90,6 +90,7 @@ const PICK_OF: Partial<Record<EngineId, MindPick>> = {
   codex: "chatgpt",
   claude_api: "key",
   openai_api: "key",
+  athena_trial: "invite",
   local: "local",
   scripted: "simulated",
 };
@@ -199,8 +200,8 @@ export function createHer(m: Meet): Her {
       case "engine": {
         if (!picks.engine) return null;
         if (picks.engine === "simulated") return { value: t("meet.engine.simulated") };
-        const mark: MarkId = picks.engine === "claude" ? "claude" : picks.engine === "chatgpt" ? "openai" : picks.engine === "key" ? "key" : "local";
-        const value = picks.engine === "key" && m.cap ? t("meet.engine.key.cap", { cap: wholeUsdOf(m.cap) }) : t(`meet.engine.${picks.engine}` as MessageKey);
+        const mark: MarkId = picks.engine === "claude" ? "claude" : picks.engine === "chatgpt" ? "openai" : picks.engine === "key" ? "key" : picks.engine === "invite" ? "theta" : "local";
+        const value = picks.engine === "key" && m.cap ? t("meet.engine.key.cap", { cap: wholeUsdOf(m.cap) }) : t(picks.engine === "invite" ? "meet.engine.invite.set" : (`meet.engine.${picks.engine}` as MessageKey));
         return { value, mark };
       }
       case "voice":

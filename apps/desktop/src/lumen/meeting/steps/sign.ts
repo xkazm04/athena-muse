@@ -4,7 +4,7 @@
 
 import type { CandidateProbe, EngineId } from "../../../lib/contract";
 import { wholeUsdOf } from "../../locale/format";
-import { worded } from "../../locale/said";
+import { worded, wordsOf } from "../../locale/said";
 import { t } from "../../locale/t";
 import type { CardView, Row } from "../view";
 import type { Sent } from "../talk/first";
@@ -24,7 +24,8 @@ function rowsOf(m: Meet, p: CandidateProbe, text: string): Row[] {
   const wrapped = sent.text.trim() === text.trim() ? "" : t("meet.paper.wrapped", { text: sent.text });
   // with this signature she thinks there, and begins on what is on their mind (talk/work.ts)
   const cap = m.cap && (p.engine === "claude_api" || p.engine === "openai_api") ? wholeUsdOf(m.cap) : "";
-  const from = `meet.paper.from.${m.kept.wish && !m.work.page ? "wish" : "words"}${cap ? ".cap" : ""}` as const;
+  // where a service of ours stands between, what it keeps is said here too, before anything goes
+  const from = `meet.paper.from.${m.kept.wish && !m.work.page ? "wish" : "words"}${cap ? ".cap" : sent.kept ? ".kept" : ""}` as const;
   return [
     { term: t("meet.paper.whole"), text: t("meet.wish.quoted", { text }), long: true },
     { term: t("meet.paper.with"), text: [sent.framing, wrapped].filter(Boolean).join("\n\n"), long: true, fine: true, short: t("meet.paper.with.words") },
@@ -40,7 +41,7 @@ async function paperOf(m: Meet, engine: EngineId, text: string): Promise<Paper> 
   const { daemon } = m.out;
   try {
     const p = await daemon.preview(engine, text, m.model);
-    return { rows: rowsOf(m, p, text), problem: p.ok ? "" : (p.error ?? "") };
+    return { rows: rowsOf(m, p, text), problem: p.ok ? "" : (wordsOf(p, "error") ?? "") };
   } catch (e) {
     return { rows: null, problem: daemon.why(e) };
   }
@@ -113,7 +114,7 @@ export const sign = (m: Meet) => {
     try {
       const probe = await daemon.send(letter.engine, letter.text, m.model, stop.signal);
       if (stop.signal.aborted) return BACK;
-      return probe.ok ? await take(letter, probe, false) : { ok: false, why: probe.error ?? "" };
+      return probe.ok ? await take(letter, probe, false) : { ok: false, why: wordsOf(probe, "error") ?? "" };
     } catch (e) {
       return stop.signal.aborted ? BACK : { ok: false, why: daemon.why(e) };
     } finally {

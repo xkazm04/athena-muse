@@ -335,6 +335,7 @@ import {
   type VersionsBody,
 } from "./contract";
 import { DaemonError, request, requestBlob, streamNdjson, UNREACHABLE } from "./daemon";
+import type { TrialCodeBody, TrialPlanPage, TrialView } from "./contract";
 import type {
   FileItem,
   Fill,
@@ -725,6 +726,15 @@ export const usage = () => request<UsageView>("GET", ROUTES.usage);
 export const usageAcross = () => request<UsageAcross>("GET", ROUTES.usage_across);
 /** Reads every watched plan and cost report now; it starts programs, so it may take a while. */
 export const refreshUsage = () => request<UsageView>("POST", ROUTES.usage_refresh);
+// The free trial (docs/features/trial.md). Every call but the last answers how it stands; what is left is our service's
+// own figure. The page for an invitation or a monthly plan opens in the person's browser (`openExternal`).
+export const trial = () => request<TrialView>("GET", ROUTES.trial);
+export const askTrial = () => request<TrialView>("POST", ROUTES.trial_ask);
+export const unaskTrial = () => request<TrialView>("DELETE", ROUTES.trial_ask);
+export const trialCode = (code: string) => request<TrialView>("POST", ROUTES.trial_code, { code } satisfies TrialCodeBody);
+export const refreshTrial = () => request<TrialView>("POST", ROUTES.trial_refresh);
+export const giveTrialBack = () => request<TrialView>("DELETE", ROUTES.trial);
+export const trialPlan = () => request<TrialPlanPage>("POST", ROUTES.trial_plan);
 export const usageHistory = (source: string, window: string, days?: number) =>
   request<UsageHistory>("GET", ROUTES.usage_history + query({ source, window, days }));
 export const usageSettings = async () => (await request<UsageSettingList>("GET", ROUTES.usage_settings)).settings;

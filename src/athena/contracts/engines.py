@@ -15,15 +15,17 @@ KeyProvider = Literal["meta", "anthropic", "openai"]
 EngineSource = Literal["env", "setting", "default"]  # who decided the engine turns run on
 #: `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
 #: `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
-EngineReadiness = Literal["ready", "no_key", "not_installed", "refused", "simulated", "planned"]
+#: `no_pass`: the trial, before an invitation was taken on this computer.
+EngineReadiness = Literal["ready", "no_key", "no_pass", "not_installed", "refused", "simulated", "planned"]
 #: Whether a plan engine's program is signed in (ADR 0083), read by its program; `unknown` until read.
 PlanSignIn = Literal["signed_in", "signed_out", "unknown"]
 #: Where a model list came from: asked of the provider, or Athena's own list when it cannot be asked.
 ModelListSource = Literal["provider", "declared"]
 #: An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does.
 EngineDestination = Literal["device", "cloud"]
-EngineBilling = Literal["own_key", "plan", "none"]  # the person's key, their CLI plan, or nothing
-EngineAuth = Literal["api_key", "cli_sign_in", "none"]
+#: The person's key, their CLI plan, our key as a gift to them, or nothing.
+EngineBilling = Literal["own_key", "plan", "gift", "none"]
+EngineAuth = Literal["api_key", "cli_sign_in", "invitation", "none"]
 EngineCapability = Literal["tools", "streaming", "usage", "cancellation", "structured_output"]
 
 
@@ -46,6 +48,7 @@ class Probe(TypedDict):
     model: NotRequired[str]
     latency_ms: NotRequired[int]
     error: NotRequired[str]
+    error_code: NotRequired[Phrase]  # on a candidate's probe, where the registry knows the words
 
 
 class EngineOption(TypedDict):
@@ -120,6 +123,8 @@ class ProbeSent(TypedDict):
     cost_usd: NotRequired[float]  # est.: the most it may cost before the call, what it counted after
     not_sent: str
     not_sent_code: NotRequired[Phrase]
+    kept: NotRequired[str]  # what a service of ours in between keeps of it: the trial alone has one
+    kept_code: NotRequired[Phrase]
     left: bool  # the call was made to a provider off this computer (even one that then failed)
 
 

@@ -6,7 +6,7 @@ import type { Hanging as Hung } from "../view";
 import type { Meeting } from "../talk";
 import { Cards, Voices } from "./Cards";
 import { Manner } from "./Manner";
-import { KeyIn, Ready } from "./Needs";
+import { InviteIn, KeyIn, Ready } from "./Needs";
 import { Paper } from "./Paper";
 import { type Part, useView } from "./part";
 import { Row } from "./Row";
@@ -36,6 +36,8 @@ function Inside({ hanging, down, meeting, scene, light, calm }: Around & { hangi
       return <Ready deck={deck} meeting={meeting} />;
     case "key":
       return <KeyIn deck={deck} down={down} meeting={meeting} />;
+    case "invite":
+      return <InviteIn deck={deck} meeting={meeting} />;
     case "twin":
       return <Twin deck={deck} down={down} meeting={meeting} />;
   }

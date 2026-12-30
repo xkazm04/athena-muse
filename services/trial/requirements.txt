@@ -1,0 +1,7 @@
+# What the gateway runs on in the cloud. The first four are the versions the tests ran with (uv.lock);
+# Firestore's library is only here, not in the repository's own environment.
+starlette==1.10.0
+uvicorn==0.54.0
+httpx==0.28.1
+pynacl==1.6.2
+google-cloud-firestore==2.34.3

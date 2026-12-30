@@ -26,6 +26,7 @@ from athena.clock import iso, parse_iso
 from athena.contracts import (
     USAGE_BUDGET_MAX,
     EngineId,
+    TrialState,
     UsageAcross,
     UsageOn,
     UsagePace,
@@ -33,10 +34,12 @@ from athena.contracts import (
     UsageProvider,
     UsageRoom,
     UsageSpent,
+    UsageTrial,
     UsageWay,
     UsageWayKind,
     UsageWindow,
 )
+from athena.trial import address
 from athena.usage.acting import MODEL_WEEK, next_month
 from athena.usage.money import PROVIDER_OF
 from athena.usage.pace import elapsed
@@ -62,7 +65,8 @@ PLANS: dict[EngineId, UsageProvider] = {
 ENGINE_OF: dict[UsageProvider, EngineId] = {provider: engine for engine, provider in PROVIDER_OF.items()}
 #: The lasting order of the list: the eye learns where a thing stands.
 PROVIDERS: tuple[UsageProvider, ...] = ("anthropic", "openai", "meta")
-KINDS: tuple[UsageWayKind, ...] = ("plan", "key", "local")
+KINDS: tuple[UsageWayKind, ...] = ("plan", "key", "trial", "local")
+TRIAL_STATES: tuple[str, ...] = typing.get_args(TrialState)
 #: A plan in one of these states is no way she can go: nobody asked for it, or it is not there.
 NOT_A_WAY: tuple[UsagePlanState, ...] = ("off", "not_installed", "local_only")
 STATES: tuple[str, ...] = typing.get_args(UsagePlanState)
@@ -88,9 +92,12 @@ class Told:
     plan: str | None = None
     windows: tuple[UsageWindow, ...] = ()
     spent: UsageSpent | None = None
+    trial: UsageTrial | None = None
 
     @property
     def kind(self) -> UsageWayKind:
+        if self.engine == "athena_trial":
+            return "trial"
         return "plan" if self.engine in PLANS else "key" if self.engine in PROVIDER_OF else "local"
 
     @property
@@ -135,7 +142,7 @@ def to_wire(told: Told) -> dict[str, Any]:
         "state": told.state,
         "in_use": told.in_use,
     }
-    for key in ("model", "who", "name", "plan", "spent"):
+    for key in ("model", "who", "name", "plan", "spent", "trial"):
         value = getattr(told, key)
         if value is not None:
             out[key] = value
@@ -164,13 +171,16 @@ def _told(raw: object) -> Told | None:
     way, engine, state = raw.get("id"), raw.get("engine"), raw.get("state")
     if not isinstance(way, str) or not _ID.fullmatch(way):
         return None
-    if engine not in PLANS and engine not in PROVIDER_OF and engine != "local":
+    if engine not in PLANS and engine not in PROVIDER_OF and engine not in ("local", "athena_trial"):
         return None
     told = Told(
         way, cast("EngineId", engine), in_use=raw.get("in_use") is True, model=name_of(raw.get("model"))
     )
     if told.kind == "local":
         return told
+    if told.kind == "trial":
+        trial = _trial(raw.get("trial")) if address.offered() else None
+        return None if trial is None else replace(told, trial=trial)
     if told.kind == "key":
         spent = _spent(raw.get("spent"))
         return None if spent is None else replace(told, spent=spent)
@@ -256,6 +266,23 @@ def _spent(raw: object) -> UsageSpent | None:
     return out
 
 
+def _trial(raw: object) -> UsageTrial | None:
+    if not isinstance(raw, Mapping) or raw.get("state") not in TRIAL_STATES:
+        return None
+    granted, left = _number(raw.get("granted_usd"), 1e6), _number(raw.get("left_usd"), 1e6)
+    if granted is None or left is None:
+        return None
+    out: UsageTrial = {
+        "kind": "month" if raw.get("kind") == "month" else "gift",
+        "state": cast("TrialState", raw["state"]),
+        "granted_usd": granted,
+        "left_usd": left,
+    }
+    if (until := _time(raw.get("until"))) is not None:
+        out["until"] = until
+    return out
+
+
 # --- the list -----------------------------------------------------------------------------------------------
 
 
@@ -334,6 +361,18 @@ class Across:
         for key in self._money.view(daemon, now):
             spent = cast("UsageSpent", {k: v for k, v in key.items() if k not in ("provider", "real")})
             add(Told(f"key:{key['provider']}", ENGINE_OF[key["provider"]], spent=spent))
+        trial = daemon.trial.view()
+        if "left_usd" in trial:  # there is a pass, and our service told what it has
+            month = any(g["kind"] == "month" for g in trial["grants"])
+            stands: UsageTrial = {
+                "kind": "month" if month else "gift",
+                "state": trial["state"],
+                "granted_usd": trial["granted_usd"],
+                "left_usd": trial["left_usd"],
+            }
+            if "until" in trial:
+                stands["until"] = trial["until"]
+            add(Told("trial", "athena_trial", trial=stands))
         if "local" in runs:
             add(Told("local", "local"))
         return out
@@ -404,6 +443,8 @@ class Across:
                 out[key] = said
         if told.spent is not None:
             out["spent"] = told.spent
+        if told.trial is not None:
+            out["trial"] = told.trial
         models = [on["model"].lower() for on in out["on"] if on["online"] and "model" in on]
         out["room"], first, until = self._room(told, models)
         if first is not None:
@@ -427,6 +468,13 @@ class Across:
         """How much room is left, the window that ends her work first, and when there is room again."""
         if told.kind == "local":
             return "ok", None, None
+        if told.trial is not None:
+            state, trial = told.trial["state"], told.trial
+            if state in ("used_up", "stopped"):
+                return "out", None, None
+            share = self._params.number("trial_low_pct") / 100
+            low = trial["left_usd"] <= trial["granted_usd"] * share
+            return "low" if low else "ok" if state == "active" else "unknown", None, None
         if told.kind == "key":
             used = told.spent.get("used_pct") if told.spent is not None else None
             if told.spent is not None and used is not None and used >= 100:

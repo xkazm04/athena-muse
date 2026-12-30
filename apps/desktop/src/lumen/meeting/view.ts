@@ -22,6 +22,7 @@ export type MarkId =
   | "slack"
   | "key"
   | "local"
+  | "theta"
   | "words"
   | "tell"
   | "ask"
@@ -126,6 +127,13 @@ export interface Row {
   then?: boolean;
 }
 
+/** An invitation being taken: the browser is out with it, or a typed code is being asked about. */
+export interface InviteView {
+  waiting: boolean;
+  busy: boolean;
+  problem: string;
+}
+
 export type Deck =
   /** Cards that hang from the line. `chips` are one line of text each; `keys`: number keys choose them. */
   | { kind: "cards"; cards: readonly CardView[]; chips?: boolean; keys?: boolean }
@@ -142,6 +150,8 @@ export type Deck =
   | { kind: "ready"; mark: MarkId; title: string; reason: string; commands: readonly string[]; checking: boolean; found: boolean }
   /** The key of a provider, typed by hand; it goes to the vault and is never read back. */
   | { kind: "key"; provider: "anthropic" | "openai"; kept: boolean; busy: boolean; problem: string }
+  /** An invitation to the free trial, taken in the browser or by the code its page shows. */
+  | ({ kind: "invite" } & InviteView)
   /** The pages of the twin (steps/twin.ts). */
   | { kind: "twin"; page: TwinPage };
 

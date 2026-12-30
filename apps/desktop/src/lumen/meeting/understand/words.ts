@@ -48,6 +48,7 @@ const ENGINE = table({
   chatgpt: "chatgpt, gpt, openai, codex, تشات جي بي تي, شات جي بي تي",
   key: "a key, my key, api key, an api key, my own key, own key, anthropic key, claude key, openai key, chatgpt key, key from anthropic, key from claude, key from openai, key from chatgpt, =key, =api, =the key, =pay as you go, =pay per use, =pay by use, مفتاح, المفتاح",
   local: "this computer, my computer, my own computer, this machine, my machine, my laptop, this laptop, my mac, this mac, my pc, this pc, my own machine, my own laptop, my own pc, =the private one, =the most private, =the most private one, =the one that stays here, local, locally, local model, the local model, offline, =here, =right here, no cloud, without the internet, without internet, ollama, هذا الحاسوب, هذا الكمبيوتر, جهازي, محلي",
+  invite: "an invitation, my invitation, the invitation, invitation, an invite, my invite, i was invited, i am invited, i'm invited, i've been invited, i got invited, =invited, =invite, invitation code, i have a code, =a code, =the code, =my code, free trial, the trial, a trial, =trial, دعوه, دعوتي, الدعوه, انا مدعو, التجربه المجانيه, رمز الدعوه",
   // whose key it is
   anthropic: "anthropic, claude, كلود",
   openai: "openai, chatgpt, gpt",

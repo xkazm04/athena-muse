@@ -14,11 +14,12 @@ export const DAY = 24 * HOUR;
 export type HalfKey = "plan" | "key";
 
 /** What she pays for with an account: a subscription or a key. */
-export const accountsOf = (ways: readonly UsageWay[]): UsageWay[] => ways.filter((w) => w.kind !== "local");
+export const accountsOf = (ways: readonly UsageWay[]): UsageWay[] => ways.filter((w) => w.kind !== "local" && w.kind !== "trial");
 
-/** The computers that are on and work without any account, this one first. */
+/** The computers that are on and work without any account of theirs, on a model of their own or on the free trial, this
+ *  one first. */
 export function withoutAccount(ways: readonly UsageWay[]): UsageOn[] {
-  const own = ways.filter((w) => w.kind === "local").flatMap((w) => w.on.filter((o) => o.online && o.in_use));
+  const own = ways.filter((w) => w.kind === "local" || w.kind === "trial").flatMap((w) => w.on.filter((o) => o.online && o.in_use));
   return own.sort((a, b) => Number(a.peer_id !== undefined) - Number(b.peer_id !== undefined));
 }
 

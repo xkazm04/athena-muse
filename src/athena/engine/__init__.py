@@ -1,5 +1,6 @@
 """The engine seam: Muse, Claude or OpenAI over their APIs on the person's key, Muse Code, Claude Code or
-Codex on the plan, a model on this computer, or a scripted stand-in."""
+Codex on the plan, Claude on our key for an invited person, a model on this computer, or a scripted
+stand-in."""
 
 from __future__ import annotations
 
@@ -41,6 +42,11 @@ DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 DEFAULT_OPENAI_URL = "https://api.openai.com/v1"
 DEFAULT_OPENAI_MODEL = "gpt-6.2-sol"
 DEFAULT_CODEX_MODEL = "gpt-6.2-sol"
+#: The free trial's own (docs/features/trial.md); what a page and a small call run on stands in `calls.py`.
+DEFAULT_TRIAL_MODEL = "claude-sonnet-5-6"
+#: The stops of the trial before anything is asked of it, as the registry words them (`codes/trial.py`).
+NO_TRIAL = "This version of Athena has no free trial."
+NO_PASS = "No invitation was taken on this computer. Take yours in Settings, with the engines."
 
 
 @dataclass(frozen=True)
@@ -113,6 +119,7 @@ ENGINES: tuple[EngineId, ...] = (
     "codex",
     "claude_api",
     "openai_api",
+    "athena_trial",
     "local",
     "scripted",
 )
@@ -142,6 +149,7 @@ LABELS: dict[EngineId, str] = {
     "codex": "Codex",
     "claude_api": "Claude API",
     "openai_api": "OpenAI API",
+    "athena_trial": "Athena's trial",
     "local": "The local model",
     "scripted": "Simulated",
 }
@@ -153,6 +161,7 @@ LACKS: dict[EngineId, tuple[str, str]] = {
     "codex": ("the `codex` program is not on PATH", "Install Codex"),
     "claude_api": ("there is no Anthropic key", "Add the Anthropic key in Settings"),
     "openai_api": ("there is no OpenAI key", "Add the OpenAI key in Settings"),
+    "athena_trial": ("no invitation was taken on this computer", "Take yours in Settings"),
 }
 #: Whose key, in the words a reason uses.
 PROVIDER_NAMES: dict[KeyProvider, str] = {"meta": "Meta", "anthropic": "Anthropic", "openai": "OpenAI"}
@@ -163,6 +172,7 @@ DEFAULT_MODELS: dict[EngineId, str] = {
     "codex": DEFAULT_CODEX_MODEL,
     "claude_api": DEFAULT_CLAUDE_MODEL,
     "openai_api": DEFAULT_OPENAI_MODEL,  # ADR 0095
+    "athena_trial": DEFAULT_TRIAL_MODEL,
     "local": DEFAULT_LOCAL_MODEL,
     "scripted": "scripted",
 }
@@ -220,16 +230,23 @@ def decide(keys: KeyStore, stored: str = "") -> tuple[EngineId, EngineSource]:
     if raw:
         pinned = known(raw)
         if pinned is None:
-            raise EngineError(f"ATHENA_ENGINE must be one of {', '.join(ENGINES[:-1])} or {ENGINES[-1]}")
+            names = list(filter(exists, ENGINES))
+            raise EngineError(f"ATHENA_ENGINE must be one of {', '.join(names[:-1])} or {names[-1]}")
         return pinned, "env"
     return default_engine(keys), "default"
 
 
 def runnable(engine_id: EngineId, keys: KeyStore) -> bool:
     """Whether an engine can run here, read without calling it: its provider's key for Muse, the
-    Claude API and OpenAI's API, a program on PATH for a CLI wrapper. Signed in or not, the key
-    accepted or not, or a local server running or not, is the probe's to say."""
+    Claude API and OpenAI's API, a program on PATH for a CLI wrapper, a pass for the trial. Signed in or
+    not, the key accepted or not, the trial used up or not, or a local server running or not, is the
+    probe's to say."""
     from athena.engine.cli import which
+
+    if engine_id == "athena_trial":
+        from athena.trial.custody import Custody
+
+        return Custody(keys.folder).held() is not None
 
     if engine_id in KEYED:
         return bool(keys.get(KEYED[engine_id]))
@@ -287,6 +304,10 @@ def _base_url(engine_id: EngineId) -> tuple[str, str] | None:
         return url, "ANTHROPIC_BASE_URL"
     if engine_id == "openai_api":
         return os.environ.get("OPENAI_BASE_URL", "").strip() or DEFAULT_OPENAI_URL, "OPENAI_BASE_URL"
+    if engine_id == "athena_trial":
+        from athena.trial import address
+
+        return address.gateway(), address.GATEWAY_ENV
     if engine_id == "local":
         return local_url(), "ATHENA_LOCAL_URL"
     return None
@@ -310,10 +331,20 @@ def local_only_refusal(engine_id: EngineId) -> str:
     )
 
 
+def exists(engine_id: EngineId) -> bool:
+    """Whether this version has the engine at all: the trial only once there is a service to call. One that
+    is not here is in no list; a stored choice of it stops with why, as any other that cannot run."""
+    from athena.trial import address
+
+    return engine_id != "athena_trial" or address.offered()
+
+
 def _refusal(engine_id: EngineId, *, local_only: bool) -> str | None:
     """A rule that says no here whatever is installed: local-only, or an address off the manifest."""
     from athena.engine.manifest import endpoint_refusal, manifest
 
+    if not exists(engine_id):
+        return NO_TRIAL
     if local_only and leaves_device(engine_id):
         return local_only_refusal(engine_id)
     address = _base_url(engine_id)
@@ -342,6 +373,8 @@ def _reason(
         return None
     if from_setting:
         return chosen_blocked(engine_id, project=project)
+    if engine_id == "athena_trial":
+        return NO_PASS
     return NO_KEYS[engine_id] if engine_id in KEYED else NOT_INSTALLED[engine_id]
 
 
@@ -374,6 +407,8 @@ def _readiness(engine_id: EngineId, keys: KeyStore, local_only: bool) -> tuple[E
         return "no_key", locked
     if runnable(engine_id, keys):
         return "ready", None
+    if engine_id == "athena_trial":
+        return "no_pass", NO_PASS
     if engine_id in KEYED:
         return "no_key", NO_KEYS[engine_id]
     return "not_installed", NOT_INSTALLED[engine_id]
@@ -411,7 +446,7 @@ def options(
     from athena.engine.manifest import CAPABILITIES, manifest
 
     found: list[EngineOption] = []
-    for engine_id in ENGINES:
+    for engine_id in filter(exists, ENGINES):
         readiness, reason = _readiness(engine_id, keys, local_only)
         m = manifest(engine_id)
         option: EngineOption = {
@@ -443,9 +478,9 @@ def options(
 def engine_model(engine_id: EngineId) -> str:
     """`ATHENA_MODEL` overrides any real engine; `META_MODEL` still works for `muse`, and
     `ATHENA_LOCAL_MODEL` for `local`. The scripted engine is always `scripted`: a label on a simulated
-    row, never a model name."""
-    if engine_id == "scripted":
-        return "scripted"
+    row, never a model name. The trial runs on its own three models alone, so no variable names another."""
+    if engine_id in ("scripted", "athena_trial"):
+        return DEFAULT_MODELS[engine_id]
     chosen = os.environ.get("ATHENA_MODEL", "").strip()
     if not chosen and engine_id == "muse":
         chosen = os.environ.get("META_MODEL", "").strip()
@@ -525,6 +560,7 @@ def _construct(
 ) -> Engine:
     """The engine itself, once every rule that may refuse it has passed: its model (the engine's
     default when none), its address, and for a keyed engine `key`, else its provider's stored key."""
+    from athena.engine.athena_trial import MODELS, AthenaTrialEngine
     from athena.engine.claude_api import ClaudeApiEngine
     from athena.engine.claude_code import ClaudeCodeEngine
     from athena.engine.cli import which
@@ -541,6 +577,15 @@ def _construct(
     address = _base_url(engine_id)
     if engine_id == "local" and address is not None:  # held to this computer by the rules before
         return LocalEngine(None, model=model, base_url=address[0], transport=transport)
+    if engine_id == "athena_trial" and address is not None:
+        from athena.trial.custody import Custody
+
+        held = Custody(keys.folder).held()
+        if held is None:
+            raise EngineError(NO_PASS)
+        if model not in MODELS:  # one named by hand: said here, before anything is sent
+            raise EngineError(f"The free trial has no model {model}: it runs on {', '.join(MODELS)}")
+        return AthenaTrialEngine(held, model=model, base_url=address[0], transport=transport)
     if engine_id in KEYED and address is not None:  # on its manifest's hosts, checked before
         key = key or keys.get(KEYED[engine_id])
         if key is None:

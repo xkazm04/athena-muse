@@ -30,6 +30,7 @@ from athena.contracts import (
     EngineDestination,
     EngineId,
 )
+from athena.trial.address import hosts as trial_hosts
 
 CAPABILITIES: tuple[EngineCapability, ...] = typing.get_args(EngineCapability)
 
@@ -112,6 +113,18 @@ MANIFESTS: dict[EngineId, Manifest] = {
             auth="api_key",
             capabilities=frozenset({"tools", "streaming", "usage"}),
             hosts=("api.openai.com",),
+        ),
+        # The free trial (docs/features/trial.md): our key, so nothing of the person's is billed; our service
+        # is in between, so it is named beside Anthropic. Its host is empty until there is one.
+        Manifest(
+            id="athena_trial",
+            version=1,
+            provider="Athena's trial, through our service to Anthropic",
+            destination="cloud",
+            billing="gift",
+            auth="invitation",
+            capabilities=frozenset({"tools", "streaming", "usage"}),
+            hosts=trial_hosts(),
         ),
         Manifest(
             id="local",

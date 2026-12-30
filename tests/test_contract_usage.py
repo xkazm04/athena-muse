@@ -19,7 +19,7 @@ WORDS = [n for n in vars(contracts) if n.startswith("Usage") and n not in SHAPES
 
 
 def test_shapes_and_words_match() -> None:
-    assert len(SHAPES) == 21 and len(WORDS) == 11
+    assert len(SHAPES) == 22 and len(WORDS) == 11
     for name in SHAPES:
         assert _ts_interface_keys(name) == _py_keys(name), name
     for name in WORDS:

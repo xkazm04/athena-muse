@@ -41,7 +41,7 @@ packages = ["src/athena"]
 
 [tool.ruff]
 line-length = 110
-src = ["src", "tests"]
+src = ["src", "tests", "services/trial"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
@@ -54,8 +54,8 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-mypy_path = "src"
-packages = ["athena"]
+mypy_path = "src:services/trial"
+packages = ["athena", "athena_trial"]
 
 [[tool.mypy.overrides]]
 module = ["pypdfium2.*"]  # it ships no types
@@ -63,4 +63,4 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "services/trial"]

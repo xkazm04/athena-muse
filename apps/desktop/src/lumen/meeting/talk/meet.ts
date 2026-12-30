@@ -9,6 +9,7 @@ import type {
   EngineModels,
   KeyProvider,
   LivePart,
+  TrialView,
   LiveStatus,
   LookBody,
   MeetingAnswer,
@@ -67,6 +68,9 @@ export interface Daemon {
   /** `insist`: also where a project would like to look at it first. */
   choose(engine: EngineId, how: { model: string; insist: boolean }): Promise<void>;
   saveKey(provider: KeyProvider, key: string): Promise<void>;
+  /** An invitation to the free trial. `ask` opens its page in the browser and listens for it, until `unask`; `code` takes
+   *  the one the page shows. With `left_usd` it was taken. */
+  readonly trial: { read(): Promise<TrialView>; ask(): Promise<TrialView>; unask(): Promise<TrialView>; code(code: string): Promise<TrialView> };
   /** What may be spent in a month over everything; null when nothing was set. */
   cap(): Promise<number | null>;
   setCap(usd: number): Promise<void>;
@@ -218,6 +222,9 @@ export type DeckAct =
   | { do: "other" }
   /** A key was typed, whole. It is handed on and forgotten here. */
   | { do: "save"; key: string }
+  /** An invitation: open its page in the browser, or take the code that was typed. */
+  | { do: "open" }
+  | { do: "code"; code: string }
   /** Messages they wrote, for the twin: they lie there now, or they may be read. */
   | { do: "lie"; texts: readonly string[] }
   | { do: "texts"; texts: readonly string[] }

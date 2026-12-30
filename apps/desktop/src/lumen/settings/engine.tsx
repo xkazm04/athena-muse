@@ -18,14 +18,15 @@ import { reasonOf, useWrites, type Writes } from "./reads";
 import { costWords, Sent } from "./sent";
 import type { ItemDef, Standing } from "./types";
 
-/** The engines in the order a person weighs them: the two plans, the two keys, then the rest. */
-export const ENGINE_ORDER: readonly EngineId[] = ["claude_code", "codex", "claude_api", "openai_api", "muse", "muse_code", "local", "scripted"];
+/** The engines in the order a person weighs them: the two plans, the two keys, the free trial, then the rest. */
+export const ENGINE_ORDER: readonly EngineId[] = ["claude_code", "codex", "claude_api", "openai_api", "athena_trial", "muse", "muse_code", "local", "scripted"];
 
 export const ENGINE_NAME: Record<EngineId, MessageKey> = {
   claude_code: "settings.engine.name.claude_code",
   codex: "settings.engine.name.codex",
   claude_api: "settings.engine.name.claude_api",
   openai_api: "settings.engine.name.openai_api",
+  athena_trial: "settings.engine.name.athena_trial",
   muse: "settings.engine.name.muse",
   muse_code: "settings.engine.name.muse_code",
   local: "settings.engine.name.local",
@@ -37,6 +38,7 @@ const ENGINE_HINT: Record<EngineId, MessageKey> = {
   codex: "settings.engine.hint.codex",
   claude_api: "settings.engine.hint.claude_api",
   openai_api: "settings.engine.hint.openai_api",
+  athena_trial: "settings.engine.hint.athena_trial",
   muse: "settings.engine.hint.muse",
   muse_code: "settings.engine.hint.muse_code",
   local: "settings.engine.hint.local",
@@ -46,11 +48,15 @@ const ENGINE_HINT: Record<EngineId, MessageKey> = {
 const READINESS: Record<EngineOption["readiness"], [MessageKey, "good" | "warn" | "bad" | undefined]> = {
   ready: ["settings.engine.ready.ready", "good"],
   no_key: ["settings.engine.ready.no_key", "warn"],
+  no_pass: ["settings.engine.ready.no_pass", undefined],
   not_installed: ["settings.engine.ready.not_installed", "warn"],
   refused: ["settings.engine.ready.refused", "bad"],
   simulated: ["settings.engine.ready.simulated", undefined],
   planned: ["settings.engine.ready.planned", undefined],
 };
+
+/** An engine in one of these cannot be chosen here. */
+const CANNOT: readonly EngineOption["readiness"][] = ["no_key", "no_pass", "not_installed", "refused", "planned"];
 
 const SIGN_IN: Record<NonNullable<EngineOption["sign_in"]>, [MessageKey, "good" | "warn" | undefined]> = {
   signed_in: ["settings.engine.signin.in", "good"],
@@ -89,7 +95,7 @@ export function optionOf(view: SettingsView | null, id: EngineId): EngineOption 
 /** Why an engine cannot be chosen here, in the daemon's words; undefined when it can. */
 export function engineBlocked(view: SettingsView | null, id: EngineId): string | undefined {
   const o = optionOf(view, id);
-  if (o && ["no_key", "not_installed", "refused", "planned"].includes(o.readiness)) return wordsOf(o, "reason") ?? t(READINESS[o.readiness][0]);
+  if (o && CANNOT.includes(o.readiness)) return wordsOf(o, "reason") ?? t(READINESS[o.readiness][0]);
   return undefined;
 }
 
@@ -118,6 +124,7 @@ export function engineFact(view: SettingsView | null): { standing: Standing; lin
 function Mark({ id }: { id: EngineId }) {
   if (id === "claude_code" || id === "claude_api") return <Brand id="anthropic" />;
   if (id === "codex" || id === "openai_api") return <Brand id="openai" />;
+  if (id === "athena_trial") return Glyph.theta;
   if (id === "local") return Glyph.chip;
   if (id === "scripted") return Glyph.layers;
   return Glyph.engine;
@@ -220,7 +227,7 @@ function EngineRow({
 }) {
   const id = option.id;
   const [rw, tone] = READINESS[option.readiness];
-  const blocked = ["no_key", "not_installed", "refused", "planned"].includes(option.readiness);
+  const blocked = CANNOT.includes(option.readiness);
   const refusal = writes.refused[`choose.${id}`];
   // The model picked under Try is the one Choose takes; the engine's own default is chosen as no model.
   const [pick, setPick] = useState<ModelPick | null>(null);
@@ -527,7 +534,7 @@ function EngineAbout() {
     ? [
         [t("settings.engine.m.provider"), o.provider],
         [t("settings.engine.m.where"), t(o.destination === "device" ? "settings.engine.m.device" : "settings.engine.m.cloud")],
-        [t("settings.engine.m.billing"), t(o.billing === "own_key" ? "settings.engine.m.ownKey" : o.billing === "plan" ? "settings.engine.m.plan" : "settings.engine.m.none")],
+        [t("settings.engine.m.billing"), t(o.billing === "own_key" ? "settings.engine.m.ownKey" : o.billing === "plan" ? "settings.engine.m.plan" : o.billing === "gift" ? "settings.engine.m.gift" : "settings.engine.m.none")],
         [t("settings.engine.m.capabilities"), o.capabilities.map((c) => (CAPABILITY[c] ? t(CAPABILITY[c]!) : c)).join(comma()) || t("settings.none")],
         [t("settings.engine.m.hosts"), o.hosts.length ? o.hosts.join(comma()) : t("settings.engine.m.noHosts")],
       ]

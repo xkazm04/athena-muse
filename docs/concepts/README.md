@@ -7,6 +7,8 @@ Build from a feature page or from something alive, never from history.
 
 | Folder | What it is | State |
 |---|---|---|
+| [website](website/README.md) | The public website: three versions of the chosen direction, four pages each, to be tried | **alive**: prototypes, paused; the owner picks one ([next steps](website/NEXT.md)) |
+| [trial](trial/README.md) | A free trial on our own key: gateway, pool of accounts, the way from the website into the app | **built** up to the cloud ([trial.md](../features/trial.md)), hidden in the app; paused before Google Cloud ([next steps](trial/NEXT.md)) |
 | [swarms](swarms/README.md) | Many contained agents on one goal, here and on paired computers, with Athena deciding | **built** ([swarms.md](../features/swarms.md)); open: its final look, two real computers |
 | [portable](portable/README.md) | What an Athena without an installer would take, and three things it could promise | **alive**: findings, nothing built |
 | [project-pages](project-pages/README.md) | How a project's own page should look and what it is good for: what is settled, two rounds that were turned down, the accepted direction, the questions | **alive**: accepted in a study, not yet in the app; [a look of its own and one table for every page](project-pages/OWN-LOOK-AND-TABLES.md) are **built**, with what is open |
