@@ -1,6 +1,18 @@
 // The way for whoever moves the map without a hand on it: Athena while she speaks, and a wish the person said or typed.
 
 import { create } from "zustand";
+import type { Lane } from "../above/design";
+
+/** Through what something new touches, where one sees it on all of the design. Each answers which place it came to, or null. */
+export interface Through {
+  first(kind?: Lane): string | null;
+  next(by: 1 | -1): string | null;
+  /** The one that is read, left out of the new thing or put back. */
+  leaveOut(out: boolean): string | null;
+  /** The new thing goes into the design without what was left out, or is left. */
+  take(): void;
+  leave(): void;
+}
 
 /** One decision to read, a branch with what hangs on it, or all of it from afar. */
 export type Near = "near" | "area" | "whole";
@@ -17,6 +29,8 @@ export interface Lead {
   zoom(by: 1 | -1): void;
   /** Opens the text where it stands; null closes it. */
   read(id: string | null): void;
+  /** Only while something new is on the table there. */
+  through?(): Through | null;
   /** Where the person was before. */
   back(): void;
   /** The person has taken the map since it began, or is writing words nobody kept yet. */

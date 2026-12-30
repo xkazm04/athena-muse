@@ -1,12 +1,11 @@
 // The light of something new on the round tree: it begins where the new thing grows, runs along the branches to the middle
 // they share and out again to every place it touches. A branch many are reached through is a wide one. Pure.
 
-import type { Impact, ImpactHit, ImpactHow } from "../../design";
-import { outAt, wayOf, type Eye, type Frame, type Point, type Ring } from "../../round";
+import type { Impact, ImpactHit, ImpactHow, Lane } from "./design";
+import { outAt, wayOf, type Eye, type Frame, type Point, type Ring } from "./round";
 
 /** The order one goes through them: what cannot stand first, then what the person has to look at. */
 export const KINDS: readonly ImpactHow[] = ["clash", "again", "changes", "helps"];
-export type Lane = ImpactHow | "new";
 export const LANES: readonly Lane[] = [...KINDS, "new"];
 /** What a touched place is drawn as; `out` is one the person leaves out. */
 export type Mark = Lane | "out";

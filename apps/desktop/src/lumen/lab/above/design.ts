@@ -2,6 +2,7 @@
 // touch. Pure data, made from a lab; a view gets nothing else.
 
 import type { Lab } from "../../../lib/contract";
+import type { ReactNode, Ref } from "react";
 import type { Insets } from "../../canvas/types";
 import { HEART, treeOf } from "../mind/tree";
 
@@ -61,6 +62,27 @@ export interface Impact {
   added: readonly AbovePlace[];
 }
 
+/** One kind of what something new touches, or what it adds. */
+export type Lane = ImpactHow | "new";
+/** The view, moved without a hand on it: by Athena while she speaks, or by the person's words. What is reached is named. */
+export interface AboveHands {
+  /** One is flown to, and read where the new thing touches it; several are seen together; none: all of the tree. */
+  show: (ids: readonly string[], near: boolean) => void;
+  zoom: (by: number) => void;
+  /** Where one was before the last of these; false where that was nowhere else. */
+  back: () => boolean;
+  /** The first of a kind; without one, the first of what matters most. Null where there is none. */
+  through: (lane?: Lane) => string | null;
+  /** The next one of its kind, or the one before it; null past its end. */
+  next: (by: 1 | -1) => string | null;
+  /** The one that is read is left out of the new thing, or put back; null while none is read. */
+  leaveOut: (out: boolean) => string | null;
+  /** Away from the one that is read, to all of the tree; false while none is. */
+  away: () => boolean;
+  /** What is left out so far. */
+  without: () => readonly string[];
+}
+
 export interface AboveProps {
   design: AboveDesign;
   /** Where the person stands on the map: they came from there. */
@@ -80,6 +102,11 @@ export interface AboveProps {
   /** Takes the new thing in, whole or without some of its hits and new places; or leaves it. */
   onTake: (without: readonly string[]) => void;
   onLeave: () => void;
+  hands?: Ref<AboveHands>;
+  /** The person's own hand moved it. */
+  onHand?: () => void;
+  /** What is said at the corner while nothing new is on the table. */
+  children?: ReactNode;
 }
 
 /** The design as it would be with the new places, each under the one it would hang on. */

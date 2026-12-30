@@ -86,10 +86,10 @@ describe("the view from above", () => {
     const { onParts } = view(null, { lab: offered });
     expect(screen.getByRole("heading", { name: "We buy a van." })).toBeTruthy();
     expect(screen.getByText("Who drives?")).toBeTruthy();
-    const [take, leave] = screen.getAllByRole("button").filter((b) => b.closest(".lm-above-said"));
-    fireEvent.click(take!);
+    const button = (name: string) => screen.getByRole("button", { name });
+    fireEvent.click(button("Take it"));
     expect(onParts).toHaveBeenLastCalledWith(["t_van", "t_box", "t_one", "t_two"], []);
-    fireEvent.click(leave!);
+    fireEvent.click(button("Leave"));
     expect(onParts).toHaveBeenLastCalledWith([], ["t_van", "t_box", "t_one", "t_two"]);
   });
   it("is lit by whoever leads the map, and gives the map back when it closes", () => {
@@ -102,6 +102,47 @@ describe("the view from above", () => {
     expect(onShown).toHaveBeenLastCalledWith(null);
     cleanup();
     expect(useLead.getState().lead).toBe(map);
+  });
+  it("goes through what the new thing touches without a hand on it, and takes it without what is left out", () => {
+    const { onParts } = view(null, { lab: offered });
+    const through = () => useLead.getState().lead!.through!()!;
+    const note = () => document.querySelector(".lm-above-note")?.textContent ?? "";
+    let at: string | null = null;
+    act(() => void (at = through().first()));
+    expect(at).toBe(first!.id);
+    expect(note()).toContain("Nobody has time.");
+    act(() => void (at = through().leaveOut(true)));
+    expect(at).toBe(first!.id);
+    expect(note()).toContain("Left out");
+    act(() => void (at = through().next(1)));
+    expect(at).toBeNull();
+    expect(note()).toBe("");
+    act(() => void (at = through().first("helps")));
+    expect(note()).toContain("It stays warm.");
+    act(() => through().take());
+    expect(onParts).toHaveBeenLastCalledWith(["t_van", "t_box", "t_two"], ["t_one"]);
+    act(() => useLead.getState().lead!.back());
+    act(() => through().leave());
+    expect(onParts).toHaveBeenLastCalledWith([], ["t_van", "t_box", "t_one", "t_two"]);
+  });
+  it("has nothing to go through while nothing new is on the table, and knows a hand on it from hers", () => {
+    view(null);
+    const lead = useLead.getState().lead!;
+    expect(lead.through!()).toBeNull();
+    act(() => lead.begin("hers"));
+    expect(lead.held()).toBe(false);
+    fireEvent.keyDown(document.querySelector(".lm-above-ring")!, { key: "0" });
+    expect(lead.held()).toBe(true);
+    act(() => lead.begin("hers"));
+    expect(lead.held()).toBe(false);
+  });
+  it("comes back with Escape from the one that is read first", () => {
+    view(null, { lab: offered });
+    act(() => void useLead.getState().lead!.through!()!.first());
+    expect(document.querySelector(".lm-above-note")).not.toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.querySelector(".lm-above-note")).toBeNull();
+    expect(screen.getByRole("heading", { name: "We buy a van." })).toBeTruthy();
   });
   it("goes to the place on the map, by the map's own hand", () => {
     const map = { begin: vi.fn(), show: vi.fn(), depth: vi.fn(), zoom: vi.fn(), read: vi.fn(), back: vi.fn(), held: () => false };

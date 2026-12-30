@@ -10,10 +10,9 @@ import { leadOver, useLead, type Lead } from "../mind/lead";
 import { HEART } from "../mind/tree";
 import type { Again } from "../views/again";
 import { show } from "../views/Switch";
-import { aboveOf, withAdded, type Lit, type Tone, type ImpactHow } from "./design";
+import { Above } from "./Above";
+import { aboveOf, type AboveHands, type Lit } from "./design";
 import { impactOf, partsOf } from "./impact";
-import { Ring, type RingHands } from "./Ring";
-import { Trial, TRIED } from "./seats/Trial";
 import { sayingOf, type Shown } from "./shown";
 import { useStanding } from "./standing";
 
@@ -36,7 +35,6 @@ export interface AboveViewProps {
 /** Px it reaches out over its place at the top (above.css). */
 const OVER = 6;
 const NO_LIT: readonly Lit[] = [];
-const HOW: Record<ImpactHow, Tone> = { clash: "bad", again: "you", changes: "cool", helps: "soft" };
 
 /** To a place on the map: one with something in it stands in the middle there, an end is read beside its like. The map is
  *  led itself: this view is led in its place until it is gone. */
@@ -54,20 +52,20 @@ export function goFromAbove(lab: Lab, id: string): void {
 export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, dock, under }: AboveViewProps) {
   // something new she offers stands on it already, with all it touches lit, until it is taken or left
   const impact = useMemo(() => impactOf(lab), [lab]);
-  const found = shown ? null : impact;
-  const plain = useMemo(() => aboveOf(lab), [lab]);
-  const design = useMemo(() => withAdded(plain, found?.added ?? []), [plain, found]);
-  const touched = useMemo<readonly Lit[]>(() => found?.hits.map((h) => ({ id: h.id, tone: HOW[h.how] })) ?? [], [found]);
+  // what she speaks of is lit on it; a list, or a text that is read, stands in its place
+  const found = shown && (shown.of !== "led" || shown.read) ? null : impact;
+  const design = useMemo(() => aboveOf(lab), [lab]);
   const answer = (without: readonly string[]) => {
     const { take, leave } = partsOf(lab, without);
     onParts(take, leave);
   };
+  const leave = () => onParts([], (lab.offer?.parts ?? []).map((p) => p.id));
   const middle = useStanding((s) => s.middle);
-  const hands = useRef<RingHands>(null);
+  const hands = useRef<AboveHands>(null);
   const saying = useMemo(() => (shown ? sayingOf(shown, lab, again) : null), [shown, lab, again]);
   const root = useRef<HTMLDivElement>(null);
   const [high, setHigh] = useState(0);
-  useLayoutEffect(() => setHigh(root.current?.clientHeight ?? 0), [free, dock]);
+  useLayoutEffect(() => setHigh(root.current?.querySelector(".lm-above")?.clientHeight ?? 0), [free, dock]);
   const insets = useMemo<Insets>(() => {
     const rtl = document.documentElement.dir === "rtl";
     return { top: OVER, bottom: Math.max(0, high - free - OVER), left: rtl ? dock : 0, right: rtl ? 0 : dock };
@@ -76,19 +74,45 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
   // whoever moves the map without a hand on it lights this instead: the map under it stays where the person left it
   const say = useRef(onShown);
   say.current = onShown;
+  const touched = useMemo(() => new Set(found ? [...found.hits.map((h) => h.id), ...found.added.map((p) => p.id)] : []), [found]);
+  const now = useRef({ touched, found, answer, leave });
+  now.current = { touched, found, answer, leave };
+  const held = useRef(false);
   useEffect(() => {
-    const led = (ids: readonly string[]) => say.current(ids.length ? { of: "led", ids } : null);
+    const led = (ids: readonly string[], read = false) => say.current(ids.length ? { of: "led", ids, ...(read ? { read } : {}) } : null);
     const lead: Lead = {
-      begin: () => say.current(null),
+      begin: () => {
+        held.current = false;
+        say.current(null);
+      },
       show: (ids, near) => {
         led(ids);
-        if (!ids.length && near === "whole") hands.current?.look([]);
+        if (ids.length || near === "whole") hands.current?.show(ids, near !== "whole");
       },
-      depth: () => undefined,
+      // how much of it is unfolded is the map's own
+      depth: (d) => {
+        show("canvas");
+        useLead.getState().map?.depth(d);
+      },
       zoom: (by) => hands.current?.zoom(by > 0 ? 1.7 : 1 / 1.7),
-      read: (id) => led(id ? [id] : []),
-      back: () => show("canvas"),
-      held: () => false,
+      read: (id) => {
+        // what the new thing touches is read with its reason, at its place
+        led(id ? [id] : [], !!id && !now.current.touched.has(id));
+        if (id) hands.current?.show([id], true);
+        else hands.current?.away();
+      },
+      back: () => {
+        if (!hands.current?.back()) show("canvas");
+      },
+      held: () => held.current,
+      through: () =>
+        now.current.found && {
+          first: (kind) => hands.current?.through(kind) ?? null,
+          next: (by) => hands.current?.next(by) ?? null,
+          leaveOut: (out) => hands.current?.leaveOut(out) ?? null,
+          take: () => now.current.answer(hands.current?.without() ?? []),
+          leave: () => now.current.leave(),
+        },
     };
     leadOver(lead);
     return () => leadOver(null);
@@ -103,7 +127,7 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
       e.preventDefault();
       e.stopPropagation();
       if (shown) onShown(null);
-      else show("canvas");
+      else if (!hands.current?.away()) show("canvas");
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
@@ -113,12 +137,23 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
   }, []);
 
   const go = (id: string) => goFromAbove(lab, id);
-  const leave = () => onParts([], lab.offer!.parts.map((p) => p.id));
-  const lit = saying?.lit ?? touched;
-  const tried = TRIED ? <Trial design={plain} at={middle ?? HEART} impact={found} lit={saying?.lit ?? NO_LIT} insets={insets} onGo={go} onAbout={(ids) => ids.forEach(onAbout)} onAnswer={() => writeAsk()} onTake={answer} onLeave={leave} /> : null;
+  const lit = saying?.lit ?? NO_LIT;
   return (
-    <div ref={root} className="lm-above" role="region" aria-label={t("lab.map.view.above")}>
-      {tried ?? <Ring design={design} at={middle ?? HEART} lit={lit} onGo={go} onBeside={() => shown && onShown(null)} insets={insets} hands={hands} />}
+    <div ref={root} className="lm-above-all" role="region" aria-label={t("lab.map.view.above")}>
+      <Above
+        design={design}
+        at={middle ?? HEART}
+        impact={found}
+        lit={lit}
+        insets={insets}
+        onGo={go}
+        onAbout={(ids) => ids.forEach(onAbout)}
+        onAnswer={() => writeAsk()}
+        onTake={answer}
+        onLeave={leave}
+        hands={hands}
+        onHand={() => (held.current = true)}
+      >
       {saying?.head ? (
         <section key={saying.id ?? saying.head} className="lm-above-said" style={{ insetBlockStart: insets.top + 14 }} aria-live="polite">
           <h2 dir="auto">{saying.head}</h2>
@@ -131,7 +166,7 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
           <div>
             {saying.id ? (
               <button type="button" onClick={() => onAbout(saying.id!)}>
-                {t("lab.open.with")}
+                {t(shown?.of === "open" ? "lab.open.with" : "lab.above.about")}
               </button>
             ) : null}
             {saying.id ? (
@@ -152,45 +187,7 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
           </div>
         </section>
       ) : null}
-      {found && !tried ? (
-        <section key={found.id} className="lm-above-said" style={{ insetBlockStart: insets.top + 14 }} aria-live="polite">
-          <h2 dir="auto">{found.said}</h2>
-          <p dir="auto">{found.says}</p>
-          {found.ask ? (
-            <p data-you="" dir="auto">
-              {found.ask}
-            </p>
-          ) : null}
-          <div>
-            <button type="button" onClick={() => answer([])}>
-              {t("lab.above.take")}
-            </button>
-            <button type="button" onClick={leave}>
-              {t("lab.offer.leave")}
-            </button>
-          </div>
-        </section>
-      ) : null}
-      {tried ? null : <p className="lm-above-key" style={{ insetBlockEnd: insets.bottom + 12 }} aria-hidden="true">
-        <span>
-          <i data-state="kept" />
-          {t("lab.above.kept")}
-        </span>
-        <span>
-          <i data-state="draft" />
-          {t("lab.above.draft")}
-        </span>
-        <span>
-          <i data-state="open" />
-          {t("lab.above.open")}
-        </span>
-        {design.places.some((p) => p.state === "empty") ? (
-          <span>
-            <i data-state="empty" />
-            {t("lab.above.empty")}
-          </span>
-        ) : null}
-      </p>}
+      </Above>
     </div>
   );
 }

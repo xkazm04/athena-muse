@@ -1,8 +1,8 @@
 // The view from above in the real shell, on a design of one's choice, no daemon:
-// ?seat=ring (the bare round tree) or a take of ../../above/seats &data=made|<name of a *.private.json> &impact=<n> &palette=pearl &lang=ar &calm=1 &large=1
+// ?data=made|<name of a *.private.json> &impact=<n> &palette=pearl &lang=ar &calm=1 &large=1
 // `window.abovePage` changes it in place and tells what was called.
 
-import { useMemo, useState, type ComponentType } from "react";
+import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import type { Palette } from "../../../../lib/contract";
@@ -14,7 +14,7 @@ import { useLocalPrefs } from "../../../prefs";
 import { LumenShell } from "../../../shell/LumenShell";
 import { registerStage } from "../../../shell/registry";
 import { aboveOf, type AboveDesign, type AboveProps, type Impact, type Lit } from "../../above/design";
-import { Ring } from "../../above/Ring";
+import { Above } from "../../above/Above";
 import "../../lab.css";
 import { full } from "../variants";
 import { LABS } from "../variants";
@@ -23,18 +23,6 @@ interface Data {
   design: AboveDesign;
   impacts: Impact[];
 }
-/** The round tree as it stands in the lab, for the takes to be held against. */
-function Bare({ design, at, impact, lit: said, insets, onGo }: AboveProps) {
-  const lit = useMemo<readonly Lit[]>(() => (!impact ? said : impact.hits).map((h) => "how" in h ? ({ id: h.id, tone: h.how === "clash" ? "bad" : h.how === "again" ? "you" : "cool" }) : h), [impact, said]);
-  return (
-    <div className="lm-above">
-      <Ring design={design} at={at} lit={lit} onGo={onGo} insets={insets} />
-    </div>
-  );
-}
-/** Each take is a folder with an `Above` of its own. */
-const TAKES = import.meta.glob<{ Above: ComponentType<AboveProps> }>("../../above/seats/*/Above.tsx", { eager: true });
-const SEATS: Record<string, ComponentType<AboveProps>> = { ring: Bare, ...Object.fromEntries(Object.entries(TAKES).map(([k, v]) => [k.split("/").at(-2)!, v.Above])) };
 /** A person's own design stays on their computer: git ignores *.private.json, and without one the invented ones are left. */
 const PRIVATE = import.meta.glob<Data>("./*.private.json", { eager: true, import: "default" });
 const DATA: Record<string, Data> = {
@@ -45,14 +33,12 @@ const DATA: Record<string, Data> = {
 
 const q = new URLSearchParams(window.location.search);
 interface Show {
-  seat: string;
   data: string;
   impact: number | null;
   at: string | null;
   lit: string[];
 }
 let show: Show = {
-  seat: q.get("seat") ?? "ring",
   data: q.get("data") ?? "made",
   impact: q.has("impact") ? Number(q.get("impact")) : null,
   at: q.get("at"),
@@ -87,10 +73,9 @@ const props: Pick<AboveProps, "onGo" | "onAbout" | "onAnswer" | "onTake" | "onLe
 function Stage() {
   const [now, setNow] = useState(show);
   redraw = setNow;
-  const Seat = SEATS[now.seat] ?? Bare;
   const data = DATA[now.data] ?? DATA["made"]!;
   const lit = useMemo(() => (now.lit.length ? now.lit.map((id): Lit => ({ id })) : NO_LIT), [now.lit]);
-  return <Seat key={now.seat + now.data} design={data.design} at={now.at ?? data.design.places[0]!.id} impact={now.impact === null ? null : (data.impacts[now.impact] ?? null)} lit={lit} insets={INSETS} {...props} />;
+  return <Above key={now.data} design={data.design} at={now.at ?? data.design.places[0]!.id} impact={now.impact === null ? null : (data.impacts[now.impact] ?? null)} lit={lit} insets={INSETS} {...props} />;
 }
 
 applyLook({ ...DEFAULT_LOOK, theme: palette === "pearl" ? "light" : "dark", type_scale: q.get("large") === "1" ? "large" : "standard", motion: q.get("calm") === "1" ? "calm" : "system", palette });

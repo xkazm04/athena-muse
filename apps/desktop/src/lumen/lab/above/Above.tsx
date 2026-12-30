@@ -2,21 +2,19 @@
 // touches, and the tree says the rest. One goes through what matters one place at a time: the tree comes nearer, the place
 // stands beside free room and its reason is read there. Taking it, taking it without some, or leaving it stays at the corner.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Insets } from "../../../../canvas/types";
-import { t } from "../../../../locale/t";
-import { useColors } from "../../colors";
-import { withAdded, type AboveDesign, type AboveProps, type Lit } from "../../design";
-import { fullName } from "../../Ring";
-import { ALL, ringOf } from "../../round";
-import "./above.css";
-import { headOf, LANES, laneOf, lightOf, stepFrom, type Lane } from "./light";
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Insets } from "../../canvas/types";
+import { t } from "../../locale/t";
+import { useColors } from "./colors";
+import { withAdded, type AboveDesign, type AboveProps, type Lane } from "./design";
+import { fullName } from "./Ring";
+import { ALL, ringOf, underOf, type Eye } from "./round";
+import { headOf, LANES, laneOf, lightOf, stepFrom } from "./light";
 import { paint, type Box, type Glow, type Tied } from "./paint";
 import { NOTE, Ring, type Lead, type RingHands, type RingView, type Told } from "./Ring";
-import { W } from "./words";
+import { namesOf } from "../words";
 
 const NONE: ReadonlySet<string> = new Set();
-const NO_LIT: readonly Lit[] = [];
 const TONE: Record<Lane, Told["tone"]> = { clash: "bad", again: "you", changes: "cool", helps: "cool", new: "new" };
 /** Px between a place and what is said of it, and the small ring's size. */
 const MINI = 128;
@@ -24,7 +22,7 @@ const NO_BOXES: readonly Box[] = [];
 /** Px of height under which the kinds stand side by side: one under the other they would not all be in the window. */
 const LOW = 520;
 
-export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer, onTake, onLeave }: AboveProps) {
+export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer, onTake, onLeave, hands: asked, onHand, children }: AboveProps) {
   const shown = useMemo(() => (impact ? withAdded(design, impact.added) : design), [design, impact]);
   const ring = useMemo(() => ringOf(shown), [shown]);
   const hands = useRef<RingHands>(null);
@@ -33,7 +31,8 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
   const [on, setOn] = useState<string | null>(null);
   const thing = impact?.id ?? null;
   const [had, setHad] = useState(thing);
-  if (had !== thing) {
+  // looked away from it and back, it stands as one left it
+  if (thing && had !== thing) {
     setHad(thing);
     setWithout(NONE);
     setOn(null);
@@ -56,7 +55,7 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
   const told = useCallback((id: string): Told | null => {
     const lane = light ? laneOf(light, id) : null;
     if (!light || !lane) return null;
-    return { tone: TONE[lane], kind: without.has(id) ? W.left : W.kind[lane], why: light.hits.get(id)?.why ?? ring.places.get(id)!.text };
+    return { tone: TONE[lane], kind: without.has(id) ? t("lab.above.left") : t(`lab.above.kind.${lane}`), why: light.hits.get(id)?.why ?? ring.places.get(id)!.text };
   }, [light, without, ring]);
 
   // ---------- what rests on what ----------
@@ -69,7 +68,11 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
     return { on, under };
   }, [design.ties]);
   const tied = useCallback((id: string): readonly Tied[] => [...(book.on.get(id) ?? []).map((x): Tied => ({ id: x, on: true })), ...(book.under.get(id) ?? []).map((x): Tied => ({ id: x, on: false }))].filter((x) => ring.seats.has(x.id)), [book, ring]);
-  const tiedLine = useCallback((id: string) => W.tied((book.on.get(id) ?? []).filter((x) => ring.seats.has(x)).map((x) => fullName(ring, x)), (book.under.get(id) ?? []).length) || null, [book, ring]);
+  const tiedLine = useCallback((id: string) => {
+    const on = (book.on.get(id) ?? []).filter((x) => ring.seats.has(x)).map((x) => fullName(ring, x));
+    const under = (book.under.get(id) ?? []).length;
+    return [on.length ? t("lab.above.rests", { names: namesOf(on) }) : "", under ? t("lab.above.under", { n: under }) : ""].filter(Boolean).join(" ") || null;
+  }, [book, ring]);
 
   // ---------- the hand ----------
   const root = useRef<HTMLDivElement>(null);
@@ -81,13 +84,65 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
     if (id) root.current?.querySelector<HTMLElement>(".lm-above-ring")?.focus({ preventScroll: true });
   };
   const press = (id: string) => (light && laneOf(light, id) ? go(id) : onGo(id));
-  const next = (by: 1 | -1) => light && go(stepFrom(light, on, by));
+  const next = (by: 1 | -1): string | null => {
+    const to = light && stepFrom(light, on, by);
+    if (light) go(to);
+    return to;
+  };
   const leaveOut = (id: string) =>
     setWithout((had) => {
       const now = new Set(had);
       if (!now.delete(id)) now.add(id);
       return now;
     });
+  // ---------- without a hand ----------
+  const was = useRef<{ eye: Eye; on: string | null }[]>([]);
+  const steps = () => void was.current.push({ eye: hands.current?.eye() ?? ALL, on });
+  useImperativeHandle(asked, () => ({
+    show: (ids, near) => {
+      steps();
+      const here = ids.filter((id) => ring.seats.has(id));
+      const [one] = here;
+      if (one && here.length === 1 && near) {
+        if (light && laneOf(light, one)) return go(one);
+        setOn(null);
+        return hands.current?.near(one);
+      }
+      setOn(null);
+      // an area is seen with all in it; what lies all over the tree is seen on all of it
+      hands.current?.look(near ? here.flatMap((id) => underOf(ring, id)) : []);
+    },
+    zoom: (by) => {
+      steps();
+      hands.current?.zoom(by);
+    },
+    back: () => {
+      const to = was.current.pop();
+      if (!to) return false;
+      setOn(to.on);
+      hands.current?.goTo(to.eye);
+      return true;
+    },
+    through: (lane) => {
+      const to = light && (lane ? light.lanes[lane][0] : stepFrom(light, null, 1));
+      if (!to) return null;
+      steps();
+      go(to);
+      return to;
+    },
+    next: (by) => {
+      steps();
+      return next(by);
+    },
+    leaveOut: (out) => {
+      if (!light || !on || !laneOf(light, on)) return null;
+      if (without.has(on) !== out) leaveOut(on);
+      return on;
+    },
+    away: () => !!on && (go(null), true),
+    without: () => [...without],
+  }));
+
   // where the words at the corners stand: the tree draws no name under them
   const [keep, setKeep] = useState(NO_BOXES);
   const [high, setHigh] = useState(0);
@@ -106,19 +161,18 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
     const wide = root.current?.clientWidth ?? 0;
     const now = [...words, { x: miniSide() === "left" ? insets.left + 22 : wide - insets.right - 22 - MINI, y: high - insets.bottom - 14 - MINI, w: MINI, h: MINI, own: true }];
     setKeep((had) => (had.length === now.length && had.every((b, i) => b.x === now[i]!.x && b.y === now[i]!.y && b.w === now[i]!.w && b.h === now[i]!.h) ? had : now));
-    }, [impact, lit, on, without, high, insets]);
+  }, [impact, lit, on, without, high, insets, children]);
   const lane = light && on ? laneOf(light, on) : null;
   const row = light && lane ? light.lanes[lane] : [];
   const start = light ? LANES.find((l) => light.lanes[l].length) : undefined;
-  const lead = !impact && lit[0] ? ring.places.get(lit[0].id) : undefined;
 
   return (
-    <div ref={root} className="lm-above fable" data-new={impact ? "" : undefined}>
-      <Ring design={shown} at={at} lit={impact ? NO_LIT : lit} glow={glow} arrive={thing} reach={light?.reach ?? 0} leads={leads} told={told} tied={tied} tiedLine={tiedLine} keep={keep} onPress={press} onBeside={() => on && go(null)} onNext={light ? next : undefined} onEscape={() => !!on && (go(null), true)} insets={insets} hands={hands}>
+    <div ref={root} className="lm-above" data-new={impact ? "" : undefined}>
+      <Ring design={shown} at={at} lit={lit} glow={glow} arrive={thing} reach={light?.reach ?? 0} leads={leads} told={told} tied={tied} tiedLine={tiedLine} keep={keep} onPress={press} onBeside={() => on && go(null)} onNext={light ? next : undefined} onEscape={() => !!on && (go(null), true)} insets={insets} hands={hands} onHand={onHand}>
         {(view) => (
           <>
             {light && on && lane ? (
-              <Note view={view} id={on} tone={TONE[lane]} kind={without.has(on) ? W.left : W.kind[lane]} why={told(on)?.why ?? ""} nth={row.indexOf(on)} n={row.length} out={without.has(on)} insets={insets} onNext={() => next(1)} onOut={() => leaveOut(on)} onAbout={() => onAbout([on])} />
+              <Note view={view} id={on} tone={TONE[lane]} kind={without.has(on) ? t("lab.above.left") : t(`lab.above.kind.${lane}`)} why={told(on)?.why ?? ""} nth={row.indexOf(on)} n={row.length} out={without.has(on)} insets={insets} onNext={() => next(1)} onOut={() => leaveOut(on)} onAbout={() => onAbout([on])} />
             ) : null}
             {view.eye.z > 1.2 ? <Mini view={view} design={shown} glow={glow} insets={insets} onAll={() => go(null)} /> : null}
           </>
@@ -129,7 +183,7 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
           <h2 dir="auto">{headOf(impact)}</h2>
           <p dir="auto">{impact.says}</p>
           {impact.ask ? (
-            <button type="button" className="fable-ask" onClick={onAnswer}>
+            <button type="button" className="lm-above-ask" onClick={onAnswer}>
               <i />
               <span dir="auto">{impact.ask}</span>
             </button>
@@ -137,44 +191,30 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
           <div>
             {on ? (
               <button type="button" onClick={() => go(null)}>
-                {W.whole}
+                {t("lab.above.whole")}
               </button>
             ) : start ? (
               <button type="button" onClick={() => next(1)}>
-                {W.see(start, light.lanes[start].length)}
+                {start === "clash" ? t("lab.above.see", { n: light.lanes.clash.length }) : t("lab.above.through")}
               </button>
             ) : null}
             <button type="button" onClick={() => onTake([...without])}>
-              {without.size ? W.takeWithout(without.size) : W.take}
+              {without.size ? t("lab.above.takeWithout", { n: without.size }) : t("lab.above.take")}
             </button>
             <button type="button" onClick={onLeave}>
-              {W.leave}
+              {t("lab.offer.leave")}
             </button>
           </div>
-          <div className="fable-key" role="group" aria-label={W.touches} data-low={high && high - insets.top - insets.bottom < LOW ? "" : undefined}>
+          <div className="lm-above-kinds" role="group" aria-label={t("lab.above.what")} data-low={high && high - insets.top - insets.bottom < LOW ? "" : undefined}>
             {LANES.filter((l) => light.lanes[l].length).map((l) => (
               <button key={l} type="button" data-kind={l} data-on={lane === l ? "" : undefined} onClick={() => go(light.lanes[l][0]!)}>
                 <i />
-                <span dir="auto">{W.count[l](light.lanes[l].length)}</span>
+                <span dir="auto">{t(`lab.above.count.${l}`, { n: light.lanes[l].length })}</span>
               </button>
             ))}
           </div>
         </section>
-      ) : lead ? (
-        <section key={lead.id} className="lm-above-said" style={{ insetBlockStart: insets.top + 14 }} aria-live="polite">
-          <h2 dir="auto">{fullName(ring, lead.id)}</h2>
-          {lead.text && lead.text !== lead.name ? <p dir="auto">{lead.text}</p> : null}
-          {lit.length > 1 ? <p data-you="">{W.waits(lit.length - 1)}</p> : null}
-          <div>
-            <button type="button" onClick={() => onAbout([lead.id])}>
-              {W.about}
-            </button>
-            <button type="button" onClick={() => onGo(lead.id)}>
-              {t("lab.above.go")}
-            </button>
-          </div>
-        </section>
-      ) : null}
+      ) : children}
       {light ? null : <Key design={design} insets={insets} />}
     </div>
   );
@@ -228,22 +268,22 @@ function Note({ view, id, tone, kind, why, nth, n, out, insets, onNext, onOut, o
   const x = within(left ? p.x - NOTE.gap - own.w : p.x + NOTE.gap, insets.left + 10, view.size.w - insets.right - own.w - 10);
   const y = within(p.y - own.h / 2, insets.top + 10, view.size.h - insets.bottom - own.h - 10);
   return (
-    <section ref={box} className="fable-note" data-kind={tone} data-out={out ? "" : undefined} style={{ left: x, top: y }} aria-live="polite">
+    <section ref={box} className="lm-above-note" data-kind={tone} data-out={out ? "" : undefined} style={{ left: x, top: y }} aria-live="polite">
       <em>
         {kind}
-        {n > 1 ? <span dir="auto">{W.nth(nth + 1, n)}</span> : null}
+        {n > 1 ? <span dir="auto">{t("lab.above.nth", { nth: nth + 1, n })}</span> : null}
       </em>
       <h3 dir="auto">{fullName(view.ring, id)}</h3>
       {why ? <p dir="auto">{why}</p> : null}
       <div>
         <button type="button" onClick={onNext}>
-          {nth + 1 < n ? W.next : W.whole}
+          {nth + 1 < n ? t("lab.above.on") : t("lab.above.whole")}
         </button>
         <button type="button" onClick={onOut}>
-          {out ? W.back : W.out}
+          {out ? t("lab.above.putBack") : t("lab.above.out")}
         </button>
         <button type="button" onClick={onAbout}>
-          {W.about}
+          {t("lab.above.about")}
         </button>
       </div>
     </section>
@@ -272,7 +312,7 @@ function Mini({ view, design, glow, insets, onAll }: { view: RingView; design: A
   const [l, t0, rt, b] = [edge(-frame.cx - eye.x), edge(-frame.cy - eye.y), edge(size.w - frame.cx - eye.x), edge(size.h - frame.cy - eye.y)];
   const side = miniSide();
   return (
-    <button ref={root} type="button" className="lm-above-mini fable-mini" style={{ [side]: insets[side] + 22, bottom: insets.bottom + 14, inlineSize: MINI, blockSize: MINI }} aria-label={W.mini} title={W.mini} onClick={onAll}>
+    <button ref={root} type="button" className="lm-above-mini lm-above-here" style={{ [side]: insets[side] + 22, bottom: insets.bottom + 14, inlineSize: MINI, blockSize: MINI }} aria-label={t("lab.above.here")} title={t("lab.above.here")} onClick={onAll}>
       <canvas ref={canvas} />
       <i style={{ left: l, top: t0, width: rt - l, height: b - t0 }} />
     </button>

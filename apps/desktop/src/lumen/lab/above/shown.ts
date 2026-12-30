@@ -12,7 +12,7 @@ export type Shown =
   | { of: "open"; nth: number }
   | { of: Exclude<WalkOf, "open"> }
   /** What she speaks of, or what the person wished to see. */
-  | { of: "led"; ids: readonly string[] };
+  | { of: "led"; ids: readonly string[]; read?: boolean };
 
 export interface Saying {
   lit: Lit[];
@@ -27,6 +27,13 @@ export interface Saying {
 }
 
 export function sayingOf(shown: Shown, lab: Lab, again: Again): Saying | null {
+  if (shown.of === "led" && shown.read) {
+    const [id] = shown.ids;
+    const point = id ? pointOf(lab, id) : undefined;
+    const text = point ? point.text : (lab.areas.find((a) => a.id === id)?.about ?? "");
+    const head = (id && calledOf(lab, id)) || "";
+    return { lit: shown.ids.map((id) => ({ id })), id: id ?? null, head, text: text !== head ? text : "", why: [], n: 1, nth: 0 };
+  }
   if (shown.of === "led") return { lit: shown.ids.map((id) => ({ id })), id: null, head: "", text: "", why: [], n: shown.ids.length, nth: 0 };
   const stops = stopsOf(shown.of, lab, again) ?? [];
   if (!stops.length) return null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { withAdded, type AboveDesign, type AbovePlace, type Impact } from "../../design";
-import { ringOf, spotAt } from "../../round";
+import { withAdded, type AboveDesign, type AbovePlace, type Impact } from "./design";
+import { ringOf, spotAt } from "./round";
 import { eyeAt, headOf, laneOf, lightOf, stepFrom, zoomAt, zoomFor } from "./light";
 
 const place = (id: string, up: string | null): AbovePlace => ({ id, up, name: id, text: "", state: "kept" });
