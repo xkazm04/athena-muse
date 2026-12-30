@@ -9547,7 +9547,11 @@ export const LAB_AREAS_MAX = 30;
 /** of the sentence the cards stand under */
 export const LAB_PARTS_MIN = 2;
 export const LAB_PARTS_MAX = 7;
-export const LAB_POINTS_MAX = 300;
+export const LAB_POINTS_MAX = 4000;
+export const LAB_NEXT_MAX = 12;
+/** what each part of a place should have, by name */
+export const LAB_EACH_MAX = 12;
+export const LAB_EACH_NAME_MAX = 30;
 /** px a branch of the map is moved at most, either way */
 export const LAB_SPOT_MAX = 200_000;
 /** `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted. */
@@ -9611,6 +9615,8 @@ export interface LabAreaAdd {
   beside?: string;
   /** what a picture of it would show: one plain scene, no writing in it */
   draw?: string;
+  /** see LabArea */
+  each?: string[];
 }
 
 export interface LabAreaChange {
@@ -9619,6 +9625,7 @@ export interface LabAreaChange {
   name?: string;
   about?: string;
   draw?: string;
+  each?: string[];
 }
 
 /** Its points go out with it. */
@@ -9668,6 +9675,11 @@ export interface LabPointAdd {
   name: string;
   /** what it decides, one or two sentences */
   text: string;
+  /** the point it is a part of; it stands in that one's area */
+  under?: string;
+  /** see LabPoint */
+  open?: boolean;
+  each?: string[];
   /** a named group within a large area */
   group?: string;
   /** how the known example does it, when this is done differently or taken over */
@@ -9684,6 +9696,8 @@ export interface LabPointChange {
   id: string;
   name?: string;
   text?: string;
+  open?: boolean;
+  each?: string[];
   group?: string;
   like?: string;
   /** hers, on a kept point: what the person changed that makes its words untrue */
@@ -9694,10 +9708,13 @@ export interface LabPointChange {
   sum?: LabSum;
 }
 
+/** With all that is under it. */
 export interface LabPointMove {
   do: "point_move";
   id: string;
   area: string;
+  /** the point it becomes a part of; omitted: right in the area */
+  under?: string;
 }
 
 export interface LabPointOut {
@@ -9785,6 +9802,8 @@ export interface LabArea {
   state: LabState;
   /** 0 to HUE_MAX: tells areas apart and means nothing else */
   hue: number;
+  /** what each thing right in it should have, by name: one that lacks it shows */
+  each?: string[];
   picture?: PictureRef;
 }
 
@@ -9797,6 +9816,11 @@ export interface LabPoint {
   origin: LabOrigin;
   /** the design's revision when its words last changed */
   at_rev: number;
+  /** the point it is a part of, in the same area; omitted: right in the area */
+  under?: string;
+  /** not decided: its text says what about, and only the person can */
+  open?: boolean;
+  each?: string[];
   group?: string;
   like?: string;
   sources?: LabSource[];
@@ -9818,6 +9842,19 @@ export interface LabClash {
   a: string;
   b: string;
   why: string;
+}
+
+/** Something only the person can decide, and what cannot go on before they did. */
+export interface LabWait {
+  id: string;
+  /** its own parts and what rests on it or on them, near and far */
+  waits: string[];
+}
+
+/** What a point should have as the ones beside it, and nobody wrote. */
+export interface LabLack {
+  id: string;
+  names: string[];
 }
 
 /** A point or an area taken out: named, so it can be asked back. */
@@ -10059,6 +10096,9 @@ export interface Lab {
   /** open ones */
   ideas: LabIdea[];
   out: LabOut[];
+  /** open points, the one most waits for first; at most LAB_NEXT_MAX */
+  next: LabWait[];
+  lacks: LabLack[];
   asks: LabAsk[];
   doing: LabDoing[];
   /** how many there are */

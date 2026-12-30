@@ -15,8 +15,8 @@ from athena.contracts import (
     LabTrouble,
     LabWorked,
 )
-from athena.lab import sums
-from athena.lab.changes import Design, alive
+from athena.lab import sums, waits
+from athena.lab.changes import Design, alive, lacks
 
 #: What a row keeps for the daemon alone.
 _OURS = ("why", "draw")
@@ -77,6 +77,8 @@ def wire(
         ],
         "ideas": [cast("Any", i) for i in design["ideas"].values() if i["state"] == "open"],
         "out": out,
+        "next": waits.waiting(design),
+        "lacks": [{"id": k, "names": names} for k, names in lacks(design).items()],
         "asks": asks,
         "doing": doing,
         "rounds": rounds,

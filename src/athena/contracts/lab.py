@@ -26,7 +26,10 @@ LAB_CHANGES_MAX = 40  # changes one answer of a model may hold
 LAB_AREAS_MAX = 30
 LAB_PARTS_MIN = 2  # of the sentence the cards stand under
 LAB_PARTS_MAX = 7
-LAB_POINTS_MAX = 300
+LAB_POINTS_MAX = 4000
+LAB_NEXT_MAX = 12
+LAB_EACH_MAX = 12  # what each part of a place should have, by name
+LAB_EACH_NAME_MAX = 30
 LAB_SPOT_MAX = 200_000  # px a branch of the map is moved at most, either way
 
 #: `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted.
@@ -74,6 +77,7 @@ class LabAreaAdd(TypedDict):
     about: str  # what it answers, a few words; by hand all the person wrote
     beside: NotRequired[str]  # an area it stands with once the cards are ordered
     draw: NotRequired[str]  # what a picture of it would show: one plain scene, no writing in it
+    each: NotRequired[list[str]]  # see LabArea
 
 
 class LabAreaChange(TypedDict):
@@ -82,6 +86,7 @@ class LabAreaChange(TypedDict):
     name: NotRequired[str]
     about: NotRequired[str]
     draw: NotRequired[str]
+    each: NotRequired[list[str]]
 
 
 class LabAreaOut(TypedDict):
@@ -126,6 +131,9 @@ class LabPointAdd(TypedDict):
     area: str
     name: str  # what the canvas shows, at most LAB_POINT_NAME_MAX
     text: str  # what it decides, one or two sentences
+    under: NotRequired[str]  # the point it is a part of; it stands in that one's area
+    open: NotRequired[bool]  # see LabPoint
+    each: NotRequired[list[str]]
     group: NotRequired[str]  # a named group within a large area
     like: NotRequired[str]  # how the known example does it, when this is done differently or taken over
     sources: NotRequired[list[LabSource]]
@@ -139,6 +147,8 @@ class LabPointChange(TypedDict):
     id: str
     name: NotRequired[str]
     text: NotRequired[str]
+    open: NotRequired[bool]
+    each: NotRequired[list[str]]
     group: NotRequired[str]
     like: NotRequired[str]
     follows: NotRequired[str]  # hers, on a kept point: what the person changed that makes its words untrue
@@ -148,9 +158,12 @@ class LabPointChange(TypedDict):
 
 
 class LabPointMove(TypedDict):
+    """With all that is under it."""
+
     do: Literal["point_move"]
     id: str
     area: str
+    under: NotRequired[str]  # the point it becomes a part of; omitted: right in the area
 
 
 class LabPointOut(TypedDict):
@@ -252,6 +265,7 @@ class LabArea(TypedDict):
     about: str
     state: LabState
     hue: int  # 0 to HUE_MAX: tells areas apart and means nothing else
+    each: NotRequired[list[str]]  # what each thing right in it should have, by name: one that lacks it shows
     picture: NotRequired[PictureRef]
 
 
@@ -263,6 +277,9 @@ class LabPoint(TypedDict):
     state: LabState
     origin: LabOrigin
     at_rev: int  # the design's revision when its words last changed
+    under: NotRequired[str]  # the point it is a part of, in the same area; omitted: right in the area
+    open: NotRequired[bool]  # not decided: its text says what about, and only the person can
+    each: NotRequired[list[str]]
     group: NotRequired[str]
     like: NotRequired[str]
     sources: NotRequired[list[LabSource]]
@@ -283,6 +300,20 @@ class LabClash(TypedDict):
     a: str
     b: str
     why: str
+
+
+class LabWait(TypedDict):
+    """Something only the person can decide, and what cannot go on before they did."""
+
+    id: str
+    waits: list[str]  # its own parts and what rests on it or on them, near and far
+
+
+class LabLack(TypedDict):
+    """What a point should have as the ones beside it, and nobody wrote."""
+
+    id: str
+    names: list[str]
 
 
 class LabOut(TypedDict):
@@ -485,6 +516,8 @@ class Lab(TypedDict):
     clashes: list[LabClash]
     ideas: list[LabIdea]  # open ones
     out: list[LabOut]
+    next: list[LabWait]  # open points, the one most waits for first; at most LAB_NEXT_MAX
+    lacks: list[LabLack]
     asks: list[LabAsk]
     doing: list[LabDoing]
     rounds: int  # how many there are

@@ -27,8 +27,8 @@ from athena.contracts import (
     LabToolName,
     LabWorked,
 )
-from athena.lab import offers, sums
-from athena.lab.changes import ABOUT_MAX, Design, alive, open_clashes
+from athena.lab import offers, sums, waits
+from athena.lab.changes import ABOUT_MAX, Design, alive, beneath, lacks, open_clashes, under, way_up
 from athena.lab.store import Kept
 
 ASKS_HEADING = "## Think lab: the next question of a design"
@@ -48,6 +48,7 @@ SAID_CHARS = 700  # of one thing they said, when it is not what the call is abou
 SHEET_WORDS = (450, 800)  # of the page she writes, as she is told
 TALK_CHARS = 1050  # her answer in the talk, as she is told
 NOWHERE_STEPS = 3  # things they said last that are searched for what stands nowhere
+CLOSE_MAX = 12  # points of the last step that are told whole in a design too long to tell
 GONE_SHOWN = 40  # what was taken out or refused, the newest
 SCENES_ASKED = 8  # areas without a scene that one call is asked for
 
@@ -68,10 +69,15 @@ NOTHING = Have()
 VOICE = """You are Athena. You and one person design something large together, from an empty page, section \
 by section. The design is a canvas of areas, and each area holds points.
 - An area is a section of the project, named by the thing itself in 1 to 3 words.
-- A point is one decision. Its name alone stands on the canvas, so the name says what was decided in 3 to 6 \
-words: "A lost game costs nothing", never "Handling of losses". Its text says it exactly, in one or two \
-sentences, with the rule or the number. It says what holds, never that something is open or not known yet: \
-that is a question, or a figure without a number.
+- A point is one place of the design: a decision, or a thing that has parts of its own. It stands in an area \
+or under another point, and that as deep as the matter goes, as in the papers of somebody who does this for \
+a living: a boss of a game has its moves, and each move has its warning and what beats it; a shop has its \
+days, a day has its shifts.
+- Its name alone stands on the canvas. A decision's name says what was decided in 3 to 6 words: "A lost game \
+costs nothing", never "Handling of losses". A thing or a part is called what it is called: "The ferryman", \
+"His voice". Its text says it exactly, in one or two sentences, with the rule or the number.
+- open: only the person can decide it and they have not; its text says what about. Everything else says what \
+holds; what is merely not known yet is a figure without a number.
 - kept: the person decided it. draft: yours, faint until they keep it.
 Use plain words that both a newcomer and an expert follow at once: no jargon, no riddles, no praise, no \
 sales talk.
@@ -87,6 +93,11 @@ stands next to; only once the cards stand under a sentence"}}
 {{"do":"point_add","id":"p_short_name","area":"a_x","name":"what was decided, at most \
 {LAB_POINT_NAME_MAX - 6} characters","text":"one or two sentences","like":"only when the person named a \
 known example: how that one does it"}}
+   "under":"p_y" instead of an area makes it a part of that point. "open":true: nobody decided it, and only \
+the person can. "each":["Wants","Hides","Voice"], on an area or a point: what every thing right under it \
+should have, in the order one reads it, for things of one kind that are made alike (characters, machines, \
+branches). One that lacks such a part shows an empty place on the canvas, so never add a point only to say \
+that something is missing; a part that fills it bears exactly that name
    A point may also hold what was told and what follows from it by arithmetic:
    "fact":true when it is something the person told about how things are, which nobody decides
    "figures":[{{"key":"rent","n":2350,"unit":"EUR a month"}},{{"key":"until","day":"2027-03-31"}},\
@@ -97,8 +108,10 @@ brackets over figures (p_x.key), over what other sums come to (p_x) and over num
 number of days. "most" or "least", when there is one: the limit, a rule too. You never work a sum out: write \
 {{p_x}} in a text where what it comes to belongs, and it is filled in, today and when a figure changes
 {{"do":"point_change","id":"p_x","name":"the new name, whenever the old one is no longer true","text":"the \
-new text, whole"}}, with "figures" that changed or are new, "sum" or "fact" when those do
-{{"do":"point_move","id":"p_x","area":"a_y"}}   {{"do":"point_out","id":"p_x","why":"..."}}
+new text, whole"}}, with "figures" that changed or are new, "sum" or "fact" when those do, and "open":false \
+once it is decided
+{{"do":"point_move","id":"p_x","area":"a_y"}}, or "under":"p_y", with all its parts
+   {{"do":"point_out","id":"p_x","why":"..."}}
 {{"do":"link","point":"p_x","on":"p_y","why":"why x would fall if y went; on a tie that is there, its new \
 reason"}}   \
 {{"do":"unlink","point":"p_x","on":"p_y"}}
@@ -214,8 +227,10 @@ out at a glance.
 person's.
 - Of the changes above you use area_add, point_add, link, clash and clash_over, and point_change and \
 point_out on your own drafts. What is kept you never move, and change or take out only as said above.
-- Usually two to six for all areas together. None is a right answer when nothing is missing: then \
-"changes" is [].
+- Go deep where the person stands and stay out of the rest: break down what they last spoke about as \
+somebody would who has built such a thing before, its parts and the parts of those, each specific to this \
+project. A part that would be the same in any other project is not worth a place.
+- None is a right answer when nothing is missing: then "changes" is [].
 
 Answer with one JSON object and nothing else: {{"changes":[...],"holds":[]}}"""
 
@@ -361,6 +376,10 @@ way. One they only ask about, or do not mention, goes into neither.
 Look at the questions that wait on the canvas. When they were answering one and it is still unanswered \
 beside all they said, add "still_open":true. One that their words have answered, or whose options no longer \
 all make sense beside what they said, is over: give its number in "over".
+- "What next?": the open place most hangs on, told below, is usually it. Say what waits for it and which way \
+you lean, and name it as "fork". When something new comes in, say first what of the design cannot stay as \
+it is, by name, then what has to be made anew, then what only needs a look.
+
 "steps" moves the canvas while they read "said": one for each of its first sentences, in order, such as \
 {{"ids":["p_x"],"near":"near"}}. "ids": what that sentence is about, by the ids below. "near": "near" to \
 read a point, "area" for an area with all in it, "whole" for several things from afar. Leave "steps" out \
@@ -383,8 +402,11 @@ say. Your answer is told so that you know what was meant; nothing in it is their
 {CHANGES}
 
 {ON_CANVAS}
-- Few and whole: one matter is one point. What belongs to a point that is there goes into that point; a new \
-one is for a new matter. A tie only where the one would really fall with the other, one or two for a point.
+- One matter is one point, and what it consists of stands under it, never in a long text and never beside \
+it. What they say while they stand at a place belongs under that place unless it plainly speaks of another.
+- What they leave open and others hang on is a point with "open":true.
+- When they speak of a second thing of the same kind, say on what holds both what "each" should have.
+- A tie only where the one would really fall with the other, one or two for a point.
 
 Ideas, only when it is said at the end that they asked for some: "ideas" holds as many, each {IDEA}. Each \
 surprises, comes from this project's own points, and carries the changes that would make it real on the \
@@ -621,35 +643,60 @@ def _numbers(point: dict[str, Any], worked: dict[str, LabWorked]) -> list[str]:
     return out
 
 
+#: How much of an area is told, from all of it to little: `near` also says why each tie holds, `whole` has
+#: every text, `names` none, and the numbers are how many levels keep their names.
+_TOLD: tuple[str | int, ...] = ("near", "whole", "names", 2, 1)
+
+
 def _area(
     design: Design,
     key: str,
-    near: bool,
-    whole: bool,
+    how: str | int,
     by_name: Collection[str] = (),
     worked: dict[str, LabWorked] | None = None,
+    close: Collection[str] = (),
 ) -> str:
-    """One area, each point on a line; `near` also tells why each of its links holds. `by_name`: the points
-    told by their name alone."""
-    row = design["areas"][key]
+    """One area, each point on a line and its parts further in. `by_name`: the points told by their name
+    alone; `close`: those told whole however little of the area is."""
+    row, points = design["areas"][key], design["points"]
+    kids, empty = under(points), lacks(design)
     draft = " [draft]" if row["state"] == "draft" else ""
     lines = [f'AREA {key} "{row["name"]}"{draft}: {LOOSE if key == LAB_LOOSE else row["about"]}']
-    for p in _points(design, key):
-        fact = ", told" if p.get("fact") else ""
-        name = f"  {p['id']} [{p['state']}{fact}] {p['name']}"
+    if row.get("each"):
+        lines.append(f"  each of these should have: {', '.join(row['each'])}")
+
+    def tell(p: dict[str, Any], deep: int) -> None:
+        pad, mine = "  " * deep, p["id"] in close
+        said = [p["state"], *(["open"] if p.get("open") else []), *(["told"] if p.get("fact") else [])]
+        name = f"{pad}{p['id']} [{', '.join(said)}] {p['name']}"
         if p["id"] in by_name:
             lines.append(f"{name} (found on a page)")
-            continue
-        if not whole:
+        elif not mine and how not in ("near", "whole"):
             lines.append(name)
-            continue
-        links = [x for x in design["links"].values() if x["point"] == p["id"] and alive(x)]
-        rests = [x for x in links if alive(design["points"].get(x["on"]))]
-        said = f" (rests on {', '.join(x['on'] for x in rests)})" if rests and not near else ""
-        lines += [f"{name}: {p['text']}{said}", *_numbers(p, worked or {})]
-        if near and p.get("like"):
-            lines.append(f"    the known example: {p['like']}")
-        lines += [f"    rests on {x['on']}: {x['why']}" for x in rests if near]
+        else:
+            links = [x for x in design["links"].values() if x["point"] == p["id"] and alive(x)]
+            rests = [x for x in links if alive(points.get(x["on"]))]
+            near = how == "near" or mine
+            on = f" (rests on {', '.join(x['on'] for x in rests)})" if rests and not near else ""
+            lines.append(f"{name}: {p['text']}{on}")
+            lines.extend(f"{pad[2:]}{line}" for line in _numbers(p, worked or {}))
+            if near and p.get("like"):
+                lines.append(f"{pad}  the known example: {p['like']}")
+            lines.extend(f"{pad}  rests on {x['on']}: {x['why']}" for x in rests if near)
+            if p.get("each"):
+                lines.append(f"{pad}  each of these should have: {', '.join(p['each'])}")
+            if near and p["id"] in empty:
+                lines.append(f"{pad}  nobody wrote its: {', '.join(empty[p['id']])}")
+        parts = [points[k] for k in kids.get(p["id"], [])]
+        shown = parts if not isinstance(how, int) or deep < how else [x for x in parts if x["id"] in close]
+        for x in shown:
+            tell(x, deep + 1)
+        if left := len(beneath(points, p["id"])) - sum(1 + len(beneath(points, x["id"])) for x in shown):
+            lines.append(f"{pad}  ({left} more under it)")
+
+    for p in _points(design, key):
+        if not p.get("under"):
+            tell(p, 1)
     return "\n".join(lines)
 
 
@@ -657,28 +704,58 @@ def _points(design: Design, area: str) -> list[dict[str, Any]]:
     return [p for p in design["points"].values() if p["area"] == area and alive(p)]
 
 
+def _close(design: Design, at: Collection[str]) -> set[str]:
+    """What is told whole whatever the length: these points, what they are parts of, and their own parts."""
+    points, kids = design["points"], under(design["points"])
+    out: set[str] = set()
+    for k in at:
+        if alive(points.get(k)):
+            out |= {k, *way_up(points, k), *kids.get(k, [])}
+    return out
+
+
 def design_text(
-    design: Design, near: Collection[str], most: int = DESIGN_CHARS, by_name: Collection[str] = ()
+    design: Design,
+    near: Collection[str],
+    most: int = DESIGN_CHARS,
+    by_name: Collection[str] = (),
+    at: Collection[str] = (),
 ) -> tuple[str, int]:
-    """The design, `near` areas in full, and how many texts were left out to stay under `most`."""
+    """The design, `near` areas in full, and how many points were told by name or not at all to stay under
+    `most`. `at`: the points the call is about."""
     areas = [k for k, a in design["areas"].items() if alive(a)]
     if not areas:
         return "The design is empty.", 0
-    worked = sums.worked(design)
-    told = {k: _area(design, k, k in near, True, by_name, worked) for k in areas}
+    worked, close = sums.worked(design), _close(design, at)
+    told = {k: _area(design, k, "near" if k in near else "whole", by_name, worked, close) for k in areas}
     newest = {k: max((p["at_rev"] for p in _points(design, k)), default=0) for k in areas}
     short: list[str] = []
-    for key in sorted(areas, key=lambda k: (k in near, newest[k])):  # the farthest first
-        if sum(len(t) + 1 for t in told.values()) <= most:
-            break
-        told[key] = _area(design, key, False, False, by_name)
-        short.append(key)
-    left = sum(len(_points(design, k)) for k in short)
+    farthest = sorted(areas, key=lambda k: (k in near, newest[k]))
+    for how in _TOLD[2:]:
+        for key in farthest:
+            if sum(len(t) + 1 for t in told.values()) <= most:
+                break
+            told[key] = _area(design, key, how, by_name, worked, close)
+            short.append(key)
+    short = list(dict.fromkeys(short))
+    left = sum(p["id"] not in close for k in short for p in _points(design, k))
     out = "\n".join(told[k] for k in areas)
     if short:
         names = ", ".join(short)
         out = f"To keep this short, {left} points in these areas stand here by name only: {names}.\n{out}"
     return out, left
+
+
+def _waits(design: Design) -> list[str]:
+    """What only the person can decide, and what hangs on it."""
+    points = design["points"]
+    out: list[str] = []
+    for w in waits.waiting(design):
+        names = ", ".join(points[k]["name"] for k in w["waits"][:6])
+        more = f", and {len(w['waits']) - 6} more" if len(w["waits"]) > 6 else ""
+        said = f"waited for by {names}{more}" if names else "nothing waits for it"
+        out.append(f"- {w['id']} {points[w['id']]['name']}: {said}")
+    return out
 
 
 def _open_clashes(design: Design) -> list[str]:
@@ -843,6 +920,15 @@ def _nowhere(kept: Kept, rounds: list[LabRound]) -> list[str]:
     return [_quoted(s) for text in reversed(said) for s in sums.nowhere(text, kept["design"])]
 
 
+def _touched(design: Design, rounds: Iterable[LabRound]) -> list[str]:
+    """The points the last step that moved any changed."""
+    for r in rounds:
+        ids = [c["id"] for c in r["changed"] if c["id"] in design["points"]]
+        if ids and not r.get("taken_back"):
+            return ids[:CLOSE_MAX]
+    return []
+
+
 def near(design: Design, rounds: Iterable[LabRound], steps: int = 2) -> set[str]:
     """The areas the last steps touched."""
     points, areas = design["points"], design["areas"]
@@ -869,11 +955,12 @@ def _user(
     by_name: Collection[str] = (),
     wished: Iterable[str] = (),
     offered: bool = False,
+    at: Collection[str] = (),
 ) -> str:
     """`wished`: see `words`; numbered after the questions that wait. `offered`: with the changes of what
-    waits in her offer."""
+    waits in her offer. `at`: the points it is about, beside those of the last step."""
     design = kept["design"]
-    text, _ = design_text(design, close, by_name=by_name)
+    text, _ = design_text(design, close, by_name=by_name, at=[*at, *_touched(design, rounds)])
     parts = [f"The person's sentence: {_quoted(kept['sentence'], len(kept['sentence']))}", ""]
     parts += ["THE DESIGN", wrap_untrusted(text, "design"), _order(kept, rounds)]
     if design["look"]:
@@ -882,6 +969,7 @@ def _user(
     asked += [f"one about {_quoted(w)}, which they asked for and you are still writing" for w in wished]
     everywhere = [
         ("OPEN CLASHES", _open_clashes(design)),
+        ("OPEN, AND ONLY THEY CAN DECIDE IT, what most waits for first", _waits(design)),
         ("SO FAR", _steps(design, rounds)),
         ("WHAT YOU SAID LAST", _said_last(rounds)),
         ("QUESTIONS THAT WAIT FOR THEM", [f"{n}. {a}" for n, a in enumerate(asked, 1)]),
@@ -1092,7 +1180,7 @@ def words(
         ("NOW", [*([OFFER_WAITS] if kept.get("offer") else []), *now]),
     ]
     by_name = _found_by_name(kept, about)
-    told = _user(kept, rounds, close, sections, by_name=by_name, wished=wished, offered=True)
+    told = _user(kept, rounds, close, sections, by_name=by_name, wished=wished, offered=True, at=about)
     return _messages(WORDS, told)
 
 
@@ -1104,7 +1192,15 @@ def _asked_of(ask: dict[str, Any], verb: str) -> str:
 def _pointed(design: Design, about: list[str]) -> list[str]:
     rows = {**design["areas"], **design["points"]}
     named = [f"{k} {_quoted(rows[k]['name'])}" for k in about if k in rows]
-    return [f"They point at: {', '.join(named)}"] if named else []
+    ways = [f"They stand at {_way(design, k)}" for k in about if design["points"].get(k, {}).get("under")]
+    return [f"They point at: {', '.join(named)}", *ways] if named else []
+
+
+def _way(design: Design, key: str) -> str:
+    """From its area down to it, by name."""
+    points = design["points"]
+    names = [points[k]["name"] for k in (*reversed(way_up(points, key)), key)]
+    return " > ".join([design["areas"][points[key]["area"]]["name"], *names])
 
 
 def talk(
@@ -1142,7 +1238,7 @@ def talk(
         ("NOW", now),
     ]
     close = near(design, rounds) | {rows[k].get("area", k) for k in about}
-    told = _user(kept, rounds, close, sections, by_name=_found_by_name(kept, about), wished=wished)
+    told = _user(kept, rounds, close, sections, by_name=_found_by_name(kept, about), wished=wished, at=about)
     return _messages(TALK, told)
 
 

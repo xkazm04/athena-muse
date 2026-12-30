@@ -26,6 +26,8 @@ from athena.contracts import (
     LAB_AREA_NAME_MAX,
     LAB_AREAS_MAX,
     LAB_CHANGES_MAX,
+    LAB_EACH_MAX,
+    LAB_EACH_NAME_MAX,
     LAB_LOOSE,
     LAB_OWN_TEXT_MAX,
     LAB_PARTS_MAX,
@@ -129,6 +131,47 @@ def hue_worn(row: dict[str, Any]) -> int:
     """The colour an area has for good."""
     hue: int = row["hue"]
     return _ONCE.get(hue, hue)
+
+
+def under(points: dict[str, Any]) -> dict[str, list[str]]:
+    """What stands right under each point, of what is alive, in the order it came."""
+    out: dict[str, list[str]] = {}
+    for key, row in points.items():
+        if alive(row) and row.get("under"):
+            out.setdefault(row["under"], []).append(key)
+    return out
+
+
+def beneath(points: dict[str, Any], key: str) -> list[str]:
+    """All that is a part of it, near and far."""
+    kids, out = under(points), [key]
+    for at in out:  # grows while it is read
+        out += kids.get(at, [])
+    return out[1:]
+
+
+def way_up(points: dict[str, Any], key: str) -> list[str]:
+    """The points it is a part of, the nearest first."""
+    out: list[str] = []
+    at = points[key].get("under")
+    while at and at not in out:
+        out.append(at)
+        at = points[at].get("under")
+    return out
+
+
+def lacks(design: Design) -> dict[str, list[str]]:
+    """What a point should have as the ones beside it, and nobody wrote: names, by the point."""
+    points, kids = design["points"], under(design["points"])
+    out: dict[str, list[str]] = {}
+    for key, row in points.items():
+        home = points[row["under"]] if row.get("under") else design["areas"].get(row["area"])
+        if not alive(row) or not home or not home.get("each"):
+            continue
+        has = {points[k]["name"].casefold() for k in kids.get(key, [])}
+        if missing := [n for n in home["each"] if n.casefold() not in has]:
+            out[key] = missing
+    return out
 
 
 def _next_hue(areas: dict[str, Any]) -> int:
@@ -278,8 +321,13 @@ class _Work:
     def state(self) -> LabState:
         return "draft" if self.source in ("draft", "page") else "kept"
 
-    def fresh_name(self, name: str, text: str, but: str | None = None) -> str:
-        worn = {row["name"].casefold() for key, row in self.design[name].items() if key != but and alive(row)}
+    def fresh_name(self, name: str, text: str, but: str | None = None, under: str | None = None) -> str:
+        """Parts of one thing have names of their own; parts of two things may share one."""
+        worn = {
+            row["name"].casefold()
+            for key, row in self.design[name].items()
+            if key != but and alive(row) and row.get("under") == under
+        }
         if text.casefold() not in worn:
             return text
         if self.source != "hand":
@@ -335,7 +383,7 @@ class _Work:
         name = self.fresh_name("areas", _text(c["name"], LAB_AREA_NAME_MAX, "the name"))
         about = _text(c["about"], self.text_max(ABOUT_MAX), "what it is about")
         beside = self.find("areas", c["beside"], "area") if c.get("beside") else None
-        draw = _maybe(c, "draw", LOOK_MAX)
+        draw, each = _maybe(c, "draw", LOOK_MAX), _each(c.get("each"))
         key = self.mint("areas", c["id"])
         row = {
             "id": key,
@@ -347,6 +395,8 @@ class _Work:
         }
         if draw:
             row["draw"] = draw
+        if each:
+            row["each"] = each
         self.put("areas", key, row)
         self.mark(key, "new")
         if beside:
@@ -359,7 +409,9 @@ class _Work:
         about = _maybe(c, "about", self.text_max(ABOUT_MAX))
         new = {"name": _maybe(c, "name", LAB_AREA_NAME_MAX), "about": about}
         new["draw"] = _maybe(c, "draw", LOOK_MAX)
-        said = {k: v for k, v in new.items() if v is not None}
+        said: dict[str, Any] = {k: v for k, v in new.items() if v is not None}
+        if (each := _each(c.get("each"))) is not None:
+            said["each"] = each
         if "name" in said:
             said["name"] = self.fresh_name("areas", str(said["name"]), but=key)
         self.not_stale("areas", key)
@@ -380,9 +432,11 @@ class _Work:
     def point_add(self, c: dict[str, Any]) -> None:
         if sum(alive(p) for p in self.design["points"].values()) >= LAB_POINTS_MAX:
             raise Unfit(f"there are {LAB_POINTS_MAX} points already")
-        area = self.mine_alone(self.find("areas", c["area"], "area"))
+        up = self.find("points", c["under"], "point") if c.get("under") else None
+        home = self.design["points"][up]["area"] if up else self.find("areas", c["area"], "area")
+        area = self.mine_alone(home)
         c = self.own_words(c, "text", LAB_POINT_NAME_MAX)
-        name = self.fresh_name("points", _text(c["name"], LAB_POINT_NAME_MAX, "the name"))
+        name = self.fresh_name("points", _text(c["name"], LAB_POINT_NAME_MAX, "the name"), under=up)
         text = _text(c["text"], self.text_max(), "the text")
         more = {"group": _maybe(c, "group", GROUP_MAX), "like": _maybe(c, "like", LAB_TEXT_MAX)}
         figures = _figures(c.get("figures"))
@@ -404,6 +458,12 @@ class _Work:
             row["sources"] = sources
         if c.get("fact") is True:
             row["fact"] = True
+        if up:
+            row["under"] = up
+        if c.get("open") is True:
+            row["open"] = True
+        if each := _each(c.get("each")):
+            row["each"] = each
         if figures:
             row["figures"] = figures
         self.put("points", key, row)
@@ -414,7 +474,16 @@ class _Work:
             del self.before["points"][key]
             raise
         self.mark(key, "new")
-        self.keep_area(area)
+        self.keep_home(key)
+
+    def keep_home(self, key: str) -> None:
+        """What holds something kept is kept: the points it is a part of, and its area."""
+        points = self.design["points"]
+        for up in way_up(points, key) if points[key]["state"] == "kept" else []:
+            if points[up]["state"] == "draft":
+                self.put("points", up, {**points[up], "state": "kept"})
+                self.mark(up, "kept")
+        self.keep_area(points[key]["area"])
 
     def keep_area(self, area: str) -> None:
         """An area that holds something kept is kept."""
@@ -440,6 +509,10 @@ class _Work:
         said: dict[str, Any] = {k: v for k, v in new.items() if v is not None}
         if isinstance(c.get("fact"), bool) and c["fact"] != row.get("fact", False):
             said["fact"] = c["fact"]
+        if isinstance(c.get("open"), bool) and c["open"] != row.get("open", False):
+            said["open"] = c["open"]
+        if (each := _each(c.get("each"))) is not None and each != row.get("each"):
+            said["each"] = each
         if given_ := _figures(c.get("figures")):
             had = {f["key"]: f for f in row.get("figures", [])}
             said["figures"] = list({**had, **{f["key"]: f for f in given_}}.values())[:FIGURES_MAX]
@@ -453,16 +526,20 @@ class _Work:
         if all(row.get(k) == v for k, v in said.items()) and not c.get("sum"):
             raise Unfit("it changes nothing")
         if "name" in said:
-            said["name"] = self.fresh_name("points", str(said["name"]), but=key)
+            said["name"] = self.fresh_name("points", str(said["name"]), but=key, under=row.get("under"))
         state = row["state"] if follows else self.state
-        self.put("points", key, {**row, **said, "state": state, "at_rev": self.rev})
+        new_row = {**row, **said, "state": state, "at_rev": self.rev}
+        for bare in ("open", "each"):  # settled, or expected no more: it says nothing of either
+            if not new_row.get(bare, True):
+                del new_row[bare]
+        self.put("points", key, new_row)
         try:
             self.reckon(key, said.get("text"), c.get("sum"))
         except Unfit:
             self.design["points"][key] = row
             raise
         self.mark(key, "changed")
-        self.keep_area(row["area"])
+        self.keep_home(key)
 
     def reckon(self, key: str, text: str | None, sum_: Any) -> None:
         """The point's sum, and the braces of its text, with every point they name as the design has it."""
@@ -507,21 +584,32 @@ class _Work:
 
     def point_move(self, c: dict[str, Any]) -> None:
         key = self.find("points", c["id"], "point")
-        area = self.mine_alone(self.find("areas", c["area"], "area"))
-        row = self.design["points"][key]
-        if row["area"] == area:
+        points, row = self.design["points"], self.design["points"][key]
+        up = self.find("points", c["under"], "point") if c.get("under") else None
+        area = self.mine_alone(points[up]["area"] if up else self.find("areas", c["area"], "area"))
+        if row["area"] == area and row.get("under") == up:
             raise Unfit("it is there already")
-        moved = {k: v for k, v in row.items() if k != "group"}  # a group belongs to the area it left
-        self.put("points", key, {**moved, "area": area, "at_rev": self.rev})
+        parts = beneath(points, key)
+        if up == key or up in parts:
+            raise Unfit("a point cannot be a part of itself")
+        # a group belongs to the area it left
+        moved = {k: v for k, v in row.items() if k not in ("group", "under")}
+        name = self.fresh_name("points", row["name"], but=key, under=up)
+        put = {**moved, "name": name, "area": area, "at_rev": self.rev}
+        self.put("points", key, {**put, "under": up} if up else put)
+        for part in parts:
+            if points[part]["area"] != area:
+                self.put("points", part, {**points[part], "area": area})
         self.mark(key, "changed")
         if row["state"] == "kept":
-            self.keep_area(area)
+            self.keep_home(key)
 
     def leave(self, key: str, why: str) -> None:
-        self.put(
-            "points", key, {**self.design["points"][key], "state": "out", "why": why, "at_rev": self.rev}
-        )
-        self.mark(key, "out")
+        """What is a part of it goes with it."""
+        points = self.design["points"]
+        for k in [key, *beneath(points, key)]:
+            self.put("points", k, {**points[k], "state": "out", "why": why, "at_rev": self.rev})
+            self.mark(k, "out")
 
     def point_out(self, c: dict[str, Any]) -> None:
         key, served = self.find("points", c["id"], "point"), str(c.get("follows"))
@@ -613,15 +701,22 @@ class _Work:
         self.single("look", _text(c["words"], LOOK_MAX, "the look"))
 
     def do(self, raw: Any) -> None:
-        change: dict[str, Any] = dict(clean(raw))
+        change: dict[str, Any] = dict(clean(self.homed(raw)))
         if change["do"] not in MAY[self.source]:
             raise Unfit(f"{self.source} may not do {change['do']}")
         getattr(self, change["do"])(change)
 
+    def homed(self, raw: Any) -> Any:
+        """A point that is a part of another needs no area said: it is that one's."""
+        if isinstance(raw, dict) and raw.get("under") and raw.get("do") in ("point_add", "point_move"):
+            up = self.design["points"][self.find("points", raw["under"], "point")]
+            return {**raw, "area": up["area"]}
+        return raw
+
     def exactly(self, raw: Any) -> dict[str, Any] | None:
         """The change with every id it names as the design has it; None for an area that is there already,
         which is then the one meant."""
-        c: dict[str, Any] = dict(clean(raw))
+        c: dict[str, Any] = dict(clean(self.homed(raw)))
         do = c["do"]
         if do == "area_add":
             name = _text(c["name"], LAB_AREA_NAME_MAX, "the name").casefold()
@@ -630,7 +725,8 @@ class _Work:
             if there is not None:
                 self.ids[str(c["id"])] = self.ids[self.shaped(str(c["id"]), "areas")] = there
                 return None
-        kinds = {"area": "areas", "beside": "areas"} | dict.fromkeys(("point", "on", "a", "b"), "points")
+        kinds = {"area": "areas", "beside": "areas"}
+        kinds |= dict.fromkeys(("point", "on", "a", "b", "under"), "points")
         if not do.endswith("_add"):
             kinds["id"] = "areas" if do.startswith("area") else "points"
         if do in ("point_add", "point_change"):
@@ -771,6 +867,17 @@ def _figures(raw: Any) -> list[dict[str, Any]]:
     return list(out.values())
 
 
+def _each(raw: Any) -> list[str] | None:
+    """The names every part of a place should have, each once; None when nothing is said about it."""
+    if not isinstance(raw, list):
+        return None
+    names = [" ".join(str(n).split())[:LAB_EACH_NAME_MAX] for n in raw]
+    met: dict[str, str] = {}
+    for n in names:
+        met.setdefault(n.casefold(), n)  # of two that differ only in capitals the first is meant
+    return [n for n in met.values() if n][:LAB_EACH_MAX]
+
+
 def _sources(raw: Any) -> list[dict[str, str]]:
     out = []
     for s in raw if isinstance(raw, list) else []:
@@ -866,7 +973,7 @@ def keep(design: Design, ids: Iterable[str], rev: int, *, keep: bool) -> Applied
             if keep:
                 work.put("points", point, {**row, "state": "kept"})
                 work.mark(point, "kept")
-                work.keep_area(row["area"])
+                work.keep_home(point)
             else:
                 work.leave(point, "")
         if area is not None and area["state"] == "draft":

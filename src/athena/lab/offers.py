@@ -103,7 +103,7 @@ def _grouped(
 def _refs(change: Any) -> set[str]:
     """What a change names that has to be there before it."""
     own = () if change["do"] in ("point_add", "area_add") else ("id",)
-    out = {change[k] for k in (*own, "area", "beside", "point", "on", "a", "b") if k in change}
+    out = {change[k] for k in (*own, "area", "beside", "under", "point", "on", "a", "b") if change.get(k)}
     named = f"{change.get('text', '')} {change['sum']}" if "sum" in change else str(change.get("text", ""))
     out |= {p for p, _ in (sums.refs(named) if "sum" in change else sums.braced(named))} - {change.get("id")}
     if change["do"] == "order":
@@ -320,14 +320,14 @@ def would(design: Design, part: Part) -> str:
     for c in in_numbers(design, part["changes"]):
         match c["do"]:
             case "point_add":
-                said.append(f"new in {name(c['area'])}: {c['name']}: {c['text']}")
+                said.append(f"new in {name(c.get('under') or c['area'])}: {c['name']}: {c['text']}")
             case "area_add":
                 said.append(f"a new area: {c['name']}: {c['about']}")
             case "point_change" | "area_change":
                 new = [c[k] for k in ("name", "text", "about") if c.get(k)]
                 said.append(f"{name(c['id'])} would say: {': '.join(new)}")
             case "point_move":
-                said.append(f"{name(c['id'])} would move to {name(c['area'])}")
+                said.append(f"{name(c['id'])} would move to {name(c.get('under') or c['area'])}")
             case "point_out" | "area_out":
                 said.append(f"{name(c['id'])} would go")
             case "link":

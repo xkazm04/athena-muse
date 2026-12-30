@@ -10,6 +10,8 @@
   "clashes": [],
   "ideas": [],
   "out": [],
+  "next": [],
+  "lacks": [],
   "asks": [],
   "doing": [
    {
@@ -263,6 +265,8 @@
    }
   ],
   "out": [],
+  "next": [],
+  "lacks": [],
   "asks": [
    {
     "id": "q_loss",
@@ -791,6 +795,8 @@
   "clashes": [],
   "ideas": [],
   "out": [],
+  "next": [],
+  "lacks": [],
   "asks": [
    {
     "id": "q_order",
@@ -1305,6 +1311,8 @@
   "clashes": [],
   "ideas": [],
   "out": [],
+  "next": [],
+  "lacks": [],
   "asks": [
    {
     "id": "q_look",
@@ -2885,6 +2893,8 @@
    }
   ],
   "out": [],
+  "next": [],
+  "lacks": [],
   "asks": [
    {
     "id": "q_clash",
