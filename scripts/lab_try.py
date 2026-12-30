@@ -91,7 +91,7 @@ def lay(data: Path, which: str) -> dict[str, str]:
     asks = [{k: v for k, v in a.items() if k != "touches"} for a in made["asks"]]
     for ask in asks:
         ask["options"] = [{k: v for k, v in o.items() if k != "touches"} for o in ask["options"]]
-    asks.sort(key=lambda a: a["id"] != FRONT[which])
+    asks.sort(key=lambda a: a["id"] != FRONT.get(which))
 
     data.mkdir(parents=True, exist_ok=True)
     daemon = Daemon.open(data, peers=False)
@@ -108,7 +108,7 @@ def lay(data: Path, which: str) -> dict[str, str]:
                 "design": design,
                 "asks": asks,
                 "skipped": skipped,
-                "ideas_made": max(int(k.removeprefix("i_")) for k in design["ideas"]),
+                "ideas_made": max((int(k.removeprefix("i_")) for k in design["ideas"]), default=0),
                 "drafted": list(design["areas"]),
             },
         )
@@ -167,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("what", choices=("seed", "lay", "list", "serve"))
     parser.add_argument("data", type=Path)
-    parser.add_argument("--design", choices=tuple(FRONT), default="clinic")
+    parser.add_argument("--design", default="clinic", help="the name of a file in bench/canvas/designs")
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--origin", default="")
     parser.add_argument("--scripted", action="store_true")

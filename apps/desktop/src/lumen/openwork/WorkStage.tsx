@@ -7,6 +7,8 @@ import * as api from "../../lib/api";
 import type { AgentRun, Goal, SpaceSummary } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
 import { t } from "../locale/t";
+import { FolderHere } from "../both/Folder";
+import { having, useBoth } from "../both/read";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { AwakeLine, NightOffers } from "../standing/Awake";
@@ -15,7 +17,7 @@ import { useStanding } from "../standing/state";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { usePlans, useRoadmap, useRuns, useVersions } from "./data";
-import { keptRuns, mayRun, undropped, waitingRuns } from "./model";
+import { heldElsewhere, keptRuns, mayRun, undropped, waitingRuns } from "./model";
 import { HowControls, HowSummary, LastNight, NightControls, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
 import { OwnWork } from "./own";
 import { RoadmapBody } from "./roadmap";
@@ -35,6 +37,7 @@ function Work({ project }: { project: SpaceSummary }) {
   const [runsLoad, reloadRuns] = useRuns(project.id, project.updated);
   const [plansLoad, reloadPlans] = usePlans();
   const [versionsLoad, reloadVersions] = useVersions(project.id, project.updated, !!(handle.load.state === "ready" && handle.load.data.folder));
+  const both = useBoth(project.id);
   const [refused, setRefused] = useState("");
   const plan = handle.load.state === "ready" ? handle.load.data : null;
   const problem = handle.refusal || refused;
@@ -100,6 +103,11 @@ function Work({ project }: { project: SpaceSummary }) {
     seenPlan.current = plan;
   }, [plan, reloadRuns]);
 
+  // on another computer of the person too: what its runs hold, and whether this one still lacks the folder
+  const shared = both.load.state === "ready" ? both.load.data : null;
+  const elsewhere = runsLoad.state === "ready" ? runsLoad.data.elsewhere : [];
+  const homeless = !closed && !!plan && shared?.folder_missing ? shared : null;
+
   const built = runsLoad.state === "ready" && runsLoad.data.built;
   const canRun = built && !closed && !!plan && mayRun(plan) && !!plan.folder;
   const waiting = runsLoad.state === "ready" ? waitingRuns(runsLoad.data.runs) : null;
@@ -120,7 +128,7 @@ function Work({ project }: { project: SpaceSummary }) {
     span: 6,
     rows: 2,
     ...roadmapState(),
-    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} waiting={waiting} kept={runsLoad.state === "ready" ? keptRuns(runsLoad.data.runs) : undefined} swarm={swarm.ofGoal} /> : undefined,
+    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} waiting={waiting} kept={runsLoad.state === "ready" ? keptRuns(runsLoad.data.runs) : undefined} held={heldElsewhere(elsewhere, shared ? having(shared) : undefined)} swarm={swarm.ofGoal} /> : undefined,
     more: plan
       ? () => (
           <div className="ow-stack">
@@ -174,16 +182,16 @@ function Work({ project }: { project: SpaceSummary }) {
       ? { state: "loading", wait: t("openwork.runs.reading") }
       : runsLoad.state === "problem"
         ? { state: "error", problem: runsLoad.reason, retry: reloadRuns }
-        : runs.length || note || lastNight || swarm.line || swarm.questions
+        : runs.length || elsewhere.length || note || lastNight || swarm.line || swarm.questions
           ? { state: "ready" }
           : { state: "empty", empty: runsLoad.data.built ? t("openwork.runs.none") : t("openwork.runs.notBuilt") }),
     body:
-      runs.length || note || lastNight || swarm.line || swarm.questions ? (
+      runs.length || elsewhere.length || note || lastNight || swarm.line || swarm.questions ? (
         <div className="ow-stack">
           {swarm.questions ? swarm.questions.body : swarm.line}
           {lastNight ? <LastNight report={lastNight} runs={runs} /> : null}
           {note}
-          {runs.length ? <RunsBody runs={runs} plan={plan} onStop={onStop} /> : <p className="ow-none">{t("openwork.runs.none")}</p>}
+          {runs.length || elsewhere.length ? <RunsBody runs={runs} elsewhere={elsewhere} plan={plan} onStop={onStop} /> : <p className="ow-none">{t("openwork.runs.none")}</p>}
         </div>
       ) : undefined,
   };
@@ -208,14 +216,25 @@ function Work({ project }: { project: SpaceSummary }) {
     title: t("openwork.versions.title"),
     sub: versionsLoad.state === "ready" && !versionsLoad.data.more ? t("openwork.versions.sub", { n: versionsLoad.data.versions.length }) : undefined,
     span: 3,
-    ...(plan && !plan.folder
-      ? { state: "empty", empty: t("openwork.roadmap.noFolder") }
-      : versionsLoad.state === "reading"
-        ? { state: "loading", wait: t("openwork.versions.reading") }
-        : versionsLoad.state === "problem"
-          ? { state: "error", problem: versionsLoad.reason, retry: reloadVersions }
-          : { state: "ready" }),
-    body: versionsLoad.state === "ready" ? <VersionList space={project.id} data={versionsLoad.data} closed={closed} onDone={reloadVersions} /> : undefined,
+    ...(homeless
+      ? { state: "ready" }
+      : plan && !plan.folder
+        ? { state: "empty", empty: t("openwork.roadmap.noFolder") }
+        : versionsLoad.state === "reading"
+          ? { state: "loading", wait: t("openwork.versions.reading") }
+          : versionsLoad.state === "problem"
+            ? { state: "error", problem: versionsLoad.reason, retry: reloadVersions }
+            : { state: "ready" }),
+    body: homeless ? (
+      <FolderHere
+        view={homeless}
+        onDone={(view) => {
+          both.put(view);
+          reloadRoadmap();
+          reloadRuns();
+        }}
+      />
+    ) : versionsLoad.state === "ready" ? <VersionList space={project.id} data={versionsLoad.data} closed={closed} onDone={reloadVersions} /> : undefined,
   };
 
   const how: PanelDef = {

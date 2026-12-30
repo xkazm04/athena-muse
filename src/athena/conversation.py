@@ -5,9 +5,9 @@ from __future__ import annotations
 import builtins
 import json
 import sqlite3
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from athena.clock import mint, now_iso
 from athena.codes import said, sentence
@@ -156,6 +156,39 @@ class Conversation:
             ),
         )
         return _turn(self._store.query("SELECT * FROM turns WHERE id = ?", (turn_id,))[0])
+
+    def take_in(self, space_id: str, turn_id: str, values: Mapping[str, Any]) -> None:
+        """A turn said on another computer of the person (ADR 0206), put where it was said: before every
+        turn here that is later. A conversation is read in the order of its rows, and what was said there this
+        morning is not the last thing that was said. Nothing when it is here already."""
+        with self._store.tx() as db:
+            had = db.execute("SELECT space_id FROM turns WHERE id = ?", (turn_id,)).fetchone()
+            if had is not None:
+                if had["space_id"] != space_id:
+                    raise ApiError("bad_request", "that turn is of another conversation here")
+                return
+            names = list(values)
+            made = db.execute(
+                f"INSERT INTO turns(id, space_id, {', '.join(names)})"
+                f" VALUES ({','.join('?' * (len(names) + 2))})",
+                (turn_id, space_id, *values.values()),
+            ).lastrowid
+            assert made is not None
+            later = [
+                int(r[0])
+                for r in db.execute(
+                    "SELECT rowid FROM turns WHERE space_id = ? AND created > ? AND id != ? ORDER BY rowid",
+                    (space_id, values["created"], turn_id),
+                )
+            ]
+            if not later:
+                return
+            db.execute("UPDATE turns SET rowid = -1 WHERE rowid = ?", (made,))
+            to = made
+            for at in reversed(later):  # each takes the place after it, the last one first
+                db.execute("UPDATE turns SET rowid = ? WHERE rowid = ?", (to, at))
+                to = at
+            db.execute("UPDATE turns SET rowid = ? WHERE rowid = -1", (to,))
 
     def get(self, space_id: str, turn_id: str) -> Turn | None:
         """One turn of that space; None when it is not there (or is another space's)."""

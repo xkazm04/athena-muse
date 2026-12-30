@@ -38,6 +38,15 @@ ROUTES = {
     "swarm_stop": "/swarms/{id}/stop",
     "swarm_answer": "/swarms/{id}/answer",
     "space_helping": "/spaces/{id}/helping",
+    # ADR 0206: one project on several computers of one person. GET, POST (offer), DELETE (this computer
+    # keeps its copy for itself); `charge` POST: this computer is in charge from now on
+    "space_both": "/spaces/{id}/both",
+    "space_both_charge": "/spaces/{id}/both/charge",
+    "space_both_folder": "/spaces/{id}/both/folder",
+    "space_both_kept": "/spaces/{id}/both/kept",
+    "both_offers": "/both/offers",
+    "both_take": "/both/offers/{id}/take",
+    "both_decline": "/both/offers/{id}/decline",
     # ADR 0173: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
     "space_versions": "/spaces/{id}/versions",
     "space_version": "/spaces/{id}/versions/{version}",
@@ -247,6 +256,8 @@ ROUTES = {
     "lab_way": "/labs/{id}/way",
     "lab_offer": "/labs/{id}/offer",
     "lab_places": "/labs/{id}/places",
+    "lab_sheet": "/labs/{id}/sheet",
+    "lab_beside": "/labs/{id}/beside",
     # a question put to other makers' models (ADR 0135)
     "consults": "/consults",
     "consult": "/consults/{id}",

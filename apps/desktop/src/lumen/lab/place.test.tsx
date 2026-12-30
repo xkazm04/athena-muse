@@ -1,7 +1,7 @@
 // Think lab in the window, over a simulated daemon: the door that begins a design, the design at its
 // project's address, one question answered with one click, what was done and the way back, the person's own
 // words from either box, and every reason why nothing happens. How it looks is held by the real window
-// (scripts/lab_fit.mjs, scripts/stage.mjs).
+// (scripts/lab_walk.mjs, scripts/stage.mjs).
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
@@ -14,13 +14,14 @@ import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
-import { resetLab, useLab } from "./store";
+import { panels, resetLab, useLab } from "./store";
 import { askFor, FakeLab } from "./testing/fake";
 import { show } from "./views/Switch";
 import { LABS } from "./testing/variants";
 import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
+vi.mock("./views/CanvasView", () => import("./testing/plain"));
 vi.mock("../../lib/windows");
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
@@ -46,11 +47,10 @@ const option = (name: RegExp) => within(panel()).getByRole("button", { name });
 const heading = () => panel().querySelector(".lm-dc-q__ask")!.textContent;
 const box = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Ask Athena" });
 const typed = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
-const underlined = () => [...document.querySelectorAll<HTMLElement>(".lm-lab-canvas [data-asked]")].map((e) => e.dataset.rove);
+const underlined = () => [...document.querySelectorAll<HTMLElement>("[data-plain-view] [data-asked]")].map((e) => e.dataset.rove);
 
 beforeEach(() => {
-  // the list of cards; the canvas is tested in views/canvasView.test.tsx and map/
-  show("cards");
+  show("canvas");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   localStorage.clear();
   useLocalPrefs.getState().reread();
@@ -58,6 +58,7 @@ beforeEach(() => {
   resetVoice();
   resetTurn();
   resetLab();
+  panels.set(space.id, true); // the question stands open
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.labs).mockResolvedValue([]);
@@ -109,9 +110,9 @@ describe("the door", () => {
 describe("a design at its project's address", () => {
   it("stands whole, without a project's steps, and sends nothing to her chat", async () => {
     await open();
-    expect(document.querySelector(".lm-lab-canvas")).not.toBeNull();
+    expect(document.querySelector("[data-plain-view]")).not.toBeNull();
     expect(document.querySelector(".lm-stepper")).toBeNull();
-    expect(d.asked).toEqual(["read", "think"]);
+    expect(d.asked).toEqual(["read", "think", "rounds"]);
     expect(api.conversation).not.toHaveBeenCalled();
   });
 
@@ -486,7 +487,7 @@ describe("what comes by itself", () => {
     expect(window.location.hash).toBe("#settings/lab");
     d.asked = [];
     await act(async () => useMain.getState().navigate(lumenRoute(space.id, "use")));
-    await waitFor(() => expect(d.asked).toEqual(["read", "think"]));
+    await waitFor(() => expect(d.asked).toEqual(["read", "think", "rounds"]));
   });
 });
 
@@ -522,10 +523,10 @@ describe("why nothing comes", () => {
 });
 
 describe("the panel made small", () => {
-  it("leaves the last round and its way back under the canvas, and nothing underlined", async () => {
+  it("leaves the last round and its way back under the canvas, and what the question is about marked", async () => {
     await open();
     await press("Make the panel small");
-    expect(underlined()).toEqual([]);
+    expect(underlined()).toEqual(["p_roles"]);
     await press("A question for you");
     await press(/Yes to one/, panel());
     await press("Make the panel small");
@@ -543,7 +544,7 @@ describe("drafts, ideas and what was taken out", () => {
     screen.getByRole("button", { name: "Keep it" }).focus();
     await press("Keep it");
     // the focus stays on the page it was pressed on, so Escape steps out of it
-    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Words into orders" }));
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Each order shows an example" }));
     expect(api.keepInLab).toHaveBeenCalledWith(space.id, { ids: ["p_example"], keep: true });
     expect(said(panel())).toContain("You kept “Each order shows an example”.Take it backKept: Each order shows an example.");
   });

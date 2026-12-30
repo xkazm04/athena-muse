@@ -392,6 +392,52 @@ class Records:
             self._changed(space_id, kind, before, before + 1)
         return self.get(record_id)
 
+    def take_in(
+        self,
+        space_id: str,
+        kind: RecordKind,
+        key: str,
+        body: dict[str, Any],
+        by: Any,
+        created: str,
+        origin: tuple[OriginKind | None, str | None],
+    ) -> None:
+        """A record as it stands on another computer of the person (ADR 0206), as a new revision with who
+        wrote it there, when, and where it came from. Which one stands was decided before it comes here, so
+        neither of the module's two rules is asked of it. The report does not compose itself anew over it:
+        that happens where the record was written."""
+        self._space(space_id)
+        cleaned = validate(check_kind(kind), body)
+        if by not in _BY:
+            raise ApiError("bad_request", f"by must be one of {', '.join(_BY)}")
+        with self._store.tx() as db:
+            latest = db.execute(
+                "SELECT * FROM records WHERE space_id = ? AND kind = ? AND key = ? ORDER BY rev DESC LIMIT 1",
+                (space_id, kind, key),
+            ).fetchone()
+            if latest is not None and (
+                (json.loads(latest["body"]), latest["by"], latest["created"]) == (cleaned, by, created)
+                and (latest["origin_kind"], latest["origin_ref"]) == origin
+            ):
+                return
+            db.execute(
+                "INSERT INTO records(id, space_id, kind, key, rev, body, by, created, origin_kind,"
+                " origin_ref)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (
+                    mint(RECORD_PREFIX),
+                    space_id,
+                    kind,
+                    key,
+                    1 if latest is None else latest["rev"] + 1,
+                    json.dumps(cleaned, ensure_ascii=False, sort_keys=True),
+                    by,
+                    created,
+                    *origin,
+                ),
+            )
+        self._appended(space_id, kind)
+
     def put_own(
         self,
         space_id: str,
@@ -717,17 +763,24 @@ class Records:
             self._events.publish({"type": "space_changed", "space_id": space_id})
         return {"kinds": kinds}
 
-    def forget_source(self, space_id: str, origin: RecordOrigin) -> int:
+    def forget_source(self, space_id: str, origin: RecordOrigin, *, until: str | None = None) -> int:
         """Removes every revision that came from one source (ADR 0045), at the person's word. In a shared
         project what this side had sent of it goes from everyone's copy (ADR 0070); forgetting a person's
         words is this copy's alone, since they are theirs to remove from the others. A key whose
         revisions all came from it goes; a key another writer revised before keeps that revision as its
         latest. The windows hear it once (`records_changed`, the revisions removed), and the report's
-        trigger hears each kind whose count changed. Answers how many revisions went."""
+        trigger hears each kind whose count changed. Answers how many revisions went. `until`: they forgot it
+        then, on another computer of theirs (ADR 0206); what came from it since stays, and no report
+        composes itself anew."""
         self._space(space_id)
-        where = "space_id = ? AND origin_kind = ? AND origin_ref = ?"
-        params = (space_id, origin["kind"], origin["ref"])
+        where = "space_id = ? AND origin_kind = ? AND origin_ref = ? AND created <= ?"
+        params = (space_id, origin["kind"], origin["ref"], until or "~")  # "~": after any time
         with self._store.tx() as db:
+            db.execute(  # the person's other computers forget it too
+                "INSERT OR REPLACE INTO both_forgotten(space_id, kind, ref, at) SELECT ?, ?, ?, ?"
+                " WHERE EXISTS (SELECT 1 FROM both_projects WHERE space_id = ?)",
+                (*params[:3], until or clock.now_iso(), space_id),
+            )
             kinds: list[StoredKind] = [
                 r[0] for r in db.execute(f"SELECT DISTINCT kind FROM records WHERE {where}", params)
             ]
@@ -774,7 +827,7 @@ class Records:
                     }
                 )
         for kind in shared:
-            if after[kind] != before[kind]:
+            if after[kind] != before[kind] and until is None:
                 self._changed(space_id, kind, before[kind], after[kind])
         return gone
 
@@ -788,9 +841,12 @@ class Records:
         self.drop(item["space_id"], item["kind"], item["key"], tell=True)
         return item
 
-    def drop(self, space_id: str, kind: RecordKind, key: str, *, tell: bool = False) -> bool:
+    def drop(
+        self, space_id: str, kind: RecordKind, key: str, *, tell: bool = False, composed: bool = True
+    ) -> bool:
         """Every revision of one record, gone; the windows hear it as a change. `tell`: it was removed
-        here, so `on_removed` hears it (a removal that came from another person's copy does not)."""
+        here, so `on_removed` hears it (a removal that came from another person's copy does not). `composed`:
+        False when it went on another computer of the person, where the report is composed anew over it."""
         with self._store.tx() as db:
             before = self._count(db, space_id, kind)
             gone = db.execute(
@@ -803,7 +859,8 @@ class Records:
         if not gone:
             return False
         self._appended(space_id, kind)
-        self._changed(space_id, kind, before, before - 1)
+        if composed:
+            self._changed(space_id, kind, before, before - 1)
         return True
 
     def written(self, space_id: str) -> int:

@@ -18,6 +18,8 @@ export const titleOf = (which: ListOf, n: number): string => {
       return t("lab.list.again", { n });
     case "drafts":
       return t("lab.drafts", { n });
+    case "open":
+      return t("lab.open.n", { n });
     case "loose":
       return t("lab.loose", { n });
     case "ideas":

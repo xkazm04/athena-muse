@@ -17,11 +17,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from athena.clock import mint, now_iso, parse_iso
 from athena.codes import Said, said
 from athena.contracts import (
+    BothWay,
     CodingAgent,
     Containment,
     Goal,
@@ -120,6 +121,7 @@ def point_at(daemon: Daemon, space_id: str, folder: Path) -> None:
 
 def _view(folder: str, body: dict[str, Any]) -> Roadmap:
     out: dict[str, Any] = {k: body.get(k, v) for k, v in empty().items()}  # an older row has no setup
+    out["goals"] = _homed(out["goals"], out["priorities"])
     if body.get("own_tests"):
         out["own_tests"] = True
     if folder:
@@ -127,6 +129,17 @@ def _view(folder: str, body: dict[str, Any]) -> Roadmap:
     if body.get("simulated"):
         out["simulated"] = True
     return cast("Roadmap", out)
+
+
+def _homed(goals: list[Goal], priorities: list[Priority]) -> list[Goal]:
+    """The goals, one whose priority is not there under the last one. Another computer's priority may arrive
+    after its goal, or have been removed there while a goal was added to it here: nobody would see the goal,
+    and a night would still work it."""
+    ids = {p["id"] for p in priorities}
+    if not ids or all(g["priority"] in ids for g in goals):
+        return goals
+    last = priorities[-1]["id"]
+    return [g if g["priority"] in ids else {**g, "priority": last} for g in goals]
 
 
 def roadmap(daemon: Daemon, space_id: str) -> Roadmap:
@@ -159,7 +172,7 @@ def adopted(daemon: Daemon) -> list[Adopted]:
     return readable("a roadmap", rows, read)
 
 
-def _touch(daemon: Daemon, space_id: str) -> None:
+def touch(daemon: Daemon, space_id: str) -> None:
     """The project changed: the window reads its roadmap again."""
     daemon.store.run("UPDATE spaces SET updated = ? WHERE id = ?", (now_iso(), space_id))
 
@@ -177,7 +190,7 @@ def agree(daemon: Daemon, space_id: str, agreed: dict[str, Any]) -> Roadmap:
         body = {**body, **agreed}
         _put(daemon, space_id, folder, body)
         daemon.store.run("UPDATE spaces SET life = 'open' WHERE id = ?", (space_id,))
-        _touch(daemon, space_id)
+        touch(daemon, space_id)
     _announce(daemon, space_id)
     return _view(folder, body)
 
@@ -214,7 +227,7 @@ def drafted(
 def announce(daemon: Daemon, space_id: str) -> None:
     """The project's roadmap, or what is said of it, changed: the window reads it again."""
     with contextlib.suppress(ApiError):  # erased meanwhile: nothing to read again
-        _touch(daemon, space_id)
+        touch(daemon, space_id)
         _announce(daemon, space_id)
 
 
@@ -263,7 +276,7 @@ def move_goal(
         elif continues is not None:
             goal["continues"] = continues
         _put(daemon, space_id, row[0], row[1])
-        _touch(daemon, space_id)
+        touch(daemon, space_id)
 
 
 def tied(daemon: Daemon) -> list[tuple[str, Roadmap]]:
@@ -410,9 +423,14 @@ def _priorities(value: Any, had: list[Priority]) -> list[Priority]:
 
 
 def _goals(
-    value: Any, had: list[Goal], waiting: typing.Collection[str], work: typing.Mapping[str, str]
+    value: Any,
+    had: list[Goal],
+    waiting: typing.Collection[str],
+    work: typing.Mapping[str, str],
+    away: typing.Mapping[str, str],
 ) -> list[Goal]:
-    """`work`: for each goal, the run whose work it may go on from."""
+    """`work`: for each goal, the run whose work it may go on from. `away`: for each goal that a run on
+    another computer of the person holds, what that computer is called."""
     known = {g["id"]: g["status"] for g in had}
     went_on = {g["id"]: g["continues"] for g in had if "continues" in g}
     seen: set[str] = set()
@@ -423,6 +441,8 @@ def _goals(
         if status not in STATUSES:
             raise _bad(f"a goal's status is one of {', '.join(STATUSES)}")
         was = known[gid] if gid else None
+        if status != was and gid in away:
+            raise ApiError("bad_request", said("both.goal_elsewhere", device=away[gid]))
         # only a run starts or ends a goal it is working on
         if status != was and "running" in (status, was):
             raise ApiError("bad_request", said("openwork.roadmap.running"))
@@ -446,6 +466,8 @@ def _goals(
             if not isinstance(given, str) or given not in (went_on.get(gid), work.get(gid)):
                 raise ApiError("bad_request", said("openwork.roadmap.no_work"))
             out[-1]["continues"] = given
+    for gone in (g["id"] for g in had if g["id"] in away and g["id"] not in seen):
+        raise ApiError("bad_request", said("both.goal_elsewhere", device=away[gone]))
     if any(g["status"] == "running" and g["id"] not in seen for g in had):
         raise ApiError("bad_request", said("openwork.roadmap.running"))
     if any(g["id"] in waiting and g["id"] not in seen for g in had):
@@ -482,14 +504,22 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
     with daemon.store.tx():
         row = _row(daemon, space_id)
         folder, kept = row if row is not None else ("", empty())
+        strays = {g["id"] for g in kept["goals"]} - {
+            g["id"] for g in kept["goals"] if g["priority"] in {p["id"] for p in kept["priorities"]}
+        }
         if "priorities" in body:
             kept["priorities"] = _priorities(body["priorities"], kept["priorities"])
         if "goals" in body:
             table = RunTable(daemon.store)
             work = work_kept(table.of_space(space_id))
-            kept["goals"] = _goals(body["goals"], kept["goals"], table.waiting(space_id), work)
+            held = table.held_elsewhere(space_id)
+            away = {goal: daemon.both.name_of(device) for goal, device in held.items()}
+            kept["goals"] = _goals(body["goals"], kept["goals"], table.waiting(space_id), work, away)
+        if strays and ("priorities" in body or "goals" in body):  # settled with the person's own change
+            homed = {g["id"]: g for g in _homed(kept["goals"], kept["priorities"])}
+            kept["goals"] = [homed[g["id"]] if g["id"] in strays else g for g in kept["goals"]]
         ids = {p["id"] for p in kept["priorities"]}
-        if any(g["priority"] not in ids for g in kept["goals"]):
+        if any(g["priority"] not in ids and g["id"] not in strays for g in kept["goals"]):
             raise ApiError("bad_request", said("openwork.roadmap.orphan"))
         if "autonomy" in body:
             kept["autonomy"] = _one(body["autonomy"], typing.get_args(NightAutonomy), "autonomy")
@@ -515,9 +545,139 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
         if (had or kept["checks"]) and not asked and not any(map(runs_tests, kept["checks"])):
             kept.pop("own_tests", None)
         _put(daemon, space_id, folder, kept)
-        _touch(daemon, space_id)
+        touch(daemon, space_id)
     _announce(daemon, space_id)
     return _view(folder, kept)
+
+
+# --- on several computers of one person (ADR 0206) ---------------------------------------------------
+
+_BEGAN = "began"  # in the row beside the roadmap: the first commit of the project's folder
+
+
+def began_with(daemon: Daemon, space_id: str, repo: str) -> None:
+    """Keeps by which first commit the project's folder is known on another computer."""
+    with daemon.store.tx():
+        folder, body = _row(daemon, space_id) or ("", empty())
+        if body.get(_BEGAN) != repo:
+            _put(daemon, space_id, folder, {**body, _BEGAN: repo})
+
+
+def began(daemon: Daemon, space_id: str) -> str | None:
+    row = _row(daemon, space_id)
+    found = row[1].get(_BEGAN) if row is not None else None
+    return found if isinstance(found, str) else None
+
+
+Shelf = Literal["priorities", "goals"]
+SHELVES: tuple[Shelf, ...] = ("priorities", "goals")
+#: In the row beside the roadmap: the ids of each list in the order the computers last agreed on.
+_ORDER = "order_agreed"
+
+
+def listed(daemon: Daemon, space_id: str, shelf: Shelf) -> list[dict[str, Any]]:
+    """The priorities or the goals as they are kept."""
+    row = _row(daemon, space_id)
+    return list(row[1].get(shelf, [])) if row is not None else []
+
+
+def _in_order(agreed: list[str], ids: typing.Iterable[str]) -> list[str]:
+    """These ids as the order puts them; those it does not name after them, by id."""
+    rank = {i: n for n, i in enumerate(agreed)}
+    return sorted(ids, key=lambda i: (rank.get(i, len(rank)), i))
+
+
+def order_of(body: dict[str, Any], shelf: Shelf) -> list[str]:
+    """The order that stands: the one agreed while the list is in it, else the list's own, which the person
+    made since. Empty while goals arrive whose order is not here yet: they are by id, and nobody put them
+    so."""
+    agreed: list[str] | None = body.get(_ORDER, {}).get(shelf)
+    ids = [item["id"] for item in body.get(shelf, [])]
+    return agreed if agreed is not None and ids == _in_order(agreed, ids) else ids
+
+
+def order(daemon: Daemon, space_id: str, shelf: Shelf, *, agree: bool = False) -> list[str]:
+    """`order_of` for a project. `agree`: it is told to the other computers now, so a goal added after it is
+    one more behind it and no other order."""
+    row = _row(daemon, space_id)
+    if row is None:
+        return []
+    ids = order_of(row[1], shelf)
+    if agree and ids and ids != row[1].get(_ORDER, {}).get(shelf):
+        _put(daemon, space_id, row[0], {**row[1], _ORDER: {**row[1].get(_ORDER, {}), shelf: ids}})
+    return ids
+
+
+def _shelve(body: dict[str, Any], shelf: Shelf, agreed: list[str], items: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **body,
+        shelf: [items[i] for i in _in_order(agreed, items)],
+        _ORDER: {**body.get(_ORDER, {}), shelf: agreed},
+    }
+
+
+def put_listed(
+    daemon: Daemon, space_id: str, shelf: Shelf, item_id: str, item: Priority | Goal | None
+) -> None:
+    """Puts one priority or goal of another computer's in the place of the one here, or takes it out (None),
+    where the order that stands has it."""
+    with daemon.store.tx():
+        folder, body = _row(daemon, space_id) or ("", empty())
+        items: dict[str, Any] = {one["id"]: one for one in body.get(shelf, [])}
+        if item is not None:
+            items[item_id] = item
+        elif items.pop(item_id, None) is None:
+            return
+        _put(daemon, space_id, folder, _shelve(body, shelf, order_of(body, shelf), items))
+        touch(daemon, space_id)
+
+
+def agree_order(daemon: Daemon, space_id: str, shelf: Shelf, ids: list[str]) -> None:
+    """The order as another computer has it; empty: by id."""
+    with daemon.store.tx():
+        folder, body = _row(daemon, space_id) or ("", empty())
+        items = {one["id"]: one for one in body.get(shelf, [])}
+        _put(daemon, space_id, folder, _shelve(body, shelf, ids, items))
+        touch(daemon, space_id)
+
+
+def way(daemon: Daemon, space_id: str) -> BothWay:
+    """How runs work in the project here, for a person on another computer to read."""
+    road = roadmap(daemon, space_id)
+    return {
+        "autonomy": road["autonomy"],
+        "containment": road["containment"],
+        "agents": road["agents"],
+        "checks": road["checks"],
+        "setup": road["setup"],
+    }
+
+
+def way_of(raw: Any) -> BothWay | None:
+    """The same as another computer sent it, held to what the person's own change is held to. None when it
+    does not pass."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("agents"), list):
+        return None
+    try:
+        agents = [_one(a, AGENTS, "agents") for a in raw["agents"][: len(AGENTS)]]
+        found = {
+            "autonomy": _one(raw.get("autonomy"), typing.get_args(NightAutonomy), "autonomy"),
+            "containment": _one(raw.get("containment"), typing.get_args(Containment), "containment"),
+            "agents": list(dict.fromkeys(agents)),
+            "checks": _commands(raw.get("checks"), "checks"),
+            "setup": _commands(raw.get("setup"), "setup"),
+        }
+    except ApiError:
+        return None
+    return cast("BothWay", found)
+
+
+def agree_way(daemon: Daemon, space_id: str, agreed: BothWay) -> None:
+    """The person read on this computer how the project is worked on the other one and agreed to it here. What
+    runs without a sandbox is asked for here by itself."""
+    with daemon.store.tx():
+        folder, body = _row(daemon, space_id) or ("", empty())
+        _put(daemon, space_id, folder, {**body, **agreed, "unsandboxed_agreed": False})
 
 
 # --- what a chat turn in the project reads --------------------------------------------------------------
@@ -530,7 +690,7 @@ def for_turn(daemon: Daemon, space_id: str) -> str | None:
     row = _row(daemon, space_id)
     if row is None or not row[1].get("priorities"):
         return None
-    folder, body = row
+    folder, body = row[0], _view(*row)
     lines = [
         "### Roadmap (the person's order: first is most important)",
         "Agent runs work its goals in a copy of the project's folder, one goal per run."

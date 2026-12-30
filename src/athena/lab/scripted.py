@@ -13,16 +13,23 @@ from athena.lab.plain import shortened
 from athena.lab.prompts import (
     ASK_FIRST,
     ASKS_HEADING,
+    BESIDE_HEADING,
     DRAFTS_HEADING,
+    NAME_IT,
+    ONTO_HEADING,
     PAGES_HEADING,
+    REACH_HEADING,
     SCENES_HEADING,
+    SHEET_HEADING,
+    TALK_HEADING,
     WORDS_HEADING,
 )
 
 MARK = "(Simulated)"
 _AREA = re.compile(r'^AREA (?!a_loose )(\S+) "(.*?)"', re.M)
 _LOOSE = re.compile(r"^AREA a_loose .*\n((?:  .*\n?)*)", re.M)
-_POINT = re.compile(r"^  (p_\S+) \[(kept|draft)\] (.+?)(?: \(found on a page\)|: .*)?$", re.M)
+_POINT = re.compile(r"^  (p_\S+) \[(kept|draft)(?:, told)?\] (.+?)(?: \(found on a page\)|: .*)?$", re.M)
+_FACT = re.compile(r"^(\S+) \([^,]*, (.+?): .*?\) \[\w+\]: (.*)$", re.M)
 _CLASH = re.compile(r"^(c_\d+): (p_\S+) against (p_\S+): ", re.M)
 _WANTED = re.compile(r"^Write (?:the )?(\d) question", re.M)
 _ABOUT = re.compile(r"is about the clash (c_\d+)")
@@ -32,6 +39,9 @@ _ASKED = re.compile(
     r'^(?:You asked |\d+\. )?"', re.M
 )  # every question told or waiting: a number for the next one
 
+#: A reason to look at again: by rule every one still holds.
+_DOUBTED = re.compile(r"^(p_\S+>p_\S+): ", re.M)
+_LOOK_AGAIN = re.compile(r"^(c_\d+): .* AGAINST ", re.M)
 _FOR = re.compile(r"for the area (a_\S+)")
 _BARE = re.compile(r"^These have no scene yet: (a_\S+)", re.M)
 _WISH = re.compile(r"^The person asked to decide this next: (\".*?\")\. ", re.M)
@@ -116,6 +126,28 @@ def _idea(user: str, areas: list[str], points: list[str]) -> dict[str, Any]:
     return {"name": f"An idea by rule {n}", "text": text, "changes": changes}
 
 
+def beside(user: str) -> dict[str, Any]:
+    """By rule: a decision stands at the point that shares its name; every third such one differs."""
+    design, _, listed = user.partition("DECISIONS IN ")
+    points = {name.casefold(): key for key, _, name in _POINT.findall(design)}
+    rows: list[dict[str, Any]] = []
+    for key, name, words in _FACT.findall(listed):
+        here = points.get(name.casefold())
+        row: dict[str, Any] = {
+            "key": key,
+            "points": [here] if here else [],
+            "is": "same" if here else "missing",
+        }
+        if here and len(rows) % 3 == 0:
+            row |= {
+                "is": "differs",
+                "says": f"{MARK} One side says it otherwise.",
+                "words": f"{MARK} {words}",
+            }
+        rows.append(row)
+    return {"decisions": rows}
+
+
 def asks(user: str) -> dict[str, Any]:
     areas, points = _AREA.findall(user), [name for _, _, name in _POINT.findall(user)]
     wanted, asked = _WANTED.search(user), len(_ASKED.findall(user))
@@ -156,14 +188,15 @@ def drafts(user: str) -> dict[str, Any]:
     idea when one is due."""
     points, areas = _POINT.findall(user), _AREA.findall(user)
     kept = [key for key, state, _ in points if state == "kept"]
-    due = (
+    due: dict[str, Any] = (
         {"ideas": [_idea(user, [key for key, _ in areas], [n for _, _, n in points])]}
         if _IDEA_DUE in user
         else {}
     )
+    due["holds"] = [*_DOUBTED.findall(user), *_LOOK_AGAIN.findall(user)]
     if not areas or not kept or any(state == "draft" for _, state, _ in points):
         return {"changes": [], **due}
-    named = re.search(r"^Draft for these areas: (\S+)", user, re.M)
+    named = re.search(r"Draft for these areas: (\S+)", user, re.M)
     name = _free([n for _, _, n in points], "A draft of hers")
     draft = _point("draft", named.group(1) if named else areas[0][0], name)
     link = {"do": "link", "point": "p_draft", "on": kept[0], "why": f"{MARK} It follows from it."}
@@ -250,6 +283,23 @@ def _led(said: str, areas: list[tuple[str, str]], points: list[tuple[str, str, s
     return {"said": told, "steps": steps, "changes": [], "still_open": True}
 
 
+def _turn(user: str, areas: list[str]) -> dict[str, Any]:
+    """A turn she takes by herself: the first one opens an area with a fact and a sum over it."""
+    said = f"{MARK} This is how I see it, and I would begin small."
+    more = {"wants": [f"{MARK} What may it cost?", f"{MARK} Until when?"], "changes": []}
+    if areas:
+        return {"said": said, **more, "fork": "small or large"}
+    fact = {**_point("told", "a_start", "What you told"), "fact": True}
+    fact["figures"] = [{"key": "price", "n": 100, "unit": "EUR"}, {"key": "more", "unit": "EUR"}]
+    whole = {
+        **_point("whole", "a_start", "What it comes to"),
+        "sum": {"rule": "p_told.price * 2", "most": "150"},
+    }
+    changes = [_area("a_start", "The start", f"{MARK} A section", user), fact, whole]
+    out = {**more, "said": f"{said} It comes to {{p_whole}}, {{p_whole.over}} too much.", "changes": changes}
+    return {**out, "name": "By rule"} if NAME_IT in user else out
+
+
 def words(user: str) -> dict[str, Any]:
     """What the person said, kept as a point where they pointed, else in the last area; several when there
     is a ";" between them (`_several`); an idea when they say "ideas", what they want to decide when they say
@@ -260,6 +310,8 @@ def words(user: str) -> dict[str, Any]:
     at = m.group(1) if (m := _POINTS_AT.search(user)) else ""
     name = _free([n for _, _, n in points], "In your words")
     text = f"{MARK} {' '.join(said.split())}"[:600]
+    if not said:
+        return _turn(user, areas)
     if points and _SHOW_ME.search(said):
         return _led(said, _AREA.findall(user), points)
     if areas and _IDEAS.search(said):
@@ -287,7 +339,65 @@ def words(user: str) -> dict[str, Any]:
     area = at or (areas[-1] if areas else "a_words")
     if _LOOKS_UP in user and (m := re.match(r"look up (.+)", " ".join(said.split()), re.I)):
         return {"said": f"{MARK} I look it up.", "changes": [], "look_up": m.group(1)}
-    return {"said": reply, "changes": [*opened, {**_point("words", area, name), "text": text}]}
+    changes = [*opened, {**_point("words", area, name), "text": text}]
+    return {"said": reply, "changes": changes, **_wide(user)}
+
+
+def talk(user: str) -> dict[str, Any]:
+    """Her answer alone, as `words` gives it: the rest is made by `onto`."""
+    out = words(user)
+    ideas, only = len(out.pop("ideas", [])), out.pop("changes", [])
+    if "This is the beginning" in user:
+        out["said"] = f"{MARK} This is how I see it, and I would begin small. Twice 100 is {{=100 * 2}}."
+    began = "This is the beginning" in user
+    return {**out, **({"ideas": ideas} if ideas else {}), "nothing": not (only or ideas or began)}
+
+
+def onto(user: str) -> dict[str, Any]:
+    """What was said, on the map, by the same rule as `words`."""
+    made = words(user)
+    return {k: v for k, v in made.items() if k in ("changes", "ideas", "wide")}
+
+
+def _wide(user: str) -> dict[str, Any]:
+    """By rule: what is called new is wide, where a large design asks for it."""
+    told = _SAYS.search(user)
+    wide = '"wide":true' in user and told and re.search(r"\bnew\b", told.group(1), re.IGNORECASE)
+    return {"wide": True} if wide else {}
+
+
+def reach(user: str) -> dict[str, Any]:
+    """By rule: the new thing touches points from all over the design, each fourth in the same way."""
+    there, _, brings = user.partition("WHAT IS NEW, ")
+    new = re.search(r"^(p_\S+) ", brings, re.M)
+    points = [(key, name) for key, _, name in _POINT.findall(there)]
+    by = new.group(1) if new else ""
+    ways = ("changes", "again", "helps", "clash")
+    spread = points[:: max(1, len(points) // 14)][:14]
+    hits = [
+        {"id": key, "by": by, "how": ways[n % 4], "why": f"{MARK} It is felt at {name}."}
+        for n, (key, name) in enumerate(spread)
+    ]
+    needs = [
+        {"id": f"p_need_{n}", "under": by, "name": f"What it needs {n}", "text": f"{MARK} Nobody named it."}
+        for n in (1, 2)
+    ]
+    says = f"{MARK} It touches {len(hits)} decisions."
+    return {"says": says, "ask": f"{MARK} How far may it go?", "hits": hits, "new": needs}
+
+
+def sheet(user: str) -> dict[str, Any]:
+    """A page that names the first points, and by rule one line of each kind it has to have."""
+    names = [name for _, _, name in _POINT.findall(user)][:4] or ["Nothing yet"]
+    parts = [{"kind": "decided", "name": "What holds", "lines": [f"{MARK} {name}." for name in names]}]
+    for kind, name in (
+        ("sums", "The sums"),
+        ("checks", "To look at"),
+        ("steps", "Next"),
+        ("wrong", "When to stop"),
+    ):
+        parts.append({"kind": kind, "name": name, "lines": [f"{MARK} A line by rule."]})
+    return {"first": f"{MARK} This is what it comes to.", "parts": parts}
 
 
 def answer(system: str, user: str) -> str | None:
@@ -296,7 +406,12 @@ def answer(system: str, user: str) -> str | None:
         ASKS_HEADING: asks,
         DRAFTS_HEADING: drafts,
         WORDS_HEADING: words,
+        TALK_HEADING: talk,
+        ONTO_HEADING: onto,
+        SHEET_HEADING: sheet,
         PAGES_HEADING: pages,
+        BESIDE_HEADING: beside,
+        REACH_HEADING: reach,
         SCENES_HEADING: scenes,
     }
     for heading, made in made_by.items():

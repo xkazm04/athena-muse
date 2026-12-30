@@ -56,7 +56,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
     asks: ["questions_first", "asks_max", "options_max", "trade_asks", "fill_asks_at_once"],
   },
   reach: {
-    own: ["friends_ask_min", "setup_wait_min", "devices_findable", "knock_wait_min", "knock_again_min"],
+    own: ["friends_ask_min", "setup_wait_min", "devices_findable", "both_look_s", "knock_wait_min", "knock_again_min"],
     web: ["read_sites", "search_with", "pages_read_max", "page_text_max"],
     folder: ["adopt_read_kb", "adopt_file_kb", "adopt_commits"],
   },
@@ -68,7 +68,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
     schedules: ["schedules_max", "fetch_max_items", "fetch_retry_minutes", "page_read_chars"],
     pages: ["page_read", "page_says", "page_own_look", "page_reread", "page_carry", "page_carry_quiet_ms", "fill_read", "page_model", "page_mender", "page_mends", "page_call_s", "page_letters_goal", "overview_thread", "listings_max", "since_lines"],
     pictures: ["pictures_generator", "pictures_openai_month_max", "pictures_openai_quality", "pictures_at_once", "making_pictures_round", "making_pictures_max", "pictures_generate", "pictures_site", "pictures_generated_max", "pictures_generated_bytes_max"],
-    lab: ["lab_ahead", "lab_drafts_max", "lab_asks_ready", "lab_lookups_max", "lab_pictures", "lab_pictures_max"],
+    lab: ["lab_ahead", "lab_drafts_max", "lab_drafts_step", "lab_asks_ready", "lab_lookups_max", "lab_pictures", "lab_pictures_max"],
     roadmap: ["roadmap_draft_priorities", "roadmap_draft_goals", "roadmap_draft_kb"],
   },
   keeps: {

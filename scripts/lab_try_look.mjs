@@ -1,7 +1,7 @@
 // Pictures of the lab's views, taken the way a person meets them: `up()` of lab_try.mjs, one page, one browser.
 //
 //   node scripts/lab_try_look.mjs OUT                          every design in every view, 1440x900, dark
-//   node scripts/lab_try_look.mjs OUT --view cards --design "Lighthouse keepers" --size 1280x720 --theme light
+//   node scripts/lab_try_look.mjs OUT --view above --design "Lighthouse keepers" --size 1280x720 --theme light
 //   node scripts/lab_try_look.mjs OUT --data DIR               the designs of another data folder (it is copied)
 //   node scripts/lab_try_look.mjs OUT --keep                   leaves it up and prints the address
 //
@@ -120,7 +120,7 @@ async function run() {
   mkdirSync(out, { recursive: true });
   const { d, page, go, said, end } = await open({ data: values.data, size: values.size.split("x").map(Number), theme: values.theme });
   for (const design of values.design ?? Object.keys(d.designs))
-    for (const view of values.view ?? ["canvas", "cards"]) {
+    for (const view of values.view ?? ["canvas", "above"]) {
       await go(design, view);
       const file = join(out, `${design.toLowerCase().replace(/[^\w]+/g, "-")}-${view}-${values.size}-${values.theme}.png`);
       await page.shot(file);

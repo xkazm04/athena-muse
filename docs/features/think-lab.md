@@ -19,12 +19,13 @@ change, ideas to choose from, or what they want to be asked about next. The desi
 | `POST /labs` `{sentence}` | a project of its own with an empty design; nothing is asked yet |
 | `GET /labs/{id}` | the design as it stands, the questions ready, what she is on, what can be taken back |
 | `POST .../answer` `{ask_id, option_id}` or `{ask_id, skip: true}` | an option's changes at once; or the question put away |
-| `POST .../say` `{text, about?, ask_id?, first?}` | the person's own words, read as changes by one model call while they wait; `first` offers them this time, whatever the way is |
+| `POST .../say` `{text, about?, ask_id?, option_id?, first?}` | the person's own words, read as changes and answered by one model call while they wait; with `option_id` that option is picked first; `first` offers the changes this time, whatever the way is |
 | `POST .../keep` `{ids, keep}` | keeps drafts or leaves them out; an area's id means all of its drafts |
 | `POST .../ideas/{idea_id}` `{take}` | takes an idea into the design, or refuses it |
 | `POST .../way` `{way}` | `do` or `ask`: how she changes this design from now on; no round, and nothing starts |
 | `POST .../offer` `{take, leave}` | takes and leaves parts of what she would change, in one round |
 | `POST .../undo` | takes back `last` and everything after it |
+| `POST .../sheet` | she writes the design on one page, for whoever has to act on it; it comes with the lab as `sheet` |
 | `POST .../think`, `.../stop` | prepares what the lab needs now, nothing when it needs nothing, and tries again what went wrong; ends what runs. Both answer the lab at once |
 | `GET .../rounds` | every round, newest first |
 | `GET .../places` | where things stand on the canvas: `spots`, what the person put somewhere, and `settled`, the rest, for one `look` |
@@ -58,7 +59,9 @@ every change, and still reads.
   change (`touches`) are counted at every read.
 - **A clash** that opens with two or more ways out that stand puts its question first, in its own words when
   it has some, else in its reason (`why` is then empty). Answering it settles the clash. Without ways it is
-  shown on the canvas and she is asked for its question, before any other.
+  shown on the canvas and she is asked for its question, before any other. When she goes over what a step left
+  behind she reads both points of every open clash as they are now, and says of each that it holds or what settled it
+  (`clash_over`); the round names that in `ended`.
 - **Ideas** are numbered `i_1`, `i_2` and a number is never given twice. The round that brings them, hers or that of
   the person's words, tells each in `changed` as `new`, by its number. Taking one applies its changes as they
   still fit, never over newer words. That round has the idea's name in `idea`, and `taken` says whether it was
@@ -103,8 +106,8 @@ every change, and still reads.
 
 ## The map
 
-A design opens as a mind map (`lab/views/CanvasView.tsx` over `lab/mind` and `canvas`, ADR 0175); "List" under it shows the
-cards one after another. The middle is the design, its areas stand on two sides, and on each branch hangs what rests on it. A
+A design opens as a mind map (`lab/views/CanvasView.tsx` over `lab/mind` and `canvas`, ADR 0175); "From above" under it
+shows all of it at once. The middle is the design, its areas stand on two sides, and on each branch hangs what rests on it. A
 decision hangs on the one of its own area that most others rest on (of two alike on the older one); what else it rests on is
 drawn as a dashed line while it is read. The map reaches from side to side of the window, on one ground with the bar and the dock.
 
@@ -114,7 +117,27 @@ room in 460 ms while the pressed one stays where it is. It opens at 80 % or near
 areas' names and the title keep their size on the screen as far as they find room, the decisions leave. Nothing lies on anything there
 (`mind/far.ts`): a name grows the other way or less, never under 12 px, and where even that has no room the area with the fewest
 decisions gives way. The small map shows where one is, and is gone when all is in sight,
-and while words lie under it.
+and while words lie under it. From more than 40 places on it is the round tree below, and leads there.
+
+**From above** (`lab/above`, the second view under the map). All of a design at once, as a round tree: the middle, its areas around
+it, every place further out the deeper it lies, and the ends sharing the circle in the order of the design (`round.ts`, pure). What
+is decided is strong, a draft fainter, what only the person can decide a large amber dot, what nobody wrote an empty one, and a
+ring stands where one is on the map. The wheel, `+` and a drag go nearer, and names come up as they find room; pointing at a place
+lights the way to it and what is tied to it. Beside each area an amber number says how many of its places wait for the
+person. A press goes there on the map, which waits under it as it was left. "What next" and the
+other lists light the tree instead of walking the map: an open decision with all that waits for it, one after another
+(`shown.ts`). Athena and a wish lead this view in the map's place while it is open (`mind/lead.ts`). It is no view a lab opens with.
+
+**Something new in a large design** (`prompts.REACH`, `reading.reach`, `offers.reached`). From 40 points on, words that bring in
+something decisions in several areas have to answer for (`wide`, which her call says) are offered, however she changes the design
+else, and she goes through all of it once more (`reach` in `lab/think.py`). What she finds is part of the same offer: a clash is a
+clash, anything else touched a tie from that point to the new one, each a part of its own with `hits` that says how (`clash`,
+`changes`, `again`, `helps`) and why; and up to 12 points it still needs. So it is taken whole or without some, taken back, and
+gone on with like any offer. `says` is what it comes to, `ask` what only the person can answer; what they say while it waits is said
+to it, and is gone through again. The view from above opens by itself when it comes, unless they are writing; her panel and the map
+only name how many decisions it touches. Something new opens this view by itself once, after her way over the map has ended
+(`above/opens.ts`). A clash one has read has a hole, the next one a white ring, what is left out is struck
+through, and near a place only its way stays bright (`lab/above/labels.ts`, `plan.ts`, and `stage.ts`, which draws without React). When she cannot say it, the offer waits without it and is not tried again.
 
 **What much rests on** (`carries` in `mind/tree.ts`, from `views/reach.ts`). What rests on a decision is counted near and far
 together, in whatever area it hangs. The three of the whole design that carry most say so under their name ("carries 26"), never two
@@ -197,8 +220,8 @@ so sides and distances are the same in every language, and words are turned back
 - **What happened** is said over the map in whole words, one thing at a time, with its own Undo. The line under the map only counts
   what waits, short and never cut; a screen reader is told the whole sentence.
 - **One card for a decision, however one came to it**: pressed on the map, out of a list, from a count or a name in a sentence. Where
-  something under it changed the card says why with the old and new words, and has "It still holds" first; the page the list view opens
-  says and does the same. That nothing rests on a decision stands on its card, and at a name for as long as one points at it. The ideas
+  something under it changed the card says why with the old and new words, and has "It still holds" first; its page says
+  and does the same. That nothing rests on a decision stands on its card, and at a name for as long as one points at it. The ideas
   are counted under the map with the rest and gone through in the same way.
 - **"Take out"** says beforehand how many rest on it, right on it and in the end.
 - **Before one answers: the new words.** While an answer is meant, what each decision says now stands beside what it would say, with
@@ -242,6 +265,20 @@ the same in Arabic. One line under the map says where it went, also to a screen 
 shown, she asks which, and a name or "the second one" answers. A sentence that holds a thought too goes to her whole; where a
 name was understood, "Say it to Athena" sends her the words after all. Without a map on the screen the line says so.
 
+Nothing on either view needs a hand:
+
+| Said or typed | What happens |
+| --- | --- |
+| "from above", "back to the map" | the round tree opens over the map, and closes |
+| "go into the money", "step out" | the place stands in the middle with its parts around it; one step out again |
+| "a bit to the left", "up", "closer", "further out" | the view that is open moves |
+| "what do I have to decide", "next", "the one before", "later" | what waits, one after the other, on the view that is open |
+| "what does it touch", "show me the clashes", "what has to change", "what gets better", "what is new" | with something new on the table: the view from above opens and goes to the first of that kind |
+| "take me through it" | she says what it comes to and then why at each place, up to 8, and the view goes along (`mind/tour.ts`); in silence at the pace of who reads |
+| "leave this out", "put it back", "take it", "leave it" | the same as its buttons, and only while all of it is seen from above; else the words go to her |
+
+The new ones of these are invented phrases too: nobody was heard saying them yet.
+
 Heard, a wish is done at once, "undo" too. Other heard words stand in the question box, and while her voice is on they go to her
 by themselves after two seconds (`voice/goes.tsx`); Escape, any typing or a press on the box keeps them there.
 
@@ -252,7 +289,7 @@ right when each list was first run. No name, text or question of the four invent
 ## Where she leads
 
 Her answer to the person's words may carry `steps` (`LabRound.steps`, at most `LAB_STEPS_MAX`), one for each sentence: ids and
-`near`, `area` or `whole`. While her voice is on, such an answer is read out to its end and the map goes where each sentence is about as it begins
+`near`, `area`, `whole`, `above` (lit on all of the design, which opens for it) or `into` (it stands in the middle). While her voice is on, such an answer is read out to its end and the map goes where each sentence is about as it begins
 ([ADR 0176](../adr/0176-the-map-is-moved-in-words-by-lists-of-words-and-at-once.md)). Without sound it goes to the first and,
 when one can have read that far, to the last; with reduced motion only to the first. The line under the map names the place, also
 to a screen reader, and holds Stop and Read again. A hand on the map or a wish ends her leading for that answer. While the panel is
@@ -263,6 +300,66 @@ Code: `lab/reading.py` (a step for each sentence), `lab/session.py` (`_shown`: o
 `lab/mind/leading.ts` (when which step is taken), `Led.tsx` (the line and her words), `voice/readout.ts` (`readSentences`). The scripted
 engine leads for "tell me about" and "walk me through". `scripts/lab_steps.py` asks 24 questions and prints each sentence with what
 the map would show, for a person to judge.
+
+## Parts, and stepping in
+
+A point may be a part of another ([ADR 0204](../adr/0204-a-map-as-deep-as-the-thing-and-beside-the-tool-it-is-built-with.md)).
+"Step in" puts a place in the middle with its parts around it, and "Step out" goes back up (`mind/inside.ts`). Whoever leads the
+map, Athena or a wish in words, gets the middle in which the place can be read with what is around it (`seatOf`).
+
+**What next**, under the map, goes through what only the person can decide, what most waits for first (`waitsFor` in
+`views/names.ts`), each with why it is there. "What do I still have to decide?" begins it in words. "What next?" itself goes to
+her: she answers with a reason.
+
+## Beside the tool it is built with
+
+A game built with PoF has its decisions there too. "Where it is built" under the map lists the games of a PoF that runs on this
+computer; one is chosen, and "Have Athena compare" reads both sides (`lab/beside.py`, `lab/pof.py`). After that the count beside
+"PoF" says how many decisions are to go over, the map marks the points that say something else, and the page lists three groups:
+what does not say the same, what is not on the map, and what is not compared yet. For each: PoF is right (Athena brings it in, one
+Undo), the map is right (a proposal in PoF, in words the person reads first), or both are fine.
+
+A changed decision is found by code, from hashes of both sides, when the design is opened, when the window comes to the front and
+each minute while it is in sight. Only those that changed are read again by the model, at most 16 in a call. Nothing is confirmed in
+PoF from here.
+
+## What all of it counts on
+
+In each answer she names one thing the design counts on and nobody has looked at, what follows when it is otherwise, and how
+they find out within days: whether people will do what it needs of them, whether what carries it today goes on by itself. She
+says it to herself in a line too (`counts_on`, kept with its round, gone with a step back). The next call is told all she named, so
+it takes another; the page is told too, and what is still open of it stands under what nobody has checked.
+
+## Her turn in the window
+
+While she talks (ADR 0203) her panel stays open beside the map until the person makes it small (`lab/HerTurn.tsx`,
+`lab/turn.ts`). A lab does not say that she talks: the window takes it from a turn with `wants`, a turn she took by herself, or
+`map` among what she is on, and keeps to it while the design is open.
+
+- **Her words** stand as her answer, and what she needs to know as a list under them, each said once. Under it is one box to tell
+  all of it: Enter sends, Shift and Enter begin a new line, and what was written and not sent is there again on the way back. Her
+  turn stays while something is changed by hand and goes with new words, a pick, an idea or an answered offer. What she looks up
+  meanwhile is said for itself and does not take the turn away.
+- **Behind her answer.** Two lines at the panel's foot are kept for what goes on: the map being drawn, then what the words brought
+  to it ("Now on the map. New: ..."), or what did not work with "Try again". The box and her words keep their place throughout; a
+  question or an offer that comes later stands under them, and the foot has the way to it. With the panel small the line under the
+  map says the same.
+- **One step.** What the words brought is a round of its own (`put`): it is lit on the map and read to a screen reader as that
+  step, while "Take it back" goes on naming the person's words and takes both.
+- **A clash that ended** is said in the words of the round that ended it, with what settled it.
+
+- **The page** (`lab/SheetPage.tsx`, `lab/sheet.ts`). "Write it on one page" stands in the panel's head once the design has an
+  area, and in the line under the map while the panel is small. It opens as a page over the canvas and says that it is being
+  written; one can go back meanwhile. A part is set as its kind: steps with their day in a column (read off the start of the
+  line; without one the line stays whole), sums ruled with their figures marked, what nobody has checked with a box, and what
+  would show that it is wrong set apart. "Copy" gives plain Markdown. "Read the page" opens the one that was kept and asks
+  nothing of her. When the design has moved on it says so, and the old page stays until "Write it again" has brought the new one.
+
+- **What a point knows** (`lab/facts.ts`, `lab/Account.tsx`) stands as an account on its page and on its card: figures with their
+  units, a sum with what it comes to, its limit and how it stands to it (over, short, left, to spare; days too), what it is worked
+  out from by name, and what is still missing. That it is a fact is said where a decision says whose it is. On the map only two
+  things of it are said after a name: a limit that is passed ("2,520 EUR over") and a figure that is not known yet. One word each: a
+  clash comes before a limit, a limit before another look, and that before a figure.
 
 ## The two ways in the window
 
@@ -275,11 +372,30 @@ On the map each part has its own Take and Leave where it would stand.
 
 ## What she prepares
 
-Five kinds of model call, on the project's own engine and ledgered as `design` with the tags `lab-asks`,
-`lab-drafts`, `lab-words`, `lab-lookup` and `lab-scenes`; beside them a search (`search`) and a picture
+Seven kinds of model call, on the project's own engine and ledgered as `design` with the tags `lab-asks`,
+`lab-drafts`, `lab-words` (while she talks `lab-talk`), `lab-map`, `lab-sheet`, `lab-lookup` and `lab-scenes`; beside them a search (`search`) and a picture
 (`picture`). At most one of each runs for a lab, none holds the project busy, and a pick never waits for one
 (`lab/think.py`; what runs is in `lab/desk.py`, in memory).
 
+- **The talk** ([ADR 0203](../adr/0203-the-lab-talks-and-the-map-is-where-it-stands.md)). Her answer to the person's
+  words is a turn: about 50 to 140 words on how she sees it, then up to four things she needs to know (`wants`, also at
+  the end of `reply`). `Lab.turn` is the round with her last words. With `lab_asks_ready` at 0 she also takes a turn by
+  herself (tag `lab-turn`): first of all on the person's sentence, and after an
+  answer, an idea or an offer when nothing waits for them. That turn changes nothing. A question with options then comes
+  only for an open clash, for what they asked to decide, and for a fork she named as ripe. The fork is dropped when a
+  question waits already. What they told in their last three goes with a number that stands nowhere is told to her again.
+- **First her answer, then the map.** While she talks, `say` ends with her answer alone, about 13 seconds instead of a
+  minute. What they said goes on the canvas right after it in a call of its own (`map`) and a round of its own
+  (source `put`), which one step back takes along with the words. Until then it is kept with the lab (`unput`), is told
+  to every answer, and no question or draft is begun. Words said meanwhile wait for the next such call. What could not
+  be put there is a `trouble`, is kept, and `think` tries it again. She says when nothing of it belongs on the canvas.
+  With "Ask me first" that step makes the offer. A sum in her answer over what the canvas has not got yet is written as
+  `{=2350 * 12}` and worked out by code (`lab/sums.py`).
+- **The page** (`sheet`, only when they ask). One page to act on, written from the design and the whole talk: what holds
+  and why, the sums that decide, what nobody has checked, the next steps with their days, what is open, and what would
+  show that this way is wrong. It waits until all that was said is on the canvas. Code fills in the sums; a number from
+  a hundred on that stands nowhere, a kind of part that is missing or more than 1,000 words send it back once. It is
+  kept as it was written, and `behind` says that the design has moved since.
 - **Questions** are written while fewer than `lab_asks_ready` wait behind the one the person reads, or an open
   clash has none. One alone while none is ready, else at most two in a call. She works from the person's own
   words section by section, large before small, and each option is to hold against what is there: it rewords
@@ -288,9 +404,26 @@ Five kinds of model call, on the project's own engine and ledgered as `design` w
   come; no number decides it. The first call may also name the project, once, while the person has not. The
   same call says which of the questions behind the first a later step of the person's has settled, and they
   leave: one written ahead could not know the newest answer. The first and one about a clash never leave so.
+- **Facts, figures and sums** (`lab/sums.py`, [ADR 0203](../adr/0203-the-lab-talks-and-the-map-is-where-it-stands.md)).
+  A point with `fact` is something the person told and nobody decided. `figures` are its numbers and days, each under
+  a key; one with neither is not known yet. `sum` is a rule over figures (`p_lease.rent * 12 + p_fit.price`), with a
+  limit when there is one (`most`, `least`). What it comes to is never kept: every read works it out (`worked`), with
+  how far it is from the limit and what is not known in it, and a round tells which sums come out otherwise. In
+  texts `{p_x}` and `{p_x.rent}` are filled in by code. In her reply also `{p_x.over}`, `.short` and `.left`: the one
+  that is not so sends the answer back once. A rule is read by a parser of `+ - * /` and is never run as code.
+- **What a step leaves behind.** A tie's reason was written of both its points as they were. When one of them gets
+  new words, the daemon marks the reason (`changes.doubted`), and the drafts call is told each that is marked: she
+  writes it again, ends the tie, or says that it holds, and one she says nothing of is asked for once more. The same
+  call looks for other lines that speak of what has gone, and for two that cannot both hold. In a kept point she
+  changes only what follows from something the person has just changed, and names it (`follows`, checked by the
+  daemon); the round shows the old words. A kept point that was only there for one the person took out goes with it
+  the same way. After a step that changed or took out something, this is a call of its own, told what each changed
+  point said before, and the drafts are written after it. It also runs with `lab_ahead` off. With "Ask me
+  first" a new reason is written at once: it is no decision. The first exam found six such lines and the chat none.
 - **Drafts** follow the person's step: for the areas it touched and the ones she never drafted for, together in
   one call. Then she rests. No draft is a right answer. She may change or withdraw her own drafts when an
-  answer overtook them, never what is kept, and a draft rests only on what is kept.
+  answer overtook them, never what is kept, and a draft rests only on what is kept. While she talks there are at
+  most `lab_drafts_step` (2) after a step, since she says what she sees.
 - **An idea of hers** is due by rule, and only then does the drafts call hear of ideas: with three kept areas or
   more, fewer than three of her ideas open, and four steps of the person's since the last one was offered or asked
   for, eight after they refused two in a row, by a click or in words. A step taken back is none. It is to surprise, from where two areas
@@ -394,7 +527,7 @@ first, and the old one stands until the new one is there.
 |---|---|---|---|
 | `lab_ahead` | on | | she drafts ahead |
 | `lab_drafts_max` | 0, no limit | 0 to 200 | no more drafts while this many wait |
-| `lab_asks_ready` | 2 | 1 to 4 | questions ready behind the one that is read |
+| `lab_asks_ready` | 2 | 0 to 4 | questions ready behind the one that is read; 0: she talks, and asks what is ripe |
 | `lab_lookups_max` | 2 | 0 to 6 | things her drafts may look up at a time; 0 also refuses the person's |
 | `lab_pictures` | on | | pictures for a design |
 | `lab_pictures_max` | 40 | 0 to 200 | pictures one design may have, those drawn again and those of a question too |
@@ -416,9 +549,6 @@ sentence), `scripted.py` (the scripted engine's answers). Athena's side
 comes in through `session.ready` (questions), `session.add` (drafts, finds, ideas) and `session.words`. The searching
 and drawing themselves are `src/athena/web/`, `src/athena/pictures/` and `src/athena/engine/codex.py`.
 
-Pointing draws again only the cards the light comes to or leaves (`lab/Canvas.tsx`): the words that say why a point is
-marked are read once for each round.
-
 ## Simulated
 
 `scripts/showcase_fixture.py` seeds Lighthouse keepers (simulated), an invented game on the scripted engine:
@@ -432,6 +562,9 @@ them are each a change of its own, and "without" with a point's name takes that 
 
 ## How it was verified
 
+- **Beside a tool** (2026-12-30): one real design of 627 places against 64 decisions, over a stand-in serving a copy of the tool's
+  store: 127 s on Claude Code, 38 the same, 16 missing, 9 different, 1 open. The nine were read by one reviewer and looked true; no
+  count was made of what it missed. The running tool itself was not tried.
 - The map: `apps/desktop/src/lumen/lab/mind/*.test.ts` (random designs in random states of folding: no two words on each other),
   `views/canvasView.test.tsx`, `lab/ground.test.ts`, `gates/worn.test.ts` (her light). `node scripts/lab_walk.mjs` goes through it
   with a real mouse and keys on the scripted engine, from opening over a drag, the keyboard, the drafts and a question answered on

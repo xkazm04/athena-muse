@@ -12,6 +12,7 @@ from typing import Any
 
 from athena.contracts import LabWhat
 from athena.lab import changes as lab
+from athena.lab import sums
 from athena.lab.changes import MAPS, Applied, Before, Design, alive
 
 _KEY = re.compile(r"[^a-z0-9_]+")
@@ -44,12 +45,27 @@ def _bare(raw: Any) -> str:
     return _KEY.sub("_", str(raw or "").lower()).strip("_").removeprefix("a_")
 
 
+def in_numbers(design: Design, changes: list[Any], sentence: str = "") -> list[Any]:
+    """The changes as a person reads them: with a number for each brace, as it would be once they are made."""
+    if not any(isinstance(c, dict) and sums.braced(str(c.get("text", ""))) for c in changes):
+        return changes
+    made = lab.apply(design, homed(design, changes), "offer", 0)
+    now, sep = sums.worked(made.design), sums.style(made.design, sentence)
+    return [
+        {**c, "text": sums.filled(lab.given(c["text"], made.ids), made.design, now, sep)}
+        if isinstance(c, dict) and isinstance(c.get("text"), str)
+        else c
+        for c in changes
+    ]
+
+
 def renamed(changes: Iterable[Any], ids: dict[str, str]) -> list[Any]:
     """The changes with each id that another list wrote as the id it was given there."""
     out: list[Any] = []
     for c in changes:
         if isinstance(c, dict):
             fields = _POINTS_AT[1:] if str(c.get("do")).endswith("_add") else _POINTS_AT
+            c = {**c, **{k: lab.given(c[k], ids) for k in ("sum", "text") if k in c}}
             c = {**c, **{k: ids[c[k]] for k in fields if isinstance(c.get(k), str) and c[k] in ids}}
         out.append(c)
     return out

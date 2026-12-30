@@ -14,7 +14,7 @@ from athena import admission
 from athena.app import Daemon
 from athena.contracts import ROUTES, LabMoved
 from athena.errors import ApiError
-from athena.lab import places, session, think
+from athena.lab import beside, places, session, think
 from athena.offloop import body_of
 
 
@@ -86,11 +86,15 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def say(request: Request) -> Response:
         """What they said, as changes: one model call, so it answers after seconds."""
         body = body_of(_body, request)
-        about, ask_id = _ids(body.get("about", [])), body.get("ask_id")
+        about, ask_id, option_id = _ids(body.get("about", [])), body.get("ask_id"), body.get("option_id")
         if about is None or not (ask_id is None or isinstance(ask_id, str)):
             raise ApiError("bad_request", "send about as a list of points or areas, and one ask_id")
+        if option_id is not None and not (isinstance(option_id, str) and ask_id):
+            raise ApiError("bad_request", "send option_id with the ask_id of its question")
         first = body.get("first") is True
-        moved = think.say(daemon, request.path_params["id"], body.get("text"), about, ask_id, first=first)
+        moved = think.say(
+            daemon, request.path_params["id"], body.get("text"), about, ask_id, option_id, first=first
+        )
         return JSONResponse(moved)
 
     def idea(request: Request) -> Response:
@@ -129,6 +133,37 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
         return JSONResponse(begin())
 
+    def sheet(request: Request) -> Response:
+        """Begins to write the design on one page and answers the lab at once; the page comes with it."""
+        space_id = request.path_params["id"]
+        session.view(daemon, space_id)  # unknown_ref first
+        think.sheet(daemon, space_id)
+        return JSONResponse(session.view(daemon, space_id))
+
+    def besides(request: Request) -> Response:
+        """The tool the thing is built with. `bring` waits for a model, `propose` writes there."""
+        body, space_id = body_of(_body, request), request.path_params["id"]
+        do, at, keys = body.get("do"), body.get("address"), _ids(body.get("keys", []))
+        if do == "games":
+            return JSONResponse(beside.games(daemon, space_id, at))
+        if do == "connect":
+            return JSONResponse(beside.connect(daemon, space_id, at, body.get("game")))
+        if do == "leave":
+            return JSONResponse(beside.leave(daemon, space_id))
+        if do == "look":
+            return JSONResponse(beside.look(daemon, space_id))
+        if do == "compare":
+            beside.compare(daemon, space_id)
+            think.think(daemon, space_id)
+            return JSONResponse(session.view(daemon, space_id))
+        if do == "fits" and keys:
+            return JSONResponse(beside.fits(daemon, space_id, keys))
+        if do == "bring" and keys and len(keys) == 1:
+            return JSONResponse(beside.bring(daemon, space_id, keys[0]))
+        if do == "propose" and keys and len(keys) == 1:
+            return JSONResponse(beside.propose(daemon, space_id, keys[0], body.get("words")))
+        raise ApiError("bad_request", "send do, and the keys it is about")
+
     def stop(request: Request) -> Response:
         """Ends what runs. Never refused for a closed project: nothing starts."""
         space_id = request.path_params["id"]
@@ -163,6 +198,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["lab_again"], again, methods=["POST"]),
         Route(ROUTES["lab_think"], thinking, methods=["POST"]),
         Route(ROUTES["lab_stop"], stop, methods=["POST"]),
+        Route(ROUTES["lab_sheet"], sheet, methods=["POST"]),
+        Route(ROUTES["lab_beside"], besides, methods=["POST"]),
         Route(ROUTES["lab_rounds"], rounds, methods=["GET"]),
         Route(ROUTES["lab_way"], way, methods=["POST"]),
         Route(ROUTES["lab_offer"], offer, methods=["POST"]),

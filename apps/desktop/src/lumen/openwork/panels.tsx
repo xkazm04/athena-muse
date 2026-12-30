@@ -2,11 +2,11 @@
 // works (with the one consent the person gives by holding the button).
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import type { AgentRun, CodingAgent, Containment, Goal, NightAutonomy, NightGap, NightReport, Roadmap, RunCheck, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
+import type { AgentRun, CodingAgent, Containment, ElsewhereRun, Goal, NightAutonomy, NightGap, NightReport, Roadmap, RunCheck, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
 import { clockOf, comma, dateFormat, lengthOf, numberFormat, stampOf } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t } from "../locale/t";
-import { ago, stamp } from "../places/load";
+import { ago, day, stamp } from "../places/load";
 import { HoldButton } from "../shell/parts";
 import { focusPanel, openSheet } from "../shell/state";
 import { useUnplugged } from "../standing/Awake";
@@ -264,129 +264,175 @@ function MergedChecks({ checks }: { checks: RunCheck[] }) {
   );
 }
 
-export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
+const NONE: readonly ElsewhereRun[] = [];
+
+/** The runs, newest first. With some made on another computer of the person they stand together, under their days; those
+ *  are there to read alone: their branch, their card and their stop are on that computer. */
+export function RunsBody({ runs, elsewhere = NONE, plan, onStop }: { runs: AgentRun[]; elsewhere?: readonly ElsewhereRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
+  if (!elsewhere.length) return <RunList runs={runs} plan={plan} onStop={onStop} />;
+  const all: Placed[] = [...runs.map((run) => ({ run })), ...elsewhere.map((e) => ({ run: e.run, there: e }))].sort((a, b) => b.run.started.localeCompare(a.run.started));
+  const dayOf = (p: Placed) => new Date(p.run.started).toDateString();
+  const days = [...new Set(all.map(dayOf))];
+  return (
+    <div className="ow-stack" data-lm-stay="">
+      {days.map((on) => (
+        <section key={on} aria-label={day(on)}>
+          <h4>{day(on)}</h4>
+          <ul className="ow-runs">
+            {all
+              .filter((p) => dayOf(p) === on)
+              .map(({ run, there }) => (
+                <RunRow
+                  key={`${there?.device ?? ""} ${run.id}`}
+                  run={run}
+                  there={there?.device_name}
+                  among={there ? elsewhere.filter((e) => e.device === there.device).map((e) => e.run) : runs}
+                  plan={plan}
+                  onStop={onStop}
+                />
+              ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+interface Placed {
+  run: AgentRun;
+  there?: ElsewhereRun;
+}
+
+/** `there`: the computer that made it, when that is another one. `among`: the runs its own words may name. */
+function RunRow({ run, there, among: runs, plan, onStop }: { run: AgentRun; there?: string; among: readonly AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
   const titleOf = (run: AgentRun) => run.title ?? (plan ? inOrder(plan).find((g) => g.id === run.goal)?.title : undefined) ?? t("openwork.runs.dropped");
   const named = (ids: readonly string[] | undefined) => (ids ?? []).flatMap((id) => runs.find((r) => r.id === id) ?? []);
   const goals = (of: readonly AgentRun[]) => of.map((r) => isolated(titleOf(r))).join(comma());
+  const untested = run.checks.filter((c) => c.tests === false); // passed, and tested nothing
+  const tested = run.checks.filter((c) => c.tests !== false);
+  const setup = run.setup ?? [];
+  // where it stands in the line matters until its merge is decided
+  const open = run.status === "running" || run.status === "review";
+  const under = open ? named(run.builds_on).reverse() : [];
+  const without = open ? named(run.left_out) : [];
+  const off = open ? named(run.taken_off) : [];
+  const first = under.find((r) => r.status === "review");
+  return (
+    <li data-status={run.status}>
+      <div className="ow-run__head">
+        <span className="ow-goal__t" dir="auto">
+          {titleOf(run)}
+        </span>
+        <span className="ow-status" data-status={run.status}>
+          {t(`openwork.runs.status.${run.status}`)}
+        </span>
+      </div>
+      <p className="ow-meta">
+        {there ? <>{t("both.run.on", { name: there })} · </> : null}
+        {agentName(run.agent)} · {run.sandboxed ? t("openwork.runs.sandboxed") : <b className="ow-bare">{t("openwork.runs.unsandboxed")}</b>} · {t("openwork.runs.started", { when: ago(run.started) })}
+        {run.night ? ` · ${t("openwork.runs.byItself")}` : ""}
+        {run.continues ? ` · ${t("openwork.runs.continues")}` : ""}
+      </p>
+      <p className="ow-meta" title={[...setup, ...run.checks].map((c) => `${untested.includes(c) ? "–" : c.ok ? "✓" : "✗"} ${c.command}`).join("\n")}>
+        {setup.length ? `${t("openwork.runs.setup", { ok: setup.filter((c) => c.ok).length, n: setup.length })} · ` : ""}
+        {[
+          tested.length ? t("openwork.runs.checks", { ok: tested.filter((c) => c.ok).length, n: tested.length }) : "",
+          untested.length ? t("openwork.runs.untested", { commands: untested.map((c) => isolated(c.command)).join(comma()) }) : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") || t("openwork.runs.noChecks")}
+      </p>
+      {run.hands?.length ? <p className="ow-meta">{t("openwork.runs.hands", { parts: run.hands.map(isolated).join(comma()) })}</p> : null}
+      {under.length ? <p className="ow-meta">{t("openwork.runs.buildsOn", { goals: goals(under) })}</p> : null}
+      {without.length ? <p className="ow-meta">{t("openwork.runs.leftOut", { goals: goals(without) })}</p> : null}
+      {off.length ? <p className="ow-meta">{t("openwork.runs.takenOff", { goals: goals(off) })}</p> : null}
+      {run.reason ? (
+        // why it did not get to a review, before the agent's own words about what it did
+        <p className="ow-warn" dir="auto">
+          {said(run.reason, run.reason_code)}
+        </p>
+      ) : null}
+      {run.tests_gone?.length ? <p className="ow-warn">{t("openwork.runs.testsGone", { names: run.tests_gone.map(isolated).join(comma()) })}</p> : null}
+      {run.restored?.length ? <p className="ow-warn">{t("openwork.runs.restored", { names: run.restored.map(isolated).join(comma()) })}</p> : null}
+      {[...setup, ...run.checks]
+        .filter((c) => !c.ok && (c.tail || c.already))
+        .map((c, i) => (
+          <FailedCommand key={`${i}:${c.command}`} check={c} told={run.reason_code?.code === "runs.check_failed_before" && run.reason_code.values?.command === c.command} />
+        ))}
+      {run.objections?.map((still, i) => (
+        <p key={i} className="ow-warn">
+          {t("runs.card.objection", { words: isolated(still) })}
+        </p>
+      ))}
+      {run.yours?.length ? <p className="ow-meta">{t("openwork.runs.yours", { files: run.yours.map(isolated).join(comma()) })}</p> : null}
+      {run.yours_gone?.length ? <p className="ow-warn">{t("openwork.runs.yoursGone", { lines: run.yours_gone.map(isolated).join(comma()) })}</p> : null}
+      {run.summary ? (
+        <p className="ow-summary" dir="auto" title={run.summary}>
+          {t("openwork.runs.said", { words: run.summary })}
+        </p>
+      ) : null}
+      <details className="ow-details">
+        <summary>{t("openwork.runs.details")}</summary>
+        <dl className="ow-how">
+          <dt>{t("openwork.runs.details.branch")}</dt>
+          <dd>
+            <bdi dir="ltr" className="ow-code">
+              {run.branch}
+            </bdi>
+          </dd>
+          {run.committed ? (
+            <>
+              <dt>{t("openwork.runs.details.commit")}</dt>
+              <dd>
+                <bdi dir="ltr" className="ow-code">
+                  {run.committed}
+                </bdi>
+              </dd>
+            </>
+          ) : null}
+          {run.changed ? (
+            <>
+              <dt>{t("openwork.runs.details.lines")}</dt>
+              <dd>{t("openwork.runs.changed", { n: run.changed.files, added: run.changed.added, removed: run.changed.removed })}</dd>
+            </>
+          ) : null}
+        </dl>
+      </details>
+      {there && run.status === "review" ? <p className="ow-warn">{t("both.run.review", { name: there })}</p> : null}
+    {!there && run.merging ? (
+        <>
+          <p className="ow-warn" role="status">
+            {t(run.checks.some((c) => c.whole) ? "openwork.runs.merging.whole" : "openwork.runs.merging", { commands: [...(plan?.setup ?? []), ...(plan?.checks ?? [])].map(isolated).join(comma()) })}
+          </p>
+          <button type="button" className="ow-mini" onClick={() => onStop(run)}>
+            {t("openwork.runs.stop")}
+          </button>
+        </>
+      ) : null}
+      {!run.merging && run.merged_checks?.some((c) => !c.ok) ? <MergedChecks checks={run.merged_checks.filter((c) => !c.ok)} /> : null}
+      {!there && run.card && run.status === "review" && !run.merging ? (
+        <>
+          <p className="ow-warn">{first ? t("openwork.runs.mergeAfter", { goal: titleOf(first) }) : t("openwork.runs.merge")}</p>
+          <button type="button" className="ow-mini" onClick={() => openSheet(run.card)}>
+            {t("openwork.act.merge")}
+          </button>
+        </>
+      ) : null}
+      {!there && run.status === "running" ? (
+        <button type="button" className="ow-mini" onClick={() => onStop(run)}>
+          {t("openwork.runs.stop")}
+        </button>
+      ) : null}
+    </li>
+  );
+}
+
+function RunList({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
   return (
     <ul className="ow-runs" data-lm-stay="">
-      {runs.map((run) => {
-        const untested = run.checks.filter((c) => c.tests === false); // passed, and tested nothing
-        const tested = run.checks.filter((c) => c.tests !== false);
-        const setup = run.setup ?? [];
-        // where it stands in the line matters until its merge is decided
-        const open = run.status === "running" || run.status === "review";
-        const under = open ? named(run.builds_on).reverse() : [];
-        const without = open ? named(run.left_out) : [];
-        const off = open ? named(run.taken_off) : [];
-        const first = under.find((r) => r.status === "review");
-        return (
-          <li key={run.id} data-status={run.status}>
-            <div className="ow-run__head">
-              <span className="ow-goal__t" dir="auto">
-                {titleOf(run)}
-              </span>
-              <span className="ow-status" data-status={run.status}>
-                {t(`openwork.runs.status.${run.status}`)}
-              </span>
-            </div>
-            <p className="ow-meta">
-              {agentName(run.agent)} · {run.sandboxed ? t("openwork.runs.sandboxed") : <b className="ow-bare">{t("openwork.runs.unsandboxed")}</b>} · {t("openwork.runs.started", { when: ago(run.started) })}
-              {run.night ? ` · ${t("openwork.runs.byItself")}` : ""}
-              {run.continues ? ` · ${t("openwork.runs.continues")}` : ""}
-            </p>
-            <p className="ow-meta" title={[...setup, ...run.checks].map((c) => `${untested.includes(c) ? "–" : c.ok ? "✓" : "✗"} ${c.command}`).join("\n")}>
-              {setup.length ? `${t("openwork.runs.setup", { ok: setup.filter((c) => c.ok).length, n: setup.length })} · ` : ""}
-              {[
-                tested.length ? t("openwork.runs.checks", { ok: tested.filter((c) => c.ok).length, n: tested.length }) : "",
-                untested.length ? t("openwork.runs.untested", { commands: untested.map((c) => isolated(c.command)).join(comma()) }) : "",
-              ]
-                .filter(Boolean)
-                .join(" · ") || t("openwork.runs.noChecks")}
-            </p>
-            {run.hands?.length ? <p className="ow-meta">{t("openwork.runs.hands", { parts: run.hands.map(isolated).join(comma()) })}</p> : null}
-            {under.length ? <p className="ow-meta">{t("openwork.runs.buildsOn", { goals: goals(under) })}</p> : null}
-            {without.length ? <p className="ow-meta">{t("openwork.runs.leftOut", { goals: goals(without) })}</p> : null}
-            {off.length ? <p className="ow-meta">{t("openwork.runs.takenOff", { goals: goals(off) })}</p> : null}
-            {run.reason ? (
-              // why it did not get to a review, before the agent's own words about what it did
-              <p className="ow-warn" dir="auto">
-                {said(run.reason, run.reason_code)}
-              </p>
-            ) : null}
-            {run.tests_gone?.length ? <p className="ow-warn">{t("openwork.runs.testsGone", { names: run.tests_gone.map(isolated).join(comma()) })}</p> : null}
-            {run.restored?.length ? <p className="ow-warn">{t("openwork.runs.restored", { names: run.restored.map(isolated).join(comma()) })}</p> : null}
-            {[...setup, ...run.checks]
-              .filter((c) => !c.ok && (c.tail || c.already))
-              .map((c, i) => (
-                <FailedCommand key={`${i}:${c.command}`} check={c} told={run.reason_code?.code === "runs.check_failed_before" && run.reason_code.values?.command === c.command} />
-              ))}
-            {run.objections?.map((still, i) => (
-              <p key={i} className="ow-warn">
-                {t("runs.card.objection", { words: isolated(still) })}
-              </p>
-            ))}
-            {run.yours?.length ? <p className="ow-meta">{t("openwork.runs.yours", { files: run.yours.map(isolated).join(comma()) })}</p> : null}
-            {run.yours_gone?.length ? <p className="ow-warn">{t("openwork.runs.yoursGone", { lines: run.yours_gone.map(isolated).join(comma()) })}</p> : null}
-            {run.summary ? (
-              <p className="ow-summary" dir="auto" title={run.summary}>
-                {t("openwork.runs.said", { words: run.summary })}
-              </p>
-            ) : null}
-            <details className="ow-details">
-              <summary>{t("openwork.runs.details")}</summary>
-              <dl className="ow-how">
-                <dt>{t("openwork.runs.details.branch")}</dt>
-                <dd>
-                  <bdi dir="ltr" className="ow-code">
-                    {run.branch}
-                  </bdi>
-                </dd>
-                {run.committed ? (
-                  <>
-                    <dt>{t("openwork.runs.details.commit")}</dt>
-                    <dd>
-                      <bdi dir="ltr" className="ow-code">
-                        {run.committed}
-                      </bdi>
-                    </dd>
-                  </>
-                ) : null}
-                {run.changed ? (
-                  <>
-                    <dt>{t("openwork.runs.details.lines")}</dt>
-                    <dd>{t("openwork.runs.changed", { n: run.changed.files, added: run.changed.added, removed: run.changed.removed })}</dd>
-                  </>
-                ) : null}
-              </dl>
-            </details>
-            {run.merging ? (
-              <>
-                <p className="ow-warn" role="status">
-                  {t(run.checks.some((c) => c.whole) ? "openwork.runs.merging.whole" : "openwork.runs.merging", { commands: [...(plan?.setup ?? []), ...(plan?.checks ?? [])].map(isolated).join(comma()) })}
-                </p>
-                <button type="button" className="ow-mini" onClick={() => onStop(run)}>
-                  {t("openwork.runs.stop")}
-                </button>
-              </>
-            ) : null}
-            {!run.merging && run.merged_checks?.some((c) => !c.ok) ? <MergedChecks checks={run.merged_checks.filter((c) => !c.ok)} /> : null}
-            {run.card && run.status === "review" && !run.merging ? (
-              <>
-                <p className="ow-warn">{first ? t("openwork.runs.mergeAfter", { goal: titleOf(first) }) : t("openwork.runs.merge")}</p>
-                <button type="button" className="ow-mini" onClick={() => openSheet(run.card)}>
-                  {t("openwork.act.merge")}
-                </button>
-              </>
-            ) : null}
-            {run.status === "running" ? (
-              <button type="button" className="ow-mini" onClick={() => onStop(run)}>
-                {t("openwork.runs.stop")}
-              </button>
-            ) : null}
-          </li>
-        );
-      })}
+      {runs.map((run) => (
+        <RunRow key={run.id} run={run} among={runs} plan={plan} onStop={onStop} />
+      ))}
     </ul>
   );
 }

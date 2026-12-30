@@ -186,10 +186,10 @@ export function heardOf(text: string, spoken = ""): { lines: string[]; heldBack:
 }
 
 /** Reads a short text of hers sentence by sentence, so something can move with it (`now`, and each line's `of`): all of it, or
- *  its first sentence where only the gist is wanted. `seq` is below 0: it is no reply of her talk. */
-export function readSentences(seq: number, text: string): Promise<void> {
+ *  its first sentence where only the gist is wanted, unless `whole` was asked for. `seq` is below 0: it is no reply of her talk. */
+export function readSentences(seq: number, text: string, whole = false): Promise<void> {
   const all = wholeSentences(text).map(speakable);
-  const gist = useMain.getState().settings?.tone?.talking?.detail === "gist";
+  const gist = !whole && useMain.getState().settings?.tone?.talking?.detail === "gist";
   const lines = all.flatMap((s, of) => (s.text && !(gist && of) ? [{ text: s.text, of }] : []));
   return readLines(seq, { lines, heldBack: all.some((s) => s.heldBack), heard: "text" });
 }

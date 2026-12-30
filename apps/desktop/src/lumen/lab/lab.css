@@ -1,8 +1,6 @@
-/* Think lab (ADR 0101): the canvas of cards, the page of a card or a point over it, and the line under
- * it. Every size hangs on one letter size, `--lm-fs-lab`: the app's smallest letters times `--lm-lab-k`,
- * which fit.ts and Page.tsx measure and which is never under one, so nothing here reads under the app's
- * floor. The cards are placed by fit.ts with logical offsets, so the canvas mirrors whole. An area's hue
- * tells it from the others and means nothing else. */
+/* Think lab (ADR 0101): the pages over the map, and the line under it. Every size of a page hangs on one letter size,
+ * `--lm-fs-lab`: the app's smallest letters times `--lm-lab-k`, which Page.tsx measures and which is never under one, so
+ * nothing here reads under the app's floor. An area's hue tells it from the others and means nothing else. */
 
 [data-lumen] .lm-lab {
   --lm-lab-k: 1;
@@ -38,6 +36,11 @@
   grid-area: 1 / 2 / 3 / 3;
   min-inline-size: 0;
   min-block-size: 0;
+}
+
+/* the map may run on under her panel: its names are not read through her words */
+[data-lumen] .lm-lab-dock > .lm-lab-panel {
+  background: var(--lm-panel-fill), color-mix(in oklab, var(--lm-bg) 92%, transparent);
 }
 
 /* :where keeps this under every rule below */
@@ -83,144 +86,11 @@
   border-radius: 3px;
 }
 
-/* ---------- the canvas ---------- */
-
-[data-lumen] .lm-lab-canvas {
-  --lm-fs-lab: calc(var(--fs-xs) * var(--lm-lab-k));
-  position: absolute;
-  inset: 0;
-  font: 450 var(--lm-fs-lab) / var(--lm-lab-line, 1.3) var(--lm-sans);
-  transition: opacity calc(0.3s * var(--lm-tempo));
-}
-
-/* nothing is shown before it is measured */
-[data-lumen] .lm-lab-canvas:not([data-set]) {
-  visibility: hidden;
-}
-
-[data-lumen] .lm-lab-canvas > * {
-  position: absolute;
-}
-
-[data-lumen] .lm-lab-lead {
-  font: var(--lm-heading-weight) max(var(--fs-xl), var(--lm-lab-lead)) / var(--lm-lab-lead-line) var(--lm-heading);
-  letter-spacing: -0.022em;
-  text-wrap: balance;
-}
-
-[data-lumen] .lm-lab-lead:not([data-long]) .lm-lab-lead__name,
-[data-lumen] .lm-lab-lead[data-long] .lm-lab-lead__said {
-  display: none;
-}
-
-/* the sentence's parts: one line of the page, over one rule */
-[data-lumen] .lm-lab-part {
-  padding-block-end: var(--lm-lab-part-after);
-  font: var(--lm-heading-weight) max(var(--lm-fs-lab), var(--lm-lab-part)) / var(--lm-lab-part-line) var(--lm-heading);
-  letter-spacing: calc(var(--lm-heading-tracking) * 0.6);
-  text-wrap: balance;
-}
-
-[data-lumen] .lm-lab-rule {
-  block-size: 1px;
-  background: color-mix(in oklab, var(--lm-ink) 62%, transparent);
-  box-shadow: 0 0 14px color-mix(in oklab, var(--lm-a1) 45%, transparent);
-}
-
-/* ---------- a card ---------- */
+/* ---------- a name on a page ---------- */
 
 /* its colour comes from its hue (palettes.css `[data-hue]`); what belongs to no area has the ink's */
-[data-lumen] :is(.lm-lab-card, .lm-lab-page):not([data-hue]) {
+[data-lumen] .lm-lab-page:not([data-hue]) {
   --lm-project: var(--lm-ink3);
-}
-
-[data-lumen] .lm-lab-card {
-  isolation: isolate;
-  padding: var(--lm-lab-pad-top) var(--lm-lab-pad-side) var(--lm-lab-pad-bottom);
-}
-
-[data-lumen] .lm-lab-card__ground {
-  position: absolute;
-  inset: 0;
-  z-index: var(--lm-z-texture);
-  border: 1px solid color-mix(in oklab, var(--lm-project) 24%, transparent);
-  border-block-start: 3px solid var(--lm-project);
-  border-end-start-radius: 12px;
-  border-end-end-radius: 12px;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--lm-project) 17%, transparent), color-mix(in oklab, var(--lm-project) 5%, transparent));
-}
-
-[data-lumen] .lm-lab-card__head {
-  margin-block-end: var(--lm-lab-title-after);
-  font: calc(var(--lm-heading-weight) + 100) max(var(--lm-fs-lab), var(--lm-lab-title)) / var(--lm-lab-title-line) var(--lm-heading);
-  letter-spacing: calc(var(--lm-heading-tracking) * 0.35);
-}
-
-[data-lumen] .lm-lab-card__name {
-  display: block;
-  text-align: start;
-  font: inherit;
-  letter-spacing: inherit;
-  color: var(--lm-ink);
-}
-
-/* the whole head is the name's to press, to the card's edges */
-[data-lumen] .lm-lab-card__head {
-  position: relative;
-}
-
-[data-lumen] button.lm-lab-card__name::after {
-  content: "";
-  position: absolute;
-  inset: calc(var(--lm-lab-pad-top) * -1) calc(var(--lm-lab-pad-side) * -1) calc(var(--lm-lab-title-after) * -1);
-}
-
-[data-lumen] .lm-lab-card__name[data-draft] {
-  font-weight: 450;
-  color: var(--lm-ink3);
-}
-
-/* a card with room for it sets its points in columns */
-[data-lumen] .lm-lab-card__body {
-  columns: var(--lm-lab-column) auto;
-  column-gap: var(--lm-lab-column-gap);
-}
-
-/* what a card leaves out takes no air with it */
-[data-lumen] .lm-lab-group:not([hidden]) ~ .lm-lab-group,
-[data-lumen] .lm-lab-points--ideas {
-  margin-block-start: var(--lm-lab-before);
-}
-
-/* the first of a card has no air over it */
-[data-lumen] .lm-lab-card__body > :first-child {
-  margin-block-start: 0;
-}
-
-[data-lumen] .lm-lab-group__name {
-  display: block;
-  break-after: avoid;
-  font: 450 max(var(--fs-xs), var(--lm-lab-group)) / var(--lm-lab-group-line) var(--lm-sans);
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-lab-points > li {
-  break-inside: avoid;
-}
-
-[data-lumen] .lm-lab-points > li:not([hidden]) ~ li {
-  margin-block-start: var(--lm-lab-air);
-}
-
-[data-lumen] .lm-lab-point {
-  position: relative;
-  display: block;
-  inline-size: 100%;
-  padding-inline-start: var(--lm-lab-dot);
-  text-align: start;
-  font: inherit;
-  color: var(--lm-ink);
-  transition: opacity calc(0.2s * var(--lm-tempo));
 }
 
 [data-lumen] .lm-lab-dot {
@@ -231,33 +101,13 @@
   background: var(--lm-project);
 }
 
-/* beside the first line of its name */
-[data-lumen] :is(.lm-lab-point, .lm-lab-count) > .lm-lab-dot {
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: calc((var(--lm-lab-line) - 0.36em) / 2);
-}
-
 [data-lumen] .lm-lab-point__words {
   overflow-wrap: anywhere;
-}
-
-/* below all columns, across the page: the name at the side, the points beside it */
-[data-lumen] .lm-lab-card[data-across] {
-  display: grid;
-  grid-template-columns: var(--lm-lab-side) minmax(0, 1fr);
-  column-gap: var(--lm-lab-side-gap);
-  align-items: start;
-}
-
-[data-lumen] .lm-lab-card[data-across] .lm-lab-card__head {
-  margin-block-end: 0;
 }
 
 /* ---------- the marks ---------- */
 
 /* a draft is faint */
-[data-lumen] .lm-lab-point[data-draft],
 [data-lumen] .lm-lab-text[data-draft] .lm-lab-text__name {
   font-weight: 400;
   color: var(--lm-ink3);
@@ -266,11 +116,6 @@
 [data-lumen] [data-draft] > .lm-lab-dot,
 [data-lumen] [data-draft] > .lm-lab-text__name > .lm-lab-dot {
   opacity: 0.45;
-}
-
-/* an idea is a hollow dot */
-[data-lumen] .lm-lab-card__head + .lm-lab-points--ideas {
-  margin-block-start: 0;
 }
 
 [data-lumen] [data-idea] {
@@ -283,37 +128,6 @@
   block-size: 0.5em;
   border: 1.5px solid var(--lm-ink2);
   background: none;
-}
-
-[data-lumen] :is(.lm-lab-point[data-idea], .lm-lab-count) > .lm-lab-dot {
-  inset-inline-start: -0.07em;
-  inset-block-start: calc((var(--lm-lab-line) - 0.5em) / 2);
-}
-
-[data-lumen] .lm-lab-count {
-  position: relative;
-  display: none;
-  break-inside: avoid;
-  margin-block-start: var(--lm-lab-air);
-  padding-inline-start: var(--lm-lab-dot);
-  font-weight: 450;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-lab-canvas[data-counted] .lm-lab-card__body > .lm-lab-points--ideas {
-  display: none;
-}
-
-[data-lumen] .lm-lab-canvas[data-counted] .lm-lab-count {
-  display: block;
-}
-
-[data-lumen] .lm-lab-canvas[data-bare] .lm-lab-group__name {
-  display: none;
-}
-
-[data-lumen] .lm-lab-canvas[data-bare] .lm-lab-group:not([hidden]) ~ .lm-lab-group {
-  margin-block-start: var(--lm-lab-air);
 }
 
 /* a clash is a red sign beside both names */
@@ -333,8 +147,6 @@
 
 /* lit: what the last round changed */
 [data-lumen] [data-new] .lm-lab-point__words,
-[data-lumen] .lm-lab-card__name[data-new],
-[data-lumen] .lm-lab-count[data-new] > span,
 [data-lumen] [data-mark="lit"] > span {
   border-radius: 0.2em;
   background: color-mix(in oklab, var(--lm-ink) 17%, transparent);
@@ -346,77 +158,9 @@
   -webkit-box-decoration-break: clone;
 }
 
-/* pointed at: it and what belongs to it stay, the rest steps back a little */
-[data-lumen] .lm-lab-canvas[data-lit] :is(.lm-lab-point, .lm-lab-group__name, .lm-lab-more):not([data-on]) {
-  opacity: 0.42;
-}
-
-[data-lumen] .lm-lab-canvas[data-lit] .lm-lab-card[data-far] .lm-lab-card__name {
-  opacity: 0.6;
-}
-
-[data-lumen] .lm-lab-point:hover .lm-lab-point__words,
-[data-lumen] .lm-lab-card__name:hover {
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-lab-more {
-  display: block;
-  break-inside: avoid;
-  margin-block-start: var(--lm-lab-air);
-  padding-inline-start: var(--lm-lab-dot);
-  text-align: start;
-  white-space: nowrap;
-  font: 450 var(--lm-fs-lab) / var(--lm-lab-line) var(--lm-sans);
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-lab-more:hover {
-  color: var(--lm-ink);
-}
-
 /* ---------- pictures: a decoration, never the only sign of anything ---------- */
 
-/* small in the corner of the card's head and whole, so what it shows is there; its edges go into the ground,
-   and it is faint enough for a long name to run over it */
-[data-lumen] .lm-lab-card__picture {
-  position: absolute;
-  inset-block-start: 3px;
-  inset-inline-end: 1px;
-  z-index: var(--lm-z-texture);
-  /* as large as both allow, in its own shape */
-  max-inline-size: min(44%, 12em);
-  max-block-size: calc(100% - 4px);
-  opacity: 0.42;
-  mask-image: linear-gradient(90deg, transparent, var(--lm-mask) 24%, var(--lm-mask) 76%, transparent), linear-gradient(180deg, transparent, var(--lm-mask) 20%, var(--lm-mask) 72%, transparent);
-  mask-composite: intersect;
-}
-
-/* a name that runs over it keeps the card's own ground around its letters */
-[data-lumen] .lm-lab-card[data-drawn]:not([data-roomy]) :is(.lm-lab-point__words, .lm-lab-card__name, .lm-lab-group__name) {
-  --lm-lab-halo: color-mix(in oklab, var(--lm-project) 12%, var(--lm-bg2));
-  text-shadow: 0 0 2px var(--lm-lab-halo), 0 0 3px var(--lm-lab-halo), 0 0 5px var(--lm-lab-halo), 0 0 8px var(--lm-lab-halo);
-}
-
-/* large in the room the points leave free */
-[data-lumen] .lm-lab-card[data-roomy] .lm-lab-card__picture {
-  inset-block: auto 1px;
-  inline-size: calc(100% - 2px);
-  max-inline-size: none;
-  max-block-size: none;
-  block-size: calc(var(--lm-lab-spare) + var(--lm-lab-pad-bottom) * 0.5);
-  object-fit: cover;
-  border-end-start-radius: 11px;
-  border-end-end-radius: 11px;
-  opacity: 0.85;
-  mask-image: linear-gradient(0deg, var(--lm-mask) 62%, transparent);
-}
-
 /* ---------- a page over the canvas ---------- */
-
-[data-lumen] .lm-lab-place[data-under] > .lm-lab-canvas {
-  opacity: 0.22;
-}
 
 [data-lumen] .lm-lab-over {
   position: absolute;
@@ -805,6 +549,45 @@
   margin-inline: 0 0.7em;
 }
 
+/* what a point knows: an account, line under line (Account.tsx) */
+[data-lumen] .lm-lab-facts {
+  max-inline-size: 40em;
+  margin: 0;
+  border-block-start: 1px solid var(--lm-line2);
+}
+[data-lumen] .lm-lab-facts > div {
+  display: grid;
+  grid-template-columns: minmax(6em, 1fr) minmax(0, 2.4fr);
+  gap: 0 1.2em;
+  padding-block: 0.45em;
+  border-block-end: 1px solid var(--lm-line2);
+}
+[data-lumen] .lm-lab-facts dt {
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+[data-lumen] .lm-lab-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9em;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+[data-lumen] .lm-lab-facts dd[data-none] {
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-lab-facts b {
+  font-weight: 600;
+}
+[data-lumen] .lm-lab-facts b[data-past] {
+  color: var(--lm-bad);
+}
+[data-lumen] .lm-lab-facts small {
+  font: inherit;
+  color: var(--lm-ink2);
+  text-wrap: pretty;
+}
+
 [data-lumen] .lm-lab-one__clash {
   max-inline-size: 40em;
   padding-inline-start: 0.9em;
@@ -870,6 +653,160 @@
   color: var(--lm-ink2);
 }
 
+/* ---------- the page she writes (SheetPage.tsx) ---------- */
+
+/* it is read from top to bottom: one measure for all of its words, and its headings beside them where there is room */
+[data-lumen] .lm-lab-sheet {
+  display: grid;
+  gap: 2.4em;
+  padding-block: 0.4em 2em;
+}
+
+[data-lumen] .lm-lab-sheet__part {
+  display: grid;
+  gap: 0.6em;
+}
+[data-lumen] .lm-lab-sheet[data-beside] .lm-lab-sheet__part {
+  grid-template-columns: 10.5em minmax(0, 40em);
+  gap: 0 2.6em;
+}
+
+[data-lumen] .lm-lab-sheet__part > h3 {
+  font: 600 var(--lm-fs-lab) / 1.42 var(--lm-sans);
+  color: var(--lm-ink);
+  text-wrap: balance;
+}
+
+[data-lumen] .lm-lab-sheet__at {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+/* on the line of the name's last letters */
+[data-lumen] .lm-lab-sheet[data-beside] .lm-lab-sheet__at {
+  padding-block-start: 1.05em;
+}
+
+[data-lumen] .lm-lab-sheet__first {
+  margin-block-start: 0.7em;
+  font: 400 calc(var(--lm-fs-lab) * 1.28) / 1.46 var(--lm-sans);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-lab-sheet__news {
+  display: grid;
+  gap: 0.6em;
+  justify-items: start;
+  margin-block-start: 1em;
+  padding: 0.8em 1em;
+  border-radius: var(--lm-r-xs);
+  background: var(--lm-wash);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-sheet__news > .lm-lab-wait {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-sheet :is(ul, ol) {
+  display: grid;
+  gap: 0.75em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-lab-sheet li {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* the sums: an account, line under line, its figures marked */
+[data-lumen] .lm-lab-sheet [data-kind="sums"] > ul {
+  gap: 0;
+  border-block-start: 1px solid var(--lm-line2);
+}
+[data-lumen] .lm-lab-sheet [data-kind="sums"] li {
+  padding-block: 0.6em;
+  border-block-end: 1px solid var(--lm-line2);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-lab-sheet [data-kind="sums"] b {
+  font-weight: 600;
+  color: var(--lm-ink);
+}
+
+/* what nobody has looked at: a box to tick on paper */
+[data-lumen] .lm-lab-sheet [data-kind="checks"] li {
+  position: relative;
+  padding-inline-start: 1.7em;
+}
+[data-lumen] .lm-lab-sheet [data-kind="checks"] li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.27em;
+  inset-inline-start: 0;
+  inline-size: 0.84em;
+  block-size: 0.84em;
+  border: 1.5px solid var(--lm-ink3);
+  border-radius: 3px;
+}
+
+/* the steps: their days in a column of their own */
+[data-lumen] .lm-lab-sheet [data-kind="steps"] li {
+  display: grid;
+  gap: 0 1.4em;
+}
+[data-lumen] .lm-lab-sheet[data-beside] [data-kind="steps"] > ol[data-days] li {
+  grid-template-columns: 8.6em minmax(0, 1fr);
+}
+[data-lumen] .lm-lab-sheet [data-kind="steps"] b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+[data-lumen] .lm-lab-sheet [data-kind="steps"] > ol[data-days] li + li {
+  padding-block-start: 0.75em;
+  border-block-start: 1px solid var(--lm-line2);
+}
+
+/* what would show that this way is wrong, in the mark of what cannot stay */
+[data-lumen] .lm-lab-sheet [data-kind="wrong"] > ul {
+  padding-inline-start: 1.1em;
+  border-inline-start: 2px solid var(--lm-bad);
+}
+
+[data-lumen] .lm-lab-sheet [data-kind="open"] li,
+[data-lumen] .lm-lab-sheet [data-kind="more"] li {
+  color: var(--lm-ink2);
+}
+
+/* the way to it, in the panel's head and at the end of the line under the map */
+[data-lumen] .lm-lab-panel .lm-dc__head > .lm-lab-paged {
+  margin-inline: auto 4px;
+}
+[data-lumen] .lm-lab-panel .lm-dc__head > .lm-lab-paged + .lm-dc__small {
+  margin-inline-start: 0;
+}
+[data-lumen] .lm-lab-paged > .lm-lab-wait__dot {
+  display: inline-block;
+  margin-inline-end: 8px;
+}
+[data-lumen] .lm-lab-foot__pill {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ---------- in the place of a map that could not be drawn ---------- */
+
+[data-lumen] .lm-lab-broken {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  block-size: 100%;
+}
+
 /* ---------- the line under the canvas ---------- */
 
 [data-lumen] .lm-lab-foot {
@@ -893,6 +830,14 @@
   align-items: center;
   gap: 14px;
   min-inline-size: 0;
+}
+
+/* from above: where a wish or she went, between what waits and her question */
+[data-lumen] .lm-lab-foot__news {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: flex;
+  justify-content: center;
 }
 
 [data-lumen] .lm-lab-foot__doing {
@@ -920,52 +865,12 @@
   color: var(--lm-ink3);
 }
 
-[data-lumen] .lm-lab-foot__cut {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 [data-lumen] .lm-lab-foot__now > .lm-lab-note:has(> button) {
   min-inline-size: 13em;
 }
 
 [data-lumen] .lm-lab-foot__drafts:hover {
   color: var(--lm-ink);
-}
-
-[data-lumen] .lm-lab-line {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-align: end;
-  white-space: nowrap;
-}
-
-[data-lumen] .lm-lab-line__try {
-  display: inline-flex;
-  gap: 18px;
-}
-
-[data-lumen] .lm-lab-line__said {
-  padding-inline: 0.2em;
-}
-
-[data-lumen] .lm-lab-line__said[data-mark="draft"] {
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-lab-line__said .lm-lab-dot {
-  margin-inline: 0 0.5em;
-}
-
-[data-lumen] .lm-lab-line__said[data-mark="ring"] .lm-lab-dot {
-  inline-size: 0.7em;
-  block-size: 0.7em;
-  border-style: dotted;
-}
-
-[data-lumen] .lm-lab-line__said .lm-lab-bang {
-  margin-inline-end: 0.4em;
 }
 
 /* what she is on, or what the person just did, with the one thing to do about it */
@@ -1524,6 +1429,111 @@
   resize: none;
 }
 
+/* ---------- her turn (HerTurn.tsx) ---------- */
+
+/* her words are what is read here, so they are as large as a question's reason; what she needs to know hangs under them */
+[data-lumen] .lm-lab-turn {
+  display: grid;
+  gap: 12px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+}
+
+[data-lumen] .lm-lab-turn__says {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-lab-turn__head {
+  font: 500 var(--lm-fs-meta) / 1.4 var(--lm-sans);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-turn__wants {
+  display: grid;
+  gap: 8px;
+  margin-block-start: -6px;
+}
+
+[data-lumen] .lm-lab-turn__wants > li {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--lm-a1);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-lab-tell__keys {
+  margin-inline-start: auto;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+/* its box keeps its place whatever comes under her words, and the bar that then stands beside them moves none of them */
+[data-lumen] .lm-lab-panel:has(> .lm-lab-behind) {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+[data-lumen] .lm-lab-panel:has(> .lm-lab-behind):not(:has(> .lm-lab-own)) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+[data-lumen] .lm-lab-panel .lm-dc__body[data-turn] {
+  scrollbar-gutter: stable;
+  padding-inline-end: calc(var(--lm-pad-x) - 10px);
+}
+
+[data-lumen] .lm-lab-panel .lm-dc__body[data-turn] .lm-lab-told__did {
+  -webkit-line-clamp: 1;
+}
+
+/* one line, however long the question beside it */
+[data-lumen] .lm-lab-panel .lm-dc-q__head > .lm-say-where {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* what goes on behind her answer: two lines are kept for it, so nothing over it moves when it changes */
+[data-lumen] .lm-lab-behind {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-block-size: calc(2 * 1.45em + 21px);
+  padding: 10px var(--lm-pad-x);
+  border-block-start: 1px solid var(--lm-rule);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-behind__said {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-lab-behind__said:not([data-whole], [data-trouble]) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+[data-lumen] .lm-lab-behind__said[data-trouble] {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-behind__said > .lm-lab-wait__dot {
+  display: inline-block;
+  margin-inline-end: 10px;
+}
+
+[data-lumen] .lm-lab-behind__ways {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  margin-block: -6px;
+}
+
 /* what she is on: a light that breathes, the words, and the seconds under them */
 [data-lumen] .lm-lab-wait {
   display: grid;
@@ -1747,7 +1757,7 @@
     animation: none;
   }
 
-  [data-lumen] :is(.lm-lab-canvas, .lm-lab-point, .lm-lab-look__place) {
+  [data-lumen] .lm-lab-look__place {
     transition: none;
   }
 

@@ -167,7 +167,8 @@ def test_while_an_offer_waits_she_drafts_nothing_more_and_goes_on_after_it(
     assert len(model.told("drafts")) == before and ids(daemon, space)
     session.settle(daemon, space, ids(daemon, space), [])
     think.after(daemon, space)
-    assert len(model.told("drafts")) == before + 1
+    over, drafts = model.told("drafts")[before:]  # what was changed is gone over first
+    assert "add nothing new" in over and "Draft for these areas" in drafts
 
 
 def test_a_page_she_read_offers_what_it_brings_and_answers_who_asked(daemon: Daemon) -> None:
@@ -307,7 +308,7 @@ def plainly(d: lab.Design) -> Any:
     open. What the same list brings and takes out again never was, so it is not told apart."""
     rows = {
         name: {
-            k: {f: v for f, v in r.items() if f not in ("at_rev", "hue", "id")}
+            k: {f: v for f, v in r.items() if f not in ("at_rev", "hue", "id", "stale")}
             for k, r in d[name].items()
             if r.get("state") != "out" or k in KEPT
         }

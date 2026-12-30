@@ -68,6 +68,8 @@ def install(daemon: Daemon) -> list[BaseRoute]:
     host.add_routes(people_delivery.peer_routes(host, daemon))  # ADR 0066: a person's envelopes
     host.add_routes(peer_work.peer_routes(daemon))  # ADR 0193: work for a paired computer
     host.on_trust.append(daemon.helping.recheck)
+    daemon.both.join(host, daemon)  # ADR 0206: projects on several computers of the person
+    host.add_routes(daemon.both.peer_routes())
     loopback: list[BaseRoute] = []
     loopback.extend(peer_replicate.loopback_routes(host))
     loopback.extend(peer_remote.loopback_routes(host))

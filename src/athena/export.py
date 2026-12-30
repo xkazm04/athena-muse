@@ -119,6 +119,10 @@ TABLES: dict[str, dict[str, str]] = {
     "swarms": {"place": "folders and commits on this computer"},
     "swarm_jobs": {"place": "folders and commits on this computer"},
     "swarm_helping": {},  # which paired computers may have this one work on the project
+    # What gave way when the same thing was changed on two computers, and the runs made on the other (ADR
+    # 0206).
+    "both_kept": {},
+    "both_runs": {},
     # A design in Think lab and every round of it (ADR 0101): the person's sentence, answers and points.
     "labs": {},
     "lab_rounds": {},
@@ -159,6 +163,10 @@ KEPT_OUT: dict[str, str] = {
     "memory_words": "words Athena finds a fact by beside its own (ADR 0187): hers, not yours, and given anew",
     "memory_differ": "which two facts Athena has to ask you about (ADR 0187), as ids: the facts are here",
     "page_reads": "what her browser read on practice pages, a cache of an older version",
+    "both_projects": "that a project is on another computer too: pairing belongs to this computer",
+    "both_devices": "which paired computers have a copy: as `both_projects`",
+    "both_forgotten": "the sources forgotten in such a project: what was forgotten is not taken along",
+    "both_items": "the version of each thing in such a project: ids and digests, no words",
     "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
     "links": "the apps connected to Athena on this computer: connect them again on the new computer",
     "link_uses": "how often each connected app asked, to hold its limits: the conversation has its questions",

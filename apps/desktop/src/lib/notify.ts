@@ -73,13 +73,18 @@ export async function notifyNudge(e: AppEvent): Promise<void> {
 
 /** A device asks to be let in, told while the person is away from the window; with focus the card is there. Its name
  *  and nothing else of it leaves the window, and nothing at all where notices are off or the choice cannot be read. */
-export async function notifyAsks(name: string): Promise<void> {
+export const notifyAsks = (name: string): Promise<void> => tellAway(() => t("settings.devices.notice", { name }));
+
+/** Another computer of the person offers a project, told by the same rules: that computer's name, not the project's. */
+export const notifyOffer = (name: string): Promise<void> => tellAway(() => t("both.offer.notice", { name }));
+
+async function tellAway(words: () => string): Promise<void> {
   if (!isTauri() || focused()) return;
   const on = await usageSettings().then(
     (all) => all.find((s) => s.key === "notices")?.value !== false,
     () => false,
   );
-  if (on) await toast(t("settings.devices.notice", { name }));
+  if (on) await toast(words());
 }
 
 /** The paper of a talk they went away from is written and waits for the signature. `seen`: it is open before them. */

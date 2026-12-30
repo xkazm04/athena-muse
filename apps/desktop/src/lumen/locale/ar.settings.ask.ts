@@ -230,6 +230,7 @@ export const settingsAsk = {
   "settings.f.lab_ahead": "مسودة مسودات مختبر تصميم",
   "settings.f.lab_pictures": "صور تصميم مختبر رسم",
   "settings.f.lab_drafts_max": "مسودات مختبر انتظار",
+  "settings.f.lab_drafts_step": "مسودات مختبر دفعة مرة",
   "settings.f.projects_max": "مشاريع عدد مفتوحة حد",
 
   "settings.c.auto": "أثناء الاستخدام",
@@ -309,6 +310,7 @@ export const settingsAsk = {
   "settings.s.page_text_max": "الأحرف المقروءة من صفحة واحدة، كحد أقصى",
   "settings.s.friends_ask_min": "أثناء فتح الشاشة الرئيسية، البحث عن الأصدقاء كل",
   "settings.s.devices_findable": "السماح لحواسيبك الأخرى بالعثور على Athena على هذا الحاسوب",
+  "settings.s.both_look_s": "النظر في حواسيبك الأخرى بحثًا عن جديد كل",
   "settings.s.knock_wait_min": "الاستمرار في طلب الاتصال بحاسوب آخر لك لمدة",
   "settings.s.knock_again_min": "بعد رفض حاسوب، عدم إظهار طلبه مجددًا لمدة",
   "settings.s.adopt_read_kb": "ما يُقرأ من المجلد كله، كحد أقصى",
@@ -364,6 +366,7 @@ export const settingsAsk = {
   "settings.s.pictures_generated_bytes_max": "تُحفظ الصورة المرسومة حتى حجم",
   "settings.s.lab_ahead": "تجهيز المسودات بينما تفكر",
   "settings.s.lab_drafts_max": "المسودات التي يمكن أن تنتظرك، و0 بلا حد",
+  "settings.s.lab_drafts_step": "المسودات التي تضيفها بعد كل خطوة منك",
   "settings.s.lab_asks_ready": "الأسئلة الجاهزة خلف السؤال الذي تقرؤه",
   "settings.s.lab_lookups_max": "ما يُبحث عنه لمسودة واحدة، كحد أقصى",
   "settings.s.lab_pictures": "رسم صورة لكل جزء من التصميم",

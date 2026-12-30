@@ -7,7 +7,7 @@
 //   node scripts/lab_try.mjs --from DIR      other designs to start from: a data folder, which is copied
 //   node scripts/lab_try.mjs --scripted      three invented designs and simulated answers; no model is asked
 //   node scripts/lab_try.mjs --no-open       prints the address and opens no browser
-//   node scripts/lab_try.mjs --view cards      opens on that view: canvas or cards
+//   node scripts/lab_try.mjs --view above      opens on that view: canvas or above
 //
 // Ctrl+C ends it. `up()` is for a script that drives the page itself (see `scripts/stage.mjs`).
 
@@ -90,7 +90,7 @@ async function run() {
     cpSync(from, data, { recursive: true });
   }
   const d = await up({ data, scripted });
-  const at = address(d, values.view ? `&view=${values.view}#lab` : "#lab");
+  const at = address(d, `${values.view ? `&view=${values.view}` : ""}#lab`);
   console.log(`\n  ${Object.keys(d.designs).length} designs: ${Object.keys(d.designs).join(", ")}`);
   console.log(`  ${scripted ? "Simulated answers, no model is asked." : "Real answers: your plan is used when you answer or say something."}`);
   console.log(`  Open ${at}\n  Ctrl+C ends it.\n`);

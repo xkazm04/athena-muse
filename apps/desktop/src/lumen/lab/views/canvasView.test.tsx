@@ -90,14 +90,16 @@ const area = design.points[0]!.area;
 const other = design.areas.find((a) => a.id !== area)!.id;
 
 describe("the map in the lab", () => {
-  it("is what opens, and the list is a press away", { timeout: 20_000 }, async () => {
+  it("is what opens, and all of it from above is a press away", { timeout: 20_000 }, async () => {
     expect(begins).toBe("canvas");
     await opened();
     for (const a of design.areas) expect(there(a.id), a.name).toBe(true);
-    await press("List");
-    expect(document.querySelector(".lm-cv")).toBeNull();
-    expect(document.querySelectorAll(".lm-lab-card").length).toBeGreaterThan(0);
+    await press("From above");
+    expect(screen.getByRole("region", { name: "From above" })).toBeTruthy();
+    // the map waits under it as it was left
+    expect(document.querySelector(".lm-cv")).toBeTruthy();
     await press("Canvas");
+    expect(screen.queryByRole("region", { name: "From above" })).toBeNull();
     await quiet();
     expect(there(HEART)).toBe(true);
   });
@@ -460,7 +462,7 @@ describe("what is tied to nothing", () => {
     expect(seen.size).toBe(n);
     expect([...seen]).toEqual(expect.arrayContaining(["p_l1", "p_l2"]));
   });
-  it("one card has the reason and \"It still holds\", pressed on the map or in the list", { timeout: 20_000 }, async () => {
+  it("one card has the reason and \"It still holds\", pressed on the map or in the list of them", { timeout: 20_000 }, async () => {
     const link = design.links.find((l) => l.point !== l.on && !design.clashes.some((c) => c.a === l.point || c.b === l.point))!;
     await opened();
     await press("Everything");
@@ -472,16 +474,8 @@ describe("what is tied to nothing", () => {
     expect(says).toContain("Look at this again");
     expect(says).toContain("which says something else now");
     expect(within(card() as HTMLElement).getByRole("button", { name: "It still holds" })).toBeTruthy();
-    // the page the list view opens has the same, and changes it
-    await press("List");
-    const page = () => document.querySelector<HTMLElement>(".lm-lab-page")!;
-    await click(document.querySelector(`.lm-lab-canvas [data-rove="${link.point}"]`)!);
-    if (page().dataset.kind !== "point") await click(page().querySelector(`[data-rove="${link.point}"]`)!);
-    await waitFor(() => expect(page().textContent).toContain("Look at this again"));
-    for (const act of ["It still holds", "Change its words", /^Take out/]) expect(within(page()).getByRole("button", { name: act })).toBeTruthy();
-    for (let i = 0; i < 3 && page(); i++) await key("Escape");
-    await press("Canvas");
-    await settled();
+    for (const act of ["Change its words", /^Take out/]) expect(within(card() as HTMLElement).getByRole("button", { name: act })).toBeTruthy();
+    // the list of them, one press further, leads to the same card
     await click(document.querySelectorAll(".lm-lab-foot__drafts")[[...document.querySelectorAll(".lm-lab-foot__drafts")].findIndex((b) => /to look at again/.test(b.textContent!))]!);
     await press("All of them");
     await click(document.querySelector(`.lm-names [data-rove="${link.point}"]`)!);

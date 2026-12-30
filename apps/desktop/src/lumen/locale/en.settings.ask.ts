@@ -228,6 +228,7 @@ export const settingsAsk = {
   "settings.f.lab_ahead": "draft drafts lab ahead design unasked",
   "settings.f.lab_pictures": "picture pictures design designs lab draw",
   "settings.f.lab_drafts_max": "draft drafts lab many waiting",
+  "settings.f.lab_drafts_step": "draft drafts lab once batch steps few",
   "settings.f.projects_max": "projects many open more limit",
 
   // the choices of the catalogue
@@ -309,6 +310,7 @@ export const settingsAsk = {
   "settings.s.page_text_max": "Characters read of one page, at most",
   "settings.s.friends_ask_min": "While Home is open, look for friends every",
   "settings.s.devices_findable": "Let your own other computers find Athena on this one",
+  "settings.s.both_look_s": "Look at your other computers for news every",
   "settings.s.knock_wait_min": "Keep asking another computer of yours to connect for",
   "settings.s.knock_again_min": "After you decline a computer, leave its request out for",
   "settings.s.adopt_read_kb": "Read of the whole folder, at most",
@@ -364,6 +366,7 @@ export const settingsAsk = {
   "settings.s.pictures_generated_bytes_max": "A drawn picture is kept up to",
   "settings.s.lab_ahead": "Draft ahead while you think",
   "settings.s.lab_drafts_max": "Drafts that may wait for you, 0 for no limit",
+  "settings.s.lab_drafts_step": "Drafts she adds after one step of yours",
   "settings.s.lab_asks_ready": "Questions kept ready behind the one you read",
   "settings.s.lab_lookups_max": "Things looked up for one draft, at most",
   "settings.s.lab_pictures": "Draw a picture for each area of a design",

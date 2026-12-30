@@ -26,6 +26,7 @@ import { meeting } from "./en.meeting";
 import { talk } from "./en.talk";
 import { partner } from "./en.partner";
 import { openwork } from "./en.openwork";
+import { both } from "./en.both";
 import { swarm } from "./en.swarm";
 import { setup } from "./en.setup";
 import { shell } from "./en.shell";
@@ -56,6 +57,6 @@ import { portfolio } from "./en.portfolio";
 export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsAsk, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...athena, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...swarm, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar, ...athenas, ...making,
   // a page of her own (wave 1)
   ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk, ...monitoring, ...devices, ...many,
-  ...portfolio } as const;
+  ...portfolio, ...both } as const;
 
 export type MessageKey = keyof typeof en;

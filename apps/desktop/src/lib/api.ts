@@ -42,6 +42,8 @@ import {
   type Lab,
   type LabAnswerBody,
   type LabIdeaBody,
+  type LabBesideBody,
+  type LabGames,
   type LabHandBody,
   type LabKeepBody,
   type LabList,
@@ -300,6 +302,13 @@ import {
   type AgentRuns,
   type Helping,
   type HelpingBody,
+  type BothDeclineBody,
+  type BothFolderBody,
+  type BothKeptList,
+  type BothOfferBody,
+  type BothOffers,
+  type BothTakeBody,
+  type BothView,
   type SwarmAnswer,
   type SwarmAnswerBody,
   type SwarmBody,
@@ -1005,6 +1014,12 @@ export const thinkLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_thi
 export const wayInLab = (id: string, body: LabWayBody) => request<Lab>("POST", path(ROUTES.lab_way, { id }), body);
 /** Takes and leaves parts of `Lab.offer` in one round: with what a part needs, and with what needs it. */
 export const offerInLab = (id: string, body: LabOfferBody) => request<LabMoved>("POST", path(ROUTES.lab_offer, { id }), body);
+/** Has her write the design on one page: it comes with the lab, as `sheet`, once everything said is on the map. */
+export const sheetInLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_sheet, { id }));
+/** The tool the thing is built with, beside the design: what it says is read, compared, brought here or proposed there. */
+export const besideLab = (id: string, body: LabBesideBody) => request<Lab>("POST", path(ROUTES.lab_beside, { id }), body);
+export const bringToLab = (id: string, key: string) => request<LabMoved>("POST", path(ROUTES.lab_beside, { id }), { do: "bring", keys: [key] } satisfies LabBesideBody);
+export const gamesOfLab = (id: string, address?: string) => request<LabGames>("POST", path(ROUTES.lab_beside, { id }), { do: "games", ...(address ? { address } : {}) } satisfies LabBesideBody);
 export const stopLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_stop, { id }));
 export const labRounds = async (id: string) =>
   (await request<LabRounds>("GET", path(ROUTES.lab_rounds, { id }))).rounds;
@@ -1170,6 +1185,21 @@ export const answerSwarm = (swarmId: string, body: SwarmAnswerBody) =>
 export const helping = (spaceId: string) => request<Helping>("GET", path(ROUTES.space_helping, { id: spaceId }));
 export const changeHelping = (spaceId: string, body: HelpingBody) =>
   request<Helping>("POST", path(ROUTES.space_helping, { id: spaceId }), body);
+// One project on several computers of the person (ADR 0206): how it stands on the others, and what they offer this one.
+export const both = (spaceId: string) => request<BothView>("GET", path(ROUTES.space_both, { id: spaceId }));
+export const offerBoth = (spaceId: string, device: string) =>
+  request<BothView>("POST", path(ROUTES.space_both, { id: spaceId }), { device } satisfies BothOfferBody);
+/** This computer keeps its copy for itself; the others keep theirs. */
+export const stopBoth = (spaceId: string) => request<BothView>("DELETE", path(ROUTES.space_both, { id: spaceId }));
+export const takeCharge = (spaceId: string) => request<BothView>("POST", path(ROUTES.space_both_charge, { id: spaceId }), {});
+export const nameBothFolder = (spaceId: string, folder: string) =>
+  request<BothView>("POST", path(ROUTES.space_both_folder, { id: spaceId }), { path: folder } satisfies BothFolderBody);
+export const bothKept = (spaceId: string) => request<BothKeptList>("GET", path(ROUTES.space_both_kept, { id: spaceId }));
+/** `look` asks the other computers now and names the folders here that fit. */
+export const bothOffers = (look = false) => request<BothOffers>("GET", ROUTES.both_offers + query({ look: look ? "1" : undefined }));
+export const takeBoth = (spaceId: string, body: BothTakeBody) => request<BothView>("POST", path(ROUTES.both_take, { id: spaceId }), body);
+export const declineBoth = (spaceId: string, device: string) =>
+  request<BothOffers>("POST", path(ROUTES.both_decline, { id: spaceId }), { device } satisfies BothDeclineBody);
 /** Stop on a chat turn: a turn whose window left runs to its end and is kept (ADR NEXT-f); this ends it. */
 export const stopTurn = (turnId: string) => request<TurnStopped>("POST", path(ROUTES.turn_stop, { id: turnId }), {});
 

@@ -3,7 +3,7 @@
 // measures itself, richest first, as the canvas does; only a page that says more than any size can hold scrolls.
 
 import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import type { Room } from "./fit";
+import type { Room } from "./room";
 import { memberOf } from "./roving";
 
 /** One way to set a page: letters, and how much each point on it says. */
@@ -44,7 +44,7 @@ export interface PageProps {
   label: string;
   /** The area's colour; none for an idea of no area. */
   hue?: number;
-  kind: "area" | "point" | "idea" | "out" | "looks" | "list";
+  kind: "area" | "point" | "idea" | "out" | "looks" | "list" | "sheet";
   steps: readonly PageStep[];
   room: Room | null;
   /** Changes with what the page says and with the letters under it: then it measures itself again. */

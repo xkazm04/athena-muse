@@ -7,7 +7,7 @@ import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent
 import type { Goal, Priority, Roadmap } from "../../lib/contract";
 import { t } from "../locale/t";
 import { openSheet } from "../shell/state";
-import { ACTS, AFTER, goalsOf, moved, OWN_ACTS, queuedFrom, undropped, withKept, withStatus, type GoalAct } from "./model";
+import { ACTS, AFTER, goalsOf, moved, OWN_ACTS, queuedFrom, undropped, withKept, withStatus, type GoalAct, type Held } from "./model";
 import type { RoadmapHandle } from "./data";
 import type { GoalSwarm } from "./swarm";
 
@@ -25,11 +25,13 @@ export interface RoadmapProps {
   waiting?: ReadonlyMap<string, string | undefined> | null;
   /** Goals with earlier work to go on from, each with the run that holds it. */
   kept?: ReadonlyMap<string, string>;
+  /** Goals a run on another computer of the person holds: nothing is done with them here. */
+  held?: ReadonlyMap<string, Held>;
   /** What several agents could do, or do, with a goal. */
   swarm?: (goal: Goal) => GoalSwarm | null;
 }
 
-export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting, kept, swarm }: RoadmapProps) {
+export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting, kept, held, swarm }: RoadmapProps) {
   const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
   const [said, setSaid] = useState("");
   const list = useRef<HTMLOListElement>(null);
@@ -100,6 +102,7 @@ export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting,
             own={own}
             waiting={waiting}
             kept={kept}
+            held={held}
             swarm={swarm}
             dragged={drag?.id === p.id}
             onKey={(e) => onKey(e, p.id, i)}
@@ -131,6 +134,7 @@ function PriorityItem({
   own,
   waiting,
   kept,
+  held,
   swarm,
   dragged,
   onKey,
@@ -177,7 +181,7 @@ function PriorityItem({
       {goals.length ? (
         <ul className="ow-goals">
           {goals.map((g) => (
-            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} own={own} waiting={waiting} kept={kept} swarm={swarm} />
+            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} own={own} waiting={waiting} kept={kept} held={held} swarm={swarm} />
           ))}
         </ul>
       ) : (
@@ -195,8 +199,9 @@ function PriorityItem({
   );
 }
 
-function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept, swarm }: RoadmapProps & { goal: Goal }) {
+function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept, held: elsewhere, swarm }: RoadmapProps & { goal: Goal }) {
   const [open, setOpen] = useState(false);
+  const there = goal.status === "done" || goal.status === "dropped" ? undefined : elsewhere?.get(goal.id);
   const held = !!waiting?.has(goal.id);
   const card = waiting?.get(goal.id);
   const act = (a: GoalAct) => {
@@ -209,8 +214,8 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept
   // a run that waits for the signature holds its goal: its merge is the one thing to do with it
   const unread = waiting === null && goal.status === "review";
   const usual = ACTS[goal.status].filter((a) => a !== "run" || canRun);
-  const acts: readonly GoalAct[] = closed || unread ? [] : held ? (card ? ["merge"] : []) : own ? OWN_ACTS[goal.status] : kept?.has(goal.id) ? withKept(usual) : usual;
-  const several = open ? swarm?.(goal) : null;
+  const acts: readonly GoalAct[] = closed || unread || there ? [] : held ? (card ? ["merge"] : []) : own ? OWN_ACTS[goal.status] : kept?.has(goal.id) ? withKept(usual) : usual;
+  const several = open && !there ? swarm?.(goal) : null;
 
   return (
     <li className="ow-goal" data-status={goal.status} data-open={open ? "" : undefined}>
@@ -222,6 +227,7 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept
           {own && goal.status === "queued" ? t("openwork.own.status.queued") : t(`openwork.status.${goal.status}`)}
         </span>
       </button>
+      {there ? <p className="ow-meta ow-there">{t(`both.goal.${there.status}`, { name: there.name })}</p> : null}
       {open ? (
         <div className="ow-goal__body">
           <p>

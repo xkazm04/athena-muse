@@ -1,6 +1,7 @@
 // What Think lab's canvas reads from a lab, as pure functions: the cards in the order the canvas shows them,
 // what is marked and why, and what belongs to a point. Nothing here draws or measures (fit.ts does).
 
+import { hasPage } from "./sheet";
 import { listKey, type ListOf } from "./views/names";
 import type { Lab, LabArea, LabAsk, LabChanged, LabIdea, LabLink, LabOption, LabPoint } from "../../lib/contract";
 
@@ -142,31 +143,21 @@ export const ideaOf = (lab: Lab, id: string): LabIdea | undefined => lab.ideas.f
 
 /** The name of anything on the canvas, or of what was taken out of it. */
 export const nameOf = (lab: Lab, id: string): string | undefined => (pointOf(lab, id) ?? areaOf(lab, id) ?? ideaOf(lab, id) ?? lab.out.find((o) => o.id === id))?.name;
-
-/** What is lit with `id` while it is pointed at: itself and what belongs to it. An area is its points. */
-export function belongs(lab: Lab, id: string): Set<string> {
-  const out = new Set([id]);
-  const idea = ideaOf(lab, id);
-  if (idea) for (const p of idea.touches) out.add(p);
-  else if (areaOf(lab, id)) {
-    for (const p of lab.points) if (p.area === id) out.add(p.id);
-  }
-  else {
-    const { on, by } = tiesOf(lab, id);
-    for (const l of on) out.add(l.on);
-    for (const l of by) out.add(l.point);
-    for (const c of lab.clashes) {
-      if (c.a === id) out.add(c.b);
-      if (c.b === id) out.add(c.a);
-    }
-  }
-  return out;
+/** Its name, and what it is a part of where others share it: four acts have their missions. */
+export function calledOf(lab: Pick<Lab, "areas" | "points" | "ideas">, id: string): string | undefined {
+  const name = nameOf(lab as Lab, id);
+  const up = lab.points.find((p) => p.id === id)?.under;
+  const shared = up && lab.points.some((p) => p.id !== id && p.name === name);
+  return shared ? `${name} · ${nameOf(lab as Lab, up)}` : name;
 }
 
-/** Where the person stands: the whole canvas, one card, one page, the names behind a number, or the pictures of a question. */
-export type Level = { at: "all" | "out" } | { at: "area" | "point" | "idea" | "looks"; id: string } | { at: "list"; of: ListOf };
+/** Where the person stands: the whole canvas, one card, one page, the page she writes, the names behind a number, or the
+ *  pictures of a question. */
+export type Level = { at: "all" | "out" | "sheet" | "beside" } | { at: "area" | "point" | "idea" | "looks"; id: string } | { at: "list"; of: ListOf };
 export const ALL: Level = { at: "all" };
 export const OUT: Level = { at: "out" };
+export const SHEET: Level = { at: "sheet" };
+export const BESIDE: Level = { at: "beside" };
 export const levelKey = (l: Level): string => ("id" in l ? `${l.at}:${l.id}` : l.at === "list" ? `list:${listKey(l.of)}` : l.at);
 
 /** The level the lab can still show: one whose thing is gone steps out by itself. */
@@ -176,15 +167,9 @@ export function standing(lab: Lab, level: Level): Level {
   if (level.at === "idea" && !ideaOf(lab, level.id)) return ALL;
   if (level.at === "looks" && !pictured(lab.asks.find((a) => a.id === level.id) ?? null).length) return ALL;
   if (level.at === "out" && !lab.out.length) return ALL;
+  if (level.at === "sheet" && !hasPage(lab)) return ALL;
   return level;
 }
-
-/** One step out: a page to its card, a card to the canvas. */
-export function outOf(lab: Lab, level: Level): Level {
-  const area = level.at === "point" ? pointOf(lab, level.id)?.area : level.at === "idea" ? homeOf(ideaOf(lab, level.id) ?? NO_IDEA, lab) : null;
-  return area ? { at: "area", id: area } : ALL;
-}
-const NO_IDEA: LabIdea = { id: "", name: "", text: "", state: "open", changes: [], touches: [] };
 
 /** One step in towards `id`: from the canvas to its card, from its card to its page. An idea of no card has
  *  its page only. */

@@ -5,7 +5,7 @@ import type { Lab, LabPoint } from "../../../../lib/contract";
 import type { Size } from "../../../canvas/types";
 
 const files = import.meta.glob<{ default: Lab }>("../../../../../bench/canvas/designs/*.json", { eager: true });
-export const DESIGNS: Readonly<Record<string, Lab>> = Object.fromEntries(Object.entries(files).map(([path, m]) => [/([^/]+)\.json$/.exec(path)![1]!, m.default]));
+export const DESIGNS: Readonly<Record<string, Lab>> = Object.fromEntries(Object.entries(files).map(([path, m]) => [/([^/]+)\.json$/.exec(path)![1]!, { ...m.default, next: m.default.next ?? [], lacks: m.default.lacks ?? [] }]));
 
 /** 0 to 1, the same row for the same number (mulberry32). */
 export function chance(seed: number): () => number {
@@ -48,6 +48,8 @@ export const aLab = (over: Partial<Lab> = {}): Lab => ({
   clashes: [],
   ideas: [],
   out: [],
+  next: [],
+  lacks: [],
   asks: [],
   doing: [],
   rounds: 0,

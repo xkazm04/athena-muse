@@ -16,7 +16,8 @@ one branch at a time gives both.
 ## Decision
 
 1. **The map is the lab's stage,** from one side of the window to the other, on one ground with what stands over and under
-   it. The only other view is the list for reading one after another.
+   it. The only other view is the list for reading one after another (gone since
+   [0204](0204-a-map-as-deep-as-the-thing-and-beside-the-tool-it-is-built-with.md)).
 2. **Words on lines, no boxes.** The middle, the areas on two sides, on each branch what rests on it. Room is reckoned from
    words measured before they are drawn (`mind/size.ts`, `mind/arrange.ts`), so no two words ever lie on each other,
    whatever is unfolded.

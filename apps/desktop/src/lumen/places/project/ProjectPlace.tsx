@@ -13,6 +13,7 @@ import { lumenRoute } from "../../../main/route";
 import { reasonOf, useMain } from "../../../main/store";
 import { worded } from "../../locale/said";
 import { t, wordsDir, type MessageKey } from "../../locale/t";
+import { useBothPanel } from "../../both/Both";
 import { useShownRoute } from "../../motion/passage";
 import { usePrompts, useStageHead } from "../../shell/api";
 import { onWorkView } from "../../shell/Head";
@@ -77,9 +78,10 @@ function Page({ project }: { project: SpaceSummary }) {
   const apps = useAppsPanel(project);
   const agents = useAgentsPanel(project);
   const schedules = useSchedulesPanel(project);
+  const both = useBothPanel(project);
   const standing = project.life === "once" ? [] : [schedules]; // nothing runs for a need answered once
   // memory and engine stand two rows high, with the sites and erasing it beside them
-  return <PanelGrid panels={[about, routines, ...standing, memory, { ...engine, rows: 2 }, sites, erase, apps, agents]} label={t("places.page.panels")} />;
+  return <PanelGrid panels={[about, routines, ...standing, memory, { ...engine, rows: 2 }, sites, erase, ...(both ? [both] : []), apps, agents]} label={t("places.page.panels")} />;
 }
 
 // ---------- its name and brief ----------

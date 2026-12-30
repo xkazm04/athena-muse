@@ -5,11 +5,13 @@
 import { LAB_LOOSE } from "../../../lib/contract";
 import type { Mock } from "vitest";
 import * as api from "../../../lib/api";
-import type { AppEvent, ChangeWay, Lab, LabChange, LabChanged, LabMoved, LabOffer, LabOfferBody, LabPlaces, LabPoint, LabRound } from "../../../lib/contract";
+import type { AppEvent, ChangeWay, Lab, LabChange, LabChanged, LabMoved, LabOffer, LabOfferBody, LabPlaces, LabPoint, LabRound, LabSheet } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 
 type Refusal = { status: number; error: DaemonError["error"]; reason: string };
 const gone = (reason: string) => new DaemonError(404, "unknown_ref", reason);
+
+const turnOf = (reply: string, wants: string[]): Partial<LabRound> => ({ reply: [reply, ...wants].join("\n"), ...(wants.length ? { wants } : {}) });
 
 export class FakeLab {
   lab: Lab;
@@ -19,7 +21,7 @@ export class FakeLab {
   /** The next call of a route is refused with this. */
   refuse: Partial<Record<string, Refusal>> = {};
   /** Words waiting to be read: what the reading would change, or why it could not. */
-  reading: { read: (changes?: LabChange[], reply?: string, offer?: LabOffer) => void; fail: (status: number, reason: string) => void } | null = null;
+  reading: { read: (changes?: LabChange[], reply?: string, offer?: LabOffer) => void; fail: (status: number, reason: string) => void; /** While she talks: her answer comes, and what was said is still to be put on the map. */ tell: (reply: string, wants?: string[]) => void } | null = null;
   /** Every round, newest first. */
   rounds: LabRound[] = [];
   private before: { lab: Lab; round: LabRound }[] = [];
@@ -51,6 +53,11 @@ export class FakeLab {
     on(api.lab, route("read", () => this.lab));
     on(api.thinkLab, route("think", () => this.lab));
     on(api.labRounds, route("rounds", () => this.rounds));
+    on(api.sheetInLab, route("sheet", () => {
+      this.lab.doing = [{ id: "d_sheet", what: "sheet", since: "2026-12-26T10:00:00Z" }];
+      delete this.lab.trouble;
+      return this.lab;
+    }));
     on(api.stopLab, route("stop", () => ((this.lab.doing = []), this.lab)));
     on(api.answerLab, route("answer", (_id: string, b: { ask_id: string; option_id?: string; skip?: boolean }) => this.answer(b)));
     on(api.keepInLab, route("keep", (_id: string, b: { ids: string[]; keep: boolean }) => this.keep(b.ids, b.keep)));
@@ -75,6 +82,12 @@ export class FakeLab {
       const over = () => (this.reading = null);
       this.reading = {
         read: (changes = [], reply, offer) => (over(), ok(this.commit("words", changes, { said: b.text, ...(reply ? { reply } : {}) }, undefined, (lab) => (offer && (lab.offer = offer), [])))),
+        tell: (reply, wants = []) => {
+          over();
+          const made = this.commit("words", [], { said: b.text, ...turnOf(reply, wants) }, undefined, (lab) => ((lab.doing = [{ id: "d_map", what: "map", since: "2026-12-26T10:00:00Z" }]), []));
+          this.lab.turn = made.round;
+          ok(made);
+        },
         fail: (status, reason) => (over(), no(new DaemonError(status, status === 409 ? "space_busy" : "engine_unavailable", reason))),
       };
     })));
@@ -98,6 +111,20 @@ export class FakeLab {
       lab.rounds = n;
       if (finds) lab.points = [...lab.points, finds];
     }, !!finds);
+  }
+  /** What they said is on the map: a round of its own, which goes back with their words. */
+  put(changes: LabChange[], over: Partial<LabRound> = {}, also: (lab: Lab) => void = () => undefined): void {
+    this.commit("put", changes, over, undefined, (lab) => (also(lab), (lab.doing = []), []));
+    this.move(() => undefined);
+  }
+  /** The page is written: it comes with the lab, and the design does not move. */
+  written(sheet: LabSheet): void {
+    this.move((lab) => void ((lab.sheet = sheet), (lab.doing = [])));
+  }
+  /** She speaks by herself, after a pick or an idea. */
+  speak(reply: string, wants: string[] = []): void {
+    const { round } = this.commit("draft", [], turnOf(reply, wants), undefined, (lab) => ((lab.doing = []), []));
+    this.move((lab) => void (lab.turn = round));
   }
   emit(e: AppEvent): void {
     for (const fn of this.listeners) fn(e);
@@ -193,13 +220,13 @@ export class FakeLab {
         lab.areas = lab.areas.map((a) => (a.id === c.id ? { ...a, name: c.name ?? a.name, about: c.about ?? a.about } : a));
         changed.push({ id: c.id, what: "changed" });
       } else if (c.do === "point_add") {
-        lab.points = [...lab.points, { id: c.id, area: c.area, name: c.name, text: c.text, state: "kept", origin: "person", at_rev: lab.rev + 1 }];
+        lab.points = [...lab.points, { id: c.id, area: c.area, name: c.name, text: c.text, state: "kept", origin: "person", at_rev: lab.rev + 1, ...(c.under ? { under: c.under } : {}), ...(c.open ? { open: true } : {}) }];
         changed.push({ id: c.id, what: "new" });
       } else if (c.do === "point_change") {
-        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, name: c.name ?? p.name, text: c.text ?? p.text } : p));
+        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, name: c.name ?? p.name, text: c.text ?? p.text, open: c.open ?? p.open, without: c.without ?? p.without } : p));
         changed.push({ id: c.id, what: "changed" });
       } else if (c.do === "point_move") {
-        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, area: c.area, group: undefined } : p));
+        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, area: c.area, under: c.under, group: undefined } : p));
         changed.push({ id: c.id, what: "changed" });
       } else if (c.do === "link") {
         lab.links = [...lab.links, { point: c.point, on: c.on, why: c.why }];
@@ -214,8 +241,10 @@ export class FakeLab {
     lab.rev += 1;
     lab.rounds += 1;
     const round: LabRound = { id: `r_${lab.rounds}`, n: lab.rounds, at: "2026-12-26T10:00:00Z", source, changed, ...over };
-    lab.last = round;
     this.rounds = [round, ...this.rounds];
+    // what comes by itself goes with the person's step before it
+    if (source === "put" || source === "draft") return { lab, round };
+    lab.last = round;
     this.before.push({ lab: was, round });
     return { lab, round };
   }

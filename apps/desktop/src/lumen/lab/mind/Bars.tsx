@@ -248,6 +248,9 @@ function onWords(small: HTMLElement, root: HTMLElement, canvas: CanvasApi, at: R
 }
 /** Where one is; gone while all of it is in sight, and while words stand under it: "Whole map" is in the bar.
  *  `standing`: where everything stands at this moment. */
+/** Where a small picture of all of it stands: over the line under the map, at the end of the window. */
+export const smallAt = (insets: Insets, flip: boolean): CSSProperties => ({ insetBlockEnd: insets.bottom + TAKEN.bottom, ...(flip ? { left: insets.left + EDGE } : { right: insets.right + EDGE }) });
+
 export function Small({ root, canvas, insets, tree, standing, watch, flip }: { root: RefObject<HTMLElement>; canvas: RefObject<CanvasApi>; insets: Insets; tree: Tree; standing: () => ReadonlyMap<string, Placed>; watch: (heard: () => void) => () => void; flip: boolean }) {
   const el = useRef<HTMLCanvasElement>(null);
   const was = useRef<{ box: Box; k: number } | null>(null);
@@ -303,7 +306,7 @@ export function Small({ root, canvas, insets, tree, standing, watch, flip }: { r
       className="lm-mind-small"
       data-panel=""
       aria-hidden="true"
-      style={{ width: SMALL.w, height: SMALL.h, insetBlockEnd: insets.bottom + TAKEN.bottom, ...(flip ? { left: insets.left + EDGE } : { right: insets.right + EDGE }) }}
+      style={{ width: SMALL.w, height: SMALL.h, ...smallAt(insets, flip) }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture?.(e.pointerId);
         held.current = true;

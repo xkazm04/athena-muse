@@ -13,6 +13,16 @@ from athena.store import Store, readable
 
 #: What `body` holds that the wire's run does not.
 _OURS = ("title",)
+#: An agent's own failures: with nothing changed they are the agent's, not the goal's.
+AGENT_BROKE = frozenset({"runs.agent_failed", "runs.no_start"})
+
+#: The computers the project `r.space_id` is on now. A run of one that is not in it any more holds nothing:
+#: how it ended is never heard here.
+_THERE = (
+    "EXISTS (SELECT 1 FROM both_projects p WHERE p.space_id = r.space_id) AND EXISTS (SELECT 1 FROM"
+    " both_devices d WHERE d.space_id = r.space_id AND d.device = r.device"
+    " AND d.state NOT IN ('offered', 'declined', 'ended'))"
+)
 
 
 @dataclass
@@ -51,7 +61,7 @@ class Had:
     """What a project's runs came to so far, for the choice of the next one."""
 
     worked: set[str] = field(default_factory=set)  # the goals some run has worked (`Runs.worked`)
-    waiting: set[str] = field(default_factory=set)  # those whose run waits for the signature
+    waiting: set[str] = field(default_factory=set)  # those `RunTable.waiting` answers
     last_started: str = ""  # when its newest run began
 
 
@@ -138,8 +148,59 @@ class RunTable:
         return [self._run(r) for r in rows]
 
     def waiting(self, space_id: str) -> set[str]:
-        """The goals of a project that have a run waiting for the signature."""
-        return {run.body["goal"] for run in self.of_space(space_id) if run.status == "review"}
+        """The goals of a project that have a run waiting for the signature, and those that a run on another
+        computer of the person holds: nothing begins on either here."""
+        own = {run.body["goal"] for run in self.of_space(space_id) if run.status == "review"}
+        return own | self.held_elsewhere(space_id).keys()
+
+    # --- made on other computers of the person (ADR 0206) ---------------------------------------------
+
+    def elsewhere(self, space_id: str) -> list[sqlite3.Row]:
+        """The runs other computers made in the project, newest first, with `there`: that computer is still in
+        it."""
+        return self._store.query(
+            f"SELECT r.*, {_THERE} AS there FROM both_runs r WHERE r.space_id = ?"
+            " AND NOT EXISTS (SELECT 1 FROM agent_runs a WHERE a.id = r.id)"
+            " ORDER BY r.started DESC, r.id DESC",
+            (space_id,),
+        )
+
+    def held_elsewhere(self, space_id: str) -> dict[str, str]:
+        """The goals a run on another computer works, or waits for a signature on there, each with that
+        computer."""
+        return {
+            str(json.loads(r["body"])["goal"]): str(r["device"])
+            for r in self.elsewhere(space_id)
+            if r["there"] and r["status"] in ("running", "review")
+        }
+
+    def left_elsewhere(self, space_id: str) -> set[str]:
+        """The goals whose run is on a computer that left the project before it was heard to end."""
+        return {
+            str(json.loads(r["body"])["goal"])
+            for r in self.elsewhere(space_id)
+            if not r["there"] and r["status"] in ("running", "review")
+        } - self.held_elsewhere(space_id).keys()
+
+    def worked_elsewhere(self, space_id: str) -> set[str]:
+        """The goals a run on another computer has worked. One whose agent broke and changed nothing says
+        nothing of its goal, there as here."""
+        out = set()
+        for r in self.elsewhere(space_id):
+            body = json.loads(r["body"])
+            if body.get("reason_code", {}).get("code") not in AGENT_BROKE or "changed" in body:
+                out.add(str(body["goal"]))
+        return out
+
+    def shared(self, space_id: str) -> bool:
+        """Whether another computer of the person works in the project too."""
+        return bool(
+            self._store.query(
+                "SELECT 1 FROM both_devices d JOIN both_projects p ON p.space_id = d.space_id"
+                " WHERE d.space_id = ? AND d.state NOT IN ('offered', 'declined', 'ended')",
+                (space_id,),
+            )
+        )
 
     def had(self, space_ids: list[str]) -> dict[str, Had]:
         """What the runs of each of these projects came to so far, in one read. A run whose row cannot be
@@ -159,6 +220,10 @@ class RunTable:
                 had.worked.add(r["goal"])
             if r["goal"] and r["status"] == "review":
                 had.waiting.add(r["goal"])
+        for r in self._store.query("SELECT DISTINCT space_id FROM both_runs"):
+            if (one := out.get(r["space_id"])) is not None:
+                one.worked |= self.worked_elsewhere(r["space_id"])
+                one.waiting |= self.held_elsewhere(r["space_id"]).keys()
         return out
 
     def with_status(self, status: RunStatus) -> list[Run]:

@@ -1,0 +1,111 @@
+/* The tool beside the design: what differs first and strongest, then what each side says. */
+
+[data-lumen] .lm-beside__lead {
+  margin: 0 0 0.6em;
+  max-inline-size: 60ch;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-beside__row > p {
+  margin: 0.15em 0 0;
+}
+
+[data-lumen] .lm-beside__row > .lm-beside__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.6em;
+  font-weight: 600;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-beside__name > .lm-lab-tag {
+  align-self: center;
+  line-height: 1.5;
+}
+
+[data-lumen] .lm-beside .lm-names__row {
+  margin-block-end: 0.9em;
+}
+
+[data-lumen] .lm-beside__says {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-beside__says:empty {
+  display: none;
+}
+
+[data-lumen] button.lm-beside__words {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  inline-size: 100%;
+  margin-block-start: 0.15em;
+  padding: 0;
+  font: inherit;
+  line-height: 1.45;
+  text-align: start;
+  color: var(--lm-ink3);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+[data-lumen] button.lm-beside__words[data-all] {
+  display: block;
+  color: var(--lm-ink2);
+}
+
+@media (hover: hover) {
+  [data-lumen] button.lm-beside__words:hover {
+    color: var(--lm-ink2);
+  }
+}
+
+[data-lumen] .lm-beside__words > small,
+[data-lumen] .lm-beside__places > small {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-beside__places > .lm-link {
+  margin-inline-end: 0.9em;
+}
+
+[data-lumen] .lm-beside .lm-names__reword > small {
+  flex: 1 1 100%;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-beside__new {
+  margin: 0;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-beside__at {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 1em;
+  margin-block-start: 1em;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-beside__at input {
+  inline-size: 17em;
+  margin-inline-start: 0.7em;
+  padding: 0.3em 0.6em;
+  font: inherit;
+  color: var(--lm-ink);
+  background: transparent;
+  border: 1px solid var(--lm-line2);
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-beside * {
+    transition: none;
+  }
+}

@@ -552,6 +552,8 @@ class Conductor:
         goal = next((g for g in openwork.roadmap(daemon, space_id)["goals"] if g["id"] == goal_id), None)
         if goal is None:
             raise ApiError("unknown_ref", "no such goal")
+        if (device := RunTable(daemon.store).held_elsewhere(space_id).get(goal_id)) is not None:
+            raise ApiError("bad_request", said("both.goal_elsewhere", device=daemon.both.name_of(device)))
         if goal["status"] not in ("proposed", "queued", "failed"):
             raise ApiError("bad_request", said("runs.goal_not_ready"))
         if goal_id in RunTable(daemon.store).waiting(space_id):

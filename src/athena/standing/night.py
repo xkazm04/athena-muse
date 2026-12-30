@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from athena.both.road import charged_elsewhere
 from athena.contracts import Roadmap
 from athena.openwork import store as openwork
 from athena.openwork.store import Adopted
@@ -56,6 +57,7 @@ def _starts_in(daemon: Daemon, space_id: str, road: Roadmap) -> bool:
     """A night run could start in this project."""
     return (
         openwork.folder_of(daemon, space_id) is not None
+        and not charged_elsewhere(daemon, space_id)
         and waiting_work(road, daemon.runs.worked(space_id), RunTable(daemon.store).waiting(space_id))
         and daemon.runs.containable(road)
     )
@@ -78,7 +80,8 @@ def projects(daemon: Daemon) -> int:
     starts = _opens(daemon)
 
     def keeps_on(space_id: str, road: Roadmap) -> bool:
-        going = any(g["status"] == "running" for g in road["goals"])
+        held = RunTable(daemon.store).held_elsewhere(space_id)
+        going = any(g["status"] == "running" and g["id"] not in held for g in road["goals"])
         return going or (starts and _starts_in(daemon, space_id, road))
 
     return _count(daemon, keeps_on)
@@ -112,7 +115,8 @@ def coming(daemon: Daemon, now: datetime) -> list[NightWork]:
     """What the next night would take of each project as this computer stands, by the host's own rules: one
     run goes at a time, the project left longest is first, and the night's number of runs is for all of them
     together. A project it would take nothing of is not in it, nor is one that cannot be read."""
-    found = openwork.adopted(daemon) if _opens(daemon) else []
+    adopted = openwork.adopted(daemon) if _opens(daemon) else []
+    found = [project for project in adopted if not charged_elsewhere(daemon, project.space_id)]
     if not found:
         return []
     at, left = _next_night(daemon, now)

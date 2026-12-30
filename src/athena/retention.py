@@ -1,7 +1,8 @@
 """What a project keeps, for how long, and what closing it stopped (ADR 0049).
 
 `close` runs once a project is closed: it revokes its outside agents and ends every lease on it, stops its
-routines (each one on is paused; their runs stay), pauses its live twin and withdraws the cards waiting in
+routines (each one on is paused; their runs stay), takes this copy out of a project that is on several
+computers of the person (ADR 0206), pauses its live twin and withdraws the cards waiting in
 it (ADR NEXT-O), and answers what it did. It only ever stops what still runs, so it runs again at no cost:
 on every close, the first or a repeated one, and for every closed project at startup (`finish_closes`),
 which is how a close cut off before its cleanup finished is finished (ADR 0060). The closed phase is its
@@ -88,6 +89,8 @@ def close(daemon: Daemon, space_id: str) -> Stopped:
     daemon.runs.close_space(space_id)  # a run there ends at once
     daemon.helping.close_space(space_id)  # and what runs there for a paired computer
     daemon.swarms.close_space(space_id)  # and so do several
+    if daemon.both.is_on(space_id):  # this copy goes on by itself; the others are theirs to close
+        daemon.both.stop(space_id)
     routines = 0
     for routine in daemon.routines.of_space(space_id):
         if routine["state"] == "on":

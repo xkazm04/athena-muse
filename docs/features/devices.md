@@ -26,7 +26,7 @@ A refused act is shown under the control that made it, in the daemon's words.
 
 ## Connect two of your own computers
 
-One request connects two computers that are signed in to the same Tailscale account, without a code: `POST /devices/connect` on one, one approval on each. ADR 0201 (a knock by account); an app may ask to connect and never approve (ADR 0202). Not tried on two real computers yet.
+One request connects two computers that are signed in to the same Tailscale account, without a code: `POST /devices/connect` on one, one approval on each. ADR 0201 (a knock by account); an app may ask to connect and never approve (ADR 0202). Tried on two real computers on 30 December 2026: connected, and the check's first four lines work.
 
 - **Asking.** `src/athena/peer/connect.py` picks the one other computer of the account that is online and not connected, or answers `choose_computer` with the choices. It then knocks on `POST /peer/knock` every beat (2 s) until that computer has the request or `knock_wait_min` (30) is over, so Athena may be opened there later. Where it stands is `connect` on `GET /devices`: `asking`, `waiting_there`, `waiting_here`, then `connected`, `declined`, `expired` or `wire_mismatch` with which of the two is `older`. It asks for all five permissions; the approval can narrow them.
 - **Whose computer.** What stands in for the code is the account. Before the body is judged, `peer/account.py` asks the Tailscale client on this computer whose the caller's address is. Another account, a computer that was shared in or tagged, no answer or a late one reads the same bodiless 403 as an address off the network. A yes is kept for 30 s, a no never, and one caller is looked up at a time. Until the approval the answer names neither this computer nor its id.
@@ -42,7 +42,7 @@ Tests: `tests/test_peer_connect.py` (every order of events over two loopback hos
 
 ## Verified
 
-- `scripts/devices_seam.py`: two real daemons over the real Tailscale client on one computer, driven by the command line and the window's own routes: connect and check, both asking at once, the other one ended while its card waits, a decline. 2026-12-30: 10 of 10; both see each other 5.9 s after asking, with nobody slow. Two real computers: not tried yet.
+- `scripts/devices_seam.py`: two real daemons over the real Tailscale client on one computer, driven by the command line and the window's own routes: connect and check, both asking at once, the other one ended while its card waits, a decline. 2026-12-30: 10 of 10; both see each other 5.9 s after asking, with nobody slow.
 
 - `lumen/settings/devices/store.test.ts`: the arm delay, grants narrowing, nothing-ticked refused, `stampSeen`, `sentenceOf`, request ordering (revoke then read; a stale read dropped), `pair.opened`.
 - `lumen/settings/devices/devices.test.tsx`: the panel's standing and words, every state of the list, the details and both pairing paths from fixtures, the driven flows (approve to Done, a refused rename or join keeping what was typed, Escape folding the steps, then leaving the setting), no claim in any title or label, and that the dropped parts are absent. `qr.test.ts`: the encoder against matrices pinned from two independent encoders. `apps.test.tsx`, `vitals.test.tsx`, `messagebox.test.tsx`, `setup.test.tsx`, `conversation.test.ts`.
@@ -77,3 +77,36 @@ A fourth permission, **use the apps this computer offers** (`apps`), lets a pair
 A computer paired with the grant `work` may have pieces of a swarm done here, and only for a project where that was agreed
 on this computer ([Swarms](swarms.md#work-on-a-paired-computer), ADR 0193). A pairing made before the grant was there
 has to be made again. A phone and a friend's computer never get it.
+
+## Projects on both
+
+One project on several of your computers ([ADR 0206](../adr/0206-one-project-on-both-computers.md)). Each has a whole copy
+and works alone; code travels by git.
+
+- **In the project's own settings**, any kind of project: *Also on your other computers*. One button puts it on a connected
+  computer, or says why not. Then each computer says how it stands, when both last had
+  the same (while they may not have it now), and who does the nights and routines. *Take over here* asks first. Schedules
+  and a live twin do not cross: they work only while the computer they were made on is in charge. While the other one is
+  away, both may do the same work until it is reached. *Keep it only here* is
+  asked once, and both keep their copy.
+- **The offer** is a card in the place of a device's request, told once by the computer's name.
+  Opened, it names the folders here that began with the same first version, takes a typed path, or none for now. It shows how
+  runs work there, each command whole. *Work here in the same way* is off until you tick it: the tick signs the
+  commands that were read. Runs without a sandbox are agreed to in the project itself.
+- **With a folder there and none here** the work view asks for it where the versions would stand.
+- **Runs made on the other computer** stand among this one's by day, with its name, to read only. A goal such a run holds
+  says so and offers nothing here.
+- **Earlier versions**: when the same thing was changed on two computers the later change stands, and the earlier is listed to
+  read and copy. A copy that was kept apart and is taken again gives way to the computer it is taken from; its own words
+  are kept here.
+
+The window reads again at `both_changed` and after missed events. Setting:
+`both_look_s`, how often the other computers are looked at. Tests: `lumen/both/both.test.tsx`, `offers.test.tsx`,
+`work.test.tsx`. Not tried on two real computers.
+
+How it is kept in step (`src/athena/both/`): `parts.py`, `project.py`, `road.py` and `things.py` say what a project consists of,
+`versions.py` which version of each thing stands, `sync.py` who has it, the offer, the pulls and who is in charge. Nothing that writes to a
+project tells of it: what differs from its last digest is a change. What stays on each computer: the folder, commands, sign-ins, cards, limits,
+its phase, pages, reports, twins, schedules and the project's own kinds. Tests: `test_both_simulator.py` (two or three computers played by
+dice; `ATHENA_BOTH_SEEDS=5000:5200` plays others), `test_both_planted.py` (eleven faults it must notice), `test_both_parts.py`,
+`test_both_acts.py`, `test_both_sync.py` (two Athenas over sockets) and `scripts/both_seam.py` (two processes over the real private network).

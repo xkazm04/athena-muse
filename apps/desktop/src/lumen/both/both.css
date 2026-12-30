@@ -1,0 +1,135 @@
+/* One project on several computers of one person: its rows in the project's own settings, and what a card of an offer adds to
+ * the devices' card (settings/devices/devices.css). Lumen's tokens and logical properties only. */
+
+[data-lumen] .bo-box:focus {
+  outline: none;
+}
+
+[data-lumen] .bo-start {
+  align-self: flex-start;
+  text-align: start;
+}
+
+[data-lumen] .bo-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+[data-lumen] .bo-row[data-named] {
+  padding: 9px 12px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .bo-row b {
+  font-weight: 500;
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .bo-charge {
+  gap: 6px;
+}
+
+[data-lumen] .bo-kept {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+[data-lumen] .bo-kept > p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .bo-folder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+}
+
+[data-lumen] .bo-folder > p {
+  margin: 0;
+}
+
+[data-lumen] .bo-folder > input {
+  inline-size: 100%;
+}
+
+[data-lumen] .bo-brief {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+[data-lumen] .bo-set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-block-start: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .bo-set > legend {
+  float: inline-start;
+  padding: 0;
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .bo-set h4 {
+  margin: 0 0 4px;
+  font-weight: 400;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .bo-pick {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+[data-lumen] .bo-pick > input {
+  flex: none;
+}
+
+[data-lumen] .bo-commands {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .bo-commands > li {
+  padding: 5px 8px;
+  border-radius: var(--lm-r-xs);
+  background: var(--lm-wash);
+}
+
+/* a command and a path are read whole */
+[data-lumen] .bo-code {
+  font-family: var(--lm-mono, ui-monospace, monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .bo-box {
+    transition: none;
+  }
+}

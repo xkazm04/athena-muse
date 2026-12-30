@@ -215,6 +215,14 @@ describe("a reply in the thread", () => {
     expect(within(talk()).getByRole("button", { name: "Open Settings" })).toBeTruthy();
   });
 
+  it("a card of another computer is a line: nothing to sign, and the words around it stand", async () => {
+    await home(pair("1", "Change it", [words("I filed it."), { kind: "card", card_id: "card_there" }]), { waiting: [] });
+    expect(screen.getByText("I filed it.")).toBeTruthy();
+    const line = document.querySelector(".lm-tk-card")!;
+    expect(line.tagName).toBe("P");
+    expect(line.textContent).toContain("A card she filed");
+  });
+
   it("a card she filed is the door to where it is signed while it waits, and a line once it is decided", async () => {
     const card = { id: "card_1", space_id: "spc_r", action: "propose_brief" as const, label: "Change the brief", args: {}, state: "waiting" as const, created: now() };
     await home(pair("1", "Change it", [words("I filed it."), { kind: "card", card_id: "card_1" }]), { waiting: [card] });

@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 from athena import clock
 from athena.admission import admit
+from athena.both.road import charged_elsewhere
 from athena.codes import Said, said
 from athena.contracts import (
     ASLEEP_MIN_S,
@@ -34,6 +35,7 @@ from athena.contracts import (
     AsleepWhy,
     Card,
     CodingAgent,
+    ElsewhereRun,
     Goal,
     GoalStatus,
     NightGap,
@@ -56,7 +58,7 @@ from athena.runs.brief import branch_name, brief, sent_back
 from athena.runs.git import GIT_TIMEOUT_S, Copy, Git, GitError, Lines, LinkedFolder, delete_tree
 from athena.runs.limits import PlanReadings
 from athena.runs.process import Program, watched
-from athena.runs.store import Run, RunTable, kept
+from athena.runs.store import AGENT_BROKE, Run, RunTable, kept
 from athena.usage.accounts import account_at
 from athena.usage.readers import LocalOnly
 
@@ -86,8 +88,6 @@ MERGED_SUFFIX, MERGED_SCRATCH = ".merged", ".merged-scratch"
 KEPT_SUFFIX, MOVED_SUFFIX = ".kept.json", ".moved"
 #: A model's name as it may be handed to a program (on Windows one may be a `.cmd` shim).
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
-#: An agent's own failures: with nothing changed they are the agent's, not the goal's.
-_AGENT_BROKE = frozenset({"runs.agent_failed", "runs.no_start"})
 #: The ends nobody asked for: the computer slept, or Athena closed.
 _CUT_OFF = frozenset({"runs.slept", "runs.stopped_closing"})
 #: The ends from outside that keep what the agent had changed; a project closed or erased does not.
@@ -282,13 +282,24 @@ class Runs:
         for one in out["runs"]:
             if one["id"] in keeping:
                 one["kept"] = True
+        elsewhere: list[ElsewhereRun] = [
+            {
+                "device": r["device"],
+                "device_name": daemon.both.name_of(r["device"]),
+                "run": json.loads(r["body"]),
+            }
+            for r in self._table().elsewhere(space_id)
+        ]
+        if elsewhere:
+            out["elsewhere"] = elsewhere
         params = daemon.usage.params
         folder = openwork.folder_of(daemon, space_id)
         if folder is not None:
             road = openwork.roadmap(daemon, space_id)
             if road["priorities"]:
-                closed = daemon.spaces.phase(space_id) == "closed"  # the host passes it over
-                most = 0 if closed else int(params.number("night_max_runs"))
+                # the host passes over a closed one, and one another computer is in charge of
+                passed = daemon.spaces.phase(space_id) == "closed" or not daemon.both.acts(space_id)
+                most = 0 if passed else int(params.number("night_max_runs"))
                 waiting = self._table().waiting(space_id)
                 tonight = nights.tonight(road, self.worked(space_id), most, waiting)
                 if (tonight["runs"] or tonight["proposes"]) and (why := self.stops(road, folder)):
@@ -325,6 +336,8 @@ class Runs:
             sandboxed = road["containment"] == "sandbox"
             if not sandboxed and not road["unsandboxed_agreed"]:
                 raise ApiError("bad_request", said("runs.not_agreed"))
+            if (device := self._table().held_elsewhere(space_id).get(goal_id or "")) is not None:
+                raise ApiError("bad_request", said("both.goal_elsewhere", device=daemon.both.name_of(device)))
             waiting = self._table().waiting(space_id)
             goal = _goal(road, goal_id, waiting)
             priority = next((p for p in road["priorities"] if p["id"] == goal["priority"]), None)
@@ -526,8 +539,10 @@ class Runs:
             live.thread.join(timeout)
 
     def worked(self, space_id: str) -> set[str]:
-        """The goals of a project some run has worked, so none is taken by itself again."""
-        return {run.body["goal"] for run in self._table().of_space(space_id) if not run.blameless}
+        """The goals of a project some run has worked, here or on another computer of the person, so none is
+        taken by itself again."""
+        own = {run.body["goal"] for run in self._table().of_space(space_id) if not run.blameless}
+        return own | self._table().worked_elsewhere(space_id)
 
     def containable(self, road: Roadmap) -> bool:
         """An agent of the roadmap's can work contained as it asks (`begin` refuses one that cannot)."""
@@ -612,6 +627,8 @@ class Runs:
         later = False  # something is held back by what passes before the night does
         # the longest left waits no longer
         for space_id in sorted(openwork.with_folder(daemon), key=table.last_started):
+            if not daemon.both.acts(space_id):  # another computer's, which says what there is to say
+                continue
             try:
                 road = openwork.roadmap(daemon, space_id)
                 goal = nights.pick(road, self.worked(space_id), table.waiting(space_id))
@@ -662,6 +679,8 @@ class Runs:
         # whether another run could start: the last look before it said so, and the night's number is not used
         more = not self.over(night) and self._table().on_night(night, spared=most) < most
         for space_id in openwork.with_folder(daemon):
+            if charged_elsewhere(daemon, space_id):
+                continue
             try:
                 folder = openwork.folder_of(daemon, space_id)
                 if folder is None:
@@ -1305,7 +1324,11 @@ class Runs:
 
     def _heard(self, event: AppEvent) -> None:
         """A declined merge drops the run: its working copy goes, its branch stays. So does one set
-        aside at signing (its commit is gone): no card is left to decide it by."""
+        aside at signing (its commit is gone): no card is left to decide it by. When something came from
+        another computer of the person, or that one left the project, the goals are looked at (`_agree`)."""
+        about = event.get("space_id", "") if event["type"] in ("both_changed", "space_changed") else ""
+        if about and (event["type"] == "both_changed" or self._table().shared(about)):
+            self._agree(about)
         if event["type"] != "card_resolved":
             return
         card = event["card"]
@@ -1549,7 +1572,7 @@ class Runs:
             return said("runs.nothing_changed")
         if (
             reason is not None
-            and reason.code["code"] in _AGENT_BROKE
+            and reason.code["code"] in AGENT_BROKE
             and not staged
             and git.tip(copy) == start
         ):
@@ -1882,7 +1905,7 @@ class Runs:
         else:
             reason = reason or self._still_stands(run)
             run.status = "review" if reason is None else "failed"
-        if run.status != "failed" or (reason is not None and reason.code["code"] not in _AGENT_BROKE):
+        if run.status != "failed" or (reason is not None and reason.code["code"] not in AGENT_BROKE):
             run.place.pop("blameless", None)
         run.body["ended"] = clock.now_iso()
         if result.summary:
@@ -2274,23 +2297,65 @@ class Runs:
         lost, and a goal queued before still names the work it goes on from. A goal in review that never had
         a run is none of hers."""
         daemon = self._need()
-        swarmed = daemon.swarms.goals()
         for space_id, road in openwork.tied(daemon):
-            runs = self._table().of_space(space_id)
-            held = {(run.body["goal"], run.status) for run in runs}
-            for goal in road["goals"]:
-                gid, was = goal["id"], goal["status"]
-                if was not in ("running", "review") or (gid, was) in held or (gid, "running") in held:
-                    continue
-                if (space_id, gid) in swarmed:
-                    continue
-                own = [run for run in runs if run.body["goal"] == gid]  # the newest first
-                run = next((one for one in own if one.status == "review"), own[0] if own else None)
-                if run is None and was == "review":
-                    continue
-                to, on = _belongs(run) if run is not None else ("queued", None)
-                openwork.set_goal_status(daemon, space_id, gid, cast("GoalStatus", to), continues=on)
-                log.warning("a goal left %s without its run was put to %s", was, to)
+            for goal, to, on in self._astray(space_id, road, "queued"):
+                openwork.set_goal_status(daemon, space_id, goal["id"], to, continues=on)
+                log.warning("a goal left %s without its run was put to %s", goal["status"], to)
+
+    def _agree(self, space_id: str) -> None:
+        """Goals and runs that came together from two computers of the person (ADR 0206): a goal changed on
+        one while its run went on on the other stands as its run does, which is here; and one held by a
+        computer that left the project is free again, for the person to begin."""
+        daemon = self._need()
+        with daemon.store.tx():
+            if not space_id or not daemon.spaces.exists(space_id):
+                return
+            road = openwork.roadmap(daemon, space_id)
+            found = self._astray(space_id, road, "proposed")
+            for goal, to, on in found:
+                openwork.move_goal(daemon, space_id, goal["id"], to, continues=on)
+        if found:
+            openwork.announce(daemon, space_id)
+            return
+        path = openwork.readable_path(daemon.data_dir, space_id)
+        if path is not None and (road["goals"] or road["priorities"] or path.exists()):
+            openwork.write_readable(daemon, space_id)
+
+    def _astray(
+        self, space_id: str, road: Roadmap, alone: GoalStatus
+    ) -> list[tuple[Goal, GoalStatus, str | None]]:
+        """The goals that do not stand as their runs do, each with where it goes and the run it goes on from.
+        `alone`: where one goes that no run is known of."""
+        table = self._table()
+        runs, swarmed = table.of_space(space_id), self._need().swarms.goals()
+        held = {(run.body["goal"], run.status) for run in runs}
+        shared, left = table.shared(space_id), table.left_elsewhere(space_id)
+        out: list[tuple[Goal, GoalStatus, str | None]] = []
+        for goal in road["goals"]:
+            gid, was = goal["id"], goal["status"]
+            if (
+                was in ("done", "dropped")
+                or (gid, was) in held
+                or ((gid, "running") in held and was == "review")
+            ):
+                continue
+            if (space_id, gid) in swarmed:
+                continue
+            works = next((s for s in ("running", "review") if (gid, s) in held), None)
+            if works is not None and (shared or was in ("running", "review")):
+                out.append((goal, cast("GoalStatus", works), None))
+                continue
+            if was not in ("running", "review") or (shared and gid not in left):
+                continue  # its run is on another computer, or on its way from there
+            own = next((run for run in runs if run.body["goal"] == gid), None)  # the newest
+            if gid in left:
+                out.append((goal, "proposed", None))
+            elif own is not None:
+                to, on = _belongs(own)
+                out.append((goal, cast("GoalStatus", to), on))
+            elif was == "running":
+                out.append((goal, alone, None))
+        return out
 
     def _drop_copy(self, run: Run) -> None:
         """Removes a run's working copies, and its branch when nothing was committed on it."""

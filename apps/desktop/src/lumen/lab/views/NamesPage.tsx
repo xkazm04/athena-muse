@@ -5,7 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, typ
 import type { Lab, LabChange, LabRound } from "../../../lib/contract";
 import { t } from "../../locale/t";
 import { halves } from "../AreaPage";
-import type { Room } from "../fit";
+import type { Room } from "../room";
 import { ideaOf, nameOf, pointOf } from "../model";
 import { LIST_STEPS, Page } from "../Page";
 import { useRoving } from "../roving";

@@ -423,18 +423,6 @@ export const STEPS = [
     },
   ],
   [
-    "to the list and back",
-    async (w) => {
-      const was = await w.places();
-      await w.press("lab.map.view.list");
-      await w.page.until(`document.querySelector(".lm-lab-card")`);
-      await w.press("lab.map.view.canvas");
-      await w.page.until(`document.querySelector("[data-twig]")`);
-      await w.rest();
-      w.holds("everything stands where it was", !w.moved(was, await w.places()).length, w.moved(was, await w.places()));
-    },
-  ],
-  [
     "close and open again",
     async (w) => {
       await w.press("lab.mind.depth.2");

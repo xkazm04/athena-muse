@@ -75,6 +75,7 @@ def _refused(daemon: Daemon, space_id: str, goal: Goal) -> str | None:
         r.body.get("goal") == goal["id"] and r.status in A_RUNS
         for r in RunTable(daemon.store).of_space(space_id)
     )
+    held = held or goal["id"] in RunTable(daemon.store).held_elsewhere(space_id)
     if held:
         return (
             f'"{goal["title"]}" has a run working on it or waiting for review; its review decides it. '

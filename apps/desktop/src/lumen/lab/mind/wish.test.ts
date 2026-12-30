@@ -86,6 +86,34 @@ describe("names", () => {
   });
 });
 
+describe("the two views, a place to step into, and something new", () => {
+  const at = (words: string, around: Around = {}) => wishOf(words, LABS.bakery!, around);
+  it("there and back, and into a place and out of it", () => {
+    for (const words of ["From above", "show me everything from above", "Can you show it from above?", "من الأعلى"]) expect(at(words)).toEqual({ as: "view", view: "above" });
+    expect(at("back to the map", { above: true })).toEqual({ as: "view", view: "canvas" });
+    expect(at("back to the map")).toEqual({ as: "whole" });
+    expect(at("go into the money")).toEqual({ as: "into", id: "a_money" });
+    expect(at("step out")).toEqual({ as: "into", id: null });
+    expect(at("a little further left")).toEqual({ as: "move", x: -1, y: 0 });
+  });
+  it("next is a wish only while something is gone through", () => {
+    expect(at("next")).toBeNull();
+    expect(at("next", { goes: true })).toEqual({ as: "next", by: 1 });
+    expect(at("the one before", { goes: true })).toEqual({ as: "next", by: -1 });
+  });
+  it("what something new touches is a wish while there is such a thing, and it is taken only where it is seen", () => {
+    const words = ["what does it touch", "show me what has to change", "take me through it", "take it", "leave this out"];
+    expect(words.map((w) => at(w))).toEqual([null, null, null, null, null]);
+    expect(words.map((w) => at(w, { impact: true })?.as)).toEqual(["touches", "touches", "tour", undefined, undefined]);
+    expect(words.map((w) => at(w, { impact: true, above: true })?.as)).toEqual(["touches", "touches", "tour", "take", "out"]);
+    expect(at("take it back", { impact: true, above: true })).toEqual({ as: "undo" });
+  });
+  it("a thought in such words is a thought", () => {
+    const all: Around = { impact: true, above: true, goes: true };
+    for (const words of ["Take it, but only on weekdays", "next year we open a second shop", "What does it touch in the contract with the landlord?", "leave it to the night baker", "Left of the door stands the oven", "go into debt for the oven"]) expect([words, at(words, all)]).toEqual([words, null]);
+  });
+});
+
 describe("how near, and what waits", () => {
   const lab = aLab({ points: [aPoint("p", "a"), aPoint("q", "a", { state: "draft" }), aPoint("r", "b")], clashes: [{ id: "c", a: "p", b: "r", why: "" }] });
   it("one decision is near, one area an area, several areas the whole", () => {
@@ -99,6 +127,16 @@ describe("how near, and what waits", () => {
     expect(waitingIn(aLab(), null)).toEqual([]);
     expect(told(wishOf("show me your question", lab, {}))).toBe("-");
   });
+  it("what only they can decide is gone through one after the other, her question first", () => {
+    const open = aLab({ points: [aPoint("p", "a", { open: true })] });
+    for (const words of ["What do I still have to decide?", "ماذا علي ان اقرر"]) expect(wishOf(words, open)).toEqual({ as: "decide", which: "open" });
+    expect(wishOf("what do I have to decide", open, { ask: "k" })).toMatchObject({ as: "waits" });
+    // where they are too many for one look they are gone through all the same
+    const many = aLab({ points: Array.from({ length: 41 }, (_, i) => aPoint(`d${i}`, "a", { state: "draft" })) });
+    expect(wishOf("what do I have to decide", many, { ask: "k" })).toEqual({ as: "decide", which: "drafts" });
+    // that one is for her: she says why
+    expect(wishOf("what next?", open)).toBeNull();
+  });
 });
 
 describe("the words on the map's own buttons are wishes too", () => {
@@ -108,6 +146,7 @@ describe("the words on the map's own buttons are wishes too", () => {
     ["lab.mind.depth.3", "depth 3"],
     ["lab.mind.whole", "whole"],
     ["lab.mind.undo", "undo"],
+    ["lab.map.view.above", "view"],
   ] as const)("%s", (key, wish) => {
     for (const words of [en[key], ar[key]]) expect(told(wishOf(words as string, aLab()))).toBe(wish);
   });

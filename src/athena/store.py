@@ -326,6 +326,27 @@ CREATE TABLE IF NOT EXISTS swarm_jobs (
   created TEXT NOT NULL, body TEXT NOT NULL, place TEXT NOT NULL, PRIMARY KEY (peer_id, job));
 CREATE INDEX IF NOT EXISTS swarm_jobs_space ON swarm_jobs (space_id);
 CREATE TABLE IF NOT EXISTS swarm_helping (space_id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS both_projects (
+  space_id TEXT PRIMARY KEY, charge TEXT NOT NULL, served INTEGER NOT NULL DEFAULT 0,
+  created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS both_devices (
+  space_id TEXT NOT NULL, device TEXT NOT NULL, state TEXT NOT NULL, cursor INTEGER NOT NULL DEFAULT 0,
+  heard TEXT, PRIMARY KEY (space_id, device));
+CREATE TABLE IF NOT EXISTS both_items (
+  space_id TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, stamp INTEGER NOT NULL, device TEXT NOT NULL,
+  seen TEXT NOT NULL, was INTEGER NOT NULL, sha TEXT NOT NULL, gone INTEGER NOT NULL DEFAULT 0,
+  seq INTEGER NOT NULL, PRIMARY KEY (space_id, kind, key));
+CREATE UNIQUE INDEX IF NOT EXISTS both_items_seq ON both_items (space_id, seq);
+CREATE TABLE IF NOT EXISTS both_kept (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, body TEXT NOT NULL,
+  device TEXT NOT NULL, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS both_kept_space ON both_kept (space_id, at);
+CREATE TABLE IF NOT EXISTS both_runs (
+  space_id TEXT NOT NULL, id TEXT NOT NULL, device TEXT NOT NULL, status TEXT NOT NULL, started TEXT NOT NULL,
+  body TEXT NOT NULL, PRIMARY KEY (space_id, id));
+CREATE TABLE IF NOT EXISTS both_forgotten (
+  space_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY (space_id, kind, ref));
 CREATE TABLE IF NOT EXISTS consults (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, surface TEXT NOT NULL, ref TEXT NOT NULL,
   body TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL);
@@ -479,6 +500,17 @@ DEVELOP_TABLES = ("develop_state",)
 #: commits on this computer; `night` is the night it was started by itself. Erased with the space.
 #: So are its swarms, what this computer did in it for a paired one, and which of them may ask.
 RUN_TABLES = ("agent_runs", "swarms", "swarm_jobs", "swarm_helping")
+#: One project on several computers of one person (ADR 0206): that it is, with which computers, the version
+#: of each thing in it, what gave way to a later change, the runs made elsewhere, and who does what nobody
+#: asked for. Erased with the space; the other computers keep their copies.
+BOTH_TABLES = (
+    "both_projects",
+    "both_devices",
+    "both_items",
+    "both_kept",
+    "both_runs",
+    "both_forgotten",  # the sources the person forgot in it, which the other computers forget too
+)
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
 #: How a project stands in her reading, and the person's word on it (ADR 0197): erased with the space.
@@ -957,6 +989,11 @@ class Store:
         """One write statement in its own transaction (or the open one); answers rowcount."""
         with self.tx() as db:
             return db.execute(sql, params).rowcount
+
+    def written(self) -> int:
+        """A number that is another one after every write of this Athena's."""
+        with self._lock:
+            return self._db.total_changes
 
     def gone_for_good(self) -> None:
         """Words were deleted for good and the delete is committed: takes the copies made before an

@@ -13,6 +13,8 @@ export interface Hand {
   press: (id: string) => void;
   unfold: (id: string) => void;
   add: (id: string) => void;
+  /** It stands in the middle, with what is in it around it. */
+  into: (id: string) => void;
   /** She offers a place for each of what belongs nowhere yet. */
   sort: () => void;
   /** Takes or leaves the part of what she would change that stands here. */
@@ -44,18 +46,20 @@ interface TwigProps {
   spoken: boolean;
   hand: Hand;
   may: boolean;
+  /** There is more in it than what hangs right on it. */
+  deep: boolean;
   note?: ReactNode;
 }
 
 const lettersOf = (type: Type, text: string, letters: number, spaced: boolean): CSSProperties => ({ fontSize: type.size * letters, lineHeight: type.line, fontWeight: type.weight, letterSpacing: `${spacingOf(text, type, spaced)}em` });
 
-export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidden, forks, rises, level, stop, dim, open, moved, fresh, spoken, hand, may, note }: TwigProps) {
+export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidden, forks, rises, level, stop, dim, open, moved, fresh, spoken, hand, may, deep, note }: TwigProps) {
   const { id, kind, name, text, draft, side, sign } = twig;
-  const word = wordOf(twig, { draft: t("lab.is.draft"), idea: t("lab.is.idea") });
+  const word = wordOf(twig, { draft: t("lab.is.draft"), idea: t("lab.is.idea"), open: t("lab.is.open"), empty: t("lab.is.empty"), apart: (tool) => t("lab.is.apart", { tool }) });
   // an idea is a thought of hers and waits for nobody
-  const waits = !!sign || draft;
+  const waits = !!sign || draft || !!twig.open || !!twig.apart;
   // said where one points at it, and not at every name
-  const none = (kind === "one" || kind === "sub") && !twig.carries && sign?.how !== "comes";
+  const none = (kind === "one" || kind === "sub") && !twig.carries && !twig.kids.length && !twig.empty && !twig.open && !twig.apart && sign?.how !== "comes";
   const out = side > 0 !== flip ? "right" : "left";
   const at = { [out === "right" ? "left" : "right"]: size.w + MORE.from } as CSSProperties;
   return (
@@ -67,6 +71,7 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
       data-rises={rises || undefined}
       data-draft={waits || undefined}
       data-sign={sign?.how}
+      data-empty={twig.empty || undefined}
       data-fresh={fresh || undefined}
       data-spoken={spoken || undefined}
       data-gone={!there || undefined}
@@ -137,9 +142,14 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
           {hidden ? t("lab.mind.more", { n: hidden }) : t("lab.mind.less")}
         </button>
       )}
-      {may && !open && !sign?.part && sign?.how !== "comes" && (kind === "heart" || kind === "area" || kind === "one" || kind === "sub") && (
+      {may && !open && !twig.empty && !sign?.part && sign?.how !== "comes" && (kind === "heart" || kind === "area" || kind === "one" || kind === "sub") && (
         <button type="button" className="lm-mind-more" data-less="" tabIndex={-1} aria-hidden="true" style={{ ...at, top: size.th + (hidden && !forks ? 22 : 8) }} title={hinted(t("lab.mind.add"), "Insert").title} onClick={() => hand.add(id)}>
           {t("lab.mind.add")}
+        </button>
+      )}
+      {deep && !open && (
+        <button type="button" className="lm-mind-more lm-mind-into" data-less="" tabIndex={-1} aria-hidden="true" style={{ ...at, top: size.th - (forks ? 22 : 9) - 20 }} title={hinted(t("lab.inside.of", { name }), "O").title} onClick={() => hand.into(id)}>
+          {t("lab.inside.go")}
         </button>
       )}
       {note}

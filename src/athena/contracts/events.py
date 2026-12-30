@@ -53,6 +53,7 @@ AppEventType = Literal[
     # ADR 0192
     "athenas_changed",
     "making_changed",
+    "both_changed",  # ADR 0206
 ]
 
 
@@ -98,14 +99,15 @@ class AppEvent(TypedDict):
     standing_changed: nothing more (the computer is kept awake or let go, went on or off mains, or the person
     answered whether it may be: read `/standing` again).
     athenas_changed: nothing more (one came, went, or has her films now: read `/athenas` again).
-    making_changed: `space_id`, `making_rev` (read that making again unless the revision drawn is newer).
-    partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
-    something first, or a task handed over to a project ended.
-    page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
-    the project's page moved, or what stands on it did: read `/spaces/{id}/page` again).
-    fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
-    consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
-    person took or left what it offered: read it again).
+    both_changed: `space_id` when it is about one project (where its copy on another computer stands, or who
+    is in charge: read `/spaces/{id}/both` again), none when an offer came or went (read `/both/offers`
+    again). making_changed: `space_id`, `making_rev` (read that making again unless the revision drawn is
+    newer). partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of:
+    she said something first, or a task handed over to a project ended. page_changed: `space_id`,
+    `page_state`, and `page_n` when a version came into use (what she is doing on the project's page moved, or
+    what stands on it did: read `/spaces/{id}/page` again). fill_changed: `space_id`, `fill_state` (what is
+    being put into the page moved: read it again). consult_changed: `consult_id`, `consult_state` (one of
+    those asked answered, failed or was stopped, or the person took or left what it offered: read it again).
     journal_changed: nothing more (a page of her journal was written or taken away, or is shown no more or
     again because something it was made of was forgotten or put back: read `/journal` again).
     """

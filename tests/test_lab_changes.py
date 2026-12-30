@@ -15,6 +15,7 @@ import pytest
 from athena.contracts import LAB_CHANGES_MAX, LabWhat
 from athena.lab import changes as lab
 from athena.lab.changes import Applied, Design
+from athena.lab.waits import waiting
 
 AREA = {"do": "area_add", "id": "a_fights", "name": "Fights", "about": "what happens in a storm"}
 
@@ -284,7 +285,7 @@ def test_the_ways_out_of_a_clash_name_the_ids_that_were_given() -> None:
         (point("p_n", "  "), "the name is empty"),
         (point("p_n", "five fight"), "five fight is there already"),
         ({"do": "point_add", "id": "p_n", "area": "a_fights", "name": "No text"}, "it has no text"),
-        (link("p_oil", "p_team"), "they are linked already"),
+        (link("p_oil", "p_team"), "they are linked already, the other way round"),
         (link("p_oil", "p_oil"), "a point cannot rest on itself"),
         ({"do": "point_change", "id": "p_oil"}, "it changes nothing"),
         ({"do": "point_move", "id": "p_oil", "area": "a_fights"}, "it is there already"),
@@ -331,6 +332,98 @@ def test_what_a_question_can_change_is_what_exists_now() -> None:
     assert lab.touches(start(), [{"do": "area_out", "id": "a_fights", "why": "x"}]) == ["p_team", "p_oil"]
 
 
+# --- parts of parts --------------------------------------------------------------------------------------
+
+
+def deep() -> Design:
+    """A boss, its move, and what the move has: each under the one before."""
+    made = lab.apply(
+        start(),
+        [
+            point("p_boss", "The ferryman"),
+            {"do": "point_add", "id": "p_hook", "under": "p_boss", "name": "Hook", "text": "He throws it."},
+            {"do": "point_add", "id": "p_sign", "under": "p_hook", "name": "Warning", "text": "He turns."},
+        ],
+        "words",
+        2,
+    )
+    assert not made.dropped
+    return made.design
+
+
+def test_a_part_stands_in_the_area_of_what_it_is_a_part_of_and_goes_with_it() -> None:
+    design = deep()
+    points = design["points"]
+    assert (points["p_sign"]["under"], points["p_sign"]["area"]) == ("p_hook", "a_fights")
+    assert lab.beneath(points, "p_boss") == ["p_hook", "p_sign"]
+    assert lab.way_up(points, "p_sign") == ["p_hook", "p_boss"]
+    out = lab.apply(design, [{"do": "point_out", "id": "p_boss", "why": "no boss"}], "words", 3)
+    assert [k for k, w in what(out).items() if w == "out"] == ["p_boss", "p_hook", "p_sign"]
+    assert lab.take_back(out.design, out.before) == design
+
+
+def test_a_point_moves_with_its_parts_and_never_under_one_of_them() -> None:
+    crew = {"do": "area_add", "id": "a_crew", "name": "Crew", "about": "who sails"}
+    made = lab.apply(deep(), [crew, {"do": "point_move", "id": "p_boss", "area": "a_crew"}], "hand", 3)
+    assert {made.design["points"][k]["area"] for k in ("p_boss", "p_hook", "p_sign")} == {"a_crew"}
+    assert made.design["points"]["p_sign"]["under"] == "p_hook"
+    ring = lab.apply(made.design, [{"do": "point_move", "id": "p_boss", "under": "p_sign"}], "hand", 4)
+    assert ring.design == made.design and "part of itself" in ring.dropped[0]["why"]
+    away = lab.apply(made.design, [{"do": "point_move", "id": "p_hook", "area": "a_fights"}], "hand", 4)
+    assert "under" not in away.design["points"]["p_hook"]
+    assert away.design["points"]["p_sign"]["area"] == "a_fights"
+
+
+def test_keeping_a_part_keeps_what_it_is_a_part_of() -> None:
+    more = [
+        point("p_boss", "The ferryman"),
+        {"do": "point_add", "id": "p_hook", "under": "p_boss", "name": "Hook", "text": "He throws it."},
+    ]
+    drafted = lab.apply(start(), more, "draft", 2).design
+    assert drafted["points"]["p_boss"]["state"] == "draft"
+    kept = lab.keep(drafted, ["p_hook"], 3, keep=True).design
+    assert kept["points"]["p_boss"]["state"] == "kept"
+    refused = lab.keep(drafted, ["p_boss"], 3, keep=False).design
+    assert refused["points"]["p_hook"]["state"] == "out"
+
+
+def test_parts_of_two_things_may_share_a_name_and_an_empty_place_is_known_by_it() -> None:
+    def crew(key: str, name: str, has: str) -> list[Any]:
+        part = {"do": "point_add", "id": f"{key}_v", "under": key, "name": has, "text": "Low and slow."}
+        return [point(key, name), part]
+
+    each = {"do": "area_change", "id": "a_fights", "each": ["Voice", "Hides", "voice"]}
+    design = lab.apply(start(), [*crew("p_a", "Ada", "Voice"), *crew("p_b", "Bo", "voice"), each], "words", 2)
+    assert not design.dropped
+    assert design.design["points"]["p_b_v"]["name"] == "voice"
+    lacks = lab.lacks(design.design)
+    assert lacks["p_a"] == ["Hides"] == lacks["p_b"] and lacks["p_team"] == ["Voice", "Hides"]
+    calm = {"do": "point_change", "id": "p_a", "without": ["hides"]}
+    assert "p_a" not in lab.lacks(lab.apply(design.design, [calm], "words", 3).design)
+    none = lab.apply(design.design, [{**each, "each": []}], "words", 3).design
+    assert lab.lacks(none) == {}
+
+
+def test_what_most_waits_for_comes_first_and_is_over_once_it_is_decided() -> None:
+    design = lab.apply(
+        deep(),
+        [
+            point("p_end", "How it ends", open=True),
+            {"do": "point_change", "id": "p_boss", "open": True},
+            link("p_team", "p_sign"),
+        ],
+        "words",
+        3,
+    ).design
+    assert waiting(design) == [
+        {"id": "p_boss", "waits": ["p_hook", "p_sign", "p_team"]},
+        {"id": "p_end", "waits": []},
+    ]
+    done = {"do": "point_change", "id": "p_boss", "text": "He is the first boss.", "open": False}
+    design = lab.apply(design, [done], "words", 4).design
+    assert [w["id"] for w in waiting(design)] == ["p_end"] and "open" not in design["points"]["p_boss"]
+
+
 # --- over random rounds ----------------------------------------------------------------------------------
 
 
@@ -344,7 +437,8 @@ def _random_changes(rng: random.Random, design: Design) -> list[Any]:
     out: list[Any] = []
     for _ in range(rng.randint(1, 7)):
         n = rng.randint(0, 300)
-        add = point(f"p_{n}", f"Point {n}", rng.choice(areas))
+        up = {"under": rng.choice(points)} if rng.random() < 0.4 else {}
+        add = point(f"p_{n}", f"Point {n}", rng.choice(areas), **up)
         gone = add if rng.random() < 0.7 else {"do": "area_out", "id": rng.choice(areas), "why": "no"}
         parts = [{"words": f"Part {i}", "areas": [a]} for i, a in enumerate(dict.fromkeys(areas[:3]))]
         out.append(
@@ -360,6 +454,7 @@ def _random_changes(rng: random.Random, design: Design) -> list[Any]:
                     add,
                     {"do": "point_change", "id": rng.choice(points), "text": f"Text {n}"},
                     {"do": "point_move", "id": rng.choice(points), "area": rng.choice(areas)},
+                    {"do": "point_move", "id": rng.choice(points), "under": rng.choice(points)},
                     {"do": "point_out", "id": rng.choice(points), "why": "no"},
                     link(rng.choice(points), rng.choice(points)),
                     {"do": "unlink", "point": rng.choice(points), "on": rng.choice(points)},
@@ -379,10 +474,15 @@ def _sound(design: Design) -> None:
         assert row["area"] in areas
         assert not lab.alive(row) or lab.alive(areas[row["area"]]), "a point stands in an area that is out"
         assert row["state"] != "kept" or areas[row["area"]]["state"] == "kept"
+        for up in lab.way_up(points, row["id"]) if lab.alive(row) else []:
+            assert lab.alive(points[up]), "a part stands under a point that is out"
+            assert points[up]["area"] == row["area"]
+            assert row["state"] != "kept" or points[up]["state"] == "kept"
+        assert row["id"] not in lab.way_up(points, row["id"]), "a point is a part of itself"
     for clash_ in design["clashes"].values():
         if clash_["state"] == "open":
             assert lab.alive(points[clash_["a"]]) and lab.alive(points[clash_["b"]])
-    names = [p["name"].casefold() for p in points.values() if lab.alive(p)]
+    names = [(p.get("under"), p["name"].casefold()) for p in points.values() if lab.alive(p)]
     assert len(names) == len(set(names))
     if design["order"] is not None:
         placed = [*(a for p in design["order"]["sentence"] for a in p["areas"]), *design["order"]["under"]]
@@ -451,3 +551,34 @@ def _play(seed: int) -> Counter[str]:
         design = lab.take_back(design, json.loads(json.dumps(before)))  # as a row of the store reads it
         assert json.dumps(design) == was
     return seen
+
+
+# --- what a step leaves behind ----------------------------------------------------------------------------
+
+
+def test_new_words_put_the_reasons_around_them_in_doubt_until_they_are_written_again() -> None:
+    tied = start()
+    (key,) = tied["links"]
+    a, b = tied["links"][key]["point"], tied["links"][key]["on"]
+    assert lab.doubted(tied) == []
+    moved = lab.apply(tied, [{"do": "point_change", "id": b, "text": "It is otherwise now."}], "words", 3)
+    assert lab.doubted(moved.design) == [key]
+    assert lab.doubted(lab.take_back(moved.design, moved.before)) == []
+    again = lab.apply(moved.design, [{**link(a, b), "why": "It holds for another reason."}], "draft", 4)
+    assert again.dropped == [] and lab.doubted(again.design) == []
+    assert again.design["links"][key]["why"] == "It holds for another reason."
+    both = [{"do": "point_change", "id": b, "text": "Anew."}, {**link(a, b), "why": "And why."}]
+    assert lab.doubted(lab.apply(tied, both, "words", 3).design) == []  # written with the words
+
+
+def test_a_kept_point_follows_only_what_the_person_changed() -> None:
+    design = start()
+    kept = next(k for k, p in design["points"].items() if p["state"] == "kept")
+    change = {"do": "point_change", "id": kept, "text": "As it is now.", "follows": "p_gone"}
+    assert lab.apply(design, [change], "draft", 5).dropped[0]["why"] == "a draft never changes what is kept"
+    made = lab.apply(design, [change], "draft", 5, moved={"p_gone": 4})
+    assert made.dropped == []
+    assert (made.design["points"][kept]["state"], made.design["points"][kept]["text"]) == (
+        "kept",
+        "As it is now.",
+    )

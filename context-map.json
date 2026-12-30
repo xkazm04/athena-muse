@@ -879,7 +879,6 @@
       ],
       "file_paths": [
         "apps/desktop/src/lumen/lab/AreaPage.tsx",
-        "apps/desktop/src/lumen/lab/Canvas.tsx",
         "apps/desktop/src/lumen/lab/Foot.tsx",
         "apps/desktop/src/lumen/lab/LabPlace.tsx",
         "apps/desktop/src/lumen/lab/LabStage.tsx",
@@ -890,8 +889,6 @@
         "apps/desktop/src/lumen/lab/Picture.tsx",
         "apps/desktop/src/lumen/lab/PointPage.tsx",
         "apps/desktop/src/lumen/lab/Way.tsx",
-        "apps/desktop/src/lumen/lab/fit.ts",
-        "apps/desktop/src/lumen/lab/flight.ts",
         "apps/desktop/src/lumen/lab/gives.ts",
         "apps/desktop/src/lumen/lab/lab.css",
         "apps/desktop/src/lumen/lab/lab.test.tsx",
@@ -902,17 +899,13 @@
         "apps/desktop/src/lumen/lab/pictures.test.ts",
         "apps/desktop/src/lumen/lab/pictures.ts",
         "apps/desktop/src/lumen/lab/place.test.tsx",
-        "apps/desktop/src/lumen/lab/plan.test.ts",
-        "apps/desktop/src/lumen/lab/plan.ts",
         "apps/desktop/src/lumen/lab/roving.test.ts",
         "apps/desktop/src/lumen/lab/roving.ts",
         "apps/desktop/src/lumen/lab/store.test.ts",
         "apps/desktop/src/lumen/lab/store.ts",
         "apps/desktop/src/lumen/lab/testing/fake.ts",
-        "apps/desktop/src/lumen/lab/testing/lab.html",
         "apps/desktop/src/lumen/lab/testing/labs.json",
         "apps/desktop/src/lumen/lab/testing/page.test.ts",
-        "apps/desktop/src/lumen/lab/testing/page.tsx",
         "apps/desktop/src/lumen/lab/testing/variants.ts",
         "apps/desktop/src/lumen/lab/text.ts",
         "apps/desktop/src/lumen/lab/voices.test.tsx",
@@ -920,8 +913,7 @@
         "apps/desktop/src/lumen/locale/ar.lab.ts",
         "apps/desktop/src/lumen/locale/en.lab.ts",
         "apps/desktop/src/lumen/needs/decision.css",
-        "apps/desktop/src/lumen/settings/lab.tsx",
-        "scripts/lab_fit.mjs"
+        "apps/desktop/src/lumen/settings/lab.tsx"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/lab/testing/labs.json"
@@ -2267,7 +2259,24 @@
         "tests/test_people_unopened.py",
         "tests/test_vitals_gate.py",
         "tests/test_vitals_probe.py",
-        "tests/test_vitals_service.py"
+        "tests/test_vitals_service.py",
+        "tests/both_kit.py",
+        "tests/both_parts_kit.py",
+        "tests/test_both_acts.py",
+        "tests/test_both_parts.py",
+        "tests/test_both_planted.py",
+        "tests/test_both_simulator.py",
+        "tests/test_both_sync.py",
+        "src/athena/both/__init__.py",
+        "src/athena/both/parts.py",
+        "src/athena/both/project.py",
+        "src/athena/both/road.py",
+        "src/athena/both/routes.py",
+        "src/athena/both/sync.py",
+        "src/athena/both/things.py",
+        "src/athena/both/versions.py",
+        "src/athena/codes/both.py",
+        "src/athena/contracts/both.py"
       ],
       "entry_points": [
         "src/athena/peer/__init__.py",
@@ -2466,7 +2475,17 @@
         "apps/desktop/src/lumen/settings/testing/option.ts",
         "apps/desktop/src/lumen/settings/types.ts",
         "apps/desktop/src/lumen/settings/version.tsx",
-        "apps/desktop/src/lumen/settings/voice.tsx"
+        "apps/desktop/src/lumen/settings/voice.tsx",
+        "apps/desktop/src/lumen/both/Both.tsx",
+        "apps/desktop/src/lumen/both/Folder.tsx",
+        "apps/desktop/src/lumen/both/OfferCard.tsx",
+        "apps/desktop/src/lumen/both/both.css",
+        "apps/desktop/src/lumen/both/both.test.tsx",
+        "apps/desktop/src/lumen/both/fixtures.ts",
+        "apps/desktop/src/lumen/both/offers.test.tsx",
+        "apps/desktop/src/lumen/both/offers.ts",
+        "apps/desktop/src/lumen/both/read.ts",
+        "apps/desktop/src/lumen/both/work.test.tsx"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/settings/SettingsStage.tsx"
@@ -3391,7 +3410,9 @@
         "apps/desktop/src/lumen/locale/ar.many.ts",
         "apps/desktop/src/lumen/locale/en.many.ts",
         "apps/desktop/src/lumen/locale/ar.making.ts",
-        "apps/desktop/src/lumen/locale/en.making.ts"
+        "apps/desktop/src/lumen/locale/en.making.ts",
+        "apps/desktop/src/lumen/locale/ar.both.ts",
+        "apps/desktop/src/lumen/locale/en.both.ts"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/locale/t.ts",

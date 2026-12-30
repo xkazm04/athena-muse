@@ -20,12 +20,16 @@ LAB_TEXT_MAX = 600  # a point's text, an idea's, a why
 LAB_LOOSE = "a_loose"
 LAB_OWN_TEXT_MAX = 2000  # what the person writes by hand as a point's text, or as what an area is about
 LAB_WORDS_MAX = 2000  # what the person says at once
+LAB_WANTS_MAX = 4  # things she asks for in one turn
 LAB_STEPS_MAX = 3  # where one reply of hers leads: one for each sentence
 LAB_CHANGES_MAX = 40  # changes one answer of a model may hold
 LAB_AREAS_MAX = 30
 LAB_PARTS_MIN = 2  # of the sentence the cards stand under
 LAB_PARTS_MAX = 7
-LAB_POINTS_MAX = 300
+LAB_POINTS_MAX = 4000
+LAB_NEXT_MAX = 12
+LAB_EACH_MAX = 12  # what each part of a place should have, by name
+LAB_EACH_NAME_MAX = 30
 LAB_SPOT_MAX = 200_000  # px a branch of the map is moved at most, either way
 
 #: `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted.
@@ -39,13 +43,32 @@ LabAskKind = Literal["choice", "clash", "order", "look", "tool"]
 #: What a round came from. `page`: found on the web, so it lands as drafts only; `hand`: changed by the person
 #: themselves where it stands, without a model; `again`: what was just taken back stands again; `offer`: the
 #: person took or left parts of what she would change.
-LabSourceOf = Literal["answer", "words", "hand", "draft", "idea", "keep", "undo", "again", "page", "offer"]
-#: One decision to read, a branch with what hangs on it, or all of it from afar.
-LabNear = Literal["near", "area", "whole"]
+#: `put`: what they said, put on the map after she answered it; it is taken back with those words.
+LabSourceOf = Literal[
+    "answer", "words", "put", "hand", "draft", "idea", "keep", "undo", "again", "page", "offer"
+]
+#: One decision to read, a branch with what hangs on it, or all of it from afar. `above`: all of the design at
+#: once, seen from above, with these lit; `into`: the first of them stands in the middle, its parts around it.
+LabNear = Literal["near", "area", "whole", "above", "into"]
 #: `shaken`: kept, and it rested on something that was taken out.
 LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
-LabDoingWhat = Literal["asks", "drafts", "words", "lookup", "picture"]
+#: `map`: she puts on the map what they said; `sheet`: she writes the design on one page; `beside`: she reads
+#: where the decisions of the tool beside it stand on the map; `reach`: she goes through all of it for what
+#: something new would touch.
+LabDoingWhat = Literal["asks", "drafts", "words", "map", "reach", "sheet", "beside", "lookup", "picture"]
+#: What something new does to a point that is there. `clash`: both cannot stand as they are; `changes`: it has
+#: to be made anew or added to; `again`: it may still hold, somebody has to look; `helps`: it gets better.
+LabHitHow = Literal["clash", "changes", "again", "helps"]
+#: What a part of the page holds: what holds now and why, the sums that decide, what nobody has looked at yet,
+#: what comes next with its day, what would show that this way is wrong, what is not decided, anything else.
+LabSheetKind = Literal["decided", "sums", "checks", "steps", "wrong", "open", "more"]
 LabToolName = Literal["pictures", "search"]
+#: How a decision stands in the tool the thing is built with. `proven`: the thing itself shows it.
+LabFactState = Literal["open", "proposed", "decided", "locked", "proven", "blocked"]
+#: How it and its places on the map stand to each other. Known by itself: `theirs`, `ours`, `both` moved since
+#: they were last compared; `new`: never compared; `open`: nothing is said there yet. Read by her: `same`,
+#: `differs`, `missing` on the map. Said by the person: `apart`, it needs no place.
+LabFactIs = Literal["same", "theirs", "ours", "both", "new", "open", "differs", "missing", "apart"]
 
 
 class LabSource(TypedDict):
@@ -66,6 +89,7 @@ class LabAreaAdd(TypedDict):
     about: str  # what it answers, a few words; by hand all the person wrote
     beside: NotRequired[str]  # an area it stands with once the cards are ordered
     draw: NotRequired[str]  # what a picture of it would show: one plain scene, no writing in it
+    each: NotRequired[list[str]]  # see LabArea
 
 
 class LabAreaChange(TypedDict):
@@ -74,6 +98,7 @@ class LabAreaChange(TypedDict):
     name: NotRequired[str]
     about: NotRequired[str]
     draw: NotRequired[str]
+    each: NotRequired[list[str]]
 
 
 class LabAreaOut(TypedDict):
@@ -84,15 +109,50 @@ class LabAreaOut(TypedDict):
     why: str
 
 
+class LabFigure(TypedDict):
+    """One figure of what the person told: a number, a day, or neither while nobody knows it."""
+
+    key: str
+    n: NotRequired[float]
+    unit: NotRequired[str]  # "EUR a month"
+    day: NotRequired[str]  # YYYY-MM-DD
+
+
+class LabSum(TypedDict):
+    """A sum over the figures of a design (`lab/sums.py`). What it comes to is never kept."""
+
+    rule: str  # "p_lease.rent * 12 + p_fit.price"
+    unit: NotRequired[str]
+    most: NotRequired[str]  # a rule too: what it may come to at most
+    least: NotRequired[str]
+
+
+class LabWorked(TypedDict):
+    """What a sum comes to now. Neither `n` nor `day`: it cannot be known yet."""
+
+    n: NotRequired[float]
+    day: NotRequired[str]
+    gap: NotRequired[float]  # how far it is from its limit, either way
+    breaks: NotRequired[bool]  # with `gap`: whether it is on the wrong side of it
+    missing: NotRequired[list[str]]  # what nobody knows of it; with `n`, that is left out of the sum
+
+
 class LabPointAdd(TypedDict):
     do: Literal["point_add"]
     id: str
     area: str
     name: str  # what the canvas shows, at most LAB_POINT_NAME_MAX
     text: str  # what it decides, one or two sentences
+    under: NotRequired[str]  # the point it is a part of; it stands in that one's area
+    open: NotRequired[bool]  # see LabPoint
+    each: NotRequired[list[str]]
+    without: NotRequired[list[str]]  # see LabPoint
     group: NotRequired[str]  # a named group within a large area
     like: NotRequired[str]  # how the known example does it, when this is done differently or taken over
     sources: NotRequired[list[LabSource]]
+    fact: NotRequired[bool]  # something the person told, which nobody decided
+    figures: NotRequired[list[LabFigure]]
+    sum: NotRequired[LabSum]
 
 
 class LabPointChange(TypedDict):
@@ -100,20 +160,31 @@ class LabPointChange(TypedDict):
     id: str
     name: NotRequired[str]
     text: NotRequired[str]
+    open: NotRequired[bool]
+    each: NotRequired[list[str]]
+    without: NotRequired[list[str]]  # see LabPoint
     group: NotRequired[str]
     like: NotRequired[str]
+    follows: NotRequired[str]  # hers, on a kept point: what the person changed that makes its words untrue
+    fact: NotRequired[bool]
+    figures: NotRequired[list[LabFigure]]  # those with a new value; the others stay
+    sum: NotRequired[LabSum]
 
 
 class LabPointMove(TypedDict):
+    """With all that is under it."""
+
     do: Literal["point_move"]
     id: str
     area: str
+    under: NotRequired[str]  # the point it becomes a part of; omitted: right in the area
 
 
 class LabPointOut(TypedDict):
     do: Literal["point_out"]
     id: str
     why: str
+    follows: NotRequired[str]  # hers, on a kept point: what the person took out that it was only there for
 
 
 class LabHold(TypedDict):
@@ -124,7 +195,7 @@ class LabHold(TypedDict):
 
 
 class LabLinkAdd(TypedDict):
-    """`point` rests on `on`."""
+    """`point` rests on `on`. On a tie that is there it brings a new reason."""
 
     do: Literal["link"]
     point: str
@@ -154,6 +225,14 @@ class LabClashAdd(TypedDict):
     why: str  # one sentence
     ask: NotRequired[str]  # the question that settles it
     ways: NotRequired[list[LabWay]]
+
+
+class LabClashOver(TypedDict):
+    """An open clash that was settled without its question: the two hold together as they are now."""
+
+    do: Literal["clash_over"]
+    id: str
+    why: str  # one sentence: what settled it
 
 
 class LabPart(TypedDict):
@@ -188,6 +267,7 @@ LabChange = (
     | LabLinkAdd
     | LabLinkOut
     | LabClashAdd
+    | LabClashOver
     | LabOrderSet
     | LabLookSet
 )
@@ -199,6 +279,7 @@ class LabArea(TypedDict):
     about: str
     state: LabState
     hue: int  # 0 to HUE_MAX: tells areas apart and means nothing else
+    each: NotRequired[list[str]]  # what each thing right in it should have, by name: one that lacks it shows
     picture: NotRequired[PictureRef]
 
 
@@ -210,9 +291,17 @@ class LabPoint(TypedDict):
     state: LabState
     origin: LabOrigin
     at_rev: int  # the design's revision when its words last changed
+    under: NotRequired[str]  # the point it is a part of, in the same area; omitted: right in the area
+    open: NotRequired[bool]  # not decided: its text says what about, and only the person can
+    each: NotRequired[list[str]]
+    without: NotRequired[list[str]]  # what the others beside it should have and it does not need
     group: NotRequired[str]
     like: NotRequired[str]
     sources: NotRequired[list[LabSource]]
+    fact: NotRequired[bool]
+    figures: NotRequired[list[LabFigure]]
+    sum: NotRequired[LabSum]
+    worked: NotRequired[LabWorked]  # with `sum`
 
 
 class LabLink(TypedDict):
@@ -226,6 +315,20 @@ class LabClash(TypedDict):
     a: str
     b: str
     why: str
+
+
+class LabWait(TypedDict):
+    """Something only the person can decide, and what cannot go on before they did."""
+
+    id: str
+    waits: list[str]  # its own parts and what rests on it or on them, near and far
+
+
+class LabLack(TypedDict):
+    """What a point should have as the ones beside it, and nobody wrote."""
+
+    id: str
+    names: list[str]
 
 
 class LabOut(TypedDict):
@@ -290,6 +393,14 @@ class LabChanged(TypedDict):
     was: NotRequired[LabWords]  # what a changed or taken out point said before; only in the list of rounds
 
 
+class LabHit(TypedDict):
+    """What something new she offers would do to a point that is there."""
+
+    id: str
+    how: LabHitHow
+    why: str
+
+
 class LabOfferPart(TypedDict):
     """The smallest thing of an offer one can say yes or no to on its own."""
 
@@ -298,6 +409,7 @@ class LabOfferPart(TypedDict):
     changed: list[LabChanged]  # what taking it does, after what it needs
     needs: NotRequired[list[str]]  # parts taken with it; left, it goes with them
     idea: NotRequired[str]  # the idea of hers it takes in
+    hits: NotRequired[list[LabHit]]  # one, when the part is the tie or the clash that stands for it
 
 
 class LabOffer(TypedDict):
@@ -309,16 +421,34 @@ class LabOffer(TypedDict):
     why: Literal["words", "own"]  # they said something, or it is of her own accord
     said: NotRequired[str]  # the person's words it answers
     reply: NotRequired[str]
+    says: NotRequired[str]  # what it comes to for the whole design, once she has gone through all of it
+    ask: NotRequired[str]  # what only the person can answer before they take it
     parts: list[LabOfferPart]  # each after those it needs
     basis_rev: int
 
 
 class LabStep(TypedDict):
     """Where the map goes while one sentence of her reply is read: the first step with the first sentence, and
-    so on. No ids and `whole`: all of it from afar; no ids otherwise: it is about nothing on the map."""
+    so on. No ids and `whole` or `above`: all of it; no ids otherwise: it is about nothing on the map."""
 
     ids: list[str]
     near: LabNear
+
+
+class LabReworked(TypedDict):
+    """A sum that comes out otherwise after a round."""
+
+    id: str
+    was: LabWorked
+    now: LabWorked
+
+
+class LabEnded(TypedDict):
+    """Two points that did not fit together and do now."""
+
+    a: str
+    b: str
+    why: str  # what settled it
 
 
 class LabRound(TypedDict):
@@ -335,7 +465,10 @@ class LabRound(TypedDict):
     idea: NotRequired[str]  # the idea's name, when the round took one or refused it
     taken: NotRequired[bool]  # with `idea`
     reply: NotRequired[str]  # Athena's
+    wants: NotRequired[list[str]]  # what she asked for, at most LAB_WANTS_MAX; `reply` ends with them
     steps: NotRequired[list[LabStep]]  # with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing
+    worked: NotRequired[list[LabReworked]]  # the sums it made come out otherwise
+    ended: NotRequired[list[LabEnded]]  # the clashes she found settled
     looked_up: NotRequired[str]  # of a `page` round: what was searched for
     dropped: NotRequired[int]  # changes that did not fit and were left out; omitted when none
     took: NotRequired[int]  # of an `offer` round: how many parts they took, and how many they left
@@ -373,12 +506,78 @@ class LabTrouble(TypedDict):
     reason_code: NotRequired[Phrase]
 
 
+class LabSheetPart(TypedDict):
+    kind: LabSheetKind
+    name: str  # its heading, in the person's language
+    lines: list[str]
+
+
+class LabSheet(TypedDict):
+    """The design on one page, to act on: written when the person asks for it, and kept as it was written."""
+
+    at: str  # ISO 8601 UTC
+    first: str  # what it all comes to, in a few sentences
+    parts: list[LabSheetPart]
+    behind: bool  # the design has changed since
+
+
 class LabHeld(TypedDict):
     """Why she prepares nothing for now although nothing failed: a plan or a budget is running low. Answers
     and the person's own words still work; she goes on by herself after the next round once there is room."""
 
     reason: str
     reason_code: NotRequired[Phrase]
+
+
+class LabFact(TypedDict):
+    """One decision of the tool beside the design. Its words are as they stand there."""
+
+    key: str
+    name: str
+    area: str
+    asks: str
+    words: str  # empty while it is open
+    state: LabFactState
+    fails: NotRequired[list[str]]  # checks of the thing itself that do not pass
+    points: list[str]  # where it stands on the map
+    stands: LabFactIs
+    was: NotRequired[str]  # what it said when they were last compared, when it says something else now
+    says: NotRequired[str]  # what differs, in her words
+    words_here: NotRequired[str]  # what it would say, were the map right
+
+
+class LabBeside(TypedDict):
+    """The tool the thing is built with, kept in step with the design. Nothing is written over on either side:
+    what moved there is brought here by Athena, what moved here goes there as a proposal."""
+
+    tool: str
+    address: str
+    game: str
+    title: str
+    at: str  # when it was last read
+    trouble: NotRequired[str]  # it did not answer when it was asked last; `facts` are of `at`
+    trouble_code: NotRequired[Phrase]
+    facts: list[LabFact]
+
+
+class LabGame(TypedDict):
+    id: str
+    title: str
+
+
+class LabGames(TypedDict):
+    address: str
+    games: list[LabGame]
+
+
+class LabBesideBody(TypedDict):
+    """`games`: what stands at `address`, answers LabGames; `bring` answers LabMoved, all others the lab."""
+
+    do: Literal["games", "connect", "leave", "look", "compare", "fits", "bring", "propose"]
+    address: NotRequired[str]
+    game: NotRequired[str]
+    keys: NotRequired[list[str]]  # of `fits`; one of `bring` and `propose`
+    words: NotRequired[str]  # of `propose`
 
 
 class Lab(TypedDict):
@@ -394,17 +593,22 @@ class Lab(TypedDict):
     clashes: list[LabClash]
     ideas: list[LabIdea]  # open ones
     out: list[LabOut]
+    next: list[LabWait]  # open points, the one most waits for first; at most LAB_NEXT_MAX
+    lacks: list[LabLack]
     asks: list[LabAsk]
     doing: list[LabDoing]
     rounds: int  # how many there are
     tools: LabTools
     order: NotRequired[LabOrder]
     look: NotRequired[str]
+    turn: NotRequired[LabRound]  # the round with her last words, which wait for an answer when it has `wants`
     last: NotRequired[LabRound]  # the person's newest round that stands, what "Take it back" takes
     trouble: NotRequired[LabTrouble]
     held: NotRequired[LabHeld]
     way: NotRequired[ChangeWay]  # left out: `do`
     offer: NotRequired[LabOffer]
+    sheet: NotRequired[LabSheet]
+    beside: NotRequired[LabBeside]
 
 
 class LabSummary(TypedDict):
@@ -436,6 +640,7 @@ class LabSayBody(TypedDict):
     text: str
     about: NotRequired[list[str]]  # the points or areas pointed at
     ask_id: NotRequired[str]  # an answer in the person's own words to that question
+    option_id: NotRequired[str]  # of that question: picked first, and the words are what they say beside it
     first: NotRequired[bool]  # what they change is offered this time, also where she does things at once
 
 

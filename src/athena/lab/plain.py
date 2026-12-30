@@ -11,6 +11,8 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+#: What a sum is worked out by: there a star is no mark.
+_RULES = ("rule", "most", "least")
 #: A longer text is left as it is: nothing in a lab holds one, and it is refused for its length.
 LONG = 4_000
 
@@ -90,7 +92,7 @@ def plain_all(value: Any, clean: Callable[[str], str] = plain) -> Any:
     if isinstance(value, list):
         return [plain_all(v, clean) for v in value]
     if isinstance(value, dict):
-        return {k: plain_all(v, clean) for k, v in value.items()}
+        return {k: v if k in _RULES else plain_all(v, clean) for k, v in value.items()}
     return value
 
 
