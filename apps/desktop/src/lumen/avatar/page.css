@@ -19,6 +19,11 @@
   visibility: hidden;
 }
 
+/* The page is not of a project: which form its answers have and which plan it follows is not asked here. */
+[data-lumen][data-stage="avatar"] :is(.lm-chip--bp, .lm-popwrap:has(> .lm-chip--reply)) {
+  display: none;
+}
+
 /* Her world is painted on a ground of its own. By night and at dusk only what is brighter than the app's ground is
  * light, by day only what is darker is ink: the ground itself is never seen twice. */
 [data-lumen].lm-av > .lm-mt-behind {

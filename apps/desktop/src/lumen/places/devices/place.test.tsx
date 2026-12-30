@@ -6,6 +6,8 @@ import type { DevicesView, PeerView } from "../../../lib/fleet";
 import type { Vitals } from "../../../lib/vitals";
 import { DEVICES_NOW, EMPTY_VIEW, PENDING, VIEW } from "../../settings/devices/fixtures";
 import { resetDevicesForTests, useDevices } from "../../settings/devices/store";
+import { aProject } from "../../../testing/made";
+import { resetMain, useMain } from "../../../main/store";
 import { back, resetShell } from "../../shell/state";
 import { pageComes } from "../../motion/turns";
 import { setAddingDeps, useAdding } from "./adding";
@@ -47,6 +49,23 @@ it("hides no device: with fourteen, each has its shape on the line", () => {
     expect(parseFloat(pic.style.inlineSize)).toBeGreaterThan(8);
     expect(parseFloat(pic.style.blockSize)).toBeGreaterThan(8);
   }
+});
+
+// before the tests that go back: the window's own way back comes late, and would close what is opened here
+it("says of a computer that may work here for which projects, as a heading and a sentence", async () => {
+  const pc: PeerView = { ...more[0]!, grants: ["chat", "work"] };
+  vi.mocked(api.isNotBuilt).mockReturnValue(false);
+  vi.mocked(api.helping).mockResolvedValue({ helpers: [{ device: pc.peer_id, name: pc.name, agreed: true }], workers: 1 });
+  useMain.setState({ spaces: [aProject({ id: "spc_shop", name: "Shop", life: "open" })] });
+  open({ ...VIEW, peers: [pc, more[1]!] });
+  fireEvent.click(line().find((b) => b.dataset.key === pc.peer_id)!);
+  await act(async () => undefined);
+  const said = screen.getByRole("heading", { name: "May send work for" });
+  expect(said.nextElementSibling?.tagName).toBe("P");
+  await waitFor(() => expect(said.nextElementSibling?.textContent).toBe("Shop"));
+  // what belongs in a list of terms has no list here
+  expect(document.querySelector(".lm-dl-fact :is(dt, dd)")).toBeNull();
+  resetMain();
 });
 
 it("is one stop for Tab; the arrows go along the line, Enter's press opens, and Escape comes back to it", async () => {

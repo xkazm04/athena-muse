@@ -245,7 +245,7 @@ function Say({ board, found, onClear }: { board: Board; found: number | null; on
   const moved = useFixing((s) => s.moved);
   const problem = useFixing((s) => s.problem);
   // Home's own order over all that waits: its first that belongs to a project is the one that matters
-  const first = useMemo(() => (view ? thingsOf(view, placesOf(spaces, [])).find((x) => x.where) : undefined), [view, spaces]);
+  const first = useMemo(() => (view ? thingsOf(view, placesOf(spaces.filter((s) => !s.making), [])).find((x) => x.where) : undefined), [view, spaces]);
   const of = first && board.all.find((i) => i.id === first.space_id);
   const went = moved && board.all.find((i) => i.id === moved.id);
   const tells = told && !(problem && !board.opened) && !went ? told : null;

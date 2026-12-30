@@ -372,7 +372,12 @@ def _computers(daemon: Daemon, around: Around, folder: Path, filled: datetime) -
         peer_id, token = f"dev_{n:012x}", f"made-up-{n}"
         moment = filled - computer.seen
         host.registry.admit(
-            peer_id, name=computer.name, kind=computer.kind, grants=["chat"], token=token, expires_days=None
+            peer_id,
+            name=computer.name,
+            kind=computer.kind,
+            grants=["chat", "work"] if computer.kind == "pc" else ["chat"],
+            token=token,
+            expires_days=None,
         )
         host.registry.touch(peer_id)
         if computer.kind == "pc":

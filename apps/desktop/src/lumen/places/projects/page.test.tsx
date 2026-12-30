@@ -87,6 +87,13 @@ describe("all of them", () => {
     expect(sky).not.toMatch(/Mira|Athenas/);
   });
 
+  it("names the next thing that waits where the first belongs to an Athena that is being made", async () => {
+    const old = wait({ space_id: "spc_mira", ref: "drf_0", title: "Her first words", since: at(8, 3) });
+    vi.mocked(api.home).mockResolvedValue(aHome({ waits: [old, wait({ space_id: "spc_flat", title: "Agree the deposit" })] }));
+    await page([...FEW, one("spc_mira", "Mira", { making: true })]);
+    expect(document.querySelector(".lm-portfolio__first")?.textContent).toContain("Agree the deposit");
+  });
+
   it("opens the talk about one, and Escape goes back to the same place", async () => {
     await page();
     await click(project("spc_flat"));
