@@ -145,6 +145,8 @@ class PairingRecord:
     #: Codes typed while this window was open that matched no window (:data:`WRONG_LIMIT` closes).
     code_misses: int = 0
     resolved_at: datetime | None = None
+    #: It asked without a code, as a computer of this person's own account (ADR NEXT-ca).
+    knock: bool = False
 
     def pending_view(self, replaces: dict[str, str] | None = None) -> dict[str, Any]:
         """What the person deciding sees. ``address`` is the channel-stamped one, not the claimed
@@ -159,6 +161,7 @@ class PairingRecord:
             "pair_back": self.direction == "pair_back",
             "address": self.address or None,
             "replaces": replaces,
+            "knock": self.knock,
         }
 
 

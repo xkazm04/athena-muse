@@ -44,4 +44,5 @@ def build(link_id: str, data_dir: Path, *, program: str | None = None) -> LinkCo
     return {
         "claude_desktop": json.dumps(desktop, indent=2, ensure_ascii=False),
         "chatgpt": "\n".join(codex) + "\n",
+        "claude_code": "",  # WP2
     }

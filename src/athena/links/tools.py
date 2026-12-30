@@ -281,6 +281,10 @@ def _project_propose(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, 
     )
 
 
+def _soon(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:
+    raise ApiError("bad_request", "Not here yet")  # WP2
+
+
 _DO: dict[LinkTool, Callable[[Desk, Held, dict[str, str]], dict[str, Any]]] = {
     "projects_list": _projects_list,
     "cards_waiting": _cards_waiting,
@@ -290,4 +294,9 @@ _DO: dict[LinkTool, Callable[[Desk, Held, dict[str, str]], dict[str, Any]]] = {
     "routine_run": _routine_run,
     "project_propose": _project_propose,
     "card_status": _card_status,
+    "devices_list": _soon,
+    "device_connect": _soon,
+    "device_connect_status": _soon,
+    "device_message": _soon,
+    "device_check": _soon,
 }

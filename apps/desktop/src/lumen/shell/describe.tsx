@@ -199,6 +199,11 @@ const LINK_TOOL: Record<LinkTool, MessageKey> = {
   routine_run: "sheet.link.routine_run",
   project_propose: "sheet.link.project_propose",
   card_status: "sheet.link.card_status",
+  devices_list: "sheet.link.devices_list",
+  device_connect: "sheet.link.device_connect",
+  device_connect_status: "sheet.link.device_connect_status",
+  device_message: "sheet.link.device_message",
+  device_check: "sheet.link.device_check",
 };
 
 const SETUP_STEP: Record<string, MessageKey> = {

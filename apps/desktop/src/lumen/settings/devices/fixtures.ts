@@ -16,7 +16,7 @@ export const PENDING: PendingView = {
   expires_at: iso(240_000),
   pair_back: false,
   address: "100.64.0.21",
-  replaces: null,
+  replaces: null, knock: false,
 };
 
 export const VIEW: DevicesView = {

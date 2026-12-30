@@ -18,7 +18,7 @@ import type { ItemDef } from "./types";
 
 export const useLinks = createRead(() => api.links());
 
-const TOOLS: readonly LinkTool[] = ["projects_list", "cards_waiting", "routines_list", "show_report", "ask_athena", "routine_run", "project_propose", "card_status"];
+const TOOLS: readonly LinkTool[] = ["projects_list", "cards_waiting", "routines_list", "show_report", "ask_athena", "routine_run", "project_propose", "card_status", "devices_list", "device_connect", "device_connect_status", "device_message", "device_check"];
 const TOOL_WORDS: Record<LinkTool, [MessageKey, MessageKey]> = {
   projects_list: ["settings.links.tool.projects_list", "settings.links.tool.projects_list.hint"],
   cards_waiting: ["settings.links.tool.cards_waiting", "settings.links.tool.cards_waiting.hint"],
@@ -28,6 +28,11 @@ const TOOL_WORDS: Record<LinkTool, [MessageKey, MessageKey]> = {
   routine_run: ["settings.links.tool.routine_run", "settings.links.tool.routine_run.hint"],
   project_propose: ["settings.links.tool.project_propose", "settings.links.tool.project_propose.hint"],
   card_status: ["settings.links.tool.card_status", "settings.links.tool.card_status.hint"],
+  devices_list: ["settings.links.tool.devices_list", "settings.links.tool.devices_list.hint"],
+  device_connect: ["settings.links.tool.device_connect", "settings.links.tool.device_connect.hint"],
+  device_connect_status: ["settings.links.tool.device_connect_status", "settings.links.tool.device_connect_status.hint"],
+  device_message: ["settings.links.tool.device_message", "settings.links.tool.device_message.hint"],
+  device_check: ["settings.links.tool.device_check", "settings.links.tool.device_check.hint"],
 };
 /** What a new link is offered ticked: reading, never running or asking. */
 const READS: readonly LinkTool[] = ["projects_list", "cards_waiting", "show_report", "card_status"];

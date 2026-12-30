@@ -50,6 +50,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from athena.connectors.seal import SealPort, select_seal
 from athena.peer import ids
+from athena.peer.account import SameAccount, nobody
 from athena.peer.audit import AuditLog
 from athena.peer.classify import peer_class
 from athena.peer.client import PeerKeys, call
@@ -485,6 +486,7 @@ class PeerHost:
         now: Callable[[], datetime] | None = None,
         tick_s: float = TICK_S,
     ) -> None:
+        from athena.peer.connect import Connecting
         from athena.peer.presence import PresenceProbe
         from athena.peer.routes import peer_routes
 
@@ -528,6 +530,12 @@ class PeerHost:
         #: Threads a feature runs beside the host: called by :meth:`start`, and by :meth:`close`.
         self.on_start: list[Callable[[], None]] = []
         self.on_close: list[Callable[[], None]] = []
+        #: Whose computer an address is, for a knock (ADR NEXT-ca); :func:`athena.peer.wiring.install` sets
+        #: the real one, and a host nothing was wired to admits none.
+        self.same_account: SameAccount = nobody
+        #: Whether this computer listens for a knock while nothing is paired (``devices_findable``).
+        self.findable: Callable[[], bool] = lambda: False
+        self.connecting = Connecting(self)
         self.joins: dict[str, Join] = {}
         self.bind_error: str | None = None
         self._lock = threading.RLock()

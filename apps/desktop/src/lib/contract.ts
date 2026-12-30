@@ -8502,7 +8502,12 @@ export type LinkTool =
   | "ask_athena"
   | "routine_run"
   | "project_propose"
-  | "card_status";
+  | "card_status"
+  | "devices_list"
+  | "device_connect"
+  | "device_connect_status"
+  | "device_message"
+  | "device_check";
 export type LinkState = "waiting" | "active" | "revoked";
 export const LINKS_MAX = 8;
 export const LINK_LABEL_MAX = 40;
@@ -8543,6 +8548,8 @@ export interface LinkConfig {
   claude_desktop: string;
   /** the TOML for the Codex config file that ChatGPT's desktop app shares */
   chatgpt: string;
+  /** the one command that adds her to Claude Code */
+  claude_code: string;
 }
 
 // --- her browser and the MCP server (ADR 0013, 0015) -------------------------------------------

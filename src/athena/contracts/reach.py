@@ -327,6 +327,11 @@ LinkTool = Literal[
     "routine_run",
     "project_propose",
     "card_status",
+    "devices_list",
+    "device_connect",
+    "device_connect_status",
+    "device_message",
+    "device_check",
 ]
 LinkState = Literal["waiting", "active", "revoked"]
 LINKS_MAX = 8
@@ -364,6 +369,7 @@ class LinkConfig(TypedDict):
 
     claude_desktop: str  # the JSON for claude_desktop_config.json
     chatgpt: str  # the TOML for the Codex config file that ChatGPT's desktop app shares
+    claude_code: str  # the one command that adds her to Claude Code
 
 
 # --- her browser and the MCP server (ADR 0013, 0015) -------------------------------------------

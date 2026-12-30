@@ -51,6 +51,9 @@ export interface PeerView {
   memory?: PeerMemory | null;
   /** The peer's last vitals off its hello (ADR 0017): `null` for a phone, before the first hello, and once stale. */
   vitals?: Vitals | null;
+  /** What its last hello said of its build; both absent when it is older than either was. */
+  wire?: number;
+  build?: string;
 }
 
 /** A request waiting on this person. `pair_back` is a PC this one joined, asking to be let in here. */
@@ -65,6 +68,8 @@ export interface PendingView {
   address: string | null;
   /** The paired device approving this would overwrite (its token dies), else `null`. */
   replaces: { peer_id: string; name: string } | null;
+  /** It asked without a code, as a computer of this person's own account (ADR NEXT-ca). */
+  knock: boolean;
 }
 
 /** This PC asking another to let it in. */
@@ -74,6 +79,53 @@ export interface JoinView {
   name: string;
   state: string;
   expires_at: string;
+}
+
+/** Where the one connection this computer asks for stands; `peer/connect.py` says what each state means. */
+export type ConnectState =
+  | "asking"
+  | "waiting_there"
+  | "waiting_here"
+  | "connected"
+  | "declined"
+  | "expired"
+  | "wire_mismatch";
+
+export interface ConnectView {
+  connect_id: string;
+  state: ConnectState;
+  name: string;
+  address: string;
+  started: string;
+  expires_at: string;
+  /** Once connected. */
+  peer_id?: string;
+  /** With `wire_mismatch`: which of the two has to be updated. */
+  older?: "here" | "there";
+}
+
+/** `error` of a refused `POST /devices/connect`; `choose_computer` comes with `choices`. */
+export type ConnectRefusal =
+  | "overlay_absent"
+  | "overlay_logged_out"
+  | "no_other_computer"
+  | "choose_computer"
+  | "already_connected";
+
+export interface ConnectChoice {
+  name: string;
+  address: string;
+  online: boolean;
+}
+
+/** One line of `POST /devices/{peer_id}/check` (`peer/check.py`), every one once and in this order. */
+export type CheckWhat = "hello_out" | "hello_back" | "build" | "memory" | "message" | "apps" | "work";
+
+export interface CheckLine {
+  what: CheckWhat;
+  state: "works" | "failed" | "not_ready";
+  /** One plain sentence, with `failed` and `not_ready`. */
+  reason?: string;
 }
 
 export type OverlayState = "absent" | "logged_out" | "up";
@@ -106,6 +158,8 @@ export interface DevicesView {
   overlay: { state: OverlayState };
   listener: { up: boolean; address: string | null; port: number; error: string | null };
   joining: JoinView[];
+  /** Absent while this computer asks for no connection. */
+  connect?: ConnectView;
   /** `null` until the setup conversation was opened here; a change comes as a `peer.changed`. */
   setup?: SetupView | null;
 }

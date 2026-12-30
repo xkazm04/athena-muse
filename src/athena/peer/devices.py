@@ -83,7 +83,9 @@ def devices(host: PeerHost) -> Reply:
     me = host.identity.identity
     bound = host.bound
     base = host.base_url()
+    asking = host.connecting.view()
     return 200, {
+        **({"connect": asking} if asking is not None else {}),
         "ok": True,
         "self": {"device_id": me.device_id, "name": me.name, "vitals": host.presence.own()},
         "peers": [_peer(host, row) for row in host.registry.rows()],
@@ -202,6 +204,13 @@ def join(host: PeerHost, body: dict[str, Any]) -> Reply:
     return host.join(address.strip(), port, code, [str(g) for g in grants])
 
 
+def connect(host: PeerHost, body: dict[str, Any]) -> Reply:
+    address = body.get("address")
+    if address is not None and (not isinstance(address, str) or not address.strip()):
+        return peer_error(400, "bad_request", "address is another computer's, or left out")
+    return host.connecting.start(address.strip() if address is not None else None)
+
+
 def routes(host: PeerHost) -> list[BaseRoute]:
     """The loopback routes, the fixed paths before the two with a trailing id."""
 
@@ -232,6 +241,13 @@ def routes(host: PeerHost) -> list[BaseRoute]:
         body = await _body(request)
         return _bad("send a JSON object") if body is None else await run(join, host, body)
 
+    async def post_connect(request: Request) -> Response:
+        body = await _body(request)
+        return _bad("send a JSON object") if body is None else await run(connect, host, body)
+
+    async def delete_connect(_: Request) -> Response:
+        return await run(host.connecting.stop)
+
     async def post_pending(request: Request) -> Response:
         body = await _body(request)
         if body is None:
@@ -255,6 +271,8 @@ def routes(host: PeerHost) -> list[BaseRoute]:
         Route("/devices/beacon", put_beacon, methods=["PUT"]),
         Route("/devices/join", post_join, methods=["POST"]),
         Route("/devices/overlay", get_overlay, methods=["GET"]),
+        Route("/devices/connect", post_connect, methods=["POST"]),
+        Route("/devices/connect", delete_connect, methods=["DELETE"]),
         Route(EVENTS_PATH, events, methods=["GET"]),
         Route("/devices/pending/{pairing_id}", post_pending, methods=["POST"]),
         Route("/devices/{peer_id}", delete_peer, methods=["DELETE"]),

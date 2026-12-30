@@ -29,10 +29,23 @@ WORDS: dict[LinkTool, str] = {
     "routine_run": "run a routine",
     "project_propose": "ask you to start a project",
     "card_status": "see whether you signed what it asked for",
+    "devices_list": "see your other computers and whether they are connected",
+    "device_connect": "ask another computer of yours to connect; you approve on each of the two",
+    "device_connect_status": "see how far connecting has come",
+    "device_message": "send a message to Athena on a connected computer",
+    "device_check": "check what works between two connected computers",
 }
 #: The tools that change nothing.
 READS: frozenset[LinkTool] = frozenset(
-    {"projects_list", "cards_waiting", "routines_list", "show_report", "card_status"}
+    {
+        "projects_list",
+        "cards_waiting",
+        "routines_list",
+        "show_report",
+        "card_status",
+        "devices_list",
+        "device_connect_status",
+    }
 )
 
 INSTRUCTIONS = (
@@ -126,6 +139,11 @@ TOOLS: dict[LinkTool, dict[str, Any]] = {
         "id answers unknown.",
         {"card_id": ("The card's id, from an answer you were given", 40)},
     ),
+    "devices_list": _tool("devices_list", "List the person's computers", "WP2"),
+    "device_connect": _tool("device_connect", "Ask another computer to connect", "WP2"),
+    "device_connect_status": _tool("device_connect_status", "See how far connecting has come", "WP2"),
+    "device_message": _tool("device_message", "Message Athena on another computer", "WP2"),
+    "device_check": _tool("device_check", "Check a connection", "WP2"),
 }
 
 

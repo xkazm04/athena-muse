@@ -7,18 +7,33 @@ to mount on the app. A feature adds one line here and touches no other shared fi
 
 from __future__ import annotations
 
-from starlette.routing import BaseRoute
+import asyncio
+from collections.abc import Awaitable, Callable
+
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import BaseRoute, Route
 
 from athena.app import Daemon
 from athena.peer import apps as peer_apps
+from athena.peer import check as peer_check
 from athena.peer import devices as peer_devices
 from athena.peer import phone as peer_phone
 from athena.peer import remote as peer_remote
 from athena.peer import replicate as peer_replicate
 from athena.peer import setup as peer_setup
 from athena.peer import work as peer_work
+from athena.peer.listener import PeerHost
 from athena.people import delivery as people_delivery
 from athena.vitals.service import VitalsService
+
+
+def check_of(host: PeerHost, daemon: Daemon) -> Callable[[Request], Awaitable[Response]]:
+    async def post_check(request: Request) -> Response:
+        status, body = await asyncio.to_thread(peer_check.run, host, daemon, request.path_params["peer_id"])
+        return JSONResponse(body, status_code=status)
+
+    return post_check
 
 
 def install(daemon: Daemon) -> list[BaseRoute]:
@@ -40,6 +55,7 @@ def install(daemon: Daemon) -> list[BaseRoute]:
     loopback.extend(peer_replicate.loopback_routes(host))
     loopback.extend(peer_remote.loopback_routes(host))
     loopback.extend(peer_apps.loopback_routes(daemon))
+    loopback.append(Route("/devices/{peer_id}/check", check_of(host, daemon), methods=["POST"]))
     peer_setup.of(daemon)  # the hello's setup_phase and the listener's setup hold
     loopback.extend(peer_setup.routes(daemon))
     if daemon.data_dir is not None:
