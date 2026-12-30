@@ -256,7 +256,7 @@
     for (const l of In.set.lists) try { add(ruled(l.key).length); } catch { /* a list of one day */ }
     for (const box of document.querySelectorAll("[data-list]")) { const [k, d] = box.dataset.list.split(":"); try { if (In.set.lists.find((l) => l.key === k)?.states) add(ruled(k, d || undefined).length); } catch { /* `lists` says it */ } }
     const alone = (x) => /^[−-]?\d{1,3}(?:[,.\u00a0\u202f ]\d{3})*(?:[.,]\d{1,2})?$/.test(x.t) || /^[−-]?\d+$/.test(x.t);
-    return all.filter((x) => alone(x) && !x.paper && !/^20\d\d$/.test(x.t) && !x.p.closest("[data-record],[data-figure],[data-day],[data-says],button,input,select,textarea,time,ol,svg,.athena-day,[aria-hidden=true]")).filter((x) => {
+    return all.filter((x) => alone(x) && !x.paper && !/^20\d\d$/.test(x.t) && !x.p.closest("[data-record],[data-figure],[data-day],[data-says],button,input,select,textarea,time,ol,svg,.athena-day,.a-table .a-sum,[aria-hidden=true]")).filter((x) => { // (the sum under a table is the frame's)
       const n = Math.abs(num(x.t)); if (known.has(n) || !Number.isFinite(n)) return false;
       // the days of a month, the hours of a day: a row of them, each alone or with a word
       for (let row = x.p.parentElement, i = 0; row && i < 2; row = row.parentElement, i++) if ([...row.children].filter((c) => /(^|\D)\d{1,2}$/.test(sq(c.textContent)) && sq(c.textContent).length < 14).length > 3) return false;
@@ -360,7 +360,9 @@
       const whole_ = In.listWords(key, want.length); // the list's own sentence, in its box or right beside it
       if (less.length && !(whole_ && sq((box.parentElement ?? box).innerText ?? "").includes(sq(whole_))) && !(said.includes(less.length) || (want.length > 12 && said.includes(want.length)))) out.push(`"${says}" leaves out ${less.slice(0, 3).map(name).join(", ")}${less.length > 3 ? ` and ${less.length - 3} more` : ""}, and says nothing of it`);
       const have = ids.filter((id) => want.includes(id)), right = want.filter((id) => have.includes(id));
-      if (!more.length && have.length > 2 && have.join() !== right.join()) { const tops = have.map((id) => box.querySelector(`[data-record="${CSS.escape(id)}"]`)?.getBoundingClientRect().top ?? 0); if (tops.every((t, i) => !i || t >= tops[i - 1] - 1)) out.push(`"${says}" stands in another order than its rule: ${have.slice(0, 3).map(name).join(", ")} instead of ${right.slice(0, 3).map(name).join(", ")}`); }
+      // the frame's own table that was sorted by a heading says so there, and stands in the order the person asked for
+      const sorted = box.matches(".a-table") && box.querySelector("th[aria-sort]");
+      if (!sorted && !more.length && have.length > 2 && have.join() !== right.join()) { const tops = have.map((id) => box.querySelector(`[data-record="${CSS.escape(id)}"]`)?.getBoundingClientRect().top ?? 0); if (tops.every((t, i) => !i || t >= tops[i - 1] - 1)) out.push(`"${says}" stands in another order than its rule: ${have.slice(0, 3).map(name).join(", ")} instead of ${right.slice(0, 3).map(name).join(", ")}`); }
     }
     return out;
   };

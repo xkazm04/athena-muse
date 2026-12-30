@@ -15,10 +15,10 @@ export const example = () => ({ case: JSON.parse(readFileSync(join(ROOT, "src/at
 
 /** The daemon, and `lay(page)`, which puts another page there: `{ case, html }`, each as the example has it, and with `theme`
  *  a look of the project's own. */
-export async function startPage({ data = throwaway(), origin, port = 0, ways = false, real = false, sign = "" } = {}) {
+export async function startPage({ data = throwaway(), origin, port = 0, ways = false, real = false, sign = "", engine = "" } = {}) {
   const at = port || (await freePort());
   mkdirSync(join(data, "page"), { recursive: true });
-  const child = start(python(), ["-X", "utf8", "scripts/frame_fixture.py", data, "--port", String(at), "--origin", origin, ...(ways ? ["--ways"] : []), ...(sign ? ["--sign", "--engine", sign] : real ? ["--real"] : [])], { cwd: ROOT, env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" } });
+  const child = start(python(), ["-X", "utf8", "scripts/frame_fixture.py", data, "--port", String(at), "--origin", origin, ...(ways ? ["--ways"] : []), ...(engine && !sign ? ["--engine", engine] : []), ...(sign ? ["--sign", "--engine", sign] : real ? ["--real"] : [])], { cwd: ROOT, env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" } });
   let out = "";
   child.stdout.on("data", (d) => (out += d));
   child.stderr.on("data", (d) => (out += d));

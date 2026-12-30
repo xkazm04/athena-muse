@@ -207,6 +207,13 @@ test("a page wears the look that lies beside it", async () => {
   assert.equal(await w.page.eval(`fetch("/ticket", { method: "POST", body: JSON.stringify({ look: "dark" }) }).then((r) => r.text()).then((t) => show("http://design." + t + ".localhost:" + location.port + "/"))`), "ready");
   assert.equal(await w.inside(`document.documentElement.hasAttribute("data-own")`), false);
 });
+test("a table that was sorted by its heading may stand in another order than its rule, a list of her own may not", async () => {
+  const lists = async (more) => (lay(["athena.on(draw); draw();", `athena.on(draw); draw(); document.body.append(${more});`]), (await tried("look")).found.find((f) => f.check === "lists"));
+  assert.deepEqual(await lists('athena.table("t", "exams", { columns: ["name", "date"], order: ["name", "z-a"] })'), { check: "lists", ok: "yes" });
+  const hers = await lists('el("div", { "data-list": "exams" }, list().reverse().map((e) => el("p", { "data-record": "exam:" + e.key }, e.name)))');
+  assert.equal(hers.ok, "no");
+  assert.match(hers.line, /another order than its rule/);
+});
 test("a name out of the records that the code asks for is found too", async () => {
   lay(["const list =", 'const first = () => athena.list("exam").find((e) => e.name === "Law for pharmacists"); const list =']);
   assert.match((await fault("look", "typed_in")).line ?? "", /Law for pharmacists/);

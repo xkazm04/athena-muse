@@ -44,6 +44,7 @@ athena.figures, athena.lists, athena.values   // which there are, with their lab
 athena.workday(day), athena.workdays(from, to)   // whether people work that day where the person lives, and which days they do; undefined when it is not known
 athena.read("day", "25 January")   // { value } or { ask: "Which day is meant?" }; also "number", "money", "time". Whatever is typed and is no name goes through it; show `ask`
 athena.field("day", { id, label, value, onchange: (day) => ... })   // a field for a day, typed as people write days or picked from a month
+athena.table("visits", athena.list("visit"), { columns: [{ key: "day" }, { key: "who" }, { key: "cost" }] })   // a table of records, see below
 athena.drag(e, { what: "Eva", onto: ".place", would: (place) => "Eva on Tuesday", done: (place) => ... })   // by hand and by keyboard; would answers false where it cannot go
 athena.act("Eva moves to Tuesday", () => { ... })   // several calls as one act, with the words it stands under in the list of what was done
 athena.undo()                      // takes the last act back
@@ -80,6 +81,12 @@ athena.project, athena.person, athena.sentence, athena.answers, athena.today /* 
 - **What stands on `data-figure` has to say its figure**, and the frame reads: a number as it is rounded there, with "," "." or a space between the thousands, also as per cent, in thousands ("4.7 k"), in hours for
   minutes, in weeks for days; a day as "2027-01-20", "20 January", "Jan 20", "20.1.", "in 9 days", "today", "tomorrow"; a month as "2027-02", "2/2027" or its name in the project's language, and further than eleven months from today with its year.
 - **A signed list that is shortened says so with a number**: inside its `data-list` stands how many are left out ("and 7 more"), of more than twelve, how many there are ("all 24"), or the list's own sentence, `.in_words`, in it or right beside it. "Show more" alone says nothing.
+- **A table of records is `athena.table(id, rows, { columns, opens, only, order, choose, sums, rows })`**: it is sorted and narrowed in its own headings, turns its pages and stays as it was left, and
+  no search, filter or sorting of yours stands above it. `rows`: records, or the key of a signed list as a string (then leave `order` out). A column: `{ key, name, of, show, first, filter, keep }`;
+  `key` is a field, or any short name with `of: (r) => value`; `show: (r) => ...` draws the cell; `first` is what the first press gives ("largest", "smallest", "newest", "oldest", "a-z");
+  `filter: false` where nobody would narrow; `keep: true` stays on a phone. `opens: (r) => "visit:key"`. `only: { genre: ["ambient"], cost: { from: 100 } }` narrows it from the start,
+  `order: ["made", "newest"]`. `choose: (rows) => element` gives what stands in the foot for the ticked rows, `sums: { cost: true }` a sum over all that match. In a view of one record its
+  key belongs in the id: `"visits-" + key`. A sum or a statement, whose order is its meaning, stays a plain `<table>`.
 - A day in a record is "2027-01-11". Show it with `new Intl.DateTimeFormat(athena.language, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day + "T00:00Z"))`, with `year` on paper.
 - After `put` the view is drawn again from the records. Keep no copy of them outside your functions.
 - A field that is typed into writes on `change`. Give it an `id`. Fields that belong together stand in a `<form>` and are written by its `onsubmit`; what is
@@ -91,7 +98,10 @@ athena.project, athena.person, athena.sentence, athena.answers, athena.today /* 
   surface of your own that is pressed), `input`, `select`, `table`, `h1` to `h3`, `small`. Style your own classes over them.
 - Look: `--t-say --t-title --t-lead --t-read --t-note`, `--s-1 --s-2 --s-3 --s-4 --s-5` (6, 12, 20, 32, 52 px), `--r --r-s --r-xs`, `--hand` (the height of what is pressed),
   `--ground --ink --ink-2 --faint` (marks only, too weak for words), `--rule --rule-2`, `--panel --raise --raise-2 --edge --lift`, `--accent --on-accent --you`, `--good --warn --bad`,
-  `--sky --amber --rose --mint --violet --sand`, `--ease`. Day and night change them for you: never write a colour of your own as a number.
+  `--sky --amber --rose --mint --violet --sand`, `--ease`. Faces: `--face` for reading, `--face-say` for headings, with `--w-say` as their weight, `--face-figure` for numbers that stand in
+  columns. `--r-hand` is the corner of what is pressed. Day and night change them for you: never write a colour, a face or a corner of your own.
+- **A project may have a look of its own**, other colours, faces and corners behind the same names, so nothing on the page may lean on how the window looks: not on its ground being dark, its accent being
+  one certain colour, or its letters being narrow. What a canvas draws takes its colours from the names (`getComputedStyle`) and is drawn again on `athena.onLook`.
 - On paper (`as: "print"`) the body stands on a white A4 sheet of 794 x 1123 px, its margins drawn, a foot with the name and day added for you. There: `--ink --ink-2 --rule --wash
   --accent --warn --bad` and the six colours of the sorts. Your `<style>` does not reach it: give styles on the elements.
 - The room: the window is 1440 x 768 on most screens, 1280 x 588 on a small one, 1920 x 948 on a large one, 420 wide on a phone. The first view does not

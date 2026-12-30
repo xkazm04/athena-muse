@@ -54,6 +54,30 @@ handed over, and changed by words.
 text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example, and how its scene is drawn (`DRAWING.md`). Why: [ADR 0178](../adr/0178-an-overview-holds-the-life-of-a-project.md).
 `tests/test_pages_designing.py` holds the example to the texts.
 
+### A look of its own
+
+A page can wear a look of its own ([ADR 0199](../adr/0199-a-project-may-wear-a-look-of-its-own.md)). Athena
+chooses it from the talk while she writes the page (`THEME.md`, `write.theme`), unlike those of their other
+projects. "Warmer", "larger" or "Athena's colours" under the page changes it (`SAY.md`, `wish.py`); that is a
+version of its own, and one Undo brings the look before back. The list of versions names it. `page_own_look` in
+the settings turns looks off without losing them. A look that cannot be worn goes back to her once with the
+reason; then the page wears the window's colours. The scripted engine chooses none.
+
+### Tables
+
+Every table of records is the frame's own, `athena.table`
+([ADR 0200](../adr/0200-every-table-of-records-is-the-frames-own.md)). A press on a heading sorts, the mark
+beside it narrows, and the heading says to what. It shows as many rows as the window holds and turns pages for
+the rest; counts, sums, ticks and papers are of all rows that match. It stays as it was left when a row is
+opened, a record changes or the light turns. The frame's plain view of a record uses it from six linked records
+on.
+
+### What the trial measures
+
+The trial of a page measures its words against what is really behind them, by day and by night, and says what it
+could not measure. `node scripts/frame.mjs walk --page <folder>` walks one job through a page in the running app
+by real presses.
+
 ## What she is given and what she answers
 
 - `write.told`: the talk word for word inside a fence, the signed set, the promise, all values, today's figures and lists, what is not

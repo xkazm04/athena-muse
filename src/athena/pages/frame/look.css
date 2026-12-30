@@ -48,6 +48,8 @@
   *, *::before, *::after { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { color: var(--ink); font: 400 var(--t-read)/1.45 var(--face); -webkit-font-smoothing: antialiased; background: radial-gradient(90% 80% at 12% -12%, var(--light-1), transparent 70%), radial-gradient(70% 70% at 100% 108%, var(--light-2), transparent 70%), var(--ground); }
+  /* on a ground of its own it passes into the window's above and below, outside the lines of words, and stays there while the page scrolls */
+  :root[data-own] body { background: linear-gradient(180deg, transparent, var(--ground) 24px calc(100% - 24px), transparent) fixed; }
   body:has(> #a-root) { overflow: hidden; }
   :lang(ar) { letter-spacing: 0 !important; line-height: 1.6; }
   h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
@@ -109,6 +111,88 @@
   .a-words :is(td, th) { padding: 6px 12px 6px 0; vertical-align: top; }
   [data-now] { display: block; }
 
+  /* the one table there is (table.js): lines between the rows and no box around them, what is pressed is quiet until it holds */
+  .a-table { min-width: 0; position: relative; }
+  .a-table > * { color: var(--ink); font: 400 var(--t-read)/1.35 var(--face); letter-spacing: normal; text-transform: none; text-align: start; }
+  .a-table:lang(ar) > * { line-height: 1.6; }
+  .a-table table { width: 100%; border-collapse: collapse; }
+  .a-table :is(th, td) { padding: 7px 12px; text-align: start; vertical-align: baseline; font-weight: 400; }
+  .a-table th { padding-block: 0 5px; vertical-align: bottom; color: var(--ink-2); font-size: var(--t-note); }
+  .a-table :is(td, th).n { text-align: end; }
+  .a-table td.n { font-family: var(--face-figure); font-variant-numeric: tabular-nums; }
+  .a-table[data-close] td:not(.a-ticks) { padding-block: 2px; }
+  .a-table[data-close] .a-tick { height: 26px; }
+  .a-table .a-tight { white-space: nowrap; }
+  .a-table td:not(.a-tight, .n) > .a-cell { min-width: min(7.5em, 22vw); overflow-wrap: anywhere; }
+  .a-table tbody td { border-top: 1px solid var(--rule-2); }
+  .a-table tr[data-opens]:hover > td { background: var(--raise); }
+  .a-table tr[data-ticked] > td { background: color-mix(in oklab, var(--accent) 9%, transparent); }
+  .a-table tr:focus-visible { outline-offset: -2px; }
+  .a-table tr[data-stays] .a-cell { opacity: .72; }
+  /* beside its name, not under it: the row stays as high as it was */
+  .a-table td:has(> .a-left) > .a-cell { display: inline; }
+  .a-table .a-left { margin-inline-start: 8px; }
+  .a-table :is(td, th).a-ticks, .a-table col.a-ticks { width: 44px; padding-block: 0; padding-inline: 10px 0; vertical-align: middle; }
+  .a-table .a-tick { display: grid; place-items: center; width: 30px; height: 30px; cursor: pointer; }
+  .a-table .a-tick input { width: 19px; height: 19px; }
+  .a-table tr:has(.a-under) > .a-ticks { vertical-align: top; padding-block-start: 3px; }
+  .a-table .a-h { position: relative; display: flex; align-items: center; min-height: 34px; }
+  .a-table .a-by > span { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+  .a-table th.n > .a-h { justify-content: flex-end; }
+  .a-table .a-by { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 6px; margin-inline: -6px 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: inherit; font-weight: 500; text-align: start; }
+  .a-table th.n .a-by { margin-inline: 0 -6px; }
+  .a-table button.a-by:hover, .a-table .a-by[data-way], .a-table .a-h:has(> .a-cross) .a-by { color: var(--ink); }
+  .a-table button.a-by:hover { background: var(--raise); }
+  /* the arrow takes the room beside the heading, not that of the column: no press moves the columns */
+  .a-table .a-by[data-way] { gap: 3px; padding-inline-end: 2px; }
+  .a-table .a-h:has(> .a-by[data-way]) { margin-inline-end: -12px; }
+  .a-table .a-by[data-way] .a-arrow { width: 12px; height: 12px; }
+  .a-table th.n > .a-h > .a-by[data-way] { padding-inline: 2px 6px; }
+  .a-table th.n > .a-h:has(> .a-by[data-way]) { margin-inline: -12px 0; }
+  .a-table .a-h svg { width: 14px; height: 14px; flex: none; }
+  .a-table :is(.a-mark, .a-cross) { display: grid; place-items: center; width: 28px; min-height: 28px; padding: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink-3); }
+  .a-table .a-mark:not([data-on], [aria-expanded="true"]) svg { opacity: .62; }
+  .a-table :is(.a-mark, .a-cross):hover, .a-table .a-mark[aria-expanded="true"] { background: var(--raise); color: var(--ink); }
+  .a-table .a-mark:hover svg { opacity: 1; }
+  .a-table .a-mark[data-on] { color: var(--accent); }
+  .a-table .a-panel { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: -8px; z-index: 40; width: max-content; min-width: min(230px, 80vw); max-width: min(340px, 88vw); padding: 12px; border: 1px solid var(--rule-3); border-radius: var(--r-s); background: var(--pop); box-shadow: var(--shadow); color: var(--ink); font-size: var(--t-read); white-space: normal; text-align: start; }
+  .a-table .a-panel[data-end] { inset-inline: auto -8px; }
+  .a-table .a-list { overflow: hidden auto; }
+  .a-table .a-list label { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 11px; align-items: center; min-height: 36px; padding: 4px 8px; border-radius: var(--r-xs); cursor: pointer; }
+  .a-table .a-list label:hover { background: var(--raise); }
+  .a-table .a-list input { width: 19px; height: 19px; }
+  .a-table .a-many { color: var(--ink-2); font-size: var(--t-note); font-variant-numeric: tabular-nums; }
+  .a-table .a-one { display: grid; gap: 5px; }
+  .a-table .a-one > span:first-child, .a-table .a-one > small { color: var(--ink-2); font-size: var(--t-note); }
+  .a-table .a-one > small { color: var(--warn); }
+  .a-table .a-span { display: grid; gap: 12px; }
+  .a-table .a-panel input[type="text"] { min-height: 40px; padding: 6px 12px; }
+  .a-table .a-none td { padding: 22px 12px; color: var(--ink-2); }
+  .a-table .a-none button { min-height: 36px; margin-inline-start: 16px; padding: 0 16px; }
+  .a-table tfoot td { border-top: 1px solid var(--rule-3); font-weight: 600; }
+  .a-table tfoot small { font-weight: 400; }
+  .a-table .a-sum[data-assumed] { text-decoration: underline dotted color-mix(in oklab, var(--cool) 80%, transparent) 1.5px; text-underline-offset: .22em; }
+  /* what has no room stands under the first, in the heading as in each row */
+  .a-table .a-under { display: flex; flex-wrap: wrap; gap: 1px 16px; margin-top: 2px; font-size: var(--t-note); white-space: normal; overflow-wrap: anywhere; }
+  .a-table th .a-under { gap: 0 10px; }
+  .a-table .a-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 12px 0; border-top: 1px solid var(--rule-2); color: var(--ink-2); font-size: var(--t-note); }
+  .a-table .a-end button { min-height: 34px; padding: 0 12px; }
+  .a-table .a-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; color: var(--ink); }
+  .a-table .a-yours { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .a-table .a-end nav { display: flex; gap: 2px; margin-inline-start: auto; }
+  .a-table .a-end nav button { display: grid; place-items: center; min-width: 34px; padding: 0 6px; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .a-table .a-end nav button:not(:disabled):hover { background: var(--raise); color: var(--ink); }
+  .a-table .a-end nav button[aria-current] { background: var(--raise-2); color: var(--ink); font-weight: 600; }
+  .a-table .a-turn { width: 16px; height: 16px; }
+  [dir="rtl"] .a-table .a-turn { transform: scaleX(-1); }
+  .a-table .a-end select { width: auto; min-height: 34px; padding: 4px 10px; border-radius: var(--r-xs); background: none; box-shadow: var(--edge); }
+  .a-table .a-end nav + select { margin-inline-start: 0; }
+  .a-table .a-end > select { margin-inline-start: auto; }
+  .a-table .a-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* a table goes down to the end of the view, so little stands free under it */
+  .p-main.page > .inner:has(.a-table) { padding-bottom: 16px; }
+  .a-plain .a-parts > div:has(> .a-lot) { grid-column: 1 / -1; }
+
   @media (max-width: 700px) {
     body:has(> #a-root) { overflow: auto; }
     .a-view { position: relative; min-height: 100%; padding-inline: 20px; overflow: visible; }
@@ -123,6 +207,12 @@
 ::view-transition-new(root) { animation: a-in .34s .08s both; }
 @keyframes a-out { to { opacity: 0; } }
 @keyframes a-in { from { opacity: 0; } }
+/* A table is the frame's, whatever a page says in general of its tables, buttons and fields (as in shell.css). Hers is what she
+   puts into a cell, or beside the rows that are ticked; a field for a day has a sheet of its own (bridge.js). */
+.a-table *:not(.a-cell *, .a-yours *, .athena-day, .athena-day *):not(#a-0):not(#a-0),
+.a-table *:not(.a-cell *, .a-yours *, .athena-day, .athena-day *):not(#a-0):not(#a-0)::before,
+.a-table *:not(.a-cell *, .a-yours *, .athena-day, .athena-day *):not(#a-0):not(#a-0)::after { all: revert-layer; }
+.a-table [data-record][data-carried]:not(#a-0):not(#a-0) { animation: athena-carried 8s ease-out both; }
 /* the marks of the frame: a page may give them another look, and none takes them away (bridge.js) */
 ::highlight(athena-draft) { text-decoration: underline dotted color-mix(in oklab, var(--cool) 80%, transparent) 1.5px; }
 :where([data-figure][data-assumed]) { text-decoration: underline dotted color-mix(in oklab, var(--cool) 80%, transparent) 1.5px; text-underline-offset: .22em; }

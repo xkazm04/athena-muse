@@ -4,6 +4,7 @@ in the page all of it stands in the place of the window's colours."""
 from __future__ import annotations
 
 import colorsys
+import math
 import random
 import re
 from importlib import resources
@@ -77,6 +78,41 @@ def test_nothing_that_somebody_chooses_comes_out_unreadable() -> None:
             assert theme.contrast(got["on-accent"], got["accent"]) >= theme.WORDS
 
 
+def test_what_lies_under_everything_is_quiet_whatever_was_chosen() -> None:
+    flood = {
+        "day": {**DAY, "ground": "#ffb67e", "panel": "#f9dfa2"},
+        "night": {**NIGHT, "ground": "#421c3a", "panel": "#572a4d"},
+    }
+    worn = theme.read({**LABEL, **flood})
+    for look, name in (("light", "day"), ("dark", "night")):
+        got = theme.bind(worn, look)
+        for key in ("ground", "panel"):
+            light, *way = theme._lab(got[key])
+            was, *before = theme._lab(flood[name][key])
+            assert math.hypot(*way) <= theme.QUIET[name][key] + 0.002 < math.hypot(*before)
+            assert abs(light - was) < 0.005  # as light as it was, and of the same hue
+            assert abs(math.atan2(way[1], way[0]) - math.atan2(before[1], before[0])) < 0.15
+        assert got["accent"] == theme.bind(theme.quiet(worn), look)["accent"]
+    # quieted once is quiet, and the pages the owner took stand as they are
+    assert theme.quiet(theme.quiet(worn)) == theme.quiet(worn)
+    music = theme.read(LABEL)
+    letters = theme.read(
+        {
+            **LABEL,
+            "day": {**DAY, "ground": "#fdfefc", "panel": "#dff2ef"},
+            "night": {**NIGHT, "ground": "#162e2c", "panel": "#1b403e"},
+        }
+    )
+    bakery = theme.read(
+        {
+            **LABEL,
+            "day": {**DAY, "ground": "#eaf3ed", "panel": "#ffffff"},
+            "night": {**NIGHT, "ground": "#16241c", "panel": "#2e4236"},
+        }
+    )
+    assert all(theme.quiet(one) == one for one in (music, letters, bakery))
+
+
 @pytest.mark.parametrize(
     ("change", "says"),
     [
@@ -110,10 +146,26 @@ def _page(worn: Any, look: str = "dark") -> str:
 def test_the_page_wears_it_whole_and_keeps_the_wish_that_nothing_moves() -> None:
     own, without = _page(theme.read(LABEL)), _page(None)
     assert "--ground:#19191d" in own and "rgb(1, 2, 3)" not in own
+    # both lights, each under its own: the window may turn to the other while the page is open
+    for by, ground in (("light", "#f0f0ec"), ("dark", "#19191d")):
+        assert f':root:root[data-look="{by}"]{{--ground:{ground};' in own
+        assert f':root:root[data-look="{by}"]' not in without
     assert "data-own" in own.split("<head>")[0] and "data-calm" in own.split("<head>")[0]
     assert 'font-family:"Archivo"' in own and 'font-family:"IBM Plex Mono"' in own
     assert 'font-family:"Archivo"' not in without and "rgb(1, 2, 3)" in without
     assert "data-own" not in without.split("<head>")[0]
+
+
+def test_the_ground_passes_into_the_window_and_a_page_that_has_its_own_keeps_it() -> None:
+    """Only with a look of its own, held to the window while the page scrolls, and no stronger than a page's
+    own `body`: the sheet's rule counts as much as that, and the frame's lies in the layer below it."""
+    pages = resources.files("athena").joinpath("pages")
+    scene = pages.joinpath("looks", "scene", "look.css").read_text(encoding="utf-8")
+    frame = pages.joinpath("frame", "look.css").read_text(encoding="utf-8")
+    [of_scene] = re.findall(r"^:where\(:root\[data-own\]\) body\{([^}]*)\}", scene, re.M)
+    [of_frame] = re.findall(r":root\[data-own\] body \{([^}]*)\}", frame[frame.index("@layer look {") :])
+    for rule in (of_scene, of_frame):
+        assert re.search(r"calc\(100% - 24px\), ?transparent\) fixed;? ?$", rule)
 
 
 def test_every_face_lies_in_the_app_with_its_licence() -> None:

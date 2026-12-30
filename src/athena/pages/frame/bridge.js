@@ -17,10 +17,13 @@
   delete window.athenaSpoken;
   const pen = window.athenaPen;
   delete window.athenaPen;
+  const tabler = window.athenaTable;
+  delete window.athenaTable;
   const seat = document.getElementById("athena-boot"), boot = parse(seat.textContent);
   seat.remove();
   const copy = (x) => (x === undefined ? undefined : parse(stringify(x)));
   const set = boot.own, promise = boot.promise ?? null, trial = boot.trial ?? "", language = boot.language, root = document.documentElement;
+  const ownLook = root.hasAttribute("data-own"); // it has its colours for both lights with it (compose.py): of the window's it takes none
   let today = boot.today, theme = boot.look;
 
   // ---- what a page has no use for is not there -------------------------------------------------------------------
@@ -116,6 +119,7 @@
   /** The record a press is about: the one it is in, or, for a button beside its row, the only one in the nearest box around it. */
   const recordAt = (e) => {
     const of = e.target?.closest?.("[data-record]")?.dataset.record; if (of) return of;
+    if (e.target?.closest?.(".a-table")) return undefined; // its headings and its foot are about no row, also when only one is left
     for (let a = e.target?.parentElement; a && a !== document.body; a = a.parentElement) { const ids = new Set([...a.querySelectorAll("[data-record]")].map((x) => x.dataset.record)); if (ids.size) return ids.size === 1 ? [...ids][0] : undefined; }
     return undefined;
   };
@@ -161,7 +165,8 @@
     }
     return out;
   };
-  const reckon = () => { rows = waiting.reduce((m, a) => lay(m, a.ops), base); recs = [...rows.values()].map(rules.ofRow); now = rules.figures(set, recs, today); };
+  let version = 0; // of the records: another one after every change
+  const reckon = () => { version++; rows = waiting.reduce((m, a) => lay(m, a.ops), base); recs = [...rows.values()].map(rules.ofRow); now = rules.figures(set, recs, today); };
   reckon();
   const text = (x) => String(x ?? "");
   const heard = new Set(), looked = new Set();
@@ -321,7 +326,7 @@
     case "records": if (m.all) base = new Map(); into(m.rows, m.removed); changed(); return;
     case "carried": carried.push(m); if (!typing()) carry(); return;
     case "says": spoken = m.words ?? []; soon(); return;
-    case "look": { const { look, dress } = m; theme = look === "light" ? "light" : "dark"; root.setAttribute("data-look", theme); for (const [k, v] of Object.entries(dress ?? {})) if (/^[a-z0-9-]{1,20}$/.test(k) && k !== "calm") root.style.setProperty(`--${k}`, String(v)); root.toggleAttribute("data-calm", !!dress?.calm); ring(looked, theme); again(); soon(); return; }
+    case "look": { const { look, dress } = m; theme = look === "light" ? "light" : "dark"; root.setAttribute("data-look", theme); if (!ownLook) for (const [k, v] of Object.entries(dress ?? {})) if (/^[a-z0-9-]{1,20}$/.test(k) && k !== "calm") root.style.setProperty(`--${k}`, String(v)); root.toggleAttribute("data-calm", !!dress?.calm); ring(looked, theme); again(); soon(); return; }
     case "day": today = m.day; changed(); return;
     case "yours": invited = m.yours === true || !framed || trial !== ""; return;
     case "open": open(text(m.to)); return;
@@ -356,7 +361,9 @@
 
   // ---- words -------------------------------------------------------------------------------------------------------
   // The window sends them in the page's language (`frame.page.*` of its catalog); these are the same, for a page alone.
-  const MARKS = { drafted: "Drafted by Athena", rests: "Rests on {n} drafted by Athena", fromYou: "you", fromDraft: "drafted by Athena", fromFile: "a file you brought", fromElse: "another app", open: "no day yet", idea: "I had {day} in mind", takeDay: "Keep that day", away: "paused", done: "done {day}", over: "ended {day}", late: "due {day}, not noted yet", lateLong: "due since {day}, nothing noted", instead: "{day} instead of {other}, this once", doneNext: "done today, next {day}", doneToday: "done today", none: "there is none", which: "Which day is meant?", number: "Which number is meant?", time: "What time is meant?", pick: "Pick a day", prev: "The month before", next: "The next month", dayField: "A day, for example {day}", back: "Back", print: "Print", copy: "Copy", save: "Save", nothing: "Nothing leaves by itself.", now: "It says now: {day}", overview: "Overview", places: "Places", asks: "Write down whatever comes to mind…", write: "Write it down", writer: "Written by", noted: "A note", yes: "yes", no: "no", isNew: "new", isGone: "{what} was taken out", nowIs: "{what}: {value}", empty: "empty", kept: "Must not know of this: {what}", keptUntil: "Must not know of this until {day}: {what}" };
+  const MARKS = { drafted: "Drafted by Athena", rests: "Rests on {n} drafted by Athena", fromYou: "you", fromDraft: "drafted by Athena", fromFile: "a file you brought", fromElse: "another app", open: "no day yet", idea: "I had {day} in mind", takeDay: "Keep that day", away: "paused", done: "done {day}", over: "ended {day}", late: "due {day}, not noted yet", lateLong: "due since {day}, nothing noted", instead: "{day} instead of {other}, this once", doneNext: "done today, next {day}", doneToday: "done today", none: "there is none", which: "Which day is meant?", number: "Which number is meant?", time: "What time is meant?", pick: "Pick a day", prev: "The month before", next: "The next month", dayField: "A day, for example {day}", back: "Back", print: "Print", copy: "Copy", save: "Save", nothing: "Nothing leaves by itself.", now: "It says now: {day}", overview: "Overview", places: "Places", asks: "Write down whatever comes to mind…", write: "Write it down", writer: "Written by", noted: "A note", yes: "yes", no: "no", isNew: "new", isGone: "{what} was taken out", nowIs: "{what}: {value}", empty: "empty", kept: "Must not know of this: {what}", keptUntil: "Must not know of this until {day}: {what}",
+    // what a table says (table.js)
+    aToZ: "A to Z", zToA: "Z to A", largest: "largest first", smallest: "smallest first", latest: "latest first", earliest: "earliest first", inOrder: "in their order", turned: "the other way round", sorted: "Sorted by {what}, {how}", ownOrder: "In its own order again", narrow: "Narrow by {what}", widen: "Do not narrow by {what}", contains: "Contains", from: "From", upTo: "To", span: "{from} to {to}", onward: "from {from}", atMost: "up to {to}", andMore: "{what} and {n} more", rowsOf: "{from} to {to} of {n}", ofAll: "{n} of {all}", showAll: "Show all", pages: "Pages", pageN: "Page {n}", pageBack: "The page before", pageOn: "The next page", rowsAt: "Rows on a page", whatFits: "What fits", noMatch: "Nothing matches.", noneYet: "Nothing there yet.", leftOver: "No longer matches", chosen: "{n} chosen", chosenElse: "{n} chosen, {other} of them elsewhere", choose: "Choose {what}", chooseAll: "Choose all {n}", chooseNone: "Choose none", sumAll: "All {n}", sumOf: "The {n} that match" };
   function mark(key, vars = {}) { return String(boot.marks?.[key] ?? MARKS[key] ?? key).replace(/\{(\w+)\}/g, (_, v) => String(vars[v] ?? "")); }
   // the months of the Levant are not those of Egypt: Arabic follows the country the project is in
   const land = language === "ar" && set.region ? `-${set.region.slice(0, 2)}` : "", tag = language === "ar" ? `ar${land}-u-ca-gregory-nu-latn` : language === "en" ? "en-GB" : language;
@@ -420,6 +427,7 @@
     const busy = document.activeElement, keyed = (n) => (n.nodeType === 1 ? n.id || n.dataset?.key || n.dataset?.record || n.dataset?.day || "" : "");
     const alike = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && keyed(a) === keyed(b) && (a.nodeType !== 1 || a.type === b.type);
     const morph = (a, b) => {
+      if (a.__table) { a.__table = b.__table; return void tables.again(a); } // it draws itself: what is open in it and half typed is its own
       if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
       for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(name === "open" && a.id && a.tagName === "DETAILS") && !["data-assumed", "data-carried", "data-now", "data-told", "data-held"].includes(name)) a.removeAttribute(name);
       for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
@@ -451,6 +459,7 @@
     };
     const mine = busy && busy !== box && box.contains(busy) ? spotOf(box, busy) : null, from = mine && typeof busy.selectionStart === "number" ? [busy.selectionStart, busy.selectionEnd] : null;
     inside(box, given([fresh]).map((x) => (x instanceof Node ? x : document.createTextNode(String(x)))));
+    tables.fits(box);
     if (busy && busy !== document.activeElement && busy.isConnected) { placing = true; busy.focus({ preventScroll: true }); placing = false; if (from) try { busy.setSelectionRange(...from); } catch { /* a field without letters */ } }
     // its row is gone: what stands in its place has the keyboard, or whoever works without a mouse begins at the top again
     else if (mine && !busy.isConnected && document.activeElement === document.body) { const all = [...box.querySelectorAll(CAN)], to = spotIn(box, mine) ?? all[Math.min(Math.max(mine.n, 0), all.length - 1)] ?? box; if (to === box) box.tabIndex = -1; placing = true; to.focus({ preventScroll: true }); placing = false; }
@@ -578,7 +587,7 @@
     for (const e of document.querySelectorAll("[data-figure]")) { const n = now.get(e.dataset.figure)?.assumed ?? 0; const words = [exactOf(e.dataset.figure), n ? mark("rests", { n }) : ""].filter(Boolean).join(". ");
       if ("told" in e.dataset && e.title !== words) { e.removeAttribute("title"); delete e.dataset.told; }
       marked(e, n > 0, words); if (!n && words && !e.title) { e.title = words; e.dataset.told = ""; } }
-    underline(); keepPlace();
+    underline(); keepPlace(); tables.fits(document);
   };
   // A draft has a dotted line under the very words that were drafted. They are lit, not wrapped: the page's own elements stay as she
   // made them. Where they cannot be found, the first words of its row carry the line.
@@ -742,13 +751,17 @@
     if (typeof v === "number") return f.type === "money" && /^[A-Z]{3}$/.test(f.unit ?? "") ? new Intl.NumberFormat(tag, { style: "currency", currency: f.unit, trailingZeroDisplay: "stripIfInteger" }).format(v) : `${number(v)}${f.unit ? ` ${f.unit}` : ""}`;
     return Array.isArray(v) ? new Intl.ListFormat(tag, { type: "unit" }).format(v.map((x) => (typeof x === "number" ? number(x) : text(x)))) : text(v);
   };
+  const titleOf = (x) => plainly(KINDS[x.kind].fields.find((f) => f.key === KINDS[x.kind].title) ?? {}, x.fields[KINDS[x.kind].title]) || KINDS[x.kind].name;
+  /** The columns of a table that names none: what its records are called by, then whatever else the page is given of them. */
+  const columnsOf = (kind) => { const spec = KINDS[kind], sees = kind && seen(kind); return kind ? [spec.title, ...spec.fields.map((f) => f.key).filter((k) => k !== spec.title && sees.has(k))].map((k) => ({ key: k })) : [{ key: "name" }]; };
   /** Any record, plainly: what it holds, what it names, and what names it. */
   const plainView = (kind, key) => {
-    const r = rows.get(idOf(kind, key)), spec = KINDS[kind], sees = seen(kind), titleOf = (x) => plainly(KINDS[x.kind].fields.find((f) => f.key === KINDS[x.kind].title) ?? {}, x.fields[KINDS[x.kind].title]) || KINDS[x.kind].name;
+    const r = rows.get(idOf(kind, key)), spec = KINDS[kind], sees = seen(kind);
     const row = (x) => el("button", { type: "button", class: "row", "data-opens": `record:${idOf(x.kind, x.key)}`, "data-record": idOf(x.kind, x.key) }, el("span", el("b", titleOf(x))), chevron());
-    const part = (name, all) => all.length > 0 && el("section", { class: "section" }, el("h2", name), all.map(row));
+    // a handful are lines; more of one kind are a table, without the column that says of each the record one looks at
+    const part = (name, all, but) => { const many_ = all.length > 5 && all.every((x) => x.kind === all[0].kind); return all.length > 0 && el("section", { class: many_ ? "section a-lot" : "section" }, el("h2", name), many_ ? api.table(`${idOf(kind, key)} ${name}`, all.map(shownAs), { columns: columnsOf(all[0].kind).filter((c) => c.key !== but && all.some((x) => plainly({}, x.fields[c.key]) !== "")).slice(0, 6) }) : all.map(row)); };
     const links = spec.fields.filter((f) => f.kind && KINDS[f.kind] && sees.has(f.key)), to = (f, x) => given([x.fields[f.key]]).map((k) => rows.get(idOf(f.kind, k)) ?? [...rows.values()].find((y) => y.kind === f.kind && y.fields[KINDS[f.kind].title] === k)).filter(Boolean);
-    const back_ = Object.values(KINDS).flatMap((k) => k.fields.filter((f) => f.kind === kind && seen(k.key).has(f.key)).map((f) => part(`${k.name} · ${f.label ?? f.key}`, [...rows.values()].filter((x) => x.kind === k.key && x !== r && to(f, x).includes(r)))));
+    const back_ = Object.values(KINDS).flatMap((k) => k.fields.filter((f) => f.kind === kind && seen(k.key).has(f.key)).map((f) => part(`${k.name} · ${f.label ?? f.key}`, [...rows.values()].filter((x) => x.kind === k.key && x !== r && to(f, x).includes(r)), f.key)));
     const ideas = ideasOf(r), changes = (f) => !promise || (promise.changes[kind] ?? []).includes(f.key);
     /** A day of hers that went by: they take it over, or give another one. */
     const idea = (f) => [el("span", { class: "a-idea" }, mark("idea", { day: dated(ideas[f.key]) })), el("span", { class: "a-days" }, el("button", { type: "button", onclick: () => api.act(`${f.label ?? f.key}: ${longDay(ideas[f.key])}`, () => keepOne(kind, key, f.key)) }, mark("takeDay")), changes(f) && dayField({ id: `idea-${kind}-${key}-${f.key}`, label: f.label ?? f.key, onchange: (d) => { if (d) api.put(kind, key, { [f.key]: d }); } }))];
@@ -785,7 +798,7 @@
     giveBack(now, { ...again_, ...kept?.typed });
     if (again_) for (const [k, e] of fieldsOf(now)) if (Object.hasOwn(again_, k)) for (let d = e.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
     placing = true; // a field that is taken away was not left: what is half typed in it is not given
-    room.replaceChildren(now);
+    room.replaceChildren(now); tables.fits(now);
     stands_ = id; gave.clear();
     const all = [now, ...now.querySelectorAll("*")];
     for (const [i, t, l] of kept?.rolled ?? []) if (all[i]) { all[i].scrollTop = t; all[i].scrollLeft = l; }
@@ -899,7 +912,7 @@
   const longDay = (d) => new Intl.DateTimeFormat(language === "en" && set.region ? `en-${set.region}` : tag, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(stamp(d));
   const FORMS = { text: "copy", print: "print", calendar: "save", table: "save" };
   function paper(key) {
-    const p = papers[key]();
+    onPaper = true; let p; try { p = papers[key](); } finally { onPaper = false; }
     if (!p) return null;
     if (!FORMS[p.as]) throw new Error('`as` is "text", "print", "calendar" or "table"');
     const grid = (head, lines) => el("table", head && el("thead", el("tr", head.map((h) => el("th", humane(h))))), el("tbody", lines.map((l) => el("tr", l.map((c) => el("td", typeof c === "number" ? number(c) : humane(c)))))));
@@ -913,6 +926,17 @@
     } else shown = el("div", { class: "a-words", dir: "auto" }, p.as === "calendar" ? grid(null, (p.days ?? []).map((d) => [longDay(d.day), d.time ?? "", d.title])) : p.as === "table" ? grid(p.head ?? [], p.rows ?? []) : humane(p.body));
     return el("div", { class: "a-take", "data-as": p.as }, el("div", { class: "a-aside" }, el("h2", humane(p.name)), p.why && el("p", humane(p.why)), el("div", el("button", { type: "button", "data-main": true, onclick: () => { api.out(more); } }, mark(FORMS[p.as]))), el("small", mark("nothing"))), shown);
   }
+
+  // ---- tables ------------------------------------------------------------------------------------------------------------------
+  let onPaper = false; // a paper is made just now: a table in it is a plain one with all that match
+  const tables = tabler({
+    el, draw, mark, number, plainly, dayField, readNumber, tag, KINDS, LISTS, today: () => today, version: () => version, onPaper: () => onPaper, opens: () => !!views, small: () => matchMedia.call(window, "(max-width: 700px)").matches,
+    shown: (key) => api.shown(key), rowAt: (id) => rows.get(id), record: (id) => shownAs(rows.get(id)),
+    /** What a link names, by its title. */
+    nameOf: (kind, key) => { const r = rows.get(idOf(kind, key)); return r ? titleOf(r) : text(key); },
+    rhythm: (f, id) => { const r = rules.ofRow(rows.get(id)); return { next: rules.next(f, r, today), says: standing(rules.stands(f, r, today)) }; },
+    columnsOf,
+  });
 
   // ---- drawings ---------------------------------------------------------------------------------------------------------------
   // Each is a file of its own beside the page, `(p) => { ... }`, and the pen is the frame's: a drawing never names a colour, so
@@ -1037,6 +1061,7 @@
     read(what, words) { return (READ[what] ?? (() => { throw new Error('athena.read: "day", "number", "money" or "time"'); }))(words); },
     field(what, attrs) { if (what !== "day") throw new Error('athena.field: "day"'); return dayField(attrs); },
     el, draw, drag,
+    table: tables.table,
     views(all, names = {}, more = undefined) {
       if (!has(all, "home")) throw new Error("athena.views: the first view is called home");
       const places = more?.places ?? [];

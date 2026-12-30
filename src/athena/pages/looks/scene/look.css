@@ -7,6 +7,9 @@
 --panel1:var(--panel);--panel2:var(--panel);--edge-line:var(--rule-3);--panel-ink:var(--ink-2);--field:var(--well);--ft:var(--t-read);--sm:var(--t-note)}
 /* the window's own light goes on into the page and fades: no edge under its bar */
 body{background:linear-gradient(180deg,transparent,var(--ground) clamp(150px,30vh,300px));color:var(--ink);font-size:var(--ft);letter-spacing:-.014em;line-height:1.4;font-weight:435;text-rendering:optimizeLegibility}
+/* and on a ground of its own it passes into the window's below too, under the last line of words. Held to the window and not to
+   what scrolls; no stronger than `body` itself, so a page that sets its own background keeps it */
+:where(:root[data-own]) body{background:linear-gradient(180deg,transparent,var(--ground) clamp(150px,30vh,300px),var(--ground) calc(100% - 24px),transparent) fixed}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 4px,var(--soft) 4px 5px),radial-gradient(ellipse at 50% 26%,var(--aura),transparent 60%);mask-image:radial-gradient(ellipse 66% 60% at 50% 21%,#000 0,transparent 90%);opacity:.59}
 /* a view: the places, the way back, the view itself, the writing line */
 button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit;min-width:0}
