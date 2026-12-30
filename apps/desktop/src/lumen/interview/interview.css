@@ -518,6 +518,45 @@
   text-underline-offset: 0.25em;
 }
 
+/* the twin a plan calls for stands there whole: it is the one line that is decided here */
+[data-lumen] .lm-iv__index > li:has(.lm-iv-twin) {
+  padding-block: clamp(10px, 1.9vh, 18px);
+}
+
+[data-lumen] .lm-iv-twin {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+[data-lumen] .lm-iv__index .lm-iv-twin {
+  margin-block-start: 3px;
+}
+
+[data-lumen] .lm-iv__index .lm-iv-twin p {
+  font-size: var(--lm-fs-iv-text);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-iv__index .lm-iv-twin button {
+  display: inline;
+  inline-size: auto;
+  min-block-size: 32px;
+  color: var(--lm-mt-cool);
+  font-size: var(--lm-fs-iv-small);
+}
+
+[data-lumen] .lm-iv-twin button {
+  margin: 0;
+  padding: 0;
+}
+
+[data-lumen] .lm-iv-twin[data-out] p {
+  color: var(--lm-mt-dim);
+  font-weight: 400;
+}
+
 [data-lumen] .lm-iv__coming {
   display: grid;
   gap: 9px;

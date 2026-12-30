@@ -258,6 +258,9 @@ class ClaudeApiEngine:
             "anthropic-version": API_VERSION,
         }
 
+    def _unreachable(self) -> EngineError:
+        return EngineError("Could not reach Anthropic")
+
     def _error(self, status: int, body: bytes | str = "") -> EngineError:
         if status == 413 or (status == 400 and _too_long(body)):
             return ending.too_long(self.model)
@@ -422,7 +425,7 @@ class ClaudeApiEngine:
                         return
                 wait_for(seconds, self._wait)  # the same body, the same model
         except httpx.HTTPError as e:
-            raise (ending.cut_off(WHO) if began else EngineError("Could not reach Anthropic")) from e
+            raise (ending.cut_off(WHO) if began else self._unreachable()) from e
 
     def _stream(self, resp: httpx.Response) -> Iterator[TextDelta | ToolCall | Usage]:
         blocks: dict[int, dict[str, Any]] = {}

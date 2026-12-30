@@ -1,16 +1,18 @@
-// The twins stage over a mocked daemon: the overview's figures (one not measured says so), twins, queue
-// and ledger, refused with a retry and empty; a twin's setup answered by a suggestion and a piece kept;
+// A project's twin over a mocked daemon: found by its project, refused with a retry, begun where there is none, and the
+// addresses from before it stood under its project; its setup answered by a suggestion and a piece kept;
 // going live signed in the frame; its channels (Slack added with its token and read, WhatsApp at Review
 // or Assist only, Slack's rules naming topics only, Auto held in the frame as a signed limit); a chat
 // dropped in; its voice; a new mission from a conversation and her goal; a mission as a script; and a
 // WhatsApp draft with Copy, signed in the frame as the person's to send.
 
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Card, Connection, Mission, TwinChannel, TwinDetail, TwinDraft, TwinPage, TwinSummary } from "../../lib/contract";
+import type { Card, Connection, Mission, SpaceSummary, TwinChannel, TwinDetail, TwinDraft, TwinPage, TwinSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
+import { toHash } from "../../main/route";
 import { useMain } from "../../main/store";
+import { space } from "../places/testing/spaces";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -123,8 +125,13 @@ const twinCard = (over: Partial<Card> = {}): Card => ({
 
 const gmail: Connection = { kind: "gmail", status: "connected", writes: true, account: "alex@low-tide.example" };
 
-async function open(hash: string, { waiting = [] as Card[] } = {}) {
-  await openShell(hash, { active: undefined, waiting });
+const NONE: TwinPage = { twins: [], stats: { live: 0, waiting_for_you: 0, missions_open: 0 } };
+
+/** The page of the project's twin. */
+const HERE = "#projects/spc_t/twin";
+
+async function open(hash: string, { waiting = [] as Card[], project = {} as Partial<SpaceSummary> } = {}) {
+  await openShell(hash, { active: undefined, waiting, spaces: [space({ id: "spc_t", ...project })] });
 }
 
 beforeEach(() => {
@@ -140,37 +147,78 @@ beforeEach(() => {
   vi.mocked(api.connections).mockResolvedValue([gmail]);
   vi.mocked(api.twins).mockResolvedValue(PAGE);
   vi.mocked(api.twin).mockResolvedValue(detail());
+  // what the project's own page reads, one step back
+  vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_t", kept: [], stopped: [], elsewhere: "", erase: "" });
+  for (const list of [api.twinThreads, api.spaceRoutines, api.spaceSites, api.spaceApps, api.listAgents]) vi.mocked(list).mockResolvedValue([]);
 });
 
 tidy();
 
-describe("the twins overview", () => {
-  it("shows this week's figures, each twin with its channels, the drafts waiting and the ledger", async () => {
-    await open("#twins");
-    expect(screen.getByText("One twin speaks for you")).toBeTruthy();
-    const week = panel("This week");
-    expect(within(week).getByText("Sent").nextSibling?.textContent).toBe("4");
-    expect(within(week).getByText("Sent alone").nextSibling?.textContent).toBe("not measured yet");
-    const wallet = panel("Your twins");
-    expect(within(wallet).getByText("Alex's twin")).toBeTruthy();
-    expect(within(wallet).getByText("Gmail · Assist")).toBeTruthy();
-    const queue = panel("Waiting for you");
-    expect(within(queue).getByText("To Lumen Vale")).toBeTruthy();
-    expect(within(queue).getByText(/Less sure than its bar · 77% sure, against a bar of 80/)).toBeTruthy();
-    await act(async () => void fireEvent.click(within(panel("Missions")).getByRole("button", { name: /Lumen Vale's yes/ })));
-    expect(useMain.getState().route).toEqual({ view: "twin_mission", id: "tw_1", mission: "ms_1" });
+describe("the twin of a project", () => {
+  it("says why it could not be read, and reads again on retry; where there is none, one begins", async () => {
+    vi.mocked(api.twins).mockRejectedValueOnce(new DaemonError(503, "bad_request", "The daemon is waking up."));
+    await open(HERE);
+    expect((await screen.findByRole("alert")).textContent).toContain("The daemon is waking up.");
+    vi.mocked(api.twins).mockResolvedValue(NONE);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+    expect(panel("Who it speaks as")).toBeTruthy();
   });
 
-  it("says why it could not read the twins, and reads again on retry; with none, offers a new one", async () => {
-    vi.mocked(api.twins).mockRejectedValueOnce(new DaemonError(503, "bad_request", "The daemon is waking up."));
-    await open("#twins");
-    const alerts = await screen.findAllByRole("alert");
-    expect(alerts[0]!.textContent).toContain("The daemon is waking up.");
-    vi.mocked(api.twins).mockResolvedValueOnce({ twins: [], stats: { live: 0, waiting_for_you: 0, missions_open: 0 } });
-    await act(async () => void fireEvent.click(within(panel("This week")).getByRole("button", { name: "Try again" })));
-    expect(within(panel("Your twins")).getByText(/No twin yet/)).toBeTruthy();
-    await act(async () => void fireEvent.click(within(panel("Your twins")).getByRole("button", { name: "New twin" })));
-    expect(useMain.getState().route).toEqual({ view: "twin", id: null });
+  it("none begins in a project that is closed, nor beside one she proposed", async () => {
+    vi.mocked(api.twins).mockResolvedValue(NONE);
+    await open(HERE, { project: { phase: "closed" } });
+    expect(await screen.findByText("This project is closed, and it has no twin.")).toBeTruthy();
+    cleanup();
+    await open(HERE, { waiting: [twinCard({ action: "twin_add", args: { why: "It would write to artists.", channels: [] } })] });
+    expect(await screen.findByText("Athena proposes a twin for this project. It waits for your signature.")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "In your words" })).toBeNull();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Back to Taxes" })));
+    expect(useMain.getState().route).toEqual({ view: "project", id: "spc_t" });
+  });
+
+  it.each([
+    ["signed", "approved", true],
+    ["set aside", "superseded", false],
+  ] as const)("a proposal that was %s leads to its setup with her only when it was signed", async (_, state, leads) => {
+    const proposal = twinCard({ id: "card_2", action: "twin_add", args: { why: "It would write to artists.", channels: [] } });
+    vi.mocked(api.twins).mockResolvedValue(NONE);
+    vi.mocked(api.cards).mockResolvedValue([proposal]);
+    vi.mocked(api.decide).mockResolvedValue({ ...proposal, state });
+    await open("#projects/spc_t", { waiting: [proposal] });
+    await act(async () => void fireEvent.click(await screen.findByRole("button", { name: "Sign" })));
+    vi.mocked(api.cards).mockResolvedValue([]);
+    vi.mocked(api.twins).mockResolvedValue(PAGE);
+    const sheet = screen.getByRole("dialog");
+    await act(async () => void fireEvent.pointerDown(within(sheet).getByRole("button", { name: /Hold/ })));
+    await waitFor(() => expect(api.decide).toHaveBeenCalledWith("card_2", "approve", undefined));
+    await act(async () => void fireEvent.click(within(sheet).getByRole("button", { name: "Close" })));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 30))));
+    expect(toHash(useMain.getState().route)).toBe(leads ? HERE : "#projects/spc_t");
+    expect(vi.mocked(api.twinSay).mock.calls.map(([id]) => id)).toEqual(leads ? ["tw_1"] : []);
+  });
+
+  it("keeps the project on the bar and on the stepper, whose page is the way back", async () => {
+    await open(HERE);
+    expect(document.querySelector("[data-lm-bar]")!.textContent).toContain("Taxes");
+    await act(async () => void fireEvent.click(within(screen.getByRole("navigation", { name: "Project phases" })).getByRole("button", { name: "Its page" })));
+    expect(useMain.getState().route).toEqual({ view: "project", id: "spc_t" });
+  });
+
+  it.each([
+    ["#twin/tw_1", "#projects/spc_t/twin"],
+    ["#twin/tw_1/voice", "#projects/spc_t/twin/voice"],
+    ["#twin/tw_1/entry", "#projects/spc_t/twin/entry"],
+    ["#twin/tw_1/mission/ms_1", "#projects/spc_t/twin/mission/ms_1"],
+    ["#twin/tw_1/draft/dr_1", "#projects/spc_t/twin/draft/dr_1"],
+    ["#twin/tw_gone/voice", "#projects"],
+    ["#twin/new", "#projects"],
+    ["#twin", "#projects"],
+    ["#twins", "#projects"],
+  ])("%s, an address from before, leads to %s without a step in the history", async (from, to) => {
+    await open(from);
+    const steps = window.history.length;
+    await waitFor(() => expect(window.location.hash).toBe(to));
+    expect([toHash(useMain.getState().route), window.history.length]).toEqual([to, steps]);
   });
 });
 
@@ -185,6 +233,13 @@ describe("a twin being set up", () => {
       ask: { place: "voice", text: "Which of your sent mails sound most like you?", suggestions: ["Pick for me"], follow_up: 0 },
     });
 
+  it("begins with a press where she has asked nothing yet", async () => {
+    vi.mocked(api.twin).mockResolvedValue({ ...setting(), ask: undefined });
+    await open(HERE);
+    await act(async () => void fireEvent.click(await screen.findByRole("button", { name: "Let's set it up" })));
+    expect(vi.mocked(api.twinSay).mock.calls[0]!.slice(0, 2)).toEqual(["tw_1", { text: "Let's set it up" }]);
+  });
+
   it("asks her question, answers with a suggestion through her conversation, and keeps her pencil", async () => {
     vi.mocked(api.twin).mockResolvedValue(setting());
     vi.mocked(api.twinSay).mockImplementation(async (_id, _body, on) => {
@@ -192,7 +247,7 @@ describe("a twin being set up", () => {
       on({ type: "text", delta: "Picked four." });
     });
     vi.mocked(api.twinConfirm).mockResolvedValue(setting());
-    await open("#twin/tw_1");
+    await open(HERE);
     expect(await screen.findByText("Which of your sent mails sound most like you?", { selector: "p" })).toBeTruthy();
     await act(async () => void fireEvent.click(within(panel("Her question")).getByRole("button", { name: "Pick for me" })));
     expect(api.twinSay).toHaveBeenCalledWith("tw_1", { text: "", choice: "Pick for me" }, expect.any(Function));
@@ -204,7 +259,7 @@ describe("a twin being set up", () => {
     const ready = detail({ state: "setting_up", rehearsal: mission({ practice: true }) });
     vi.mocked(api.twin).mockResolvedValue(ready);
     vi.mocked(api.twinGoLive).mockResolvedValue(detail());
-    await open("#twin/tw_1");
+    await open(HERE);
     await act(async () => void fireEvent.click(within(panel("Dress rehearsal")).getByRole("button", { name: "Issue it" })));
     const sheet = screen.getByRole("dialog", { name: "Review and sign" });
     expect(within(sheet).getByText("Issue Alex's twin")).toBeTruthy();
@@ -217,15 +272,16 @@ describe("a twin being set up", () => {
   });
 
   it("a new twin starts in her conversation with the person's words", async () => {
+    vi.mocked(api.twins).mockResolvedValue(NONE);
     vi.mocked(api.createTwin).mockResolvedValue(detail({ id: "tw_9", state: "setting_up" }));
     vi.mocked(api.twinSay).mockResolvedValue(undefined);
-    await open("#twin/new");
+    await open(HERE);
     const need = within(panel("Who it speaks as")).getByRole("textbox", { name: "In your words" });
     fireEvent.change(need, { target: { value: "Me, to the artists I feature" } });
     await act(async () => void fireEvent.click(within(panel("Who it speaks as")).getByRole("button", { name: "Start with Athena" })));
-    expect(api.createTwin).toHaveBeenCalledWith("");
+    expect(api.createTwin).toHaveBeenCalledWith("spc_t");
     expect(api.twinSay).toHaveBeenCalledWith("tw_9", { text: "Me, to the artists I feature" }, expect.any(Function));
-    expect(useMain.getState().route).toEqual({ view: "twin", id: "tw_9" });
+    expect(useMain.getState().route).toEqual({ view: "twin", space: "spc_t" });
   });
 });
 
@@ -233,7 +289,7 @@ describe("a twin's channels", () => {
   it("adds Slack with its token, then reads what the person sent there", async () => {
     vi.mocked(api.connect).mockResolvedValue({ state: "done" });
     vi.mocked(api.twinChannel).mockResolvedValue(detail({ channels: [channel("gmail"), channel("slack")] }));
-    await open("#twin/tw_1");
+    await open(HERE);
     const channels = await screen.findByRole("region", { name: "Channels" });
     await act(async () => void fireEvent.click(within(channels).getByRole("button", { name: "Add Slack" })));
     const token = within(screen.getByRole("region", { name: "Add Slack" })).getByPlaceholderText("xoxp-…");
@@ -245,19 +301,19 @@ describe("a twin's channels", () => {
 
   it("a page opened from a focused panel starts with nothing focused", async () => {
     vi.mocked(api.twinThreads).mockResolvedValue([]);
-    await open("#twin/tw_1");
+    await open(HERE);
     const channels = await screen.findByRole("region", { name: "Channels" });
     await act(async () => void fireEvent.click(within(channels).getByRole("button", { name: /^Gmail as/ })));
-    expect(screen.getByRole("region", { name: "Twins" }).hasAttribute("data-focusing")).toBe(true);
+    expect(screen.getByRole("region", { name: "Twin" }).hasAttribute("data-focusing")).toBe(true);
     await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Give it a mission" })[0]!));
-    expect(useMain.getState().route).toEqual({ view: "twin_entry", id: "tw_1" });
-    expect(screen.getByRole("region", { name: "Twins" }).hasAttribute("data-focusing")).toBe(false);
+    expect(useMain.getState().route).toEqual({ view: "twin_entry", space: "spc_t" });
+    expect(screen.getByRole("region", { name: "Twin" }).hasAttribute("data-focusing")).toBe(false);
   });
 
   it("WhatsApp works at Review or Assist only; Slack's rules name topics, never people", async () => {
     vi.mocked(api.twin).mockResolvedValue(detail({ channels: [channel("whatsapp", { account: "Mara (chat)" }), channel("slack")] }));
     vi.mocked(api.twinRules).mockResolvedValue(detail());
-    await open("#twin/tw_1");
+    await open(HERE);
     const channels = await screen.findByRole("region", { name: "Channels" });
     await act(async () => void fireEvent.click(within(channels).getByRole("button", { name: /WhatsApp as Mara/ })));
     const wa = screen.getByRole("region", { name: "WhatsApp" });
@@ -276,7 +332,7 @@ describe("a twin's channels", () => {
 
   it("Auto is a signed limit, held in the trusted frame", async () => {
     vi.mocked(api.twinAutonomy).mockResolvedValue(detail());
-    await open("#twin/tw_1");
+    await open(HERE);
     const channels = await screen.findByRole("region", { name: "Channels" });
     await act(async () => void fireEvent.click(within(channels).getByRole("button", { name: /^Gmail as/ })));
     await act(async () => void fireEvent.click(within(screen.getByRole("group", { name: "Level" })).getByRole("button", { name: "Auto" })));
@@ -292,7 +348,7 @@ describe("a twin's channels", () => {
 
   it("a WhatsApp chat dropped in: who is in it, which name is the person's, and what was kept", async () => {
     vi.mocked(api.importChat).mockImplementation(async (_id, body) => (body.me ? { names: ["Mara", "Sam"], messages: 42, chat: "chat_1", samples: 7 } : { names: ["Mara", "Sam"], messages: 42 }));
-    await open("#twin/tw_1");
+    await open(HERE);
     const channels = await screen.findByRole("region", { name: "Channels" });
     await act(async () => void fireEvent.click(within(channels).getByRole("button", { name: "Add WhatsApp" })));
     const form = screen.getByRole("region", { name: "Add WhatsApp" });
@@ -309,7 +365,7 @@ describe("a twin's channels", () => {
 describe("its voice, a new mission, a mission and a draft", () => {
   it("shows how it sounds now, its traits and the samples per line", async () => {
     vi.mocked(api.twinPreview).mockResolvedValue({ inbound: "Can you send the stems?", text: "On it, tonight.", changed: [] });
-    await open("#twin/tw_1/voice");
+    await open(`${HERE}/voice`);
     expect(await screen.findByText("On it, tonight.")).toBeTruthy();
     expect(within(panel("Traits")).getByText("Short and warm")).toBeTruthy();
     expect(within(panel("Messages it learns from")).getByText("Gmail")).toBeTruthy();
@@ -320,18 +376,18 @@ describe("its voice, a new mission, a mission and a draft", () => {
     vi.mocked(api.twinGoals).mockResolvedValue(["Get their yes for Friday"]);
     vi.mocked(api.startMission).mockResolvedValue(mission({ id: "ms_2" }));
     vi.mocked(api.mission).mockResolvedValue(mission({ id: "ms_2" }));
-    await open("#twin/tw_1/entry");
+    await open(`${HERE}/entry`);
     await act(async () => void fireEvent.click(await screen.findByRole("option", { name: /Lumen Vale/ })));
     expect(api.twinGoals).toHaveBeenCalledWith("tw_1", { thread: "th_1" });
     await act(async () => void fireEvent.click(await within(panel("The goal")).findByRole("button", { name: "Get their yes for Friday" })));
     await act(async () => void fireEvent.click(within(panel("The goal")).getByRole("button", { name: "Start the mission" })));
     expect(api.startMission).toHaveBeenCalledWith("tw_1", { thread: "th_1", goal: "Get their yes for Friday" });
-    expect(useMain.getState().route).toEqual({ view: "twin_mission", id: "tw_1", mission: "ms_2" });
+    expect(useMain.getState().route).toEqual({ view: "twin_mission", space: "spc_t", mission: "ms_2" });
   });
 
   it("shows a mission as a script beside its conversation; a waiting draft opens in the frame", async () => {
     vi.mocked(api.mission).mockResolvedValue(mission());
-    await open("#twin/tw_1/mission/ms_1", { waiting: [twinCard()] });
+    await open(`${HERE}/mission/ms_1`, { waiting: [twinCard()] });
     expect(await screen.findByText("Answer what they ask")).toBeTruthy();
     const conv = panel("The conversation");
     expect(within(conv).getByText("Sent alone")).toBeTruthy();
@@ -343,7 +399,7 @@ describe("its voice, a new mission, a mission and a draft", () => {
     const wa = draft({ channel: "whatsapp", reason: "by_hand", to: "Mara", bar: undefined, risks: [] });
     vi.mocked(api.twin).mockResolvedValue(detail({ waiting: [wa] }));
     const card = twinCard({ label: "Copy a reply to Mara and send it yourself in WhatsApp", args: { twin_id: "tw_1", to: "Mara", text: wa.text, channel: "whatsapp", reason: "by_hand", confidence: 77, risks: [] } });
-    await open("#twin/tw_1/draft/dr_1", { waiting: [card] });
+    await open(`${HERE}/draft/dr_1`, { waiting: [card] });
     const d = await screen.findByRole("region", { name: "Its draft" });
     expect(within(d).getByRole("button", { name: "Copy" })).toBeTruthy();
     expect(within(d).getByText(/send every message yourself/)).toBeTruthy();

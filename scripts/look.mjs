@@ -10,14 +10,14 @@
 //   node scripts/look.mjs '#athena/projects/{relay}'  any address; {relay} is that project's id
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
 //   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
-//   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many) in place of the showcase
+//   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many, sample) in place of the showcase
 //   node scripts/look.mjs '#projects' --press '.lm-x' --name open   what is clicked
 //                                                   before the picture (--press again for more), and its name
 //   node scripts/look.mjs --keep                    leaves the app up (run it in the background): the next looks
 //                                                   use it and skip the start, and an edit shows at the next look
 //   node scripts/look.mjs --stop                    ends that one
 //
-// Places: home, lab, use-relay, use-forma, use-vinohrady, develop, project, athena, athena-days, athena-project, projects, twins, settings, avatar, avatar-light, avatar-colour,
+// Places: home, lab, use-relay, use-forma, use-vinohrady, develop, project, athena, athena-days, athena-project, projects, twin, settings, avatar, avatar-light, avatar-colour,
 // her.
 // Exit 1 when the page threw or logged an error, or was still reading something after 30 s: the picture is of an
 // unread page then, and it says which part. What is started, and that it touches nothing of the person's

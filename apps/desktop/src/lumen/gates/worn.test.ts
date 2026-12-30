@@ -9,7 +9,11 @@ import { describe, expect, it } from "vitest";
 import { AMBER, TONES, signOf } from "../avatar/tones";
 import { HUES as NAMED, OWN_HUE } from "../avatar/wheel";
 import { LIGHT_OF } from "../meeting/lights";
+import type { AthenaForm } from "../meeting/types";
 import type { Palette } from "../theme/palette";
+import { apart, colourOf, on, type RGB as Seen, wearing } from "../../testing/sheets";
+import { worn as wornBy } from "../avatar/worn";
+import type { Accent } from "../prefs";
 
 const css = readFileSync(fileURLToPath(new URL("../theme/palettes.css", import.meta.url)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -58,7 +62,7 @@ const LIGHT = /^oklch\(([\d.]+) calc\(([\d.]+) \* var\(--lm-her-c, 1\)\) var\(--
 
 describe("the person's own colour", () => {
   it("is the accent, and names nothing else", () => {
-    const may = ["--lm-a1", "--lm-a2", "--lm-own", "--lm-own-2", "--lm-primary-bg", "--lm-send-bg"];
+    const may = ["--lm-a1", "--lm-a2", "--lm-own", "--lm-own-2", "--lm-primary-bg", "--lm-send-bg", "--lm-quiet-hue", "--lm-quiet-c"];
     for (const p of PALETTES) for (const name of Object.keys(rule(at(p, "[data-accent]")))) expect(may, `${p}: ${name}`).toContain(name);
   });
 
@@ -87,7 +91,9 @@ describe("the person's own colour", () => {
 describe("the light of her form", () => {
   it("is what lies behind the page, and names nothing else", () => {
     const may = ["--lm-aurora-1", "--lm-aurora-2", "--lm-aurora-3", "--lm-dots", "--lm-scroll", "--lm-scroll-hover", "--lm-mt-her", "--lm-mt-her-1", "--lm-mt-her-2"];
-    for (const p of PALETTES) expect(Object.keys(rule(at(p, "[data-her]"))).sort(), p).toEqual([...may].sort());
+    // the hue of what is quiet in a drawing is said once, for every palette (ADR 0208)
+    const once = ["--lm-quiet-hue", "--lm-quiet-c"];
+    for (const p of PALETTES) expect(Object.keys(rule(at(p, "[data-her]"))).sort(), p).toEqual([...may, ...(p === "lumen" ? once : [])].sort());
   });
 
   const strength = (v: string | undefined, name: string) => {
@@ -136,5 +142,57 @@ describe("the light of her form", () => {
         for (const ink of ["--lm-ink2", "--lm-ink3"]) expect(contrast(hex(v[ink]!), lit), `${ink}: ${form}, light ${n}`).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+});
+
+describe("the quiet tones of a drawn scene", () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+  const [palettes, devices, projects] = [read("../theme/palettes.css"), read("../places/devices/devices.css"), read("../places/projects/projects.css")];
+  /** What a token comes to on the page of the devices, on the frame as the shell wears it. */
+  const seen = (palette: Palette, form: AthenaForm, accent: Accent) => {
+    const { style, ...attrs } = wornBy({ palette, form, accent });
+    const has = Object.fromEntries(Object.entries(attrs).filter(([, v]) => v !== undefined)) as Record<string, string>;
+    const own = Object.fromEntries(Object.entries(style as Record<string, unknown>).map(([k, v]) => [k, String(v)]));
+    const values = { ...wearing(palettes, has), ...own, ...wearing(devices, has, ".lm-devices") };
+    return (token: string): Seen => colourOf(`var(${token})`, values).rgb;
+  };
+  // what is drawn with them: the sky's milky way, its dust with the vault and the horizon; the devices' lines, metal and light
+  const SKY = ["--lm-quiet", "--lm-quiet-line"];
+  const DEVICES = ["--dl-l", "--dl-m2", "--dl-m3", "--dl-s2", "--dl-s3", "--dl-s4"];
+  const FORMS = Object.keys(TONES) as AthenaForm[];
+
+  it.each(PALETTES)("are in the person's hue in %s, and without one in hers", (p) => {
+    for (const token of [...SKY, ...DEVICES]) {
+      expect(apart(seen(p, "flock", 12)(token), seen(p, "flock", 228)(token)), `${token}: two colours`).toBeGreaterThan(0.02);
+      expect(apart(seen(p, "flock", "own")(token), seen(p, "ink", "own")(token)), `${token}: two of her`).toBeGreaterThan(0.02);
+      // the colour somebody chose stays, whoever she is
+      expect(seen(p, "flock", 130)(token), token).toEqual(seen(p, "ink", 130)(token));
+    }
+  });
+
+  it.each(PALETTES)("stay as light as the palette has them in %s, at every hue", (p) => {
+    const words = ["--lm-mt-ink", "--lm-mt-hot"].map((k) => hex(worn(p, "")[k]!));
+    const ground = hex(worn(p, "")["--lm-mt-bg"]!);
+    for (const hue of HUES) {
+      const night = seen(p, "flock", hue)("--lm-quiet");
+      // the band of the milky way and two of its bright places lie over each other with less than half of its light
+      for (const ink of words) expect(contrast(ink, on(ground, night, 0.45) as RGB), `${hue}`).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it.each(PALETTES)("are never taken for what waits for the person in %s", (p) => {
+    const looks: [AthenaForm, Accent][] = [...FORMS.map((f): [AthenaForm, Accent] => [f, "own"]), ...HUES.map((h): [AthenaForm, Accent] => ["flock", h])];
+    for (const [form, accent] of looks) {
+      const of = seen(p, form, accent);
+      const you = of("--lm-mt-you");
+      for (const token of ["--lm-quiet-line", "--dl-bird"]) expect(apart(of(token), you), `${token}: ${form}, ${accent}`).toBeGreaterThan(0.07);
+    }
+  });
+
+  it("are what the sky is drawn with", () => {
+    const rules = (part: string) => [...projects.matchAll(new RegExp(`\\.${part}(?:::before)? \\{([^}]*)\\}`, "g"))].map((m) => m[1]).join("");
+    expect(rules("lm-sky__light")).toMatch(/color: var\(--lm-quiet\)/);
+    expect(rules("lm-sky__horizon")).toMatch(/--lm-quiet-line/);
+    expect(rules("lm-sky__horizon")).not.toMatch(/--lm-mt-cool/);
   });
 });

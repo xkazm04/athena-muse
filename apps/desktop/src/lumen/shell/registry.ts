@@ -1,4 +1,4 @@
-// Who draws what: the owner of each stage (a phase of a project, the setup, the twins), the renderer of
+// Who draws what: the owner of each stage (a phase of a project, its twin, the setup), the renderer of
 // each kind of report part, and how the trusted frame shows a kind of card. `src/lumen/stages.tsx` registers the shell's stand-ins; a wave 1 track registers
 // its own there in their place. A later registration for the same key wins.
 

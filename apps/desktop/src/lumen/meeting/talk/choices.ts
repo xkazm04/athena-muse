@@ -2,6 +2,7 @@
 // that is not open ("use Claude, keep it short, and make it dark"); then it is understood from here.
 
 import { calledBy, everyone } from "../../athenas/known";
+import { useMain } from "../../../main/store";
 import { useShelf } from "../../athenas/shelf";
 import { getLocale, t, type Locale } from "../../locale/t";
 import type { StepId } from "../kept";
@@ -11,8 +12,11 @@ import { mannerWords } from "./her";
 
 export type StepChoices = Partial<Record<StepId, readonly Choice[]>>;
 
+/** The free trial is named only where there is one. */
+const invited = (): boolean => useMain.getState().settings?.engines?.some((o) => o.id === "athena_trial") ?? false;
+
 const words = (): StepChoices => ({
-  engine: (["claude", "chatgpt", "key", "local"] as const).map((id) => ({ id, words: [t(`meet.engine.${id}`)] })),
+  engine: ([...(["claude", "chatgpt", "key", "local"] as const), ...(invited() ? (["invite"] as const) : [])]).map((id) => ({ id, words: [t(`meet.engine.${id}`)] })),
   voice: VOICES.map((v) => ({ id: v.id, words: [t(v.name)] })),
   light: (["night", "dusk", "day", "sun"] as const).map((id) => ({ id, words: [t(`meet.light.${id}`)] })),
   form: everyone().map((id) => ({ id, words: calledBy(id) })),
@@ -21,12 +25,12 @@ const words = (): StepChoices => ({
   hear: (["here", "half", "openai", "text"] as const).map((id) => ({ id, words: [t(`meet.hear.${id}`)] })),
 });
 
-let known: { locale: Locale; shelf: object; all: StepChoices } | null = null;
+let known: { locale: Locale; shelf: object; invited: boolean; all: StepChoices } | null = null;
 
 /** Asked for with every word that is heard, so they are put together once per language and for whoever is here. */
 export function stepChoices(): StepChoices {
   const locale = getLocale();
   const { cards: shelf } = useShelf.getState();
-  if (known?.locale !== locale || known.shelf !== shelf) known = { locale, shelf, all: words() };
+  if (known?.locale !== locale || known.shelf !== shelf || known.invited !== invited()) known = { locale, shelf, invited: invited(), all: words() };
   return known.all;
 }

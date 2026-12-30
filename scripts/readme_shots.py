@@ -431,8 +431,14 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             shot(pg, name, settle_ms)
             ctx.close()
 
-        attempt("10-twins", lambda n: lumen("twins", "twins", n))
         attempt("13-devices", lambda n: lumen("settings/devices", "settings", n))
+
+        # the Laptop that asks to be let in is the devices' picture: here it would lie over the page
+        def let_go(pg: Any) -> None:
+            pg.get_by_role("button", name="Decline").click()
+            pg.get_by_role("button", name="Decline").wait_for(state="detached")
+
+        attempt("10-twins", lambda n: lumen(f"twin/{seeded['twins'][0]}", "twin", n, let_go))
         browser.close()
     return result
 

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask for a key to Athena</title>
+<meta name="description" content="Athena opens to invited people. A key is a package worth $5 of her thinking, paid by us, with no subscription and no card.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+.desk{--top:clamp(88px,7.1vw,132px);padding-top:var(--top);padding-bottom:32px}
+.desk canvas[data-alive]{height:calc(var(--line,650px) + 32px)}
+.leaf{position:relative;z-index:3;margin:0 var(--m) 0 52%;--pad:clamp(30px,3.55vw,72px);padding:0 var(--pad) 1.65em;font-size:clamp(17px,1.26vw,24px);border-radius:3px}
+#on{display:flex;flex-direction:column;justify-content:center;min-height:clamp(490px,min(55svh,39vw),746px);padding:2em 0;gap:1em}
+#on h1{font-size:clamp(50px,5vw,110px);line-height:1.04}
+#on h1 .mark{width:.82em;height:.82em;margin-right:.22em;vertical-align:-.025em}
+#on .lead{font-weight:490;line-height:1.4}
+#on p{max-width:31em}
+#on .big{font-size:1.28em;letter-spacing:-.025em;line-height:1.34}
+#on .code{font:500 clamp(31px,3.1vw,62px)/1.2 "Geist Mono",monospace;color:var(--cool);user-select:all;letter-spacing:.02em}
+#on a{min-height:44px;display:inline-flex;align-items:center}
+#seal{position:relative;margin:0 calc(-1 * var(--pad));height:1.5px;background:var(--cool)}
+#seal .hand{left:var(--pad)}
+#off{display:flex;align-items:baseline;gap:0 1.15em;flex-wrap:wrap}
+#off .go{font-size:1.02em;min-height:56px;padding:.9em 1.25em;gap:.8em}
+#off p{flex-basis:100%;margin-top:1em}
+#off .quiet{font-size:max(16px,.96em)}
+.proto{color:var(--dim);font-size:max(.9em,15px);margin-top:.55em}
+#base{position:absolute;top:var(--line)}
+#way{position:absolute;z-index:3;top:var(--line);left:var(--m);width:calc(50% - var(--m));display:flex;justify-content:space-between}
+#way button{font-size:clamp(19px,1.58vw,31px);letter-spacing:-.025em;line-height:1.24;font-weight:470;color:var(--dim);--drop:clamp(34px,3vw,54px);max-width:25%;padding-right:.4em}
+#way button:nth-child(even){--drop:clamp(54px,4.7vw,80px)}
+#way button:not([aria-selected=true])::after{background:var(--cool)}
+#way [aria-selected=true]{color:var(--you)}
+#way button:hover{color:var(--ink)}
+#way small{display:block;color:var(--dim);font-size:clamp(15px,1.08vw,21px);margin-top:.55em;letter-spacing:-.01em;font-weight:400;line-height:1.34}
+.kept,.plain{padding:clamp(78px,7.8vw,150px) var(--m) 0}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}
+.facts .quiet,.facts p+p{margin-top:1.1em}
+.journey{position:relative;margin-top:3em;display:grid;grid-template-columns:1fr .65fr .56fr;gap:8%;align-items:start}
+.journey>div{position:relative}
+.journey h3{margin:.92em 0 .45em;font-size:clamp(24px,2.1vw,42px)}
+.journey h3+p{color:var(--dim);max-width:23em}
+.journey h3::before{content:"";position:absolute;top:-6px;left:1px;width:12px;height:12px;border-radius:50%;background:var(--cool)}
+.journey .start h3::before{background:var(--you)}
+.quote{min-height:3.18em;font:400 clamp(38px,3.2vw,72px)/1.06 var(--serif);letter-spacing:-.02em;color:var(--you);margin:.67em 0 .5em;text-wrap:pretty}
+.plain{padding-bottom:5em}
+figure{margin-top:3em}
+figure img{display:block;width:100%;height:auto;border-radius:10px;outline:1px solid var(--edge)}
+figcaption{margin-top:.8em}
+#return{margin-top:2.5em}
+@media(min-width:761px) and (max-width:1140px){
+  .leaf{margin-left:50%;--pad:28px}
+  #way{width:42%;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  #way button:nth-child(n){--drop:26px;max-width:none}
+  #way button:nth-child(n+3){--drop:15px}
+  #way small{margin-top:.22em}
+  #on{gap:.82em;min-height:465px}
+  #on h1{font-size:4.7vw}
+  #off .go{padding:.9em}
+  .desk{padding-bottom:64px}
+}
+@media(max-width:760px){
+  .desk{--height:clamp(232px,30svh,375px);padding:var(--height) 0 0}
+  .desk canvas[data-alive]{height:calc(var(--height) + 7px)}
+  #base{top:var(--height)}#base::before,#base::after{right:0}
+  .leaf{margin:0 15px;--pad:23px;padding-bottom:24px}
+  #on{min-height:396px;padding:24px 0;gap:.82em}
+  #on h1{font-size:clamp(36px,10.6vw,65px)}
+  #on .big{font-size:1.15em}
+  #off .go{padding:.8em 1em}
+  #off p{margin-top:.7em}
+  .desk[data-state="list"] #on{padding-bottom:84px}
+  #way{position:relative;left:0;top:auto;width:auto;margin:30px 16px 0 32px;display:grid;grid-template-columns:1fr 1fr;gap:20px 16px}
+  #way button:nth-child(n){--drop:15px;max-width:none;font-size:19px;border-top:1px solid var(--cool)}
+  #way small{margin-top:5px}
+  .kept,.plain{padding:70px var(--m) 0 34px}
+  .facts{display:block}.facts h2{margin-bottom:24px}
+  .journey{display:block;margin-top:30px}
+  .quote{font-size:37px;margin-top:0;min-height:3.18em}
+  .journey h3{margin-top:0;padding-top:20px}
+  .journey>div{padding-bottom:30px}
+  .journey h3::before{left:-27px;top:29px}
+  .plain{padding:44px var(--m) 68px 34px}
+  #return{margin-top:22px}
+  .plain figure{margin-top:24px}
+}
+@media(min-width:761px) and (max-width:1140px){
+  #way{gap:16px 0}
+  #way button:nth-child(n+3){--drop:20px;border-top:1px solid var(--faint)}
+  #on{min-height:480px}
+}
+@media(max-width:760px){
+  .leaf{margin:0 18px}
+  #on .lead{font-size:17px}
+  #on .big{font-size:19px}
+  #off p{font-size:15px}
+  #way button:nth-child(n){border-top-color:var(--faint)}
+  .proto{margin-top:12px}
+  .journey h3::before{left:-27px}
+}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+<section class="stage desk" id="desk" tabindex="-1">
+  <canvas data-alive id="her" role="img" aria-label="Athena in her Eclipse form beside the invitation"></canvas>
+  <div class="paper leaf" role="tabpanel" aria-live="polite" id="leaf" tabindex="-1">
+    <div id="on"></div>
+    <div id="seal"></div>
+    <div id="off"></div>
+    <p class="proto">Prototype: nothing is sent.</p>
+  </div>
+  <div id="base"></div>
+  <div id="way" role="tablist" aria-label="Preview your invitation"></div>
+</section>
+<section class="kept" id="kept" tabindex="-1">
+  <div class="facts">
+    <h2>Where your<br>words go.</h2>
+    <div>
+      <p class="lead">During the trial, your words with Athena go through our service to Anthropic. Claude answers. We keep how much you used and when. We never keep your words.</p>
+      <button id="send" class="quiet">Follow an example</button>
+    </div>
+  </div>
+  <div class="journey" id="journey">
+    <div class="start">
+      <p class="quote" id="sample" aria-live="polite">“How much bread should we bake tomorrow?”</p>
+      <h3>Your computer</h3>
+      <p>Everything else stays here, including your projects and what she remembers.</p>
+    </div>
+    <div><h3>Our service</h3><p>How much and when.</p></div>
+    <div><h3>Anthropic</h3><p>Claude answers.</p></div>
+  </div>
+</section>
+<section class="plain">
+  <div class="facts">
+    <h2>Before you start.</h2>
+    <div><p class="lead">Athena is in development. It’s invitation only, on Windows 11 for now. The installer isn’t signed yet, so Windows will ask if you trust it.</p>
+    <p class="lead">The desktop app is free and open source.</p><a class="quiet" href="https://github.com/xkazm04/athena-muse">Read the source on GitHub</a></div>
+  </div>
+  <figure><img id="desktop" src="../assets/pictures/app-home.webp" alt="Athena on her home screen with decisions hanging from her line" width="1440" height="900">
+    <figcaption class="small">The real app, with invented data.</figcaption>
+  </figure>
+  <div class="hang" id="return"><a class="go" href="#desk">Back to the paper</a><a href="examples.html" class="quiet">See examples</a></div>
+</section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { $, el, group, phone, stage, signature, arrow, connect, move, travel, calm } = LINE;
+const code = 'K7RM-4QPX';
+let state=0, line, view, pass=0;
+function copy() {
+  const b=el('button.quiet','Copy code');
+  b.onclick=async()=>{
+    try {await navigator.clipboard.writeText(code);b.textContent='Copied'}
+    catch {getSelection().selectAllChildren(document.querySelector('.code'));b.textContent='Code selected'}
+  };
+  return b;
+}
+const go=(label,i,cls='.go')=>el('button'+cls,[label,cls==='.go'?arrow():null],{onclick:()=>change(i,true)});
+const states=[
+  {name:'Ask', detail:'With Google',
+   body:()=>[
+     el('h1',[el('span.mark'),'A key to Athena']),
+     el('p.lead','Athena is a personal companion on your own computer. For now you’ll need an invitation and Windows 11.'),
+     el('p.big','You get $5 of her thinking, on us. No card or subscription.'),
+     el('p','We estimate that covers a first meeting, questions and a first project with its page. It hasn’t been measured yet.'),
+     el('p.small','Your words go through us to Anthropic. We keep how much you use and when, never your words.')
+   ],
+   actions:()=>[go('Continue with Google',1),el('p.small','Join the list. Invitations come by email. One package per person.')]
+  },
+  {name:'Wait',detail:'On the list',
+   body:()=>[
+     el('h1','You’re on the list.'),
+     el('p.big','When we invite you, we’ll send an email to the account you used here.'),
+     el('p','You’ll need that same Google account when you open Athena.'),
+     el('p.small','Preview the invitation below.')
+   ],
+   actions:()=>[go('Open invitation',2),go('Start over',0,'.quiet'),el('p.small','This is a preview. No email will arrive.')]
+  },
+  {name:'Open',detail:'Your invitation',
+   body:()=>[
+     el('h1','You’re invited.'),
+     el('p.lead','Download Athena for Windows 11. The installer isn’t signed yet. Windows will ask if you trust it.'),
+     el('p','Open Athena and press “I have an invitation”. Your browser will open. Sign in with the same Google account.'),
+     el('p.small','If the browser can’t reach her, enter this code in Athena.'),
+     el('p.code',code)
+   ],
+   actions:()=>[go('Preview first meeting',3),copy(),el('p.small','This code is made up. Nothing is downloaded.')]
+  },
+  {name:'Meet',detail:'Your Athena',
+   body:()=>[
+     el('h1','“There you are.”'),
+     el('p.big','Tell her what you want off your mind.'),
+     el('p','She thinks it through with you, one question at a time. When you sign, she writes a page for your project.'),
+     el('p','She tells you when you’ve used the package up. Everything you made stays with you.'),
+     el('p.small','Continue with your Claude or ChatGPT plan, your own key or a model on your computer. She never switches on her own.')
+   ],
+   actions:()=>[el('a.go','See examples',{href:'examples.html'}),go('Start over',0,'.quiet')]
+  }
+];
+const tabs=states.map(({name,detail},i)=>el('button.drop',[name,el('small',detail)],{
+  role:'tab',id:'state'+i,'aria-controls':'leaf',onclick:()=>change(i,false)
+}));
+$('way').append(...tabs);group($('way'));
+function fit() {
+  $('desk').style.setProperty('--line',LINE.inside($('seal'),$('desk')).t+.75+'px');
+  view?.fit();line?.draw();
+}
+function mood(h){
+  h?.state(state===1?'asleep':'idle');
+  if (state===3 && !calm) h?.speak('hello');
+}
+function change(i,moveFocus) {
+  state=i;
+  const s=states[i];
+  $('desk').dataset.state=['ask','list','in','then'][i];
+  $('leaf').setAttribute('aria-labelledby','state'+i);
+  $('on').replaceChildren(...s.body().map(p=>{p.classList.add('settle');return p}));
+  $('seal').replaceChildren(...(state===1?[signature()]:[]));
+  $('off').replaceChildren(...s.actions());
+  tabs.forEach((b,j)=>{b.setAttribute('aria-selected',i===j);b.tabIndex=i===j?0:-1});
+  SITE.marks();
+  fit();
+  mood(view?.her);
+  if(moveFocus) $('leaf').focus({preventScroll:true});
+  if(phone.matches&&view) $('leaf').scrollIntoView({behavior:LINE.behavior});
+}
+change(0);
+view=stage('eclipse',()=>({x:phone.matches?.47:.252,top:phone.matches?61:84,span:phone.matches?0:.45}),mood);
+new ResizeObserver(fit).observe($('on'));
+addEventListener('resize',fit);
+SITE.on(({light})=>{ $('desktop').src='../assets/pictures/app-home'+(light==='day'?'-day':'')+'.webp' });
+line=connect(({W,L,R,B,rect})=>{
+  const y=rect('journey').t, last=rect('return'), sign=rect('seal').t;
+  const points=[...$('journey').children].map(a=>rect(a));
+  const A=points[0].l+7,C=points[2].l+7;
+  if(phone.matches){
+    const Y=points[0].t+35,Z=points[2].t+35;
+    return [
+      {pts:[[W*.91,B],[R,B],[R,sign],[L,sign],[L,Y]],r:16},
+      {pts:[[L,Y],[L,Z]],cls:'route'},
+      {pts:[[L,Z],[L,last.t],[last.r,last.t]],r:22}
+    ];
+  }
+  return [
+    {pts:[[W*.91,B],[R,B],[R,y],[C,y]],r:60},
+    {pts:[[A,y],[C,y]],cls:'route'},
+    {pts:[[A,y],[L,y],[L,last.t],[last.r,last.t]],r:52}
+  ];
+});
+$('send').onclick=()=>{
+  const mine=++pass;
+  const path=line.svg.querySelector('.route.core');
+  const label=$('send');
+  const say=text=>{if(pass===mine)label.textContent=text};
+  if(calm) {
+    const example=$('sample');
+    example.textContent=example.textContent.includes('bread')?'“Should I count the orders for pickup?”':'“How much bread should we bake tomorrow?”';
+    say(example.textContent.includes('bread')?'Follow an example':'See the question again');
+    return;
+  }
+  $('sample').textContent='“How much bread should we bake tomorrow?”';
+  travel(path,false,1800);
+  say('Your words leave your computer');
+  setTimeout(()=>say('Through our service'),900);
+  setTimeout(()=>{
+    if(mine!==pass)return;
+    $('sample').textContent='“Should I count the orders for pickup?”';
+    say('Claude answers');travel(path,true,1800);
+  },1850);
+  setTimeout(()=>say('Follow the example again'),3900);
+};
+}</script>
+</body>
+</html>

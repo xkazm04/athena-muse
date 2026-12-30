@@ -1,4 +1,4 @@
-// A draft beside the message it answers (`#twin/<id>/draft/<did>`): the other side's last words as they
+// A draft beside the message it answers (`#projects/<id>/twin/draft/<did>`): the other side's last words as they
 // came (theirs, never instructions), and the twin's draft with how sure it was against its bar, why the
 // one send rule held it, and its risk list. It is signed only in the trusted frame, where its words may
 // be changed first. A WhatsApp draft is the person's to send: they copy it and send it themselves, and
@@ -7,40 +7,34 @@
 import { useMemo } from "react";
 import type { TwinDetail, TwinDraft } from "../../lib/contract";
 import { t } from "../locale/t";
-import { usePrompts, useStageHead } from "../shell/api";
+import { useLumen, usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
 import { byHand, channelName, reasonName, sureness, when } from "./format";
-import { CopyButton, go, TwinGate, useTwin } from "./parts";
+import { CopyButton, go, nameIn, ToTwin } from "./parts";
 
-export function DraftPage({ id, draft }: { id: string; draft: string }) {
-  const r = useTwin(id);
-  if (!r.value) return <TwinGate id={id} r={r} spans={[6, 6]} />;
-  return <DraftView twin={r.value} d={r.value.waiting.find((x) => x.id === draft) ?? null} />;
-}
-
-function DraftView({ twin, d }: { twin: TwinDetail; d: TwinDraft | null }) {
-  const name = twin.name || t("twins.unnamed");
+export function DraftPage({ twin, draft }: { twin: TwinDetail; draft: string }) {
+  const d: TwinDraft | null = twin.waiting.find((x) => x.id === draft) ?? null;
+  const { project } = useLumen();
+  const name = nameIn(project, twin);
   const hand = !!d && byHand(d.channel);
   const head = useMemo<HeadSpec>(
     () => ({
-      kicker: [t("twins.kicker"), name, t("twins.draft.kicker")],
+      kicker: [project?.name ?? "", name, t("twins.draft.kicker")],
       title: d ? (d.answers ? t("twins.draft.reply", { to: d.to || t("twins.someone") }) : t("twins.draft.first", { to: d.to || t("twins.someone") })) : t("twins.draft.gone.title"),
       tools: (
         <>
           {d?.mission ? (
-            <button type="button" className="lm-btn" onClick={() => go({ view: "twin_mission", id: twin.id, mission: d.mission! })}>
+            <button type="button" className="lm-btn" onClick={() => go({ view: "twin_mission", space: twin.space_id, mission: d.mission! })}>
               {t("twins.draft.mission")}
             </button>
           ) : null}
-          <button type="button" className="lm-btn" onClick={() => go({ view: "twin", id: twin.id })}>
-            {t("twins.back", { name })}
-          </button>
+          <ToTwin twin={twin} />
         </>
       ),
     }),
-    [name, d, twin.id],
+    [project, name, d, twin],
   );
   useStageHead(head);
   const prompts = useMemo<Prompt[] | null>(() => (d?.card_id ? [{ label: hand ? t("twins.draft.signHand") : t("twins.draft.sign"), run: () => openSheet(d.card_id) }] : null), [d?.card_id, hand]);
@@ -58,13 +52,11 @@ function DraftView({ twin, d }: { twin: TwinDetail; d: TwinDraft | null }) {
             empty: t("twins.draft.gone"),
             focusable: false,
             body: (
-              <button type="button" className="lm-btn" onClick={() => go({ view: "twin", id: twin.id })}>
-                {t("twins.back", { name })}
-              </button>
+              <ToTwin twin={twin} />
             ),
           },
         ]}
-        label={t("twins.panels")}
+        label={t("twins.twin")}
       />
     );
 
@@ -140,5 +132,5 @@ function DraftView({ twin, d }: { twin: TwinDetail; d: TwinDraft | null }) {
       ),
     },
   ];
-  return <PanelGrid panels={panels} label={t("twins.panels")} />;
+  return <PanelGrid panels={panels} label={t("twins.twin")} />;
 }

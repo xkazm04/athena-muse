@@ -3,15 +3,32 @@
 // the person saw; the blueprint's tiles then turn into their panels' outlines in place while the Use
 // phase composes (`morph`).
 
+import { createElement } from "react";
 import * as api from "../../lib/api";
 import type { BuildUp, BuildUpSigned, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
+import { lumenRoute } from "../../main/route";
 import { useMain } from "../../main/store";
+import { PaperTwin } from "../interview/PaperTwin";
+import { useTwinOut } from "../interview/twinOut";
 import { comma } from "../locale/format";
 import { t } from "../locale/t";
+import { closeSheet } from "../shell/state";
 import type { SignItem } from "../shell/types";
+import { openSetup } from "../twins/converse";
+import { openSigned } from "./session";
 
 export const signId = (b: BuildUp) => `access:${b.id}`;
+
+/** Signs the revision that was read, with the twin its paper proposes unless the person left it out. */
+export const signed = (b: BuildUp, rev: number): Promise<BuildUpSigned> =>
+  b.plan?.twin && useTwinOut.getState().of.has(b.id) ? api.signBuildUp(b.id, rev, false) : api.signBuildUp(b.id, rev);
+
+/** Where a signature leads: to its twin's setup when it made one, and else to the project. */
+export function goOn({ space, twin }: BuildUpSigned): void {
+  if (twin) void openSetup(space.id, twin);
+  else useMain.getState().navigate(lumenRoute(space.id, "use"));
+}
 
 /** The access signature as the trusted frame shows it; null until the build-up has one. A build-up that
  *  grows a project names that project (`project`), not the plan it replayed. */
@@ -29,6 +46,7 @@ export function accessItem(b: BuildUp, onSigned: (s: BuildUpSigned) => void, onS
       [t("journey.sign.access"), t("journey.sign.readOnly")],
       [t("journey.sign.sources"), sig.grants.map((g) => g.label).join(comma()) || t("journey.sign.none")],
       [t("journey.sign.builds"), t("journey.sign.panels", { n: tiles.length })],
+      ...(b.plan?.twin ? [[t("interview.paper.twin"), createElement(PaperTwin, { b, twin: b.plan.twin })] satisfies [string, unknown]] : []),
     ],
     checks: [
       ...sig.checks.map((text) => ({ text })),
@@ -40,8 +58,14 @@ export function accessItem(b: BuildUp, onSigned: (s: BuildUpSigned) => void, onS
     simulated: b.simulated,
     onSign: async () => {
       try {
-        const signed = await api.signBuildUp(b.id, sig.rev);
-        onSigned(signed);
+        const made = await signed(b, sig.rev);
+        onSigned(made);
+        // the way the build-up's page goes on, with the twin's setup at its end instead of the project
+        if (made.twin)
+          openSigned(made.space.id, () => {
+            closeSheet();
+            goOn(made);
+          });
         return t("journey.sign.done");
       } catch (e) {
         if (e instanceof DaemonError && e.error === "review_stale") {

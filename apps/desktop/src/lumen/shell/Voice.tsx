@@ -16,6 +16,10 @@ import { useAim, type Aim } from "./attention";
 import { Seal } from "./parts";
 import { fitWholeLines } from "./lines";
 import { useLayers, useSheet } from "./state";
+import { toHash } from "../../main/route";
+import { runTurn } from "./turn";
+import { TrialEnded } from "../trial/Ended";
+import { endOf } from "../trial/words";
 import { finishTyping, stoodWhole, useAway, useThreadSpeaks, useVoice } from "./words";
 import { ReadControls } from "../voice/Mic";
 import { Remembered } from "../places/Remembered";
@@ -39,8 +43,9 @@ function Why() {
 /** The words, typed so far and the rest held in place, so the reply never changes size while she types.
  *  They come through the prose door (ui/Prose.tsx) as one run of lines in this paragraph: no mark of
  *  markdown shows, a table reads a line per row, and a clamp or a whole-line fit counts every line. */
-function Line({ clampRef }: { clampRef?: Ref<HTMLParagraphElement> }) {
-  const full = useVoice(wordsOf);
+function Line({ clampRef, bare = false }: { clampRef?: Ref<HTMLParagraphElement>; /** Only what the person asked. */ bare?: boolean }) {
+  const said = useVoice(wordsOf);
+  const full = bare ? "" : said;
   const shown = useVoice((s) => s.shown);
   const you = useVoice((s) => s.you);
   const failed = useVoice((s) => s.failed);
@@ -56,6 +61,13 @@ function Line({ clampRef }: { clampRef?: Ref<HTMLParagraphElement> }) {
       </bdi>
     </p>
   );
+}
+
+/** The free trial ended under her reply in a project: how to go on stands where the reason would. */
+function Ways({ end }: { end: "used_up" | "little" }) {
+  const you = useVoice((s) => s.you);
+  const where = useVoice((s) => s.where);
+  return <TrialEnded end={end} again={you ? () => void runTurn(you, where ?? undefined) : undefined} />;
 }
 
 /** A reply counts as read once it stood here whole, in a window that could be seen. */
@@ -76,14 +88,24 @@ function useStood(): void {
   }, [seq, whole, talked]);
 }
 
-/** Her seal, her name, what she is doing, and her words. */
-export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; clampRef?: Ref<HTMLParagraphElement> }) {
+/** The same where there is room for a line alone. */
+const WaysLink = () => (
+  <a className="lm-link" href={toHash({ view: "settings", item: "engine" })}>
+    {t("trial.way_on")}
+  </a>
+);
+
+/** Her seal, her name, what she is doing, and her words. `roomy`: what is to be chosen under them has room here. */
+export function VoiceBody({ compact = false, roomy = false, clampRef }: { compact?: boolean; roomy?: boolean; clampRef?: Ref<HTMLParagraphElement> }) {
   const speaking = useVoice((s) => s.speaking);
   const doing = useVoice((s) => s.doing);
   const simulated = useVoice((s) => s.simulated);
   const typing = useVoice((s) => s.shown < s.full.length);
   const lost = useVoice((s) => s.lost);
   const remembered = useVoice((s) => s.remembered);
+  const ways = useVoice((s) => (s.failed && !s.speaking ? endOf(s.code) : null));
+  // the reason alone is no words of hers: the ways on say it
+  const words = useVoice((s) => s.full !== s.why);
   useStood();
   return (
     <div className="lm-voice" data-speaking={speaking ? "" : undefined} data-compact={compact ? "" : undefined}>
@@ -106,9 +128,10 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
           <ReadControls />
         </div>
         <Named>
-          <Line clampRef={clampRef} />
+          <Line clampRef={clampRef} bare={ways !== null && roomy && !words} />
         </Named>
-        <Why />
+        {ways ? roomy ? <Ways end={ways} /> : <WaysLink /> : null}
+        {ways && roomy ? null : <Why />}
         {remembered.map((m) => (
           <Remembered key={m.id} memory={m} />
         ))}
@@ -218,6 +241,7 @@ export function Bubble({ slotted = false }: { slotted?: boolean }) {
   const [closed, setClosed] = useState(false);
   const [hover, setHover] = useState(false);
   const away = useAway(); // another project's words wait there
+  const ways = useVoice((s) => s.failed && endOf(s.code) !== null); // something is to be chosen in it
   const empty = (!full && !you) || away;
 
   // Her next reply opens it again, folded or hidden.
@@ -229,10 +253,10 @@ export function Bubble({ slotted = false }: { slotted?: boolean }) {
   // A finished reply comes to rest in the dock after a while, the longer the reply the later, even while
   // the lens still marks what she pointed at: the bubble covers a panel only while she speaks.
   useEffect(() => {
-    if (speaking || empty || hover) return;
+    if (speaking || empty || hover || ways) return;
     const tm = setTimeout(() => setFolded(true), foldAfter(full));
     return () => clearTimeout(tm);
-  }, [speaking, empty, hover, full, seq]);
+  }, [speaking, empty, hover, full, seq, ways]);
 
   // Opening a layer or the signature sheet is the reader's own move: a finished reply steps aside at once.
   useEffect(() => {
@@ -302,7 +326,7 @@ export function Bubble({ slotted = false }: { slotted?: boolean }) {
     return () => window.removeEventListener("resize", place);
   });
 
-  if (slot) return empty ? null : createPortal(<VoiceBody />, slot);
+  if (slot) return empty ? null : createPortal(<VoiceBody roomy />, slot);
   if (empty || slotted) return null;
   return (
     <div
@@ -319,7 +343,7 @@ export function Bubble({ slotted = false }: { slotted?: boolean }) {
       onBlur={() => setHover(false)}
     >
       <i ref={tailRef} className="lm-tail" aria-hidden="true" />
-      <VoiceBody />
+      <VoiceBody roomy />
       <button
         type="button"
         className="lm-bx"

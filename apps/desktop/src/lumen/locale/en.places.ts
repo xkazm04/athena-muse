@@ -42,8 +42,6 @@ export const places = {
   "places.home.memory.line": "{facts} facts and {episodes} exchanges Athena keeps outside your projects.",
   "places.home.memory.unknown": "What Athena keeps outside your projects.",
   "places.home.memory.open": "Open what she knows of you",
-  "places.home.elsewhere": "Twins and Settings",
-  "places.home.elsewhere.line": "Your twins, your devices and Settings, each on a page of its own.",
   "places.home.prompt.waiting": "What waits on me?",
   "places.home.prompt.start": "Start a project",
   "places.home.prompt.know": "What do you know about me?",

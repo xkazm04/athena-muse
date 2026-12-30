@@ -20,7 +20,6 @@ const OWN: Partial<Record<StepId, readonly string[]>> = {
   manner: ["Kinder.", "Warmer.", "Plainer.", "Shorter.", "Longer.", "This is right."],
   candour: ["Push back.", "Say it once.", "Go along."],
   hear: ["We talk.", "Only text."],
-  twin: ["That's me.", "Shorter.", "Warmer."],
 };
 /** The ears compare a sound with every one of these. */
 const MOST = 60;

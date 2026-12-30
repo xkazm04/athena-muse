@@ -28,17 +28,16 @@ export interface Picks {
   manner?: MannerPick;
   candour?: CandourPick;
   hear?: HearNow;
-  twin?: "yes";
 }
 /** How the two of them talk every day: both aloud, only she aloud, through ChatGPT, or in writing. */
 export type HearPick = "here" | "half" | "openai" | "text";
 /** The same as the settings may have it. `ear` is on no card: she listens on this computer, and writes back. */
 export type HearNow = HearPick | "ear";
-export type EnginePick = "claude" | "chatgpt" | "key" | "local";
+export type EnginePick = "claude" | "chatgpt" | "key" | "local" | "invite";
 /** In a showcase window only the simulated engine may answer, and everything it writes says so (ADR 0098). */
 export type MindPick = EnginePick | "simulated";
 
-const isEnginePick = (v: string): v is EnginePick => v === "claude" || v === "chatgpt" || v === "key" || v === "local";
+const isEnginePick = (v: string): v is EnginePick => v === "claude" || v === "chatgpt" || v === "key" || v === "local" || v === "invite";
 const isLightPick = (v: string): v is LightPick => v === "sun" || v === "night" || v === "dusk" || v === "day";
 const isCandour = (v: string): v is CandourPick => v === "push" || v === "once" || v === "along";
 const isHear = (v: string): v is HearPick => v === "here" || v === "half" || v === "openai" || v === "text";
@@ -90,6 +89,7 @@ const PICK_OF: Partial<Record<EngineId, MindPick>> = {
   codex: "chatgpt",
   claude_api: "key",
   openai_api: "key",
+  athena_trial: "invite",
   local: "local",
   scripted: "simulated",
 };
@@ -106,7 +106,6 @@ const SHARE: Partial<Record<StepId, number>> = {
   manner: 0.1,
   candour: 0.08,
   hear: 0.1,
-  twin: 0.05,
 };
 
 const PART: Partial<Record<StepId, LabelId>> = {
@@ -117,7 +116,6 @@ const PART: Partial<Record<StepId, LabelId>> = {
   manner: "tone",
   candour: "tone",
   hear: "hear",
-  twin: "twin",
 };
 
 export interface Her {
@@ -199,8 +197,8 @@ export function createHer(m: Meet): Her {
       case "engine": {
         if (!picks.engine) return null;
         if (picks.engine === "simulated") return { value: t("meet.engine.simulated") };
-        const mark: MarkId = picks.engine === "claude" ? "claude" : picks.engine === "chatgpt" ? "openai" : picks.engine === "key" ? "key" : "local";
-        const value = picks.engine === "key" && m.cap ? t("meet.engine.key.cap", { cap: wholeUsdOf(m.cap) }) : t(`meet.engine.${picks.engine}` as MessageKey);
+        const mark: MarkId = picks.engine === "claude" ? "claude" : picks.engine === "chatgpt" ? "openai" : picks.engine === "key" ? "key" : picks.engine === "invite" ? "theta" : "local";
+        const value = picks.engine === "key" && m.cap ? t("meet.engine.key.cap", { cap: wholeUsdOf(m.cap) }) : t(picks.engine === "invite" ? "meet.engine.invite.set" : (`meet.engine.${picks.engine}` as MessageKey));
         return { value, mark };
       }
       case "voice":
@@ -219,8 +217,6 @@ export function createHer(m: Meet): Her {
         const mark = ({ here: "talk", half: "tell", openai: "openai", text: "type", ear: "ear" } as const)[picks.hear];
         return { value: t(`meet.hear.set.${picks.hear}`), mark };
       }
-      case "twin":
-        return picks.twin ? { value: t("meet.twin.set") } : null;
       default:
         return null;
     }
@@ -286,7 +282,6 @@ export function createHer(m: Meet): Her {
     else if (step === "manner" && isManner(id)) picks.manner = id;
     else if (step === "candour" && isCandour(id)) picks.candour = id;
     else if (step === "hear" && (isHear(id) || id === "ear")) picks.hear = id;
-    else if (step === "twin" && id === "yes") picks.twin = "yes";
   }
 
   /** How she looks and sounds with it. */
@@ -407,7 +402,6 @@ export function createHer(m: Meet): Her {
       if (m.kept.did.includes("manner")) picks.manner = mannerOf(w);
       if (m.kept.did.includes("candour")) picks.candour = candourOf(w);
       if (m.kept.did.includes("hear")) picks.hear = hearOf(view.tone);
-      if (m.kept.did.includes("twin") && !m.kept.later.includes("twin")) picks.twin = "yes";
       if (m.kept.did.includes("voice") && m.kept.voice) picks.voice = m.kept.voice;
       const engine = m.engine ? enginePickOf(m.engine) : null;
       if (m.kept.did.includes("engine") && engine) picks.engine = engine;
@@ -427,7 +421,7 @@ export function createHer(m: Meet): Her {
     names() {
       const { labels } = m.view.getState();
       const next = { ...labels };
-      for (const id of Object.keys(next) as LabelId[]) if (!next[id].at && id !== "habit") next[id] = { ...next[id], at: "open" };
+      for (const id of Object.keys(next) as LabelId[]) if (!next[id].at) next[id] = { ...next[id], at: "open" };
       m.view.setState({ labels: next });
     },
     dark() {
@@ -436,7 +430,7 @@ export function createHer(m: Meet): Her {
     },
     label(id, what) {
       if (what === "open") patch(id, { ...NO_LABEL, at: "open" });
-      else if (what === "later") patch(id, { at: "later", value: t(id === "twin" ? "meet.twin.no" : "meet.label.later"), mark: undefined });
+      else if (what === "later") patch(id, { at: "later", value: t("meet.label.later"), mark: undefined });
       else patch(id, { at: "set", value: what.value, mark: what.mark });
     },
     lit(id, ms = 1800) {

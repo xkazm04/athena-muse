@@ -22,7 +22,7 @@ export const PAGES: Record<StageKey, Known> = {
   avatar: { blueprint: "none", her: "seat", entrance: "own" },
   making: { blueprint: "none", her: "seat", entrance: "own" },
   lab: { blueprint: "none", her: "corner", entrance: "parts" },
-  twins: { blueprint: "none", her: "corner", entrance: "parts" },
+  twin: { blueprint: "none", her: "corner", entrance: "parts" },
   build: { blueprint: "key", her: "corner", entrance: "parts" },
   use: { blueprint: "panels", her: "corner", entrance: "parts" },
   develop: { blueprint: "none", her: "corner", entrance: "parts" },

@@ -6,7 +6,7 @@ import type { Kept, StepId } from "../kept";
 import { begun, meet, type How } from "../testing/room";
 
 const WISH = { text: "I want to sell my car.", short: "sell my car", picture: "own" as const };
-const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear", "twin"];
+const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
 const at = (step: StepId, kept: Partial<Kept> = {}, how: How = {}): How => ({ ...how, kept: { name: "Alex", wish: WISH, awake: true, at: step, did: ORDER.slice(0, ORDER.indexOf(step)), ...kept } });
 
 describe("the button at the top", () => {
@@ -61,7 +61,7 @@ describe("skip the rest", () => {
     expect(room.said).toContain("g.decide");
     expect(room.said).not.toContain("f.q");
     expect(room.meanings.at(-1)!.is).toEqual({ kind: "skip", all: true });
-    expect(room.kept).toMatchObject({ done: true, later: ["twin"] });
+    expect(room.kept).toMatchObject({ done: true, later: [] });
     expect(room.kept.did).toEqual(expect.arrayContaining(["light", "form", "manner", "candour", "hear"]));
     expect(room.page.ended).toEqual({ at: "page", words: WISH.text, begun: true });
   });

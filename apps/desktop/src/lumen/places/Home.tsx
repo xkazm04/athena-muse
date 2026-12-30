@@ -193,18 +193,17 @@ export function HomePanels() {
 
   const elsewhere: PanelDef = {
     id: "elsewhere",
-    title: t("places.home.elsewhere"),
+    title: t("pages.beside"),
     span: 8,
     focusable: false,
     state: "ready",
     body: (
       <div className="lm-pl-stack">
         <div className="lm-pl-actions">
-          <Go to={{ view: "twins" }} label={t("pages.twins")} />
           <Go to={{ view: "settings", item: "devices" }} label={t("pages.devices")} />
           <Go to={{ view: "settings", item: null }} label={t("pages.settings")} />
         </div>
-        <ClampLine text={t("places.home.elsewhere.line")} />
+        <ClampLine text={t("pages.beside.line")} />
       </div>
     ),
   };

@@ -101,7 +101,9 @@ KINDS = ("table", "checklist", "timeline")
 #: The tools the talk is not offered: the parts are built beside her words.
 NOT_TALK = frozenset({"show_blocks", "record_put"})
 #: Engines whose `complete` with no tools is already one stateless call with no tools.
-COMPLETES_PLAIN: frozenset[EngineId] = frozenset({"muse", "claude_api", "openai_api", "local"})
+COMPLETES_PLAIN: frozenset[EngineId] = frozenset(
+    {"muse", "claude_api", "openai_api", "athena_trial", "local"}
+)
 #: Outside material the parts could not see: an address in the person's words.
 LINK = re.compile(r"(https?://|www\.)\S+", re.I)
 #: A slot's id: the daemon's, from its title.

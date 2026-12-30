@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateProbe, EngineOption } from "../../../lib/contract";
 import type { Kept } from "../kept";
-import { engines, settings } from "../testing/daemon";
+import { engines, invited, settings, TAKEN } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
 import { commandsIn, stateOf } from "./engine";
 
@@ -180,15 +180,124 @@ describe("a key of their own", () => {
   });
 });
 
+describe("an invitation", () => {
+  const withOne = (over: Parameters<typeof invited>[0] = {}): How => ({ kept: known, daemon: { view: settings([...engines({ claude_code: { readiness: "not_installed" } }), invited(over)]) } });
+  const asked = async (how = withOne()) => {
+    const room = await begun(how);
+    await room.asked("engine", "invite");
+    await room.press("invite");
+    await room.hangs("invite");
+    await room.pass(100);
+    return room;
+  };
+
+  it("is a fifth card only where there is a service it can be taken to, and she does not push it", async () => {
+    const without = await begun(withEngines({}));
+    await without.asked("engine", "claude");
+    expect(without.cards).toEqual(["claude", "chatgpt", "key", "local"]);
+    const room = await begun(withOne());
+    await room.asked("engine", "invite");
+    expect(room.cards).toEqual(["claude", "chatgpt", "key", "local", "invite"]);
+    expect(cards(room).invite).toMatchObject({ title: "I have an invitation", mark: "theta", suggested: false });
+  });
+
+  it("opens the browser at once, waits and says so, and goes on like the others", async () => {
+    const room = await asked();
+    expect(room.daemon.told("askTrial")).toHaveLength(1);
+    expect(room.deck).toMatchObject({ kind: "invite", waiting: true, problem: "" });
+    expect(room.said).toContain("e.invite");
+    room.daemon.tellTrial(TAKEN);
+    await room.hangs("paper");
+    expect(room.said).toContain("e.there");
+    expect(room.view.labels.mind).toMatchObject({ value: "An invitation", mark: "theta" });
+    expect(room.daemon.told("choose")).toEqual([]); // that happens with the first message, once it is signed
+    await room.sign();
+    await room.until(() => room.kept.awake, "her eyes");
+    expect(room.daemon.told("choose")).toEqual([{ engine: "athena_trial" }]);
+  });
+
+  it("takes a typed code, on its card or at the foot", async () => {
+    const card = await asked();
+    card.meeting.deck({ do: "code", code: "ABCD-2345" });
+    await card.hangs("paper");
+    expect(card.daemon.told("trialCode")).toEqual(["ABCD-2345"]);
+    const foot = await asked();
+    await foot.type("abcd 2345");
+    await foot.hangs("paper");
+    expect(foot.daemon.told("trialCode")).toEqual(["abcd 2345"]);
+  });
+
+  it("says each failure in the daemon's words, and can be tried again", async () => {
+    const room = await asked();
+    room.daemon.refuse.trialCode = "That code did not work.";
+    room.meeting.deck({ do: "code", code: "ABCD-2345" });
+    await room.until(() => room.said.includes("e.invite.no"), "her words for it");
+    expect(room.deck).toMatchObject({ kind: "invite", problem: "That code did not work.", busy: false });
+    delete room.daemon.refuse.trialCode;
+    room.meeting.deck({ do: "code", code: "ABCD-2346" });
+    await room.hangs("paper");
+  });
+
+  it("says why the browser came back with nothing, and opens it once more", async () => {
+    const room = await asked();
+    room.daemon.tellTrial({ reason: "x", reason_code: { code: "trial.refused.not_invited", values: {} } });
+    await room.until(() => room.said.includes("e.invite.no"), "her words for it");
+    expect(room.deck).toMatchObject({ waiting: false, problem: "This Google account has no invitation yet." });
+    room.meeting.deck({ do: "open" });
+    await room.pass(100);
+    expect(room.deck).toMatchObject({ waiting: true, problem: "" });
+  });
+
+  it("is waited for no more when they take another one", async () => {
+    const room = await asked();
+    room.meeting.deck({ do: "other" });
+    await room.asked("engine", "invite");
+    expect(room.daemon.told("unaskTrial")).toHaveLength(1);
+  });
+
+  it("that was taken here before is used without the browser", async () => {
+    const room = await begun(withOne({ readiness: "ready", reason: undefined }));
+    await room.asked("engine", "invite");
+    expect(room.said.at(-1)).toBe("e.q.invite");
+    await room.press("invite");
+    await room.hangs("paper");
+    expect(room.daemon.told("askTrial")).toEqual([]);
+  });
+
+  it("on this computer only, is closed with the reason", async () => {
+    const room = await begun(withOne({ readiness: "refused", reason: "Local-only is on." }));
+    await room.asked("engine", "invite");
+    expect(cards(room).invite).toMatchObject({ closed: true });
+  });
+
+  it("the paper says what stands between and what is kept there", async () => {
+    const how = withOne({ readiness: "ready", reason: undefined });
+    const room = await begun(how);
+    const plain = room.daemon.preview.bind(room.daemon);
+    room.daemon.preview = async (id, text, model) => {
+      const p = await plain(id, text, model);
+      return { ...p, sent: { ...p.sent, to: "Our service, then Anthropic", kept: "What each call cost, never a word." } };
+    };
+    await room.asked("engine", "invite");
+    await room.press("invite");
+    await room.hangs("paper");
+    const rows = room.deck?.kind === "paper" ? room.deck.rows : [];
+    expect(rows.find((r) => r.term === "It goes to")!.text).toBe("Our service, then Anthropic");
+    expect(rows.at(-1)).toMatchObject({ term: "From then on" });
+    expect(rows.at(-1)!.text).toMatch(/^I think with Claude through our service, .*The service keeps what each call cost, never a word of it$/);
+  });
+});
+
 describe("what the daemon says about an engine", () => {
   const o = (over: Partial<EngineOption>): EngineOption => ({ ...engines()[0]!, ...over });
-  it("becomes one of six states", () => {
+  it("becomes one of seven states", () => {
     expect(stateOf(undefined)).toBe("closed");
     expect(stateOf(o({}))).toBe("ready");
     expect(stateOf(o({ sign_in: "signed_out" }))).toBe("out");
     expect(stateOf(o({ sign_in: "unknown" }))).toBe("unread");
     expect(stateOf(o({ readiness: "not_installed" }))).toBe("missing");
     expect(stateOf(o({ readiness: "no_key" }))).toBe("nokey");
+    expect(stateOf(o({ readiness: "no_pass" }))).toBe("nopass");
     expect(stateOf(o({ readiness: "refused" }))).toBe("closed");
     expect(stateOf(o({ readiness: "planned" }))).toBe("closed");
   });

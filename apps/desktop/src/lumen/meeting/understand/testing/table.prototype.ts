@@ -145,10 +145,4 @@ export const PROTOTYPE: Table = {
     text: i will type
     later: later
   `,
-  twin: `
-    gmail: Gmail.
-    slack: slack
-    no: Not now.
-    skip: Skip the twin for now.
-  `,
 };

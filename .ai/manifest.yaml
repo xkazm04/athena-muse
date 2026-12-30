@@ -25,7 +25,7 @@ capabilities:
   typecheck:
     command: pnpm -C apps/desktop typecheck && uv run mypy
   lint:
-    command: pnpm -C apps/desktop lint && uv run ruff check src tests && uv run ruff format --check src tests
+    command: pnpm -C apps/desktop lint && uv run ruff check src tests services && uv run ruff format --check src tests services
   contract:
     command: uv run python scripts/contract_ts.py
   contract-check:

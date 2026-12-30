@@ -10,7 +10,7 @@ import type { PartNow } from "./meet";
 import { madeOf, wordsFor } from "./work";
 
 const WISH = { text: "I want to sell my car.", short: "sell my car", picture: "own" as const };
-const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear", "twin"];
+const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
 const at = (step: StepId, kept: Partial<Kept> = {}, how: How = {}): How => ({ ...how, kept: { name: "Alex", wish: WISH, awake: true, at: step, did: ORDER.slice(0, ORDER.indexOf(step)), ...kept } });
 const part = (id: string, is: PartNow["at"], as: PartNow["as"] = "list"): PartNow => ({ id, title: id, holds: `What ${id} holds`, as, at: is });
 /** She is woken by the message they sign, and has said her first thought. */

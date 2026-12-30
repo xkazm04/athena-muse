@@ -14,8 +14,26 @@ ctx.window = ctx;
 vm.createContext(ctx);
 for (const f of ["engine.js", "paths.js", "intakes.js"]) vm.runInContext(readFileSync(join(DIR, f), "utf8"), ctx);
 const intakes = ctx.W.goldenIntakes;
+// The twin a path proposes (ADR 0207). The concept is older than that, so it is said here, for the
+// paths that write to people as the person time and again.
+const twins = {
+  "support-inbox": {
+    why: "A twin of yours could answer the routine questions in your support inbox, in your own words (simulated).",
+    channels: ["gmail"],
+  },
+  "unpaid-invoices": {
+    why: "A twin of yours could write the reminders to your clients, friendly first and firmer later (simulated).",
+    channels: [],
+  },
+  "trade-fair-leads": {
+    why: "A twin of yours could write the follow-ups to the people you met, in your own words (simulated).",
+    channels: [],
+  },
+};
+for (const id of Object.keys(twins)) if (!ctx.W.golden.paths.some(p => p.id === id)) throw new Error(`there is no path ${id} for a twin`);
 // A question answered by looking at material keeps its golden kind; `intake` says how it is drawn.
 const paths = ctx.W.golden.paths.map(p => {
+  if (twins[p.id]) p = { ...p, twin: twins[p.id] };
   const own = intakes[p.id];
   if (!own) return p;
   for (const id of Object.keys(own)) if (!p.questions.some(q => q.id === id)) throw new Error(`intakes.js: ${p.id} has no question ${id}`);

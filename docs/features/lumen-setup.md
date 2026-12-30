@@ -1,7 +1,8 @@
 # The setup - the first run's settings by hand, in Lumen
 
 Built 2026-12-22 (the port's wave 1, the setup track). Design: the Lumen prototype's setup in
-`docs/concepts/next-gen-ui/` (`DESIGN.md` "First run: setting up Athena"). Decision: ADR 0090.
+`docs/concepts/next-gen-ui/` (`DESIGN.md` "First run: setting up Athena"). Decision: ADR 0090. Since 2026-12-30 it asks
+about the engine and the tone only: a [twin](lumen-twins.md) belongs to a project (ADR 0210).
 
 ## What it does
 
@@ -29,15 +30,6 @@ changes by opening it.
   reply shows them, and the dials can be adjusted by hand. Whether she talks, in which voice and at what
   pace, and what hears you (this computer, your ChatGPT plan, or typing only) follow; your computer's own
   speech service is shown as planned with its reason.
-- **Twin (optional).** A voice of your own for email (Gmail, or Outlook on your own Microsoft app) and
-  chat (Slack on your own app's token, or WhatsApp from a chat you exported and dropped in): the
-  account, the messages it learns from, the traits it read (each kept or dropped), the topics that ask
-  you first, and a signature. On WhatsApp every draft is yours to send by hand, and the setup says so.
-  The mirror behind the question shows each channel's account, message and draft. The accounts offered
-  are the ones `GET /connectors` lists (one it does not list says so); Outlook's or Slack's examples are
-  read by adding that line to the twin (`POST /twins/{id}/channels`), and a WhatsApp chat goes to
-  `POST /twins/{id}/import` (the contract's `ImportBody` and `ChatImport`), all through `channels.ts`
-  (ADR 0097). The topics that ask first are rules on Gmail, Outlook or Slack.
 - **The summary** names what is set, what is left at its default, and what to revisit; Start opens the
   first project.
 - **Her voice lines** (voicelines). Every line she says in the setup has a voice line beside its text,
@@ -68,12 +60,12 @@ changes by opening it.
 
 - `apps/desktop/src/lumen/setup/`: the stage (`SetupStage.tsx`), the question card and summary
   (`card.tsx`), the blueprint (`world.tsx`), the shared question kinds (`kinds.tsx`), one file per phase
-  (`engine.tsx`, `tone.tsx`, `twin.tsx`), the walk kept on this computer (`walk.ts`), the runner
-  (`run.ts`), the daemon reads (`daemon.ts`), the voice and channel adapters (`voice.ts`, `channels.ts`),
+  (`engine.tsx`, `tone.tsx`), the walk kept on this computer (`walk.ts`), the runner
+  (`run.ts`), the daemon reads (`daemon.ts`), the voice adapter (`voice.ts`),
   the Arabic (`arabic.ts`)
   and the sheet (`setup.css`). Words are `setup.*` in `lumen/locale/en.setup.ts`.
 - The daemon keeps every setting: the engine, the key, the cap (`GET POST /spend`), the tone
-  (`POST /settings/tone`) and the twin. Only the walk itself (who decided, what was marked Not sure yet)
+  (`POST /settings/tone`). Only the walk itself (who decided, what was marked Not sure yet)
   stays in the window.
 - Voice (ADR 0069) is reached through `lib/api.ts`, its state kept in one store with the dock
   (`lumen/voice/status.ts`, ADR 0096): `GET /voice`, `POST DELETE /voice/install` (the size stated before
@@ -95,8 +87,7 @@ answers are overwritten by what is in force, so a setup opened again starts from
 counts as the engine phase done, and confirming without a change writes nothing (not even a pace between two of
 the setup's five). A monthly limit changed with the engine already in force is stored when it is picked, a refusal
 keeping the question open; at a first signature the limit is stored before the engine is chosen, so a refused one
-chooses nothing. Skipping the tone stores and forgets nothing, and says what stays. A twin whose project was erased
-is forgotten by the walk. A test result, and a held switch, belong to the engine, account, key and model they
+chooses nothing. Skipping the tone stores and forgets nothing, and says what stays. A test result, and a held switch, belong to the engine, account, key and model they
 were for and go when one changes; a test that failed or was not run is said on the signature and stays on the
 summary until one passes. A key replaced in Settings, not here, looks the same to the setup: not told apart.
 The setup does not trap: the suggestion is an account ready here (a plan, then a kept key, then the model on this
@@ -104,9 +95,7 @@ computer when its server lists one), and with none ready there is none and no De
 be left for later in one press, which skips the setup or keeps the engine in force; "Check again" asks the program
 itself through a preview, past the answer the daemon keeps 15 s; the focus moves to each new question. A plan
 account switched among several in Settings looks the same to a kept test result: not told apart.
-A twin learned and signed here drafts nothing yet, and the setup says so: its row names what is left (its page's
-questions, one rehearsal, or issuing it, read from the twin itself) and opens that page; "Everything is set" is
-said only of a live one. An answer belongs to its run: one that lands after the phase was opened again moves nothing.
+An answer belongs to its run: one that lands after the phase was opened again moves nothing.
 
 **Her voice lines are her own, shorter than her text** ([voice](voice.md#decisions) holds the whole
 decision). In the setup:
@@ -122,9 +111,6 @@ decision). In the setup:
 - **Never longer than the text, and nothing a voice reads badly**: no bracket, colon, symbol, list or
   figure (an amount is a slot said in words: "25 dollars a month"), and a slot only where the text has it.
   A number with its measurement stays on screen ("about two minutes (est.)" is not said).
-- **The twin's voice step had no line of its own.** It said "You told it", the label of a trait the person
-  gave; it now says "That's chat. Now email, which usually reads differently." when email follows, else
-  "That's its voice. Now the limits: what it should never do alone.", as the prototype has it.
 - **A stage's first line is read** once it settles, also when the stage opens before the shell follows her
   replies, so the setup's greeting is heard on a window that opens straight into the setup. Its voice line
   is worded when it is said, not when it is shown: the setup greets before her settings arrive, and a
@@ -139,17 +125,15 @@ decision). In the setup:
   line in English and Arabic.
 - Driven in Chromium at 1366 × 768 and 1280 × 720 with speaking on (voicelines), the audio player stubbed and
   each line asked of `POST /voice/say` recorded against the words shown: the engine's greeting, deciding
-  for the person, a dock prompt, the tone's and the twin's greetings each said as their voice line, shorter
-  than the text and with no bracket, symbol or list; the twin's greeting at gist and plain ("A twin drafts
-  as you.") and at full and warm, read from the tone the daemon keeps although the setup greets before it
-  arrives (the walk found it said the friendly line; fixed). Nothing under 12 px, nothing cut or outside
+  for the person, a dock prompt and the tone's greeting (the twin's too, then) each said as their voice line, shorter
+  than the text and with no bracket, symbol or list. Nothing under 12 px, nothing cut or outside
   the window, 0 console errors from the app, 0 requests beyond loopback.
 - `lumen/setup/setup.test.tsx`, her voice lines: the voice line spoken and the text shown whole with
   "Said in short"; full and warm, gist and plain; every line said in a walk with a voice line no longer
   than its text.
 - `lumen/setup/setup.test.tsx`, what is in force: the summary against a walk that says otherwise, the reading
   state, an engine chosen in Settings, a second opening that writes nothing, a refused limit in a review and at the
-  signature, the tone skipped after a choice, an erased twin. Not tried in a browser.
+  signature, the tone skipped after a choice. Not tried in a browser.
 - `lumen/setup/setup.test.tsx` and `short.test.ts`, the way through: the sign-in command copied and checked
   again, the suggestion with a plan, a key, only the local model or nothing ready, local-only, leaving for later,
   Enter and the digits, the focus, the greeting's two faults (read from the sheet). Not tried in a browser, with a
@@ -157,9 +141,7 @@ decision). In the setup:
 - `lumen/setup/setup.test.tsx`: the greeting, the engine matrix with a planned cell and its reason,
   Decide for me, B and the pill, hearing through the tone, stored once in the voice, with the system
   service planned, voice's
-  download with its size, the summary's Revisit later; the accounts `GET /connectors` lists (one it does
-  not list says so), Slack's token, Slack's examples read by adding Slack to the twin, WhatsApp's import
-  (who is in the chat, then the person's own messages), an export the daemon refuses.
+  download with its size, the summary's Revisit later; a walk that had stopped at the twin going on at the summary.
 - `main/firstRun.test.ts`, `main/App.test.tsx`: the first run opens the meeting and an address of the setup stays the
   setup, Skip keeps it shut, a signed engine step keeps it shut.
 - The stylesheet gates (`lumen/gates/`): logical properties, palette tokens, type of 12 px and over.

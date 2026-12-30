@@ -7,15 +7,12 @@ import type {
   EngineOption,
   LiveStatus,
   MeetingAnswer,
-  Piece,
-  Sample,
   SettingsView,
-  TwinDetail,
-  TwinPreview,
+  TrialView,
   VoiceStatus,
 } from "../../../lib/contract";
 import { lookAfter } from "../../settings/testing/look";
-import type { Daemon, Mailbox } from "../talk/meet";
+import type { Daemon } from "../talk/meet";
 
 const option = (id: EngineId, over: Partial<EngineOption>): EngineOption => ({
   id,
@@ -82,17 +79,12 @@ const probe = (engine: EngineId, text: string, over: Partial<CandidateProbe> = {
   ...over,
 });
 
-const sample = (id: string, excerpt: string, over: Partial<Sample> = {}): Sample => ({
-  id, to: "", subject: "", date: "2026-12-20", words: excerpt.split(" ").length, excerpt, suggest: true, picked: false, ...over,
-});
-
-/** The habit that is found in every message that has these words. */
-const HABITS = [
-  { id: "p_cheers", label: "Ends with cheers", words: "Cheers" },
-  { id: "p_quick", label: "Opens with a quick one", words: "Quick one" },
-] as const;
-
-const NO_TWIN = { pieces: [], samples: [], dials: ["length", "detail", "warmth"].map((id) => ({ id, value: 3 })) } as unknown as TwinDetail;
+/** The fifth way, where this Athena knows a service it can be taken to. */
+export const invited = (over: Partial<EngineOption> = {}): EngineOption =>
+  option("athena_trial", { readiness: "no_pass", provider: "Athena's trial, through our service to Anthropic", billing: "gift", auth: "invitation", reason: "No invitation was taken on this computer.", ...over });
+const NO_TRIAL: TrialView = { offered: true, state: "none", in_use: false, plan_offered: false, grants: [] };
+/** What a pass has when it is new. */
+export const TAKEN: Partial<TrialView> = { state: "active", left_usd: 5, granted_usd: 5, spent_usd: 0, grants: [{ kind: "gift", granted_usd: 5, spent_usd: 0 }] };
 
 export interface SmallDaemon extends Daemon {
   /** The settings as they are by now. */
@@ -110,18 +102,14 @@ export interface SmallDaemon extends Daemon {
   answer: string;
   practising: boolean;
   spent: number | null;
+  /** How the free trial stands. A service for it is there once `engines` has one. */
+  trial_: TrialView;
+  /** The browser came back with this. */
+  tellTrial(trial: Partial<TrialView>): void;
   /** The models a server on this computer has; null: no server answers. */
   local: readonly string[] | null;
   live_: LiveStatus;
   voice_: VoiceStatus | null;
-  boxes: { kind: Mailbox; account: string }[];
-  /** What they sent last, wherever that was. */
-  sent: Sample[];
-  /** A twin of theirs that was here before works. */
-  works: boolean;
-  /** The project of the twin they began has an engine of its own. */
-  reader: EngineId | null;
-  twin_: TwinDetail | null;
   /** What the daemon tells every window. */
   tellLive(status: LiveStatus): void;
   tellVoice(status: VoiceStatus): void;
@@ -160,12 +148,6 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
     if (e.readiness !== "ready" && e.readiness !== "simulated") return e.reason ?? "Not here.";
     return e.sign_in === "signed_out" ? (e.sign_in_reason ?? "Signed out.") : null;
   };
-  let samples = 0;
-  const twinNow = (patch: Partial<TwinDetail>) => {
-    d.twin_ = { ...(d.twin_ ?? { ...NO_TWIN, id: "tw_1" }), ...patch } as TwinDetail;
-    return d.twin_;
-  };
-
   const d: SmallDaemon = {
     view: settings(),
     calls: [],
@@ -176,18 +158,14 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
     answer: "Only what you give me.",
     practising: false,
     spent: null,
+    trial_: NO_TRIAL,
+    tellTrial(trial) {
+      d.trial_ = { ...NO_TRIAL, ...trial };
+      if (trial.left_usd !== undefined) d.view = { ...d.view, engines: d.view.engines.map((e) => (e.id === "athena_trial" ? { ...e, readiness: "ready" as const, reason: undefined } : e)) };
+    },
     local: null,
     live_: { ears: { ...absent(92), offered: true }, voice: { ...absent(84), offered: false } },
     voice_: voiceHere(),
-    boxes: [],
-    sent: [
-      sample("m0", "Quick one, are we still on? Cheers", { to: "Mira Soleil", subject: "Friday", date: "2026-12-18" }),
-      sample("m1", "Sounds good, see you at six. Cheers", { to: "Juno Park", subject: "Re: dinner", date: "2026-12-17" }),
-      sample("m2", "See below.", { to: "Marlow", subject: "Fwd: invoice", date: "2026-12-16", suggest: false }),
-    ],
-    works: false,
-    reader: null,
-    twin_: null,
     tellLive(status) {
       d.live_ = status;
       for (const tell of [...lives]) tell(status);
@@ -222,6 +200,22 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
       await on("saveKey", { provider, letters: key.length });
       const id: EngineId = provider === "anthropic" ? "claude_api" : "openai_api";
       d.view = { ...d.view, engines: d.view.engines.map((e) => (e.id === id ? { ...e, readiness: "ready", reason: undefined } : e)) };
+    },
+    trial: {
+      read: async () => d.trial_,
+      async ask() {
+        await on("askTrial", null);
+        return (d.trial_ = { ...NO_TRIAL, state: "asking", asking: { url: "https://trial.example/try", until: "2026-12-30T10:10:00Z" } });
+      },
+      async unask() {
+        await on("unaskTrial", null);
+        return (d.trial_ = NO_TRIAL);
+      },
+      async code(code) {
+        await on("trialCode", code);
+        d.tellTrial(TAKEN);
+        return d.trial_;
+      },
     },
     cap: async () => d.spent,
     async setCap(usd) {
@@ -267,61 +261,6 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
       d.view = { ...d.view, tone: { ...d.view.tone, hearing: { ...hearing, mode }, talking: { ...talking, ...(body.speak === "off" ? { mode: "text" as const } : {}) } } };
     },
     installVoice: (side, size_mb) => on("installVoice", { side, size_mb }),
-
-    twin: {
-      mailboxes: async () => d.boxes,
-      works: async () => d.works,
-      read: async () => d.twin_,
-      mind: async () => (d.twin_ ? d.reader : null),
-      async make() {
-        if (d.twin_) return d.twin_;
-        await on("makeTwin", null);
-        return twinNow({});
-      },
-      async paste(_id, text) {
-        await on("paste", text);
-        samples += 1;
-        return twinNow({ samples: [...(d.twin_?.samples ?? []), sample(`s${samples}`, text, { pasted: true })] });
-      },
-      async unpaste(_id, id) {
-        await on("unpaste", id);
-        return twinNow({ samples: d.twin_!.samples.filter((s) => s.id !== id) });
-      },
-      async sent(from) {
-        await on("sent", from);
-        return d.sent.map((s) => ({ ...s, ...(from === "gmail" ? {} : { channel: from }) }));
-      },
-      async list(_id, from) {
-        await on("list", from);
-        const rest = (d.twin_?.samples ?? []).filter((s) => s.pasted);
-        return twinNow({ samples: [...rest, ...d.sent.map((s) => ({ ...s, ...(from === "gmail" ? {} : { channel: from }) }))] });
-      },
-      async learn(_id, ids) {
-        await on("learn", [...ids], d.think);
-        const read = d.twin_!.samples.filter((s) => ids.includes(s.id));
-        const pieces = HABITS.flatMap(({ id, label, words }): Piece[] => {
-          const seen = read.filter((s) => s.excerpt.includes(words));
-          return seen.length ? [{ id, place: "voice", label, origin: "athena", confirmed: false, evidence: seen.map((s) => s.id), shown: seen.map((s) => ({ sample: s.id, words })) }] : [];
-        });
-        return twinNow({ pieces, samples: d.twin_!.samples.map((s) => ({ ...s, picked: ids.includes(s.id) })) });
-      },
-      async keep(_id, ids) {
-        await on("keepHabits", [...ids]);
-        return twinNow({ pieces: d.twin_!.pieces.map((p) => (ids.includes(p.id) ? { ...p, confirmed: true } : p)) });
-      },
-      async drop(_id, ids) {
-        await on("dropHabits", [...ids]);
-        return twinNow({ pieces: d.twin_!.pieces.filter((p) => !ids.includes(p.id)) });
-      },
-      async dial(_id, dials) {
-        await on("dial", { ...dials });
-        return twinNow({ dials: d.twin_!.dials.map((x) => ({ ...x, value: dials[x.id] ?? x.value })) });
-      },
-      async preview(): Promise<TwinPreview> {
-        await on("draft", null, d.think);
-        return { inbound: "Are you joining on Friday?", text: "Quick one: yes, count me in. Cheers", changed: [] };
-      },
-    },
 
     why: (e) => (e instanceof Refused ? e.reason : "Something went wrong here."),
     is: (e, code) => e instanceof Refused && e.reason === code,

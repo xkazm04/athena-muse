@@ -32,7 +32,7 @@ const NEXT = phrases("next, next please, onwards, and then, then what, التا�
 /** "A key" is heard as "okay" now and then (2 of 20 clips), and "okay" would be a yes to another engine. */
 const LIKE_A_KEY = phrases("okay");
 
-/** "Skip the twin", "skip the voices": the question that is open, by its name. */
+/** "Skip the light", "skip the voices": the question that is open, by its name. */
 const SKIPS = /^(?:skip|leave out|without) (?:the|this|that|my|your)(?: \S+){1,2}$/;
 const skips = (s: Sentence): boolean => says(s, SKIP) || (s.cores.some((c) => SKIPS.test(c)) && !s.words.some(isContent));
 
@@ -78,9 +78,6 @@ function other(asked: Asked): Meaning {
 /** "Something else", where there is only a yes and a no, is a no. */
 const yesOrNo = (asked: Asked): boolean => asked.choices.length === 2 && asked.choices.every((c) => c.id === "yes" || c.id === "no");
 
-/** A yes there lets her read what they wrote to others, and "go on" is no such yes. */
-const opensMail = (asked: Asked): boolean => asked.choices.some((c) => c.id === "paste");
-
 /** A whole answer that is one of the phrases. */
 function phrase(s: Sentence, asked: Asked): Meaning | null {
   const shown = SHOWN.has(asked.step);
@@ -102,7 +99,7 @@ function phrase(s: Sentence, asked: Asked): Meaning | null {
   if (says(s, ONWARD)) {
     const next = says(s, NEXT);
     if (shown) return next ? { kind: "next" } : { kind: "next", onward: true };
-    return next ? { kind: "skip" } : opensMail(asked) ? { kind: "said" } : { kind: "yes", onward: true };
+    return next ? { kind: "skip" } : { kind: "yes", onward: true };
   }
   return null;
 }
@@ -220,12 +217,7 @@ const ownWords = (s: Sentence, asked: Asked): Meaning => {
   return question(s, asked) ?? (empty(s) && !m ? NOTHING : { kind: "said" });
 };
 
-/** Messages of theirs are on the page, or pasted into the talk by mistake: nothing in a letter is meant for her. */
-const LETTER_FROM = 12;
-const isLetter = (s: Sentence, asked: Asked): boolean => asked.step === "twin" && !asked.choices.length && s.words.length >= LETTER_FROM;
-
 function answered(s: Sentence, asked: Asked): Meaning {
-  if (isLetter(s, asked)) return { kind: "said" };
   const early = card(s, asked) ?? pointed(s, asked) ?? amounted(s, asked) ?? anyTime(s, asked);
   if (early) return early;
   if (openQuestion(asked)) return ownWords(s, asked);

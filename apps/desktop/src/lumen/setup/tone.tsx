@@ -859,10 +859,9 @@ export function tonePhase(): PhaseDef {
       useWalk.getState().set((w) => {
         w.done.tone = true;
       });
-      const twin = !useWalk.getState().walk.done.twin;
-      void speak(twin ? line("setup.tone.finish.twin") : line("setup.tone.finish"));
+      void speak(line("setup.tone.finish"));
       await sleep(1400);
-      if (useRun.getState().phase === "tone") lm().goSetup(twin ? "twin" : "ready");
+      if (useRun.getState().phase === "tone") lm().goSetup("ready");
     },
     prompts: [
       {
@@ -896,7 +895,7 @@ export async function skipTone(): Promise<void> {
   void speak(stored ? line("setup.tone.skip.kept", { name }) : unstored ? line("setup.tone.skip.unstored") : line("setup.tone.skip.none"));
   await sleep(1400);
   useRun.setState({ busy: false });
-  if (useRun.getState().phase === "tone") lm().goSetup(useWalk.getState().walk.done.twin ? "ready" : "twin");
+  if (useRun.getState().phase === "tone") lm().goSetup("ready");
 }
 
 // ---------- the blueprint's three lanes between the person and Athena ----------
@@ -911,7 +910,7 @@ export function toneParts(): PartDef[] {
       id: "writes",
       size: "lane",
       ph: "tone",
-      at: { all: [29, 13], tone: [44, 20], "tone@center": [88, 18] },
+      at: { all: [29, 21], tone: [44, 20], "tone@center": [88, 18] },
       title: t("setup.part.writes"),
       state: () => (isPv("tone", "write") || isPv("tone", "style") ? "ghost" : has("tone", "style") || has("tone", "write") || X()["tone.dials"] ? "set" : "empty"),
       draw: (mode) => {
@@ -948,7 +947,7 @@ export function toneParts(): PartDef[] {
       id: "talks",
       size: "lane",
       ph: "tone",
-      at: { all: [29, 29], tone: [44, 47], "tone@center": [88, 50] },
+      at: { all: [29, 38], tone: [44, 47], "tone@center": [88, 50] },
       title: t("setup.part.talks"),
       state: () => {
         const m = val("tone", "talk");
@@ -973,7 +972,7 @@ export function toneParts(): PartDef[] {
       id: "hears",
       size: "lane",
       ph: "tone",
-      at: { all: [29, 45], tone: [44, 74], "tone@center": [88, 82] },
+      at: { all: [29, 55], tone: [44, 74], "tone@center": [88, 82] },
       title: t("setup.part.hears"),
       state: () => {
         const hr = val("tone", "hear");

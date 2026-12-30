@@ -24,7 +24,7 @@ describe("every line she says in the setup", () => {
 
   it("names a key whose voice line is in English and in Arabic", () => {
     const keys = new Set(sources.flatMap(({ src }) => [...src.matchAll(/\bline\("([\w.]+)"/g)].map((m) => m[1]!)));
-    expect(keys.size).toBeGreaterThan(40);
+    expect(keys.size).toBeGreaterThan(30);
     const english = en as Record<string, unknown>;
     const arabic = ar as Record<string, unknown>;
     expect([...keys].filter((k) => !(`${k}.say` in english) || !(`${k}.say` in arabic))).toEqual([]);

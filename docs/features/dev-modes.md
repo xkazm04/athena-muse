@@ -14,6 +14,7 @@ pnpm -C apps/desktop app:empty:browser  # a first-time person in a browser, at t
 pnpm -C apps/desktop dev:inspect        # the inspect dev server alone, for a browser
 pnpm -C apps/desktop app:showcase       # the five prototype projects, simulated, in the app
 pnpm -C apps/desktop app:showcase:browser  # the same in a browser, at the address it prints
+pnpm app:sample                         # a made-up life with something on every page, kept between runs (sample-world.md)
 pnpm -C apps/desktop app:month          # a made-up month, simulated, to look at Home with
 pnpm -C apps/desktop app:month:browser  # the same in a browser, at the address it prints; an open app can stay open
 ```

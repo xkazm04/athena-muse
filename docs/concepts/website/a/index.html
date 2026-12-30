@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena, a personal companion on your own computer</title>
+<meta name="description" content="Say what you want off your mind. Athena lives on your own computer, thinks it through with you and builds each project a page of its own.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+/* first screen: she stands on the line, the claim stands beside her, the action hangs */
+.hero{--line:67vh;height:100vh;min-height:760px;max-height:1100px}
+@supports (height:1svh){.hero{--line:67svh;height:100svh}}
+.hero h1{position:absolute;z-index:3;left:61.5%;right:var(--m);bottom:calc(100% - var(--line) + 24px)}
+.under{position:absolute;z-index:3;top:var(--line);left:61.5%;right:calc(var(--m) + 12px)}
+.under .lead{margin-top:24px;max-width:29em;font-size:19px}
+.people{position:absolute;z-index:3;top:var(--line);left:var(--m);width:50%;display:grid;grid-template-columns:.82fr 1.05fr 1fr;gap:30px}
+.people .said{font-size:16.5px}
+
+/* the map */
+.think{position:relative;padding:150px var(--m) 0;display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);column-gap:calc(var(--m) * 1.6);z-index:2}
+.think .lead{margin-top:22px;max-width:24em}
+.think .tools{margin-top:22px;display:flex;flex-direction:column;align-items:flex-start}
+.root{font-size:clamp(22px,2vw,29px);line-height:1.28;letter-spacing:-.02em;font-weight:500;padding-bottom:15px;padding-left:20px;max-width:26em}
+.map{min-height:710px;padding:66px 0 0;margin-left:84px}
+.map ol{list-style:none;padding:0}
+.br{display:grid;grid-template-columns:minmax(150px,.62fr) minmax(0,1fr);column-gap:96px;padding-top:23px;align-items:center}
+.bt{font-size:25px;letter-spacing:-.02em;font-weight:500;line-height:1.2;padding-bottom:7px;color:var(--cool)}
+.bq{font-size:14.5px;line-height:1.4;color:var(--dim);padding-top:7px}
+.leaves{display:flex;flex-direction:column;gap:9px;padding:0;list-style:none}
+.leaf{font-size:18px;font-weight:500;line-height:1.3;padding-bottom:6px;width:fit-content;max-width:100%}
+.new .bt,.new .leaf,.new .bq{animation:come .5s both}
+@keyframes come{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.ask{padding-top:34px}
+.ask .who{font-size:14.5px;color:var(--you);font-weight:500}
+.ask .q{font-size:clamp(23px,2vw,28px);letter-spacing:-.02em;font-weight:500;line-height:1.25;padding:4px 0 11px}
+.opts{display:flex;flex-wrap:wrap;gap:12px 10px}
+.opts .tab{min-height:50px;padding:9px 18px;font-size:16px;line-height:1.3;font-weight:500;text-align:left}
+.opts .tab.shut{color:var(--dim)}
+.opts .send{background:var(--you);color:var(--on-you);border-color:transparent;font-weight:600}
+.because{margin-top:13px;min-height:44px;font-size:15px;color:var(--dim);max-width:44em}
+
+/* the paper */
+.sign{position:relative;z-index:2;padding:130px var(--m) 0;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);column-gap:7%}
+.sheet{padding:44px 48px 0;border-radius:3px 3px 0 0;font-size:16px;line-height:1.5;display:flex;flex-direction:column;min-height:480px}
+.sheet h3{font-size:30px;font-weight:500;letter-spacing:-.03em;line-height:1.12;margin-bottom:20px}
+.sheet dl{display:grid;grid-template-columns:8.4em 1fr;gap:9px 18px}
+.sheet dt{color:var(--dim)}
+.sheet dd{font-weight:500}
+.sheet .open{color:var(--dim);font-weight:400}
+.sheet .rule{height:1px;background:var(--edge);grid-column:1/-1;margin:6px 0}
+.sheet .space{flex:1;min-height:92px}
+.inkline{height:1.6px;background:var(--cool);margin:0 -48px 0 0}
+.sheet2{padding:0 48px 30px;border-radius:0 0 3px 3px;min-height:112px;position:relative}
+.sheet2 .hand{left:56px;top:-60px}
+.sheet2 .tab{border-color:var(--edge)}
+.sheet2 .hang{align-items:center}
+.stands h2{font-size:clamp(44px,5.6vw,82px)}
+.stands{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:26px}
+.after .lead{margin-top:24px;max-width:30em}
+
+/* its page */
+.page{position:relative;z-index:2;padding:150px var(--m) 0}
+.page .say{display:grid;grid-template-columns:1.1fr 1fr;gap:20px 7%;align-items:end;margin-bottom:44px;padding-right:36px}
+.shot{position:relative;border-radius:12px 12px 0 0;overflow:hidden;aspect-ratio:1440/900;background:#e8f1ec;outline:1px solid var(--edge)}
+.shot img{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .3s}
+.shot img.on{opacity:1}
+.page .hang{padding-left:24px}
+.page .note{margin-left:auto;padding-top:16px}
+.talk{display:grid;grid-template-columns:1.1fr 1fr;gap:18px 7%;margin-top:64px;align-items:start}
+.talk blockquote{margin:0;font-size:clamp(25px,2.5vw,36px);letter-spacing:-.03em;line-height:1.18;color:var(--you);font-weight:500}
+
+/* whose computer it is */
+.own{position:relative;z-index:2;padding:150px var(--m) 0}
+.own h2{max-width:15em}
+.where{position:relative;margin-top:56px;display:grid;grid-template-columns:minmax(0,1fr) 27%;height:300px}
+.where .edge{position:absolute;top:0;bottom:0;right:27%;width:0;border-right:1.5px dashed var(--faint)}
+.where .name{font-size:15px;color:var(--dim);position:absolute;top:0;white-space:nowrap}
+.where>.name{right:calc(27% + 26px)}
+.in,.out{position:absolute;padding-left:0}
+.holds{position:absolute;left:0;right:calc(27% + 340px);top:110px;display:grid;grid-template-columns:.9fr 1.15fr 1.1fr;gap:34px}
+.holds>div{position:relative;padding-top:calc(var(--drop) + 14px)}
+.holds>div::before{content:"";position:absolute;left:0;top:0;width:1px;height:var(--drop);background:var(--cool);opacity:.7}
+.holds b{display:block;font-weight:500;font-size:19px;line-height:1.3;letter-spacing:-.015em}
+.holds span{display:block;color:var(--dim);font-size:15.5px;line-height:1.48;margin-top:6px}
+.ai{position:absolute;display:flex;align-items:center;min-height:48px;font-size:17px;font-weight:500;text-align:left;white-space:nowrap;color:var(--dim);padding:0 0 0 20px;transition:color .18s}
+.ai::before{content:"";position:absolute;left:0;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;border:1.5px solid var(--cool);transition:background .18s}
+.ai[aria-checked=true]{color:var(--ink)}
+.ai[aria-checked=true]::before{background:var(--hot);border-color:var(--hot);box-shadow:0 0 14px 3px var(--cool)}
+:root[data-light=day] .ai[aria-checked=true]::before{box-shadow:none}
+.ai:hover{color:var(--ink)}
+.ai:disabled{color:var(--faint);cursor:default;text-decoration:line-through}
+.ai:disabled::before,.ai[aria-checked=true]:disabled::before{border-color:var(--faint);background:none;box-shadow:none}
+.only{display:flex;align-items:center;gap:14px;min-height:48px;font-weight:500;font-size:17px}
+.only i{width:50px;height:28px;border-radius:14px;border:1.5px solid var(--dim);position:relative;flex:none;transition:background .18s}
+.only i::before{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:var(--dim);transition:transform .18s,background .18s}
+.only[aria-checked=true] i{background:var(--you);border-color:var(--you)}
+.only[aria-checked=true] i::before{transform:translateX(22px);background:var(--on-you)}
+.route{display:grid;gap:6px;margin:8px 0 0 calc(73% - 262px)}
+.route p{flex:1;color:var(--dim);font-size:16px;min-height:50px;max-width:34em}
+
+/* the eleven, and the end of the line */
+.end{position:relative;z-index:2;padding:150px 0 0}
+.end .say{padding:0 var(--m) 0;display:flex;align-items:baseline;justify-content:space-between;gap:20px}
+.eleven{position:relative;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));padding:46px calc(var(--m) * .7) 0}
+.eleven a{display:block;text-decoration:none;position:relative}
+.eleven canvas{display:block;width:118%;margin:0 -9%;max-width:none}
+.last{display:grid;grid-template-columns:1fr 1fr;gap:30px 7%;padding:0 var(--m) 90px}
+.last p{padding-top:26px}
+.last .hang{justify-content:flex-end;padding-right:22px}
+.last .hang .go{border-radius:0 0 15px 15px}
+
+@media (max-width:1180px){
+  .hero h1{left:60%;font-size:50px}.under{left:60%;right:var(--m)}.under .hang{flex-wrap:nowrap;gap:8px}.under .tab{padding:0 14px;white-space:nowrap}.under .tab.go{padding:0 20px}.under .lead{font-size:17.5px}
+  .people{width:54%;gap:22px}.people .said{font-size:15.5px}
+  .map{margin-left:56px}.br{column-gap:64px}
+  .sheet{padding:36px 34px 0}.sheet2{padding:0 34px 26px}.inkline{margin-right:-34px}
+  .holds{right:calc(27% + 306px);gap:14px;grid-template-columns:.8fr 1.1fr 1fr}.holds b{font-size:16.5px}.holds span{font-size:14.5px}.where{height:330px}
+}
+@media (max-width:720px){
+  .hero{--line:47svh;height:auto;min-height:0;max-height:none;padding-top:var(--line)}
+  .hero canvas[data-alive],.hero .string{height:100svh}
+  .hero h1,.under,.people{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;margin:0 20px 0 48px}
+  .hero h1{padding-top:22px;font-size:41px}
+  .under{display:flex;flex-direction:column}.under .lead{order:-1;margin:14px 0 22px;font-size:17px}
+  .under .tab{border-radius:4px 4px 15px 15px}.under .tab:not(.go){background:none;border-color:transparent;min-height:60px;padding:0 8px;color:var(--cool)}
+  .people{display:block;margin-top:44px}
+  .people .said{padding:0 0 14px;margin-top:20px;font-size:18px}.people .said::before,.people .said::after{display:none}
+  .think,.sign,.page,.own{display:block;padding:100px 20px 0 48px}
+  .root{padding:52px 0 12px;font-size:22px}
+  .map{margin:0;min-height:0;padding-top:6px}
+  .br{display:block;padding-top:24px}.bt{font-size:21px;padding-bottom:5px}
+  .leaves{padding:12px 0 0 30px}
+  .opts{flex-direction:column;align-items:stretch}.opts .tab{justify-content:flex-start;border-radius:4px 4px 14px 14px;border-top:1px solid var(--edge)}.opts .tab:first-child{border-radius:0 0 14px 14px;border-top:0}
+  .bq{padding-left:30px}.sign{display:flex;flex-direction:column}.stands{order:-1;padding-bottom:30px}.after{margin-top:22px}.stands h2{font-size:42px}
+  .sheet{padding:28px 22px 0;min-height:480px;margin-right:-4px}.sheet2{padding:0 22px 24px;margin-right:-4px}.inkline{margin:0 -22px}
+  .sheet dl{grid-template-columns:1fr;gap:0}.sheet dd{margin-bottom:12px}.sheet h3{font-size:26px}
+  .sheet2 .hand{left:26px}
+  .page .say{display:block;padding:0;margin-bottom:30px}.page .say .lead{margin-top:18px}
+  .shot{margin:0 -20px 0 -14px;border-radius:10px 0 0 0;aspect-ratio:4/3.6}.shot img{width:auto;height:100%;max-width:none}
+  .page .hang{padding:0;gap:6px;margin-left:-14px}.page .hang .tab{padding:0 13px;font-size:15.5px}.page .note{margin:0}
+  .talk{display:block;margin-top:40px}.talk p{margin-top:14px}
+  .where{display:block;height:auto;margin-top:34px}.where .edge{display:none}.where .name{position:static;margin-bottom:4px}
+  .holds{position:static;display:block}.holds>div{padding:0;margin-bottom:22px}.holds>div::before{display:none}
+  .route{margin:8px 0 0}
+  .ai{position:relative;left:auto!important;top:auto!important;width:100%}
+  .out{position:relative;border-top:1.5px dashed var(--faint);margin-top:14px;padding-top:12px}.out .name{margin-left:0}
+  .end{padding-top:100px}.end .say{display:block;padding-left:48px}
+  .eleven{display:flex;overflow-x:auto;padding:26px 20px 0 34px;scrollbar-width:none;scroll-snap-type:x proximity}.eleven a{flex:0 0 118px}
+  .last{display:flex;flex-direction:column-reverse;padding:0 20px 60px 48px}.last .hang{justify-content:flex-start}.last p{padding-top:0}
+}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+  <section class="stage hero" id="hero">
+    <canvas id="her" data-alive role="img" aria-label="Athena, drawn by a few thousand swallows, looks at you"></canvas>
+    <h1 id="claim" class="clear">Say what you want off your mind.</h1>
+    <div class="under" id="under">
+      <div class="hang"><a class="tab go" href="try.html">Ask for a key</a><a class="tab" href="athenas.html">Meet the eleven</a></div>
+      <p class="lead">Athena is a personal companion that lives on your own computer. She thinks it through with you, and builds each project a page of its own.</p>
+    </div>
+    <div class="people" id="people"></div>
+  </section>
+
+  <section class="think" id="think">
+    <div class="tell">
+      <h2>One sentence becomes a map.</h2>
+      <p class="lead">She lays out what you said and asks one question at a time. Every answer changes the map. Every step can be taken back.</p>
+      <div class="tools"><button class="quiet" id="back">Take the last answer back</button><a class="quiet" href="examples.html">See fifty requests</a></div>
+    </div>
+    <div class="work">
+      <p class="root" id="root"></p>
+      <div class="map" id="map"><ol id="branches"></ol><div id="ask" aria-live="polite"></div></div>
+    </div>
+  </section>
+
+  <section class="sign" id="sign">
+    <div class="paper sheet"><h3 id="ptitle"></h3><dl id="plist"></dl><div class="space"></div><div class="inkline" id="inkline"></div></div>
+    <div class="stands"><h2>Then you sign one paper.</h2></div>
+    <div class="paper sheet2" id="place"><div class="hang"><button class="tab go" id="signit">Sign it</button><span class="small" id="signed">Your name goes on the line.</span></div></div>
+    <div class="after"><p class="lead">Nothing is built before that. And whatever spends money, leaves your computer in your name or cannot be undone comes back to you later and waits for your yes.</p></div>
+  </section>
+
+  <section class="page" id="page">
+    <div class="say">
+      <h2>She writes the project a page of its own.</h2>
+      <p class="lead">With its own things, rules and look. No template, no coding. Three simulated projects had theirs five to six minutes after the signature.</p>
+    </div>
+    <div class="shot" id="shot"></div>
+    <div class="hang keep" id="shots" role="group" aria-label="Parts of the page"></div>
+    <div class="talk">
+      <blockquote>“Three more hours yesterday.”</blockquote>
+      <p class="lead">You change it by talking, and what you say goes where it belongs. Every change has an Undo. The page is shut in: it runs without the internet.</p>
+    </div>
+  </section>
+
+  <section class="own" id="own">
+    <h2>What she knows about you is a folder on your computer.</h2>
+    <div class="where" id="where">
+      <span class="name">Your computer</span>
+      <div class="holds" id="holds">
+        <div style="--drop:26px"><b>What you made</b><span>Your projects and their pages.</span></div>
+        <div style="--drop:62px"><b>What she remembers</b><span>Each line with the words it came from. You see it, and you can undo it.</span></div>
+        <div style="--drop:40px"><b>What it cost</b><span>Every cost is on record, with limits you set.</span></div>
+      </div>
+      <button class="ai" role="radio" data-ai="local">A model on this computer</button>
+      <i class="edge" id="edge"></i>
+      <div class="out" id="out"><span class="name">Outside</span>
+        <button class="ai" role="radio" data-ai="claude">Your Claude plan</button><button class="ai" role="radio" data-ai="chatgpt">Your ChatGPT plan</button><button class="ai" role="radio" data-ai="key">A key of your own</button>
+      </div>
+    </div>
+    <div class="route"><button class="only" id="only" role="switch" aria-checked="false"><i></i>Only this computer</button><p id="routed" aria-live="polite"></p></div>
+  </section>
+
+  <section class="end" id="end">
+    <div class="say"><h2>Eleven ways to see her.</h2><a class="quiet" href="athenas.html">Meet the eleven</a></div>
+    <div class="eleven" id="eleven" data-wide></div>
+    <div class="last">
+      <p class="lead">For now Athena opens to people we invite. A key is a package worth $5 of her thinking, paid by us. No subscription, no card.</p>
+      <div class="hang"><a class="tab go" id="lastgo" href="try.html">Ask for a key</a></div>
+    </div>
+  </section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../assets/examples.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { el, svg, string, wire, reader, inside, signature, calm } = LINE, $ = id => document.getElementById(id), phone = matchMedia('(max-width:720px)'), main = $('main');
+const margin = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--m'));
+
+// ---------- the first screen ----------
+let her = null;
+const hero = $('hero'), heroY = () => parseFloat(getComputedStyle(phone.matches ? hero : $('under'))[phone.matches ? 'paddingTop' : 'top']);
+const place = () => phone.matches ? { line: heroY() / $('her').clientHeight, x: .5, top: 62, span: 0, zoom: 1 } : { line: heroY() / hero.clientHeight, x: innerWidth < 1181 ? .4 : .425, top: 66, span: 0, zoom: 1 };
+const taut = string(hero, { y: heroY, to: () => phone.matches ? hero.clientWidth : hero.clientWidth - margin() / 2 - 90, open: () => !phone.matches });
+alive($('her'), { form: 'flock', light: SITE.light, showLine: 0, ...place() }).then(h => { her = h; SITE.on(({ light }) => h.light(light)); addEventListener('resize', () => h.place(place())); setTimeout(() => taut.pluck(.52, 7), 900); });
+
+// ---------- a request becomes a map ----------
+// The short names and what an answer adds, for three of the invented requests; questions, answers and reasons come from the examples.
+const MAPS = {
+  'kitchen-renovation': { name: 'The kitchen', start: 4, b: [['What you need', { layout: ['A layout you like'], quotes: ['One layout, three quotes', 'Quotes side by side'], full: ['One layout, three quotes', 'A works schedule'] }], ['Your kitchen', { yes: ['Drawn on your floor plan'], measure: ['A measuring guide first'] }], ['Layouts', { lshape: ['L-shape'], island: ['Island'], galley: ['Galley'] }], ['Visits', { draft: ['She drafts, you send'], sign: ['Booked after you sign'] }], ['Fitters', { local: ['Three local ones, well reviewed'], known: ['The ones you know'] }], ['Cost', { low: ['Up to €12,000', 'Keep what works'], mid: ['€12,000 to €20,000'], high: ['Upgrades worth paying for'] }]] },
+  'half-marathon': { name: 'Half marathon', start: 1, b: [['The goal', { finish: ['Finish comfortably', 'Weeks to 12 April'], time: ['Under 2 hours', 'Pace targets'] }], ['Your runs', { watch: ['From your running watch', 'Training load'], tell: ['You tell her after each run'] }], ['The build', { gentle: ['3 runs a week', 'Cross-training days'], steady: ['4 runs a week'], push: ['5 runs a week', 'Speed sessions'] }], ['Your body', { yes: ['Heart-rate zones', 'Sleep against load'], no: ['Pace only'] }]] },
+  'cafe-stock': { name: 'Café stock', start: 1, b: [['What helps', { alerts: ['A heads-up in time'], orders: ['Draft orders', 'Days until empty'], waste: ['Milk thrown away'] }], ['What she reads', { till: ['Till sales'], invoices: ['Supplier invoices'], count: ['Your weekly count'] }], ['The forecast', { avg: ['Average of 4 weeks'], weekday: ['By weekday', 'With the weather'] }], ['Orders', { draft: ['Drafts only'], sign: ['Sent after you sign'] }]] }
+};
+let ex, plan, given = [], fresh = -1, signed = false;
+const people = $('people'), says = Object.keys(MAPS).map((id, i) => { const e = EXAMPLES.find(x => x.id === id), b = el('button.said', `“${e.request}”`, { onclick: () => { choose(id); $('think').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); } }); b.style.setProperty('--drop', [30, 58, 40][i] + 'px'); b.dataset.id = id; return b; });
+people.append(...says);
+function choose(id) { ex = EXAMPLES.find(e => e.id === id); plan = MAPS[id]; given = ex.questions.slice(0, plan.start).map(q => q.rec); fresh = -1; signed = false; for (const s of says) s.setAttribute('aria-pressed', s.dataset.id === id); show(); }
+const leavesOf = i => given[i].flatMap(v => plan.b[i][1][v] || []);
+function answer(v) { given.push(v); fresh = given.length - 1; signed = false; show(); (document.querySelector('#ask button') || $('signit')).focus({ preventScroll: true }); }
+$('back').onclick = () => { given.pop(); fresh = -1; signed = false; show(); if (!given.length) document.querySelector('#ask button')?.focus({ preventScroll: true }); };
+function show() {
+  $('root').textContent = `“${ex.request}”`; $('back').disabled = !given.length; $('back').style.opacity = given.length ? 1 : .4;
+  $('branches').replaceChildren(...given.map((_, i) => el('li.br' + (i === fresh ? '.new' : ''), [el('div', [el('p.bt', plan.b[i][0]), el('p.bq', ex.questions[i].q)]), el('ul.leaves', leavesOf(i).map(t => el('li.leaf', t)))])));
+  const q = ex.questions[given.length], ask = $('ask'); ask.className = 'ask';
+  if (!q) ask.replaceChildren(el('p.who', 'Athena'), el('p.q', 'That is all I need. The paper is ready.'));
+  else {
+    const many = q.kind === 'multi', why = el('p.because', q.because || q.why), picked = new Set(many ? q.rec : []);
+    const opts = q.options.map(o => { const b = el('button.tab' + (o.locked ? '.shut' : ''), o.label); if (many) b.setAttribute('aria-pressed', picked.has(o.v)); b.onclick = () => { if (o.locked) { why.textContent = o.locked; why.classList.add('warm'); } else if (many) { picked.has(o.v) ? picked.delete(o.v) : picked.add(o.v); b.setAttribute('aria-pressed', picked.has(o.v)); send.disabled = !picked.size; } else answer([o.v]); }; return b; });
+    const send = many ? el('button.tab.send', 'Use these', { onclick: () => answer(q.options.filter(o => picked.has(o.v)).map(o => o.v)) }) : null;
+    ask.replaceChildren(el('p.who', 'Athena asks'), el('p.q', q.q), el('div.opts', [...opts, send]), why);
+  }
+  if (!phone.matches) for (const li of document.querySelectorAll('.br')) { const l = li.querySelectorAll('.leaf'); if (l.length === 1) { l[0].style.position = 'relative'; l[0].style.top = li.querySelector('.bt').getBoundingClientRect().bottom - l[0].getBoundingClientRect().bottom + 'px'; } }
+  // the paper says what was agreed so far
+  $('ptitle').textContent = ex.title; const row = (t, d, c) => [el('dt', t), el('dd' + (c || ''), d)];
+  $('plist').replaceChildren(...ex.questions.flatMap((_, i) => given[i] ? row(plan.b[i][0], leavesOf(i).join(', ')) : row(plan.b[i][0], 'still open', '.open')), el('div.rule'), ...row('Waits for you', ex.gates.length ? ex.gates.join(', ') : 'Nothing in this one'), ...row('Never', ex.locks.join(' ')));
+  sign(); if (window.way) way.draw();
+}
+function sign() {
+  const p = $('place'); p.querySelector('.hand')?.remove(); if (signed) p.append(signature());
+  $('signit').textContent = signed ? 'Take it back' : 'Sign it'; $('signit').classList.toggle('go', !signed); $('signed').textContent = signed ? 'Signed. Now she writes its page.' : given.length < ex.questions.length ? 'You can sign with questions open.' : 'Your name goes on the line.';
+}
+$('signit').onclick = () => { signed = !signed; sign(); };
+
+// ---------- its page ----------
+const SHOTS = [['page-bakery', 'Counter', 'What was sold at the counter, what waits for a yes, tomorrow, and the money'], ['page-bakery-baking', 'Baking', 'The proposed baking list for New Year’s Eve'], ['page-bakery-goods', 'Goods', 'All goods of the bakery'], ['page-bakery-money', 'Money', 'What came in, what is owed and what is left']];
+const shot = $('shot'), pics = SHOTS.map(([f, , alt], i) => el('img' + (i ? '' : '.on'), null, { src: `../assets/pictures/${f}.webp`, alt: i ? '' : alt, width: 1440, height: 900 }));
+shot.append(...pics);
+const tabs = SHOTS.map(([, name], i) => el('button.tab', name, { 'aria-pressed': !i, onclick: () => { pics.forEach((p, k) => { p.classList.toggle('on', k === i); p.alt = k === i ? SHOTS[k][2] : ''; }); tabs.forEach((t, k) => t.setAttribute('aria-pressed', k === i)); } }));
+$('shots').append(...tabs, el('p.small.note', 'A design study of a project’s page, for an invented bakery.'));
+
+// ---------- what is inside, what is outside ----------
+let ai = 'claude', only = false;
+const choices = [...document.querySelectorAll('.ai')];
+const seat = () => { if (phone.matches) return; const w = $('where'), W = w.clientWidth, edge = W * .73, put = (k, x, y) => { const b = choices.find(c => c.dataset.ai === k); b.style.left = x + 'px'; b.style.top = y - 24 + 'px'; }; $('out').style.left = edge + 26 + 'px'; $('out').style.top = 0; const x = W < 1100 ? 40 : 62; put('claude', x, 48); put('chatgpt', x, 110); put('key', x, 172); put('local', edge - 232, 236); };
+function route() {
+  for (const c of choices) { const k = c.dataset.ai; c.setAttribute('aria-checked', k === ai); c.disabled = only && k !== 'local'; c.tabIndex = k === ai || (only && k === 'local') ? 0 : -1; }
+  $('only').setAttribute('aria-checked', only);
+  $('routed').textContent = only && ai !== 'local' ? 'Nothing goes to a model outside now. She never switches by herself: choose the one on this computer.' : ai === 'local' ? (only ? 'She thinks on this computer, and nothing goes to a model outside it.' : 'She thinks on this computer.') : 'You choose the AI she thinks with. She never switches by herself.';
+  if (window.way) way.draw();
+}
+for (const c of choices) c.onclick = () => { ai = c.dataset.ai; route(); };
+$('where').addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d || !e.target.matches('.ai')) return; e.preventDefault(); const on = ['claude', 'chatgpt', 'key', 'local'].filter(k => !only || k === 'local'), i = (on.indexOf(ai) + d + on.length) % on.length; ai = on[i]; route(); choices.find(c => c.dataset.ai === ai).focus(); });
+$('only').onclick = () => { only = !only; route(); };
+
+// ---------- the eleven ----------
+const small = Object.entries(FORMS).map(([k, f]) => { const c = el('canvas', null, { width: 288, height: 352, 'aria-hidden': 'true' }), a = el('a', [c], { href: 'athenas.html#' + k, 'aria-label': f.name }); $('eleven').append(a); return [k, film(c, k, SITE.light)]; });
+SITE.on(({ light }) => small.forEach(([k, f]) => f.show(k, light)));
+
+// ---------- the line, once through the whole page ----------
+const at = (id, side = 'b') => inside($(id), main)[side];
+const turnAt = m => m < 60 ? 286 : 310; // where the line goes on, still on your computer
+function whole() {
+  const W = main.clientWidth, M = margin(), H = heroY() , out = [];
+  const root = inside($('root'), main), ink = inside($('inkline'), main), pic = inside(shot, main), wh = inside($('where'), main), row = inside($('eleven'), main), go = inside($('lastgo'), main);
+  if (!phone.matches) {
+    const L = M / 2, R = W - M / 2, S = inside($('map'), main).l - 84 + (M < 60 ? 28 : 10), box = wh.t + 110, X = wh.l + wh.w * .73, gap = row.t;
+    out.push({ pts: [[R - 90, H], [R, H], [R, root.b], [S, root.b], [S, ink.t], [R, ink.t], [R, pic.b], [L, pic.b], [L, box], [X - turnAt(M), box], [X - turnAt(M), wh.b + 168], [L, wh.b + 168], [L, row.b], [go.r, row.b]], r: 90 });
+    limbs(out, S, 0);
+    const c = choices.find(x => x.dataset.ai === ai), to = inside(c, main), y = to.t + to.h / 2, local = ai === 'local', from = X - turnAt(M);
+    if (local) out.push({ pts: [[from - 90, box], [to.l - 34, box], [to.l - 34, y], [to.l, y]], r: 30 });
+    else if (only) out.push({ pts: [[from - 90, box], [X - 14, box]], strands: false });
+    else out.push({ pts: [[from - 90, box], [X, box], [X, box], [to.l - 40, box], [to.l - 40, y], [to.l, y]].filter((p, i, a) => !i || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]), r: Math.min(34, Math.abs(y - box) / 2 || 1) });
+  } else {
+    const S = 20, G = W - 0; out.push({ pts: [[S, H], [S, row.b], [go.l + go.w / 2, row.b]], r: 34 });
+    const off = (y, to, r = 30) => out.push({ pts: [[S, y - 60], [S, y], [to, y]], r });
+    off(root.b, G); limbs(out, S, 1); off(ink.t, ink.l); off(pic.b, G);
+    const c = choices.find(x => x.dataset.ai === ai), to = inside(c, main), y = to.t + to.h / 2; if (!(only && ai !== 'local')) off(y, to.l);
+    for (const d of $('holds').children) { const b = inside(d.querySelector('b'), main); off(b.t + 14, b.l - 8, 20); }
+    for (const s of says) { const b = inside(s, main); out.push({ pts: [[S, b.t - 30], [S, b.t + 13], [b.l - 8, b.t + 13]], r: 20 }); }
+  }
+  return out;
+}
+/** The branches of the map: out of the stem, under each name, and on to what hangs on it. */
+function limbs(out, S, tight) {
+  const top = inside($('root'), main).b;
+  for (const li of document.querySelectorAll('.br')) {
+    const t = inside(li.querySelector('.bt'), main), leaves = [...li.querySelectorAll('.leaf')].map(l => inside(l, main)), end = tight ? t.l + 150 : t.r;
+    out.push({ pts: [[S, Math.max(t.b - 62, tight ? 0 : top + 96)], [S, t.b], [end, t.b]], r: 46 });
+    for (const l of leaves) tight ? out.push({ pts: [[t.l + 8, t.b], [t.l + 8, l.b], [l.r + 10, l.b]], r: 14, strands: false }) : out.push({ pts: Math.abs(l.b - t.b) < 2 ? [[end, t.b], [l.r + 14, l.b]] : [[end, t.b], [end + 48, t.b], [end + 48, l.b], [l.r + 14, l.b]], r: 24, strands: false });
+  }
+  const q = inside(document.querySelector('#ask .q'), main), o = document.querySelector('#ask .opts'); out.push({ pts: [[S, q.b - 70], [S, q.b], [o ? inside(o, main).r : q.l + 420, q.b]], r: 46, cls: 'you' });
+}
+choose('kitchen-renovation'); seat(); route();
+window.way = wire(main, whole); reader(main, way);
+addEventListener('resize', () => { seat(); way.draw(); }); document.fonts.ready.then(() => { seat(); way.draw(); });
+}</script>
+</body>
+</html>

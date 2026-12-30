@@ -60,9 +60,9 @@ def _row(r: sqlite3.Row) -> LedgerRow:
 
 def money_columns() -> str:
     """What a set of ledger rows came to, as SQL columns (`totals_of` reads them): money billed on the
-    person's own keys (`spend.METERED`, what the monthly cap counts) and the worth of plan use stand apart
-    (ADR NEXT-ae). A metered call with no price is counted as unpriced unless it failed before any answer,
-    or was a check of a key, which spends nothing."""
+    person's own keys (`spend.METERED`, what the monthly cap counts), the worth of plan use and what the free
+    trial cost us stand apart (ADR NEXT-ae, 0205). A metered call with no price is counted as unpriced
+    unless it failed before any answer, or was a check of a key, which spends nothing."""
     from athena.spend import METERED  # spend files its rows through this module
 
     def among(engines: list[EngineId]) -> str:  # engine ids, constants of the program
@@ -71,6 +71,7 @@ def money_columns() -> str:
     billed = among(list(METERED))
     plan = among([i for i, m in MANIFESTS.items() if m.billing == "plan"])
     free = among([i for i, m in MANIFESTS.items() if m.billing == "none"])
+    gift = among([i for i, m in MANIFESTS.items() if m.billing == "gift"])
     return (
         "COUNT(*) AS calls,"
         f" COALESCE(SUM(CASE WHEN {billed} THEN cost_usd END), 0.0) AS cost_usd,"
@@ -79,12 +80,14 @@ def money_columns() -> str:
         " OR output_tokens IS NOT NULL OR (ok = 1 AND surface != 'probe'))), 0) AS unpriced,"
         f" COALESCE(SUM({plan}), 0) AS plan_calls,"
         f" COALESCE(SUM(CASE WHEN {plan} THEN cost_usd END), 0.0) AS plan_usd,"
-        f" COALESCE(SUM({free}), 0) AS free_calls"
+        f" COALESCE(SUM({free}), 0) AS free_calls,"
+        f" COALESCE(SUM({gift}), 0) AS gift_calls,"
+        f" COALESCE(SUM(CASE WHEN {gift} THEN cost_usd END), 0.0) AS gift_usd"
     )
 
 
 def totals_of(r: sqlite3.Row) -> LedgerTotals:
-    return {
+    out: LedgerTotals = {
         "calls": r["calls"],
         "cost_usd": float(r["cost_usd"]),
         "cost_estimated": bool(r["cost_estimated"]),
@@ -93,10 +96,13 @@ def totals_of(r: sqlite3.Row) -> LedgerTotals:
         "plan_usd": float(r["plan_usd"]),
         "free_calls": r["free_calls"],
     }
+    if r["gift_calls"]:  # said only where there is a trial: most ledgers have none
+        out["gift_calls"], out["gift_usd"] = r["gift_calls"], float(r["gift_usd"])
+    return out
 
 
 def _added(a: LedgerTotals, b: LedgerTotals) -> LedgerTotals:
-    return {
+    out: LedgerTotals = {
         "calls": a["calls"] + b["calls"],
         "cost_usd": a["cost_usd"] + b["cost_usd"],
         "cost_estimated": a["cost_estimated"] or b["cost_estimated"],
@@ -105,6 +111,9 @@ def _added(a: LedgerTotals, b: LedgerTotals) -> LedgerTotals:
         "plan_usd": a["plan_usd"] + b["plan_usd"],
         "free_calls": a["free_calls"] + b["free_calls"],
     }
+    if calls := a.get("gift_calls", 0) + b.get("gift_calls", 0):
+        out["gift_calls"], out["gift_usd"] = calls, a.get("gift_usd", 0.0) + b.get("gift_usd", 0.0)
+    return out
 
 
 NOTHING: LedgerTotals = {

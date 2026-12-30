@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Box, LabelId, Point, Stage, Twin } from "../types";
+import type { LabelId, Point, Stage } from "../types";
 import { Labels, type LabelsNow } from "./labels";
 
-const IDS: readonly LabelId[] = ["mind", "form", "hear", "twin", "light", "voice", "tone", "habit"];
+const IDS: readonly LabelId[] = ["mind", "form", "hear", "light", "voice", "tone"];
 const WIDE = 140;
 const HIGH = 38;
 
@@ -30,8 +30,7 @@ const stage = (form: "breath" | null = "breath", y = 260) =>
     at: ([u, v]: Point) => [640 + u * 10, y - v * 10],
     css: (u: number, v: number) => [640 + u * 10, y - v * 10],
   }) as unknown as Stage;
-const twin = (box: Box | null = null) => ({ box, at: (u: number, v: number) => [box!.left + u * 200, box!.top + v * 240] }) as unknown as Twin;
-const now = (more: Partial<LabelsNow> = {}): LabelsNow => ({ stage: stage(), twin: twin(), twinShows: 0, words: null, pane: null, ...more });
+const now = (more: Partial<LabelsNow> = {}): LabelsNow => ({ stage: stage(), words: null, pane: null, ...more });
 
 beforeEach(() => {
   document.body.innerHTML = `<div id="holder" style="padding: 52px 0 60px">${IDS.map((id) => `<button data-label="${id}" data-at=""></button>`).join("")}</div>`;
@@ -87,7 +86,7 @@ describe("the labels", () => {
   });
 
   it("keep out of her words and of the strip at the top", () => {
-    const left = ["mind", "form", "hear", "twin"] as const;
+    const left = ["mind", "form", "hear"] as const;
     const all = left.map((id) => put(id, "set"));
     const feet = () => all.map((el) => moved(el)[1] + HIGH);
     const labels = made();
@@ -98,17 +97,6 @@ describe("the labels", () => {
     labels.move(0.016, now({ stage: stage("breath", 150) }));
     expect(Math.min(...feet()) - HIGH).toBeGreaterThanOrEqual(52);
     expect(feet()).toEqual([...feet()].sort((a, b) => a - b));
-  });
-
-  it("go to the left side when the twin stands on the right, and the twin has two of its own", () => {
-    const beside = twin({ left: 800, right: 1000, top: 100, bottom: 340 });
-    const [voice, habit] = [put("voice", "set"), put("habit", "set")];
-    const labels = made();
-    expect(moved(habit)[0]).toBeLessThan(-1000);
-    labels.move(0.016, now({ twin: beside, twinShows: 1 }));
-    expect(voice.dataset.side).toBe("left");
-    expect(habit.dataset.side).toBe("right");
-    expect(wire("habit").querySelector("circle")!.getAttribute("cx")).toBe("940");
   });
 
   it("draw their wires once more in the light of a window she stands in", () => {

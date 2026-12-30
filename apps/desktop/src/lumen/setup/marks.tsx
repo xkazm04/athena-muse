@@ -1,5 +1,5 @@
 // The setup's marks: brands where a brand is meant (the providers on the engine matrix and its part, the
-// accounts a twin learns from), and plain line glyphs for everything else. The brand paths are the
+// accounts she reads), and plain line glyphs for everything else. The brand paths are the
 // monochrome 24 × 24 marks the prototype's brands.js copied from the desktop icon set; each colour is a
 // token (palettes.css), lightened where the original would vanish on a dark stage. WhatsApp has no mark
 // there yet, so it keeps a plain chat glyph.
@@ -88,6 +88,13 @@ export const Glyph = {
       <path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5" />
     </>,
   ),
+  /** Athena's own sign: the oval that holds her, crossed by the line. */
+  theta: line(
+    <>
+      <ellipse cx="12" cy="12" rx="7.87" ry="9.12" />
+      <path d="M.96 12h22.08" />
+    </>,
+  ),
   chip: line(
     <>
       <rect x="6" y="6" width="12" height="12" rx="2" />
@@ -103,13 +110,6 @@ export const Glyph = {
       <path d="M4 8h9M17 8h3M4 16h3M11 16h9" />
       <circle cx="15" cy="8" r="2" />
       <circle cx="9" cy="16" r="2" />
-    </>,
-  ),
-  twin: line(
-    <>
-      <circle cx="9" cy="9" r="3.2" />
-      <path d="M3.5 19c0-3 2.5-5.4 5.5-5.4s5.5 2.4 5.5 5.4" />
-      <path d="M15 6.2a3.2 3.2 0 0 1 0 5.6M17 13.8c2 .8 3.5 2.8 3.5 5.2" />
     </>,
   ),
   layers: line(

@@ -19,6 +19,9 @@ import { readBehind } from "../../motion/turns";
 import { choosePref, letGo, REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../../prefs";
 import { AccountRow, NAME, STATUS, useConnections, WhatsAppRow } from "../accounts";
 import { Erase, Export, Folder, Retention } from "../data";
+import { TrialSettings, trialValue } from "../../trial/Settings";
+import { kindOf, trialName } from "../../trial/words";
+import { useTrial } from "../../trial/store";
 import { EngineList, engineFact, engineName, EngineNow, hasKey, Keys } from "../engine";
 import { useItems } from "../items";
 import { setLimit, useLabSettings } from "../lab";
@@ -226,6 +229,8 @@ export function useSettings(): Settings {
   const accounts = useConnections((s) => s.value);
   const links = useLinks((s) => s.value);
   const shared = useProjects((s) => s.value);
+  const trial = useTrial();
+  const trialHint = trial?.left_usd === undefined ? t("trial.take.what") : undefined;
 
   const list = catalogue.value;
   // what belongs together stands together; one the window does not know comes last
@@ -276,6 +281,9 @@ export function useSettings(): Settings {
         raw: view ? String(view.local_only) : null,
         way: { kind: "flag", on: view?.local_only === true, set: async (on) => useMain.getState().putSettings(await api.setLocalOnly(on)) },
       }),
+      ...(trial
+        ? [make("engine", { id: "trial", title: trialName(kindOf(trial)), hint: trialHint, value: trialValue(trial), raw: JSON.stringify(trial), way: panel(() => <TrialSettings />) })]
+        : []),
       make("engine", { id: "others", title: t("settings.t.others"), hint: t("settings.h.others"), way: panel(() => <WhoElse />) }),
     );
 
@@ -402,7 +410,7 @@ export function useSettings(): Settings {
       // what one does with a device is on its own page; what stands between them (messages, apps, what each may do) is here
       make("devices", { id: "devices", item: null, title: t("settings.devices.title"), hint: t("settings.h.devices"), way: { kind: "away", go: () => navigate({ view: "devices" }) } }),
       make("devices", { id: "between", title: t("settings.t.between"), hint: t("settings.h.between"), needs: missing("devices"), way: panel(() => def("devices")?.detail?.()) }),
-      make("accounts", { id: "twins", item: null, title: t("settings.prompt.twins"), hint: t("settings.h.twins"), way: { kind: "away", go: () => navigate({ view: "twins" }) } }),
+      make("accounts", { id: "twins", item: null, title: t("settings.prompt.twins"), hint: t("settings.h.twins"), way: { kind: "away", go: () => navigate({ view: "projects" }) } }),
       make("manner", { id: "welcome", item: null, title: t("settings.t.welcome"), hint: t("settings.h.welcome"), way: { kind: "away", go: () => navigate({ view: "meet" }) } }),
       make("manner", { id: "window", item: null, title: t("settings.t.window"), way: { kind: "act", label: t("settings.prompt.her"), does: toggleAthena } }),
     );
@@ -413,7 +421,7 @@ export function useSettings(): Settings {
       if (detail && !out.some((c) => c.item === i.id)) out.push(make(i.id, { id: i.id, title: i.title, needs: missing(i.id), way: panel(detail) }));
     }
     return out;
-  }, [def, items, view, voice, accounts, links, shared, projects, update, renewal, navigate]);
+  }, [def, items, view, voice, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
 
   const controls = useMemo(() => [...own, ...look, ...chosen], [own, look, chosen]);
   const problems = useMemo(() => {

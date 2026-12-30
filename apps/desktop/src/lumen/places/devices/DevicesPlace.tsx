@@ -19,6 +19,8 @@ import { type Device, type Form, isLit, isLongAway, type Placed, SIZE, standAll,
 import { connectingOf } from "../../settings/devices/connecting";
 import { useDevices } from "../../settings/devices/store";
 import { Acts, Adding, Answer, Back, Checked, Facts, Miles, Nothing, type Page, Stale, StopAsking, thingOf, usePage, useWay, type Way } from "./parts";
+import { useWorn } from "./portrait";
+import { Trial, useTrial } from "./trial";
 import { headOf, lineOf, needsWords, othersWait } from "./words";
 
 /** Px between the line and the question box: the words of a device. The most of the window a device is high; the room a
@@ -114,6 +116,7 @@ export function DevicesPlace() {
       }),
     [things, w, h, ly, said, ex, ry, hy, edge, name, grow, stopped, mirror],
   );
+  const worn = useWorn(useTrial((s) => s.way) === "her");
   const placed = [...line.near, ...line.far.at, ...line.adds.at];
 
   // what she is made of steps back where they stand
@@ -150,7 +153,7 @@ export function DevicesPlace() {
           </svg>
           <ul className="lm-dl-row" aria-label={t("devices.list")} onKeyDown={onKeyDown} onFocus={onFocus} {...(at ? { inert: "" } : {})}>
             {things.map((x, i) => (
-              <Stands key={x.key} of={x} at={placed[i]!} i={i} words={x.in === "near" ? (line.named ? null : groupOf(line.near)) : line[x.in]} page={page} on={picked === x.key} way={way} ly={ly} tab={tab === x.key} name={name} />
+              <Stands key={x.key} of={x} at={placed[i]!} i={i} words={x.in === "near" ? (line.named ? null : groupOf(line.near)) : line[x.in]} page={page} on={picked === x.key} way={way} ly={ly} tab={tab === x.key} name={name} worn={worn} />
             ))}
           </ul>
           {at ? null : (
@@ -159,6 +162,7 @@ export function DevicesPlace() {
               {line.far.at.length > 1 ? <Together of="far" at={line.far} page={page} words={t("devices.group.away", { n: line.far.at.length })} /> : null}
               {stopped ? <Stop of={stopped} at={line.adds} page={page} told={!all[0] || !waitsForYou(all[0])} /> : <Together of="adds" at={line.adds} page={page} words={t("devices.add")} />}
               <Head page={page} stopped={stopped} />
+              <Trial />
             </>
           )}
           {open ? <Whole page={page} of={open} /> : null}
@@ -180,7 +184,7 @@ const groupOf = (at: readonly Placed[]) => {
 };
 
 /** One of them on the line. `words`: where its name stands when it shares that place with others; null: under itself. */
-function Stands({ of: x, at: p, i, words, page, on, way, ly, tab, name }: { of: Thing; at: Placed; i: number; words: { x: number; w: number } | null; page: Page; on: boolean; way: Way | null; ly: number; tab: boolean; name: number }) {
+function Stands({ of: x, at: p, i, words, page, on, way, ly, tab, name, worn: { who, portrait } }: { of: Thing; at: Placed; i: number; words: { x: number; w: number } | null; page: Page; on: boolean; way: Way | null; ly: number; tab: boolean; name: number; worn: ReturnType<typeof useWorn> }) {
   const { w, h, mirror } = page;
   const coming = !!x.add && on;
   const big = nearH(x.form, h, coming ? COMES : NEAR, w, coming ? COMES_WIDE : NEAR_WIDE) / p.h;
@@ -195,7 +199,7 @@ function Stands({ of: x, at: p, i, words, page, on, way, ly, tab, name }: { of: 
       <button type="button" data-key={x.key} data-look={x.look} tabIndex={tab ? 0 : -1} onClick={() => page.show(x.add ? { what: "add", kind: x.add } : { what: "device", key: x.key })}>
         <span className="lm-dl-pic" style={{ inlineSize: p.w, blockSize: p.h, transform: on ? `translateX(${(goal - p.x).toFixed(1)}px) scale(${big.toFixed(4)})` : undefined, "--dl-k": on ? big.toFixed(3) : 1, "--dl-knock": (on ? KNOCKS / big : Math.max(0.5, Math.min(1, p.h / 96))).toFixed(3) } as CSSProperties}>
           <Later order={i}>
-            <Drawing form={x.form} seed={seedOf(x.key)} look={coming ? (way?.done ? "lit" : way?.asks ? "asking" : "coming") : x.look} far={coming ? (way?.far ?? 0) : 0} birds={birds} near={on} />
+            <Drawing form={x.form} seed={seedOf(x.key)} look={coming ? (way?.done ? "lit" : way?.asks ? "asking" : "coming") : x.look} far={coming ? (way?.far ?? 0) : 0} birds={birds} near={on} who={who} portrait={portrait} />
           </Later>
           {x.look === "asking" ? <Knocks /> : null}
         </span>
@@ -261,7 +265,8 @@ function useAlong(things: readonly Thing[], placed: readonly Placed[]) {
   return { tab, onKeyDown, onFocus: (e: { target: EventTarget }) => setLast((e.target as HTMLElement).dataset.key ?? null) };
 }
 
-/** Now and then a swallow flies through one of the screens she is in, and its flock moves on a little. Then all is still
+/** Now and then a swallow, or what else she is made of, passes through one of the screens she is in, and what is there
+ *  moves on a little. Then all is still
  *  again: nothing moves for good, and nothing at all while nobody looks or less movement is asked for. */
 function useLives(root: RefObject<HTMLElement>, on: boolean): void {
   useEffect(() => {
@@ -282,7 +287,7 @@ function useLives(root: RefObject<HTMLElement>, on: boolean): void {
           ],
           opts,
         );
-        one.querySelector(".lm-dl-flock")?.animate([{ transform: "none" }, { transform: `translate(${0.022 * w}px, ${-0.02 * h}px)` }, { transform: "none" }], opts);
+        one.querySelector(".lm-dl-stirs")?.animate([{ transform: "none" }, { transform: `translate(${0.022 * w}px, ${-0.02 * h}px)` }, { transform: "none" }], opts);
       }
       next();
     };

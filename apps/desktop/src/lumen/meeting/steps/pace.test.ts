@@ -7,7 +7,7 @@ import type { StepId } from "../kept";
 import { engines, settings, voiceHere } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
 
-const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear", "twin"];
+const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
 const WISH = { text: "I want to sell my car.", short: "sell my car", picture: "own" as const };
 const at = (step: StepId, how: How = {}): How => ({
   ...how,
@@ -87,12 +87,12 @@ describe("one question left to her", () => {
     ["form", "manner", "g.decide", { form: "Stone" }],
     ["manner", "candour", "o.a.2", { tone: "Kind and full" }],
     ["candour", "hear", "g.decide", { tone: "Kind and full, pushes back" }],
-    ["hear", "twin", "g.decide", { hear: "We talk, right here" }],
+    ["hear", "summary", "g.decide", { hear: "We talk, right here" }],
   ] as const)("keeps what was set before: %s", async (step, then, line, label) => {
     const room = await begun(at(step, { now: DUSK, light: "dusk", form: "stone", daemon: { view: long(), voice_: voiceHere() } }));
     await room.asked(step);
     await room.type("you decide");
-    await room.asked(then);
+    await room.until(() => room.kept.at === then, "what comes after it");
     expect(room.said).toContain(line);
     expect(written(room)).toEqual([]);
     expect(values(room)).toMatchObject(label);

@@ -243,6 +243,11 @@ def _note(daemon: Daemon, engine_id: EngineId, model: str) -> Phrase | None:
     return phrase("consult.budget_low", maker=PROVIDER_NAMES[MAKER_OF[engine_id]])
 
 
+def _thought_by(engine_id: EngineId) -> KeyProvider | None:
+    """Whose model she thinks with. The free trial's is Anthropic's too, though it is no way to ask one."""
+    return "anthropic" if engine_id == "athena_trial" else MAKER_OF.get(engine_id)
+
+
 def _seat(daemon: Daemon, keys: KeyStore, maker: KeyProvider, with_engine: EngineId | None) -> ConsultSeat:
     kept, simulated = allowed(daemon, maker), with_engine == "scripted"
     on = _on(kept, simulated)
@@ -264,7 +269,7 @@ def _seat(daemon: Daemon, keys: KeyStore, maker: KeyProvider, with_engine: Engin
         seat["effort"] = effort
     if why is not None:
         seat["why_code"] = why
-    if with_engine is not None and MAKER_OF.get(with_engine) == maker:
+    if with_engine is not None and _thought_by(with_engine) == maker:
         seat["same"] = True
     if on and why is None and not simulated and (note := _note(daemon, way.engine, model)) is not None:
         seat["note_code"] = note

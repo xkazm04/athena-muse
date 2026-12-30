@@ -33,7 +33,7 @@ function drawn(id: ScoreId, count?: number) {
 }
 
 describe("the line in small", () => {
-  const BOTH: ScoreId[] = ["talk", "half", "text", "copy", "asks", "awaits", "asked"];
+  const BOTH: ScoreId[] = ["talk", "half", "text", "asks", "awaits", "asked"];
   it.each(BOTH)("keeps her above it and you below it: %s", (id) => {
     const { hers, yours } = drawn(id);
     expect(hers.length).toBeGreaterThan(0);

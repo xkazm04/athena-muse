@@ -228,7 +228,7 @@ export async function runTurn(
           case "error":
             ended = true;
             if (stopping()) words.stopped(t("ask.stopped"));
-            else words.end(said(e.reason, e.reason_code));
+            else words.end(said(e.reason, e.reason_code), e.reason_code?.code);
             break;
           case "done":
             ended = true;
@@ -277,9 +277,9 @@ function both(words: TurnWords, talk: ReturnType<typeof talks> | null): TurnWord
   if (!talk) return words;
   return {
     ...words,
-    end: (reason) => {
-      talk.end(reason);
-      words.end(reason);
+    end: (reason, code) => {
+      talk.end(reason, code);
+      words.end(reason, code);
     },
     lost: (why, again) => {
       talk.lost(why, again);

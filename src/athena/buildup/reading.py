@@ -26,9 +26,11 @@ from athena.contracts import (
     BUILDUP_TITLE_MAX,
     OPTION_LABEL_MAX,
     PART_LABEL_MAX,
+    TWIN_WHY_MAX,
     Answer,
     BuildUpHeard,
     BuildUpPlan,
+    ChannelKind,
     Locale,
     PartGlyph,
     PartSourceKind,
@@ -105,7 +107,8 @@ _SCHEMA = f"""{{
   "gates": ["what always waits for the person's signature, in plain words"],
   "locks": ["each rule a locked option names"],
   "develop": {{"path": "close | reuse | grow", "why": "one sentence"}},
-  "done": ["what done means, one to three lines"]
+  "done": ["what done means, one to three lines"],
+  "twin": {{"why": "at most {TWIN_WHY_MAX} characters", "channels": ["{_of(ChannelKind)}"]}}
 }}"""
 
 RULES = f"""{PLAN_HEADING}
@@ -132,6 +135,11 @@ Rules:
   signature: draw them as outputs with `gate`. An option that would do one on its own is locked, with
   the rule. Never rank or score people, never diagnose, treat or give legal advice, and children's data
   never leaves this computer: an option that would is locked, with the rule.
+- `twin` only when the project means writing to other people as the person, in their name and voice, time
+  and again (answering an inbox, chasing invoices, reaching out). It proposes a twin, a clone of theirs that
+  writes those once they have set it up. Leave the key out when you only read, plan, count or remind, and
+  when one message is sent once. `why`: one plain sentence to the person, what it would write and to whom;
+  say it nowhere else and ask nothing about it. `channels`: only those their words name, else [].
 - Read what a connected account can give instead of asking for it.
 - Plain words throughout, never technical vocabulary."""
 

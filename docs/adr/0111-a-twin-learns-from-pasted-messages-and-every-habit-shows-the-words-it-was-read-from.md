@@ -1,6 +1,6 @@
 # 0111 - A twin learns from pasted messages, and every habit shows the words it was read from
 
-Status: accepted
+Status: accepted; §6 to 8 amended by [0207](0207-twins-belong-to-projects.md) and [0210](0210-a-twin-is-reached-from-its-project.md) on 2026-12-30 (the first meeting makes no twin)
 Date: 2026-12-27
 
 ## Context

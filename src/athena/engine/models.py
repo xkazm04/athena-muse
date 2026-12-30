@@ -51,6 +51,7 @@ from athena.engine import (
     local_url,
     runs_elsewhere,
 )
+from athena.engine.athena_trial import MODELS as TRIAL_MODELS
 from athena.engine.cli import CallLimits, CliCall, Runner, call_limits, run_cli
 from athena.engine.manifest import endpoint_refusal, is_loopback, manifest
 from athena.engine.meta import _http_error, http_client, redirected
@@ -95,6 +96,7 @@ DECLARED_WHY: dict[EngineId, str] = {
     "claude_code": "Athena's own list: Claude Code has no command that lists its models",
     "muse_code": "Athena's own list: Muse Code is not asked for its models",
     "muse": "Athena's own list: Meta's API is not asked for its models",
+    "athena_trial": "Athena's own list: the free trial runs on these three",
     "scripted": "The simulated engine has one model, its own",
 }
 CODEX_TIMEOUT_S = 30.0
@@ -147,6 +149,8 @@ def declared(engine_id: EngineId, plan: str | None = None) -> list[EngineModel]:
         found = [_entry(i, label, default, note) for i, label, note in offered]
     elif engine_id in PLANNED:
         found = []
+    elif engine_id == "athena_trial":
+        found = [_entry(i, _claude_label(i), default, "on your free trial") for i in TRIAL_MODELS]
     elif engine_id == "scripted":
         found = [_entry("scripted", "Simulated", default, "replies are simulated, and labelled so")]
     elif engine_id == "local":

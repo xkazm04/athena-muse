@@ -532,7 +532,9 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use");
     expect(screen.queryByRole("button", { name: /^Look:/ })).toBeNull();
 
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Setup" })));
+    expect(screen.queryByRole("button", { name: "Setup" })).toBeNull(); // no button of its own in the bar
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
+    await act(async () => void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Setup" })));
     expect(window.location.hash).toBe("#setup");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Look: Lumen" })));
     await act(async () => void fireEvent.click(within(screen.getByRole("dialog", { name: "The look of every page" })).getByRole("button", { name: /Pearl/ })));
@@ -621,9 +623,9 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });
-    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Athena", "Think lab", "Twins", "Devices", "Monitoring", "Theming", "Settings"]);
-    await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Twins" })));
-    expect(useMain.getState().route).toEqual({ view: "twins" });
+    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Athena", "Think lab", "Devices", "Monitoring", "Theming", "Setup", "Settings"]);
+    await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Devices" })));
+    expect(useMain.getState().route).toEqual({ view: "devices" });
     cleanup();
     vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing it removes it for good." });
     vi.mocked(api.spaceRoutines).mockResolvedValue([]);
@@ -635,6 +637,21 @@ describe("Lumen in the booted app", () => {
     await act(async () => void fireEvent.click(within(steps).getByRole("button", { name: /Its page/ })));
     expect(useMain.getState().route).toEqual({ view: "project", id: "spc_a" });
     expect(within(screen.getByRole("navigation", { name: "Project phases" })).getByRole("button", { name: /Its page/ }).getAttribute("aria-current")).toBe("page");
+  });
+
+  // the spark app-pages-adjustments: a project is begun where projects are, and the setup is one of the pages
+  it.each([
+    ["no project", []],
+    ["one", [A]],
+    ["many", [A, ...Array.from({ length: 11 }, (_, i) => space({ id: `spc_n${i}`, name: `Number ${i}` }))]],
+  ])("starts nothing and sets nothing up from the bar with %s, and has the setup among the Pages", async (_, spaces) => {
+    await open("#home", { spaces, active: spaces[0]?.id });
+    const bar = document.querySelector<HTMLElement>("[data-lm-bar]")!;
+    const offers = within(bar).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.title ?? b.textContent);
+    expect(offers.concat(within(bar).getAllByRole("button").map((b) => b.textContent ?? "")).filter((x) => /start a project|set ?up|settings/i.test(x))).toEqual([]);
+    await act(async () => void fireEvent.click(within(bar).getByRole("button", { name: "Pages" })));
+    await act(async () => void fireEvent.click(within(screen.getByRole("dialog", { name: "Pages" })).getByRole("button", { name: "Setup" })));
+    expect(window.location.hash).toBe("#setup");
   });
 
   it("sets lang and dir on the root from the chosen locale", async () => {

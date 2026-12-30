@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fifty things people might ask Athena</title>
+<meta name="description" content="Fifty invented requests in people's own words: what Athena would ask, what waits for your yes, and what she will not do.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+/* she is small here: the words are the people's. Three of them hang large, to begin with */
+.head{--line:min(56vh,520px);height:calc(var(--line) + 330px)}
+@supports (height:1svh){.head{--line:min(56svh,520px)}}
+.head canvas[data-alive]{height:calc(var(--line) + 60px);bottom:auto}
+.head .claim{position:absolute;z-index:3;left:44%;right:var(--m);bottom:calc(100% - var(--line) + 58px)}
+.head h1{font-size:clamp(44px,min(5.6vw,10vh),88px);line-height:1}
+.head .lead{margin-top:24px;max-width:27em}
+.stage.head::after{display:none}
+.begin{position:absolute;z-index:3;top:var(--line);left:var(--m);right:calc(var(--m) + 70px);display:grid;grid-template-columns:1.05fr 1fr .95fr;gap:0 54px;align-items:start}
+.begin .said{font-size:clamp(23px,2.25vw,32px);letter-spacing:-.026em;line-height:1.16;font-weight:500;animation:drop calc(.7s + var(--i) * .22s) cubic-bezier(.2,.7,.2,1)}
+.begin .said small{display:block;margin-top:12px;font-size:15.5px;font-weight:400;letter-spacing:0;line-height:1.4;color:var(--dim)}
+@keyframes drop{from{transform:translateY(-18px)}to{transform:none}}
+
+/* all fifty, by what they are about: the line goes down the page, and every request is a twig of it */
+.long{position:relative;z-index:2;padding:70px var(--m) 0;--spine:34%}
+.kind{display:grid;grid-template-columns:var(--spine) minmax(0,1fr);padding-bottom:64px}
+.kind h2{justify-self:end;margin-right:44px;padding:1px 0 9px 16px;font-size:clamp(28px,3.1vw,46px);letter-spacing:-.036em;line-height:1.05;color:var(--cool);text-align:right;align-self:start}
+.kind ul{list-style:none;padding:0 0 0 64px}
+.ask1{position:relative;display:block;text-align:left;font-size:21px;line-height:1.3;letter-spacing:-.014em;padding:10px 0 12px;min-height:48px;max-width:32em;color:var(--ink);transition:transform .22s cubic-bezier(.3,.7,.2,1),color .18s}
+.ask1::before{content:"";position:absolute;left:-64px;top:24px;width:40px;height:1px;background:var(--cool);opacity:.55;transform-origin:0 50%;transition:transform .22s,opacity .2s}
+.ask1::after{content:"";position:absolute;left:-26px;top:21px;width:7px;height:7px;border-radius:50%;background:var(--you);transition:transform .2s}
+.ask1:hover,.ask1:focus-visible{transform:translateX(8px);color:var(--hot)}
+.ask1:hover::after,.ask1:focus-visible::after{transform:scale(1.7)}
+.ask1:hover::before{opacity:1}
+.close{position:relative;z-index:2;padding:50px var(--m) 100px;display:grid;grid-template-columns:var(--spine2,34%) 1fr}
+.close h2{grid-column:2;padding:0 0 30px 64px;max-width:12em}
+.close .herline{top:auto;bottom:100px;left:calc(var(--m) + (100% - var(--m) * 2) * .34)}
+.close .hang{position:absolute;left:calc(var(--m) + (100% - var(--m) * 2) * .34 + 64px);bottom:48px}
+
+/* one of them, opened: the request stands on the line, the rest hangs */
+dialog{border:0;padding:0;margin:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:var(--bg)}
+dialog[open]{animation:open .28s both}
+@keyframes open{from{opacity:0}to{opacity:1}}
+.sheet{position:relative;min-height:100%;padding:0 var(--m) 60px}
+.bar{display:flex;align-items:center;gap:8px;height:84px}
+.bar button{min-height:46px;padding:0 14px;color:var(--dim);font-weight:500;font-size:16px}
+.bar button:hover{color:var(--ink)}
+.bar .shutit{margin-left:auto;margin-right:-14px;color:var(--ink)}
+.bar .go1{margin-left:-14px}
+.asks{display:flex;flex-direction:column;justify-content:flex-end;min-height:min(31vh,300px);padding-bottom:24px}
+.asks p{color:var(--dim);font-size:17.5px;margin-bottom:14px}
+.asks h2{font-size:clamp(34px,4.3vw,64px);max-width:19em;line-height:1.08}
+.sheet .herline{left:calc(var(--m) * -1);right:0;position:absolute}
+.rope{position:relative;height:0}
+.rope .herline{left:calc(var(--m) * -1);right:calc(var(--m) * -1);top:0}
+.under{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:0 8%;padding-top:0}
+.under h3{font-size:16.5px;font-weight:500;color:var(--cool);line-height:1.3}
+.drop{position:relative;padding:44px 0 0}
+.drop::before{content:"";position:absolute;left:0;top:0;width:1px;height:32px;background:var(--cool)}
+.drop.you::before{background:linear-gradient(var(--cool),var(--you))}.drop.you h3{color:var(--you)}
+.drop.deep{padding-top:44px}
+.qs{list-style:none;padding:0;margin:12px 0 0}
+.qs button{display:flex;width:100%;text-align:left;font-size:21px;letter-spacing:-.018em;line-height:1.3;font-weight:500;min-height:50px;padding:10px 0;align-items:center;color:var(--dim);transition:color .18s}
+.qs button:hover,.qs button[aria-expanded=true]{color:var(--ink)}
+.qs .more{padding:0 0 20px 24px;position:relative}
+.qs .more::before{content:"";position:absolute;left:1px;top:0;bottom:22px;width:1px;background:var(--faint)}
+.qs .more li{padding:5px 0;font-size:17px;line-height:1.4}
+.qs .more ul{list-style:none;padding:0}
+.qs .rec{color:var(--ink);font-weight:500}.qs .rec small{color:var(--cool);font-size:15px;font-weight:400;margin-left:10px;white-space:nowrap}
+.qs .alt{color:var(--dim)}
+.qs .never{color:var(--dim)}.qs .never small{display:block;font-size:15px;color:var(--you)}
+.qs .why{color:var(--dim);font-size:16px;margin-top:8px;max-width:36em}
+.side{display:flex;flex-direction:column;gap:30px}
+.side ul{list-style:none;padding:0;margin:10px 0 0}
+.side li{font-size:18px;line-height:1.38;padding:5px 0;letter-spacing:-.008em}
+.side section+section h3{padding-top:0}
+.side .reads{color:var(--dim);font-size:16px;margin-top:8px}
+.wire .thin.core{stroke-width:1.2;opacity:.8}.wire .thin.glow{display:none}
+
+@media (max-width:1180px){.head .claim{left:46%}.begin{right:var(--m);gap:0 30px}.long{--spine:30%}.kind h2{margin-right:36px}.ask1{font-size:19px}}
+@media (max-width:720px){
+  .head{--line:230px;height:auto;padding:var(--line) 20px 0 48px}
+  .head canvas[data-alive]{height:230px}
+  .head .claim{position:static;padding-top:22px}.head h1{font-size:40px}.head .lead{margin-top:14px;font-size:17.5px}
+  .begin{position:static;display:block;margin-top:34px}
+  .begin .said{padding:0 0 4px;margin-top:22px;font-size:23px;animation:none}.begin .said::before,.begin .said::after{display:none}
+  .long{padding:60px 20px 0 48px}.kind{display:block;padding-bottom:44px}
+  .kind h2{margin:0;padding:0 0 8px;text-align:left;font-size:30px;width:fit-content;justify-self:start}
+  .kind ul{padding:10px 0 0}.ask1{font-size:19px;padding:11px 0}.ask1::before{left:-28px;width:16px;top:25px}.ask1::after{left:-15px;top:22px}
+  .ask1:hover,.ask1:focus-visible{transform:none}
+  .close{display:block;padding:40px 20px 120px 48px}.close h2{padding:0 0 22px}.close .herline{left:20px;bottom:96px}.close .hang{left:48px;bottom:36px}
+  .bar{height:68px}.bar button{padding:0 10px}.bar .go1{margin-left:-10px}.bar .shutit{margin-right:-10px}
+  .asks{min-height:0;padding-top:22px}.asks h2{font-size:33px}
+  .under{display:block}.side{margin-top:34px}.qs button{font-size:19px}
+}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+  <section class="stage head" id="head">
+    <canvas id="her" data-alive role="img" aria-label="Athena on the line, small, looking on"></canvas>
+    <div class="claim clear">
+      <h1>Fifty things to get off your mind.</h1>
+      <p class="lead">Invented requests, in the words people use. Open one and see what she would ask, what waits for your yes, and what she will not do.</p>
+    </div>
+    <div class="begin" id="begin"></div>
+  </section>
+  <section class="long" id="long" aria-label="All fifty requests"></section>
+  <section class="close"><i class="herline"></i>
+    <h2>And the one you are thinking of now.</h2>
+    <div class="hang"><a class="tab go" href="try.html">Ask for a key</a><a class="tab" href="index.html#think">See one become a map</a></div>
+  </section>
+</main>
+<dialog id="open" aria-labelledby="ask"></dialog>
+<script src="../assets/forms.js"></script>
+<script src="../assets/examples.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { el, string, wire, reader, inside, calm } = LINE, $ = id => document.getElementById(id), phone = matchMedia('(max-width:720px)'), main = $('main');
+const margin = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--m'));
+
+// ---------- she, small, on the line ----------
+const head = $('head'), lineY = () => phone.matches ? parseFloat(getComputedStyle(head).paddingTop) : parseFloat(getComputedStyle($('begin')).top);
+const place = () => ({ line: lineY() / $('her').clientHeight, x: phone.matches ? .5 : innerWidth < 1181 ? .2 : .235, top: phone.matches ? 58 : innerWidth < 1181 ? 120 : 92, zoom: 1 });
+const taut = string(head, { y: lineY, to: () => phone.matches ? head.clientWidth : head.clientWidth - margin() / 2 - 90, open: () => !phone.matches });
+alive($('her'), { form: 'flock', light: SITE.light, showLine: 0, ...place() }).then(h => { SITE.on(({ light }) => h.light(light)); addEventListener('resize', () => h.place(place())); setTimeout(() => taut.pluck(.6, 6), 900); });
+
+// ---------- where to begin, and all fifty ----------
+const ORDER = ['Home', 'Health & care', 'Travel & events', 'Money & tax', 'Learning', 'Hobbies', 'Business', 'Community', 'Legal & admin', 'Writing', 'Creative', 'Hiring & people', 'Data & research', 'Software'];
+const all = ORDER.flatMap(d => EXAMPLES.filter(e => e.domain === d)), who = e => e.who.replace(/ \(Lumen.*\)$/, '');
+$('begin').append(...['wedding-toast', 'monthly-budget', 'vegetable-beds'].map((id, i) => { const e = all.find(x => x.id === id), b = el('button.said', [`“${e.request}”`, el('small', who(e))], { 'data-first': id, 'aria-haspopup': 'dialog', onclick: () => open(id) }); b.style.setProperty('--drop', [44, 84, 58][i] + 'px'); b.style.setProperty('--i', i); return b; }));
+$('long').append(...ORDER.map(d => el('div.kind', [el('h2', d), el('ul', all.filter(e => e.domain === d).map(e => el('li', [el('button.ask1', `“${e.request}”`, { 'data-id': e.id, 'aria-haspopup': 'dialog', onclick: () => open(e.id) })])))])));
+
+// the line comes off her stage, turns down the page and puts out a limb under every heading
+const way = wire(main, () => {
+  const W = main.clientWidth, M = margin(), H = lineY(), long = inside($('long'), main), heads = [...document.querySelectorAll('.kind h2')].map(h => inside(h, main)), end = inside(document.querySelector('.close .herline'), main).t;
+  if (!phone.matches) {
+    const R = W - M / 2, S = inside(document.querySelector('.kind ul'), main).l, top = long.t + 4;
+    return [{ pts: [[R - 90, H], [R, H], [R, top], [S, top], [S, end], [S + 300, end]], r: 80 }, ...heads.map(h => ({ pts: [[S, h.b - 56], [S, h.b], [h.l, h.b]], r: 34, cls: 'thin' }))];
+  }
+  const S = 20; return [{ pts: [[S, H], [S, end], [W * .5, end]], r: 34 }, ...heads.map(h => ({ pts: [[S, h.b - 46], [S, h.b], [h.r + 12, h.b]], r: 26, strands: false, cls: 'thin' }))];
+});
+reader(main, way);
+
+// ---------- one of them, opened ----------
+const dialog = $('open'); let from = null;
+const list = (items, cls = '') => el('ul' + cls, items.map(t => el('li', t)));
+function open(id) {
+  const e = all.find(x => x.id === id); if (!e) return; const i = all.indexOf(e), step = d => open(all[(i + d + all.length) % all.length].id); history.replaceState(null, '', '#' + id);
+  const qs = e.questions.map((q, k) => {
+    const more = el('div.more', [el('ul', q.options.map(o => o.locked ? el('li.never', [o.label, el('small', o.locked)]) : q.rec.includes(o.v) ? el('li.rec', [o.label, el('small', 'she suggests')]) : el('li.alt', o.label))), el('p.why', q.because || q.why)], { id: 'more' + k });
+    const b = el('button', q.q, { 'aria-expanded': k === 0, 'aria-controls': 'more' + k, onclick: () => { const to = b.getAttribute('aria-expanded') !== 'true'; for (const x of dialog.querySelectorAll('.qs button')) { x.setAttribute('aria-expanded', x === b && to); x.nextElementSibling.hidden = !(x === b && to); } } }); more.hidden = k > 0; return el('li', [b, more]);
+  });
+  const names = l => l.map(s => s.label).join(', ');
+  dialog.replaceChildren(el('div.sheet', [
+    el('div.bar', [el('button.go1', 'Previous', { onclick: () => step(-1) }), el('button.go2', 'Next', { onclick: () => step(1) }), el('button.shutit', 'Close', { onclick: () => dialog.close() })]),
+    el('div.asks', [el('p', `${e.domain} · ${who(e)}`), el('h2', `“${e.request}”`, { id: 'ask' })]),
+    el('div.rope', [el('i.herline')]),
+    el('div.under', [
+      el('section.drop', [el('h3', 'What she would ask'), el('ol.qs', qs)]),
+      el('div.side', [
+        e.gates.length ? el('section.drop.you', [el('h3', 'Waits for your yes'), list(e.gates)]) : null,
+        e.locks.length ? el('section' + (e.gates.length ? '' : '.drop'), [el('h3', 'What she will not do'), list(e.locks)]) : null,
+        el('section' + (e.gates.length || e.locks.length ? '' : '.drop'), [el('h3', 'Done when'), list(e.done)]),
+        el('section', [el('h3', 'What she would read, if you let her'), el('p.reads', names(e.sources))]),
+        el('div.then', [el('a.quiet', 'Ask for a key', { href: 'try.html' })])
+      ])
+    ])
+  ]));
+  if (!dialog.open) { from = document.activeElement; dialog.showModal(); document.documentElement.style.overflow = 'hidden'; } dialog.scrollTop = 0; dialog.querySelector('.shutit').focus({ preventScroll: true });
+}
+dialog.addEventListener('close', () => { document.documentElement.style.overflow = ''; const id = location.hash.slice(1); history.replaceState(null, '', location.pathname); (from && from.isConnected ? from : document.querySelector(`[data-id="${id}"]`))?.focus?.(); });
+dialog.addEventListener('keydown', e => { if (e.key === 'ArrowRight') dialog.querySelector('.go2').click(); else if (e.key === 'ArrowLeft') dialog.querySelector('.go1').click(); });
+const first = location.hash.slice(1) || LINE.passed(); if (first && all.some(e => e.id === first)) open(first);
+}</script>
+</body>
+</html>

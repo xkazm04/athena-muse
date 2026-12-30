@@ -26,6 +26,8 @@ const sky = (light: "night" | "dusk" | "day") => (
 const MARKS: Record<Exclude<MarkId, BrandId>, ReactNode> = {
   key: line("M12.2 13.8 22 4M18.2 7.8l3 3M15.2 10.8l2.2 2.2", <circle cx="8.6" cy="17.4" r="5" />),
   local: line("M4 6h18v12H4zM10 22h6M13 18v4"),
+  /** Athena's own sign, as at the top of the page. */
+  theta: line("M1 13h24", <ellipse cx="13" cy="13" rx="8.5" ry="9.9" />),
   words: line("M4 7h18M4 13h13M4 19h16"),
   tell: line("M4 13h15M14 7l6 6-6 6"),
   ask: line("M9 9.5a4 4 0 1 1 5.6 3.7c-1 .5-1.6 1.2-1.6 2.6M13 20v.1"),
@@ -53,7 +55,6 @@ const MARKS: Record<Exclude<MarkId, BrandId>, ReactNode> = {
   list: line("M4 5h18v16H4zM4 10.4h18M4 15.7h18M11 5v16"),
   check: line("M4 7.6l2 2 3.4-3.8M4 17.6l2 2 3.4-3.8M13 8h9M13 18h9"),
   time: line("M3 15h20M6 15v.1M13 15v.1M20 15v.1M6 11.4V7M13 11.4V5M20 11.4V8.4", [6, 13, 20].map((x) => <circle key={x} cx={x} cy={15} r="2.1" />)),
-  paste: line("M8 5H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 3h8v4H9zM8.5 13h9M8.5 17.5h6"),
 };
 
 const isBrand = (id: MarkId): id is BrandId & MarkId => !(id in MARKS);

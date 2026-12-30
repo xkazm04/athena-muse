@@ -1,4 +1,4 @@
-// One twin (`#twin/<id>`). While it is set up, its setup (Setup.tsx). Once issued: its channels with
+// A project's twin (`#projects/<id>/twin`). While it is set up, its setup (Setup.tsx). Once issued: its channels with
 // their levels and rules (and the lines it may be given), the drafts waiting for the person's signature,
 // its week in figures, and its missions; the head gives it a mission, opens its voice, pauses it or lets
 // it go live again.
@@ -8,66 +8,71 @@ import * as api from "../../lib/api";
 import type { TwinDetail } from "../../lib/contract";
 import { wordsOf } from "../locale/said";
 import { t } from "../locale/t";
-import { usePrompts, useStageHead } from "../shell/api";
+import { useLumen, usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
-import { ChannelRows, PANEL_ID } from "./Channels";
+import { ChannelRows } from "./Channels";
 import { channelName, measured, missionState, reasonName, stateName, sureness, usd, when } from "./format";
-import { Chip, go, Problem, TwinGate, useTwin } from "./parts";
+import { Chip, go, nameIn, Problem, ToProject } from "./parts";
 import { SetupView } from "./Setup";
 import { change } from "./store";
 
-export function TwinPage({ id }: { id: string }) {
-  const r = useTwin(id);
-  const twin = r.value;
-  if (!twin) return <TwinGate id={id} r={r} spans={[5, 4, 3, 7]} />;
-  if (twin.state === "setting_up") return <SetupView twin={twin} />;
-  return <LiveView twin={twin} />;
+export function TwinPage({ twin }: { twin: TwinDetail }) {
+  return twin.state === "setting_up" ? <SetupView twin={twin} /> : <LiveView twin={twin} />;
 }
 
-function LiveView({ twin }: { twin: TwinDetail }) {
+/** Pausing it, and letting it go live again. */
+export function useToggle(twin: TwinDetail | null) {
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
-  const name = twin.name || t("twins.unnamed");
-  const paused = twin.state === "paused";
   const toggle = async () => {
+    if (!twin) return;
     setBusy(true);
-    setProblem(await change(() => (paused ? api.twinGoLive(twin.id) : api.twinPause(twin.id))));
+    setProblem(await change(() => (twin.state === "paused" ? api.twinGoLive(twin.id) : api.twinPause(twin.id))));
     setBusy(false);
   };
+  return { problem, busy, toggle: () => void toggle() };
+}
+
+/** Why it is paused, in the reader's words. */
+export const pausedLine = (twin: TwinDetail) => t("twins.paused.because", { why: wordsOf(twin, "paused_because") ?? stateName("paused") });
+
+function LiveView({ twin }: { twin: TwinDetail }) {
+  const { project } = useLumen();
+  const { problem, busy, toggle } = useToggle(twin);
+  const name = nameIn(project, twin);
+  const paused = twin.state === "paused";
   const head = useMemo<HeadSpec>(
     () => ({
-      kicker: [t("twins.kicker"), name, paused ? t("twins.paused.because", { why: wordsOf(twin, "paused_because") ?? stateName("paused") }) : stateName(twin.state)],
+      kicker: [project?.name ?? "", name, paused ? pausedLine(twin) : stateName(twin.state)],
       title: twin.purpose || name,
       titleText: twin.purpose || name,
       tools: (
         <>
-          <button type="button" className="lm-btn" onClick={() => go({ view: "twin_entry", id: twin.id })}>
+          <button type="button" className="lm-btn" onClick={() => go({ view: "twin_entry", space: twin.space_id })}>
             {t("twins.entry.go")}
           </button>
-          <button type="button" className="lm-btn" onClick={() => go({ view: "twin_voice", id: twin.id })}>
+          <button type="button" className="lm-btn" onClick={() => go({ view: "twin_voice", space: twin.space_id })}>
             {t("twins.voice.go")}
           </button>
-          <button type="button" className="lm-btn" disabled={busy} onClick={() => void toggle()}>
+          <button type="button" className="lm-btn" disabled={busy} onClick={toggle}>
             {paused ? t("twins.resume") : t("twins.pause")}
           </button>
-          <button type="button" className="lm-btn" onClick={() => go({ view: "twins" })}>
-            {t("twins.all")}
-          </button>
+          {project ? <ToProject project={project} /> : null}
         </>
       ),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [name, paused, twin.paused_because, twin.purpose, twin.state, twin.id, busy],
+    [project, name, paused, twin.paused_because, twin.purpose, twin.state, twin.id, busy],
   );
   useStageHead(head);
   const prompts = useMemo<Prompt[]>(
     () => [
-      { label: t("twins.entry.go"), run: () => go({ view: "twin_entry", id: twin.id }) },
-      { label: t("twins.voice.go"), run: () => go({ view: "twin_voice", id: twin.id }) },
+      { label: t("twins.entry.go"), run: () => go({ view: "twin_entry", space: twin.space_id }) },
+      { label: t("twins.voice.go"), run: () => go({ view: "twin_voice", space: twin.space_id }) },
     ],
-    [twin.id],
+    [twin.space_id],
   );
   usePrompts(prompts);
 
@@ -75,7 +80,7 @@ function LiveView({ twin }: { twin: TwinDetail }) {
   const week = twin.week;
   const panels: PanelDef[] = [
     {
-      id: PANEL_ID,
+      id: "channels",
       title: t("twins.channels.title"),
       sub: t("twins.channels.sub"),
       span: 5,
@@ -83,7 +88,7 @@ function LiveView({ twin }: { twin: TwinDetail }) {
       state: "ready",
       body: (
         <>
-          <ChannelRows twin={twin} />
+          <ChannelRows twin={twin} panel="channels" adds />
           <Problem text={problem} />
         </>
       ),
@@ -99,7 +104,7 @@ function LiveView({ twin }: { twin: TwinDetail }) {
         <ul className="lm-tw-list">
           {twin.waiting.map((d) => (
             <li key={d.id} className="lm-tw-item">
-              <button type="button" className="lm-tw-item__main" onClick={() => go({ view: "twin_draft", id: twin.id, draft: d.id })}>
+              <button type="button" className="lm-tw-item__main" onClick={() => go({ view: "twin_draft", space: twin.space_id, draft: d.id })}>
                 <b>{t("twins.draft.to", { to: d.to || t("twins.someone") })}</b>
                 <small>
                   {channelName(d.channel)} · {reasonName(d.reason)} · {sureness(d.confidence, d.bar)}
@@ -122,7 +127,7 @@ function LiveView({ twin }: { twin: TwinDetail }) {
       state: "ready",
       focusable: false,
       body: (
-        <dl className="lm-tw-stats" data-small="">
+        <dl className="lm-tw-stats">
           <div className="lm-tw-stat">
             <dt>{t("twins.stat.sent")}</dt>
             <dd>{measured(week.sent)}</dd>
@@ -157,7 +162,7 @@ function LiveView({ twin }: { twin: TwinDetail }) {
         <ul className="lm-tw-list">
           {missions.map((m) => (
             <li key={m.id} className="lm-tw-item">
-              <button type="button" className="lm-tw-item__main" onClick={() => go({ view: "twin_mission", id: twin.id, mission: m.id })}>
+              <button type="button" className="lm-tw-item__main" onClick={() => go({ view: "twin_mission", space: twin.space_id, mission: m.id })}>
                 <b dir="auto">{m.title || m.goal}</b>
                 <small>
                   <bdi>{m.with}</bdi> · {channelName(m.channel)}
@@ -172,11 +177,11 @@ function LiveView({ twin }: { twin: TwinDetail }) {
           ))}
         </ul>
       ) : (
-        <button type="button" className="lm-btn" onClick={() => go({ view: "twin_entry", id: twin.id })}>
+        <button type="button" className="lm-btn" onClick={() => go({ view: "twin_entry", space: twin.space_id })}>
           {t("twins.entry.go")}
         </button>
       ),
     },
   ];
-  return <PanelGrid panels={panels} label={t("twins.panels")} />;
+  return <PanelGrid panels={panels} label={t("twins.twin")} />;
 }

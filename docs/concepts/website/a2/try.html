@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask for a key to Athena</title>
+<meta name="description" content="Athena opens to invited people. A key is a package worth $5 of her thinking, paid by us, with no subscription and no card.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+/* She and the paper share one line: outside it is light, on the paper it is ink, and there one signs. */
+.desk{--line:max(560px,68vh);height:max(100vh,820px)}
+@supports (height:1svh){.desk{--line:max(560px,68svh);height:max(100svh,820px)}}
+.leaf{position:absolute;z-index:3;left:53%;right:var(--m);max-width:620px}
+.leaf .on{position:absolute;left:0;right:0;bottom:0;top:auto;padding:44px 52px 0;height:calc(var(--line) - 84px);border-radius:3px 3px 0 0;display:flex;flex-direction:column}
+.leaf.up{top:0;height:var(--line)}
+.leaf.down{top:var(--line)}
+.leaf .off{position:relative;padding:0 52px 24px;min-height:176px;border-radius:0 0 3px 3px}
+.ink{position:absolute;z-index:4;left:53%;top:var(--line);width:min(620px,47% - var(--m));display:block;height:1.6px;margin-top:-.8px;background:#0d5d64}
+.on h1{font-size:clamp(34px,3.3vw,48px);line-height:1.04;margin-bottom:18px}
+.on p{font-size:17.5px;line-height:1.48;max-width:30em}
+.on p+p{margin-top:13px}
+.on .soft{color:var(--dim)}
+.on dl{margin-top:20px;display:grid;gap:13px}
+.on dt{font-size:15.5px;color:var(--cool);font-weight:500}
+.on dd{font-size:16.5px;line-height:1.46;margin-top:1px}
+.on .fill{flex:1}
+.on .x{font-size:15.5px;color:var(--dim);padding-bottom:10px}
+.on .date{margin-left:270px}
+.on .code{font:500 clamp(34px,3.6vw,50px)/1 "Geist Mono",monospace;letter-spacing:.02em;padding-bottom:12px;user-select:all}
+.off .small{margin-top:13px;max-width:32em}
+.off .tab{border-color:var(--edge)}
+.off .hand{left:52px;top:-62px}
+.off .hang{gap:10px 12px}
+.off .g{width:20px;height:20px;margin-right:11px}
+.proto{color:var(--dim);font-size:15px}
+.leaf .in{animation:in .32s both}
+@keyframes in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.desk{isolation:auto;z-index:auto}
+.desk canvas[data-alive]{z-index:0}
+#on:focus{outline:none}
+/* the way, hung under her: four steps, and the line is warm as far as you have come */
+.way{position:absolute;z-index:3;top:var(--line);left:var(--m);width:calc(53% - var(--m) - 44px);display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:14px}
+.way button{position:relative;padding:calc(var(--drop) + 16px) 0 10px;min-height:88px;text-align:left;font-size:22px;letter-spacing:-.02em;font-weight:500;line-height:1.2;color:var(--dim);align-self:start;transition:color .18s}
+.way button::before{content:"";position:absolute;left:3px;top:0;width:1px;height:var(--drop);background:var(--cool);opacity:.7}
+.way button::after{content:"";position:absolute;left:0;top:calc(var(--drop) - 3px);width:7px;height:7px;border-radius:50%;background:var(--cool);transition:transform .2s,background .2s}
+.way button:hover{color:var(--ink)}
+.way button[aria-selected=true]{color:var(--ink)}
+.way button[aria-selected=true]::after,.way button.been::after{background:var(--you)}
+.way button[aria-selected=true]::after{transform:scale(1.8)}
+.way button.been::before{background:var(--you)}
+.way small{display:block;font-size:15.5px;letter-spacing:0;font-weight:400;line-height:1.36;color:var(--dim);margin-top:5px;max-width:10.5em}
+.gone{position:absolute;z-index:3;left:0;top:var(--line);width:100%;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent,var(--you) 18%);transform-origin:0 50%;transform:scaleX(0);transition:transform .6s cubic-bezier(.3,.7,.2,1);pointer-events:none}
+/* the package as a length of line */
+.pack{position:relative;height:92px;margin-top:20px}
+.pack i{position:absolute;left:0;right:0;top:12px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--you) 82%,transparent)}
+.pack span{position:absolute;top:0;padding-top:30px;font-size:15.5px;line-height:1.3;font-weight:500}
+.pack span::before{content:"";position:absolute;left:0;top:8px;width:10px;height:10px;border-radius:50%;background:var(--you)}
+
+/* where the words go: one line through three places */
+.kept{position:relative;z-index:2;padding:76px var(--m) 0}
+.kept .say{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:20px 0}
+.kept .say div{padding-bottom:6px}
+.path{position:relative;margin-top:96px;display:grid;grid-template-columns:46fr 30fr 24fr;padding-bottom:10px}
+.stop{position:relative;padding:0 40px 0 0}
+.stop+.stop{padding-left:36px}
+.stop+.stop::before{content:"";position:absolute;left:0;top:-58px;height:250px;border-left:1.5px dashed var(--faint)}
+.stop h3{position:absolute;bottom:100%;font-size:clamp(25px,2.6vw,38px);font-weight:500;letter-spacing:-.032em;line-height:1.05;padding-bottom:14px;white-space:nowrap}
+.stop h3{color:var(--cool)}.stop.mine h3{color:var(--ink)}
+.stop p{font-size:var(--z);letter-spacing:-.016em;line-height:1.3;margin-top:22px;font-weight:500;max-width:19em}
+.stop .quiet{margin-top:14px;font-size:17px}
+.stop .small{font-weight:400;font-size:15.5px;letter-spacing:0;margin-top:10px;color:var(--dim)}
+.trip{position:absolute;left:0;top:0;width:100%;height:2px;overflow:visible;pointer-events:none}
+.plain{position:relative;z-index:2;padding:150px var(--m) 120px;display:grid;grid-template-columns:58% 1fr;gap:0 0}
+.plain h2{grid-column:1/-1;margin-bottom:44px}
+.limits{list-style:none;padding:0}
+.limits li{position:relative;font-size:clamp(22px,2.15vw,31px);line-height:1.2;letter-spacing:-.024em;font-weight:500;padding:13px 0;max-width:19em}
+.limits li::before{content:"";position:absolute;left:calc(var(--m) * -.5);top:30px;width:calc(var(--m) * .5 - 16px);height:1px;background:var(--cool);opacity:.6}
+.limits li::after{content:"";position:absolute;left:-19px;top:27px;width:7px;height:7px;border-radius:50%;background:var(--you)}
+.limits small{display:block;font-size:16.5px;font-weight:400;letter-spacing:0;line-height:1.45;color:var(--dim);margin-top:6px;max-width:30em}
+.plain .free{align-self:end;padding:0 0 14px 40px}
+.plain .free .lead{max-width:22em}
+.back{position:absolute;right:var(--m);bottom:40px;height:52px}
+@media (max-width:1180px){.leaf .on{padding:34px 34px 0}.leaf .off{padding:0 34px 22px}.off .hand{left:34px}.on p{font-size:16px}.on dd{font-size:15px}.way{grid-template-columns:1fr 1fr;gap:0 16px}.way button{--drop:22px!important;min-height:80px;font-size:19px}.way small{font-size:14.5px}.gone{display:none}
+  .stop p{font-size:calc(var(--z) - 3px)}.stop{padding-right:22px}.stop+.stop{padding-left:22px}}
+@media (max-width:720px){
+  .desk{--line:290px;height:auto;padding-top:var(--line)}
+  .desk canvas[data-alive]{height:420px;bottom:auto}
+  .desk .string{height:420px}
+  .leaf,.leaf.up,.leaf.down{position:relative;left:auto;right:auto;top:auto;height:auto;margin:0 20px;max-width:none}
+  .leaf .on{position:relative;height:auto;min-height:440px;padding:26px 22px 0;border-radius:0}
+  .leaf.up{margin-top:0}
+  .leaf .off{padding:0 22px 20px;min-height:150px}.off .hand{left:22px}
+  .ink{position:relative;left:auto;top:auto;width:auto;margin:0 20px}
+  .on h1{font-size:34px}.on .date{margin:0 0 56px}.on .fill{min-height:34px}
+  .way{position:relative;top:auto;left:auto;width:auto;margin:40px 20px 0 48px;display:block}
+  .way button{display:block;width:100%;padding:9px 0;min-height:56px;font-size:20px}.way button::before{left:-28px;top:22px;width:18px;height:1px}.way button::after{left:-13px;top:19px}.way small{max-width:none}
+  .way::before{content:"";position:absolute;left:-28px;top:-40px;bottom:32px;width:1.5px;background:var(--cool)}
+  .kept{padding:96px 20px 0 48px}.kept .say{display:block}.kept .say div{padding-top:14px}
+  .path{display:block;margin-top:20px}.stop,.stop+.stop{padding:34px 0 0}.stop+.stop::before{display:none}.stop h3{position:static;font-size:27px;padding-bottom:0;white-space:normal;width:fit-content}.stop p{font-size:19px;margin-top:10px}.trip{display:none}
+  .plain{display:block;padding:90px 20px 130px 48px}.plain h2{margin-bottom:22px}.limits li{font-size:22px}.limits li::before{left:-28px;width:14px;top:27px}.limits li::after{left:-16px;top:24px}
+  .plain .free{padding:30px 0 0}.back{right:20px}
+}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+  <section class="stage desk" id="desk">
+    <canvas id="her" data-alive role="img" aria-label="Athena stands beside the paper"></canvas>
+    <div class="leaf up"><div class="paper on" id="on" role="tabpanel" aria-live="polite" tabindex="-1"></div></div>
+    <i class="ink"></i>
+    <div class="leaf down"><div class="paper off" id="off"></div></div>
+    <i class="gone" id="gone"></i>
+    <div class="way" id="way" role="tablist" aria-label="How you get in"></div>
+  </section>
+
+  <section class="kept" id="kept">
+    <div class="say"><h2>What a trial touches, and what is kept.</h2></div>
+    <div class="path" id="path">
+      <svg class="trip" id="trip" aria-hidden="true"><path id="there" fill="none"/></svg>
+      <div class="stop mine" style="--z:25px"><h3>Your computer</h3><p>Everything else stays here: what you make, and the folder with what she knows about you.</p><button class="quiet" id="follow">Follow one sentence out and back</button></div>
+      <div class="stop" style="--z:21px"><h3>Our service</h3><p>Your words with her go through it.</p><p class="small">We keep how much was used and when, never the words.</p></div>
+      <div class="stop" style="--z:21px"><h3>Anthropic</h3><p>Its Claude answers.</p><p class="small" id="said" aria-live="polite"></p></div>
+    </div>
+  </section>
+
+  <section class="plain" id="plain">
+    <h2>What to know first.</h2>
+    <ul class="limits">
+      <li>She is in development.</li>
+      <li>Only invited people get in.<small>One package for one person.</small></li>
+      <li>She runs on Windows 11 only, so far.</li>
+      <li>The installer is not signed yet.<small>So Windows will ask whether you trust it.</small></li>
+    </ul>
+    <div class="free"><p class="lead">She is free and open source, and everything she is made of can be read.</p><a class="quiet" href="https://github.com/xkazm04/athena-muse">Read it on GitHub</a></div>
+    <div class="hang back" id="back"><a class="tab" href="#desk">Back up to the paper</a></div>
+  </section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { el, string, signature, calm } = LINE, $ = id => document.getElementById(id), phone = matchMedia('(max-width:720px)'), desk = $('desk');
+const CODE = 'K7RM-4QPX'; let her = null, now = 'ask';
+
+const Y = () => phone.matches ? parseFloat(getComputedStyle(desk).paddingTop) : parseFloat(getComputedStyle($('way')).top);
+const place = () => ({ line: Y() / $('her').clientHeight, x: phone.matches ? .5 : innerWidth < 1181 ? .25 : .26, top: phone.matches ? 60 : 84, zoom: 1 });
+const main = $('main'), M = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--m'));
+const taut = string(desk, { y: Y, to: () => phone.matches ? desk.clientWidth : desk.clientWidth - M() / 2 - 90, open: () => !phone.matches });
+
+const G = () => { const s = LINE.svg('svg', { class: 'g', viewBox: '0 0 48 48', 'aria-hidden': 'true' }); for (const [f, d] of [['#fff', 'M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2z M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z']]) LINE.svg('path', { fill: f, d }, s); return s; };
+const go = (text, to, cls = '.tab.go', kids) => el('button' + cls, kids || text, { onclick: () => show(to, true) });
+const today = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+
+/** What the paper says in each state: above the line and under it. */
+const STATES = {
+  ask: { name: 'You ask', hint: 'Sign with Google', her: 'idle',
+    on: () => [el('h1', 'A key to Athena'),
+      el('p', 'Athena is a personal companion that lives on your own computer. For now she opens to people we invite.'),
+      el('dl', [
+        el('div', [el('dt', 'What you get'), el('dd', 'A package worth $5 of her thinking, paid by us. No subscription, no card. By our estimates that is a first meeting, questions, and a first project with its page. We have not measured it yet.')]),
+        el('div', [el('dt', 'What is kept'), el('dd', 'How much was used and when, never your words. They go through our service to Anthropic, whose Claude answers. Everything else stays on your computer.')])]),
+      el('div.fill'), el('p.x', 'Your name')],
+    off: () => [el('div.hang', [go('', 'list', '.tab.go', [G(), 'Continue with Google'])]), el('p.small', 'This puts you on the list. When we invite you, a mail comes. One package for one person.'), el('p.proto', 'Prototype: nothing is sent.')] },
+  list: { name: 'You wait', hint: 'A mail will come', her: 'asleep',
+    on: () => [el('h1', 'You are on the list.'), el('p', 'There is nothing to do now. When we invite you, a mail comes to the account you signed with.'), el('p.soft', 'She sleeps until then.'), el('div.fill'), el('p.x.date', today)],
+    off: () => [signature(), el('div.hang', [go('Open the invitation', 'in'), go('Take my name off', 'ask', '.tab')]), el('p.small', 'In the real thing, the mail brings you to the next step.'), el('p.proto', 'Prototype: nothing is sent.')] },
+  in: { name: 'You come in', hint: 'Download, then sign in', her: 'idle',
+    on: () => [el('h1', 'You are invited.'), el('p', 'Download Athena and press “I have an invitation”. The browser opens, you sign in with the same account, and that is all.'), el('p.soft', 'She runs on Windows 11. The installer is not signed yet, so Windows will ask whether you trust it.'), el('div.fill'), el('p.soft', 'If the browser cannot reach her, type this into Athena:'), el('p.code', CODE, { style: 'margin-top:14px' })],
+    off: () => [el('div.hang', [go('Download Athena', 'then'), copy()]), el('p.small', 'The code is made up, as is this invitation.'), el('p.proto', 'Prototype: nothing is downloaded.')] },
+  then: { name: 'She is there', hint: 'And then it is yours', her: 'speak',
+    on: () => [el('h1', '“There you are.”'), el('p', 'The first words are hers. Your package lasts, by our estimates, for about this much:'),
+      el('div.pack', [el('i'), el('span', 'A first meeting', { style: 'left:0;width:28%' }), el('span', 'Questions', { style: 'left:33%' }), el('span', 'A first project with its page', { style: 'left:60%;width:36%' })]),
+      el('p', 'When it is used up, she says so and keeps everything you made. You go on with your own Claude or ChatGPT plan, a key of your own, or a model on your computer.'), el('div.fill')],
+    off: () => [el('div.hang', [el('a.tab.go', 'See what people ask', { href: 'examples.html' }), go('Back to the start', 'ask', '.tab')]), el('p.small', 'She never switches to another AI by herself.')] }
+};
+function copy() { const b = el('button.tab', 'Copy the code'); b.onclick = async () => { try { await navigator.clipboard.writeText(CODE); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren(document.querySelector('.code')); b.textContent = 'Selected'; } }; return b; }
+
+const keys = Object.keys(STATES), tabs = keys.map((k, i) => { const b = el('button', [STATES[k].name, el('small', STATES[k].hint)], { role: 'tab', id: 'tab-' + k, 'aria-controls': 'on', onclick: () => show(k) }); b.style.setProperty('--drop', [34, 60, 42, 68][i] + 'px'); return b; });
+$('way').append(...tabs);
+$('way').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const k = keys[(keys.indexOf(now) + d + 4) % 4]; show(k); $('tab-' + k).focus(); });
+function mood() { if (!her) return; her.hush(); taut.hum(false); const s = STATES[now].her; if (s !== 'speak') return her.state(s); her.state('idle'); setTimeout(() => { if (now === 'then') { taut.hum(true); her.speak('hello').then(() => taut.hum(false)); } }, 500); }
+function show(k, move) {
+  now = k; const s = STATES[k], wrap = kids => kids.map(x => (x.classList.add('in'), x)); $('on').replaceChildren(...wrap(s.on())); $('off').replaceChildren(...s.off()); $('on').setAttribute('aria-labelledby', 'tab-' + k);
+  tabs.forEach((t, i) => { const on = keys[i] === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; t.classList.toggle('been', i < keys.indexOf(k)); }); desk.dataset.state = k; came();
+  if (move) { $('on').focus({ preventScroll: true }); taut.pluck(.72, 9); if (phone.matches) $('on').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); } mood();
+}
+const came = () => { const t = $('tab-' + now); if (t) $('gone').style.transform = `scaleX(${((t.getBoundingClientRect().left - desk.getBoundingClientRect().left + 4) / desk.clientWidth).toFixed(4)})`; };
+show('ask'); addEventListener('resize', came); document.fonts.ready.then(came);
+const trip = () => { const p = LINE.inside($('path'), main), t = $('there'), x0 = p.l + 4, x1 = p.r - 30; t.setAttribute('d', `M${x0} ${p.t}H${x1}`); return t; };
+LINE.wire(main, () => {
+  const W = main.clientWidth, m = M(), H = Y(), L = phone.matches ? 20 : m / 2, R = W - m / 2, a = LINE.inside($('path'), main).t, b = LINE.inside($('back'), main), end = [b.r, b.t];
+  if (phone.matches) { const k = LINE.inside($('kept'), main).t, out = [{ pts: [[L, k], [L, b.t], end], r: 30 }]; for (const h of document.querySelectorAll('.stop h3')) { const q = LINE.inside(h, main); out.push({ pts: [[L, q.b - 40], [L, q.b + 6], [q.r + 14, q.b + 6]], r: 24, strands: false }); } return out; }
+  return [{ pts: [[R - 90, H], [R, H], [R, a], [L, a], [L, b.t], end], r: 90 }];
+});
+// one sentence of yours goes out along the line, and her answer comes back
+let going = false;
+$('follow').onclick = async () => {
+  if (going) return; going = true; const t = trip(), say = $('said');
+  if (LINE.calm || phone.matches) { say.textContent = 'Your sentence goes out, and her answer comes back the same way.'; going = false; return; }
+  say.textContent = ''; $('path').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  await LINE.pulse(main, t, { ms: 1900, cls: '.warm' }); say.textContent = 'Her answer comes back the same way.'; await LINE.pulse(main, t, { ms: 1900, from: 1, to: 0 }); say.textContent = 'Out and back. We keep how much was used and when.'; going = false;
+};
+alive($('her'), { form: 'flock', light: SITE.light, showLine: 0, ...place() }).then(h => { her = h; SITE.on(({ light }) => { h.light(light).then(mood); }); addEventListener('resize', () => h.place(place())); });
+}</script>
+</body>
+</html>

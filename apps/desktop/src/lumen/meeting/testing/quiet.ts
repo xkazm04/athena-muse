@@ -24,8 +24,6 @@ import type {
   Stage,
   StageGoals,
   Stroke,
-  Twin,
-  TwinPiece,
   VoiceId,
   WordHow,
 } from "../types";
@@ -156,28 +154,12 @@ export function quietLine() {
   return line;
 }
 
-export function quietTwin() {
-  const twin = {
-    lines: [] as readonly (readonly TwinPiece[])[],
-    lit: {} as Readonly<Record<string, number>>,
-    words: (lines: readonly (readonly TwinPiece[])[]) => void (twin.lines = lines),
-    to() {},
-    jump() {},
-    light: (habits: Readonly<Record<string, number>>) => void (twin.lit = habits),
-    at: () => [900, 300] as const,
-    box: null,
-  };
-  return twin;
-}
-
 export function quietScene(light: Light) {
   const stage = quietStage(light);
   const line = quietLine();
-  const twin = quietTwin();
   const scene = {
     stage: stage satisfies Stage,
     line: line satisfies Line,
-    twin: twin satisfies Twin,
     dawn(change: () => void, way: () => number) {
       if (way()) change();
     },

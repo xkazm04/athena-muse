@@ -28,7 +28,7 @@ tidy();
 const one = aProject({ id: "spc_a", name: "Café on Linden Street" });
 const AT: Record<StageKey, string> = {
   home: "#home", projects: "#projects", many: "#projects/all", project: "#projects/spc_a", athena: "#athena", lab: "#lab", avatar: "#avatar", making: "#make",
-  devices: "#devices", monitoring: "#monitoring", settings: "#settings", twins: "#twins", setup: "#setup", build: "#start",
+  devices: "#devices", monitoring: "#monitoring", settings: "#settings", twin: "#projects/spc_a/twin", setup: "#setup", build: "#start",
   use: "#p/spc_a/use", develop: "#p/spc_a/develop",
 };
 const stages = () => Object.keys(useRegistry.getState().stages) as StageKey[];

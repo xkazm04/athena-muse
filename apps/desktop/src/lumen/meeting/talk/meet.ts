@@ -9,15 +9,13 @@ import type {
   EngineModels,
   KeyProvider,
   LivePart,
+  TrialView,
   LiveStatus,
   LookBody,
   MeetingAnswer,
   MeetingAskBody,
-  Sample,
   SettingsView,
   ToneBody,
-  TwinDetail,
-  TwinPreview,
   VoiceBody,
   VoiceDirection,
   VoiceStatus,
@@ -67,6 +65,9 @@ export interface Daemon {
   /** `insist`: also where a project would like to look at it first. */
   choose(engine: EngineId, how: { model: string; insist: boolean }): Promise<void>;
   saveKey(provider: KeyProvider, key: string): Promise<void>;
+  /** An invitation to the free trial. `ask` opens its page in the browser and listens for it, until `unask`; `code` takes
+   *  the one the page shows. With `left_usd` it was taken. */
+  readonly trial: { read(): Promise<TrialView>; ask(): Promise<TrialView>; unask(): Promise<TrialView>; code(code: string): Promise<TrialView> };
   /** What may be spent in a month over everything; null when nothing was set. */
   cap(): Promise<number | null>;
   setCap(usd: number): Promise<void>;
@@ -81,43 +82,12 @@ export interface Daemon {
   onVoice(tell: (status: VoiceStatus) => void): () => void;
   setVoice(body: VoiceBody): Promise<void>;
   installVoice(side: VoiceDirection, size_mb: number): Promise<void>;
-  readonly twin: TwinDesk;
   /** The reason a call was refused, in the reader's words. */
   why(e: unknown): string;
   /** The refusal is this one (`DaemonError.error`). */
   is(e: unknown, code: string): boolean;
   /** The plan or the budget is used up for now. */
   limit(e: unknown): boolean;
-}
-
-/** Where the person's own messages can be read, once they have signed in there. */
-export type Mailbox = "gmail" | "outlook" | "slack";
-
-/** The person's twin, learned from what they wrote. It is made the first time it is needed. */
-export interface TwinDesk {
-  /** The accounts that are signed in on this computer. */
-  mailboxes(): Promise<readonly { kind: Mailbox; account: string }[]>;
-  /** A twin of theirs works already, or has worked. Nothing of that one is changed here. */
-  works(): Promise<boolean>;
-  /** The twin that was begun, or null. */
-  read(): Promise<TwinDetail | null>;
-  /** Who reads for that one, where its project has an engine of its own; null: her mind does. */
-  mind(): Promise<EngineId | null>;
-  /** The one that was begun, or a new one when there is none. */
-  make(): Promise<TwinDetail>;
-  paste(id: string, text: string): Promise<TwinDetail>;
-  /** Takes out one they pasted, with all that was learned from it alone. */
-  unpaste(id: string, sample: string): Promise<TwinDetail>;
-  /** What they wrote last from an account. Nothing reads it, and nothing of it is kept. */
-  sent(from: Mailbox): Promise<readonly Sample[]>;
-  /** The twin takes that account up, and keeps how the last ones begin. */
-  list(id: string, from: Mailbox): Promise<TwinDetail>;
-  /** Its engine reads these once, and says how they write: that, and nothing about them. */
-  learn(id: string, samples: readonly string[]): Promise<TwinDetail>;
-  keep(id: string, pieces: readonly string[]): Promise<TwinDetail>;
-  drop(id: string, pieces: readonly string[]): Promise<TwinDetail>;
-  dial(id: string, dials: Readonly<Record<string, number>>): Promise<TwinDetail>;
-  preview(id: string): Promise<TwinPreview>;
 }
 
 /** One thing she makes for the wish. */
@@ -218,15 +188,9 @@ export type DeckAct =
   | { do: "other" }
   /** A key was typed, whole. It is handed on and forgotten here. */
   | { do: "save"; key: string }
-  /** Messages they wrote, for the twin: they lie there now, or they may be read. */
-  | { do: "lie"; texts: readonly string[] }
-  | { do: "texts"; texts: readonly string[] }
-  /** One of those they sent: it may be read, or it may not. */
-  | { do: "letter"; id: string }
-  /** One habit is them, or it is not. */
-  | { do: "habit"; id: string }
-  /** The draft, once more: shorter, or warmer. */
-  | { do: "draft"; how: "short" | "warm" };
+  /** An invitation: open its page in the browser, or take the code that was typed. */
+  | { do: "open" }
+  | { do: "code"; code: string };
 
 export interface Question {
   step: StepId;
@@ -292,10 +256,6 @@ export interface Question {
   idle?: LineId;
   /** What a hand does inside the deck. */
   on?(act: DeckAct): void;
-  /** They hand her messages here that they wrote to somebody else: whatever is pasted is one (letters.ts). */
-  letters?(texts: readonly string[]): void;
-  /** What is written at some length is one, too, and nothing that is written here reaches her mind. */
-  theirs?: boolean;
   /** The cards are here. */
   opened?(): void;
   /** At the moment of an answer, still inside the touch or the key that gave it. */

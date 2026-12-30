@@ -54,7 +54,7 @@ async function toast(body: string): Promise<void> {
  *  The daemon tells each once and no window shows it yet, so it is shown with focus too. */
 export async function notifyUsage(e: AppEvent): Promise<void> {
   if (e.type !== "usage" || !e.notice?.words) return;
-  await toast(e.notice.words);
+  await toast(said(e.notice.words, e.notice.words_code));
 }
 
 /** What a schedule's run found, told while the person is away from the window; with focus the project's own

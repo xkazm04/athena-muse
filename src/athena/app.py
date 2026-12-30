@@ -47,6 +47,7 @@ from athena.store import Store
 from athena.swarm.away import Away
 from athena.swarm.helping import Help
 from athena.tidy.quiet import Quiet
+from athena.trial.part import Trial
 from athena.twins.store import Twins
 from athena.usage.part import Usage
 from athena.voice.part import Voice
@@ -106,6 +107,11 @@ class Daemon:
     away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
     both: Both = field(default_factory=Both)  # projects on several computers of the person (ADR 0206)
     renewal: Renewal = field(default_factory=Renewal)  # she brings herself up to date (ADR 0212)
+    trial: Trial = field(init=False)  # the free trial: its pass and how it stands (docs/features/trial.md)
+
+    def __post_init__(self) -> None:
+        self.trial = Trial(self, self.usage.params)
+        self.spend.after.append(self.trial.after)
 
     @classmethod
     def open(
@@ -168,8 +174,10 @@ class Daemon:
         )
         if reading:
             daemon.renewal.bind(daemon)
+            daemon.trial.close()  # nothing is asked for a command line that only reads
             return daemon
         if trying:
+            daemon.trial.close()  # nor for a version that is only tried
             for part in (daemon.helping, daemon.both, daemon.runs, daemon.swarms, daemon.renewal):
                 part.bind(daemon)
             return daemon

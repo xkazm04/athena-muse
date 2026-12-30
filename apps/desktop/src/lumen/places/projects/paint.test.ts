@@ -182,6 +182,44 @@ describe("the painter of the sky", () => {
     expect(run()).toBe(1);
   });
 
+  it("takes the other inks when she or the person's colour changes, without a new page, and draws nothing for a change that is none", async () => {
+    still(true);
+    const frame = document.createElement("div");
+    frame.setAttribute("data-lumen", "");
+    document.body.append(frame);
+    const quiet: Record<string, string> = { night: "rgb(90, 111, 176)", "--lm-quiet-line": "rgb(170, 196, 255)" };
+    vi.spyOn(window, "getComputedStyle").mockImplementation(() => ({ color: quiet.night, getPropertyValue: (name: string) => quiet[name] ?? "" }) as unknown as CSSStyleDeclaration);
+    const canvas = canvasOf();
+    frame.append(canvas);
+    const painter = new Painter(canvas);
+    painter.size(1100, 720, 620, groundOf(1100, 720));
+    run();
+    calls = [];
+    const told = () => new Promise((done) => setTimeout(done));
+
+    frame.style.setProperty("--lm-elsewhere", "1");
+    await told();
+    expect(frames).toHaveLength(0);
+
+    quiet["--lm-quiet-line"] = "rgb(255, 180, 200)";
+    frame.style.setProperty("--lm-own-hue", "12");
+    await told();
+    expect(idle).toHaveLength(1); // the dust is strewn anew, in that colour
+    run();
+    expect(dust()).toBeGreaterThan(0);
+    // and it is kept: another picture of the same sky strews nothing
+    painter.colours();
+    expect(idle).toHaveLength(0);
+    run();
+
+    painter.end();
+    quiet.night = "rgb(1, 2, 3)";
+    frame.setAttribute("data-her", "ink");
+    await told();
+    expect([frames.length, idle.length]).toEqual([0, 0]);
+    frame.remove();
+  });
+
   it("draws no picture after the page is gone", () => {
     still(false);
     const painter = sky();

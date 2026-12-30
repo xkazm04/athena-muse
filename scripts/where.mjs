@@ -27,7 +27,7 @@ const read = (file) => {
 
 /** Every source file git knows or would add. */
 function sources(kinds = /\.(py|tsx?|mjs|rs)$/) {
-  const { stdout } = spawnSync("git", ["ls-files", "-co", "--exclude-standard", "src", "tests", "scripts", "apps/desktop/src", "apps/desktop/src-tauri/src", "apps/desktop/scripts"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
+  const { stdout } = spawnSync("git", ["ls-files", "-co", "--exclude-standard", "src", "services", "tests", "scripts", "apps/desktop/src", "apps/desktop/src-tauri/src", "apps/desktop/scripts"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
   return [...new Set(stdout.split("\n"))].filter((f) => kinds.test(f));
 }
 

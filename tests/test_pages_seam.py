@@ -77,7 +77,8 @@ def five_turns(engine: EngineId) -> str:
         list(turn.run_turn(daemon, told, "What waits?", space, by_app=app))
     need = lifecycle.start(daemon, "Plan our wedding")["id"]
     list(turn.run_turn(daemon, told, "Plan our wedding", need))
-    list(setup.say(daemon, told, setup.create(daemon, ""), "answers my landlord", None))
+    letters = daemon.spaces.create({"name": "Letters"})["id"]
+    list(setup.say(daemon, told, setup.create(daemon, letters), "answers my landlord", None))
     daemon.store.close()
     assert len(told.turns) >= 5
     text = "\n".join(json.dumps(sent, sort_keys=True) for sent in told.turns)

@@ -17,11 +17,12 @@ across it, above it her, below it the person. The window's first picture is that
 - **The cards speak the language of the line.** On each stands the line in small: what she does is above it, in her colour,
   and what the person does is below it, in theirs. Speaking is a wave, writing is dashes, and what nobody has decided is a
   dashed line. A card for a wish carries the picture that rises beside her when it is taken.
-- **One question at a time.** May she listen, a name, what is on their mind, then what she thinks with. After the first
+- **One question at a time.** May she listen, a name, what is on their mind, then what she thinks with: a plan, a key, a model on
+  this computer, or, where there is a service for it, [an invitation](trial.md). After the first
   message come six short ones: her voice (five, by ear), her light (night, dusk, day, or by the clock), her form (ten,
   all at once, by eye), how she puts things (a point between plain and kind, short and full, heard as an example that
-  changes with it), what she does when she thinks they are wrong, and how the two talk from tomorrow. Then, if they like,
-  a twin.
+  changes with it), what she does when she thinks they are wrong, and how the two talk from tomorrow. A
+  [twin](lumen-twins.md) is no part of it since 2026-12-30: it belongs to a project (ADR 0210).
 - **She is a script until a model has answered, and says so.** The first thing her engine ever does is to think about what
   the person said is on their mind. All of it lies on a paper before it goes: the words, what goes with them, to whom,
   what comes back and where that is kept, what it costs, and that later words to her go there too. The place to sign is
@@ -72,8 +73,8 @@ whose own look names a palette keeps its own. The button at the top changes it a
 
 ### What it stores
 
-An answer is kept the moment it is given, where it always was: the engine, the limit, the voice, the look, the tone, the
-twin. New settings are her form and "light by the clock" (ADR 0109) and what she calls the person (ADR 0110). When the
+An answer is kept the moment it is given, where it always was: the engine, the limit, the voice, the look, the
+tone. New settings are her form and "light by the clock" (ADR 0109) and what she calls the person (ADR 0110). When the
 daemon does not take one, the reason stands on the page and the part stays open. How far the meeting came, what was put off
 and what is on their mind stay in the window's storage until it is over; then it is emptied. The page of the wish is made
 once, also when the window closes in that moment. If another wish is told while she works on the first one, that page is
@@ -89,12 +90,9 @@ stopped and thrown away before the new one is made.
 | A question for her mind | To the same engine: the words, the name they gave, and an account of the meeting so far. |
 | Her engine's first thought | It stays in the window until the end, and then with the page of the wish. Later answers are not kept. |
 | What is on their mind, while she works on it | To the same engine, as any need does. The paper says so before it is signed ("From then on"). |
-| Messages pasted for the twin | Read once by the engine, then kept here, with the twin. One that is taken out is erased. |
-| The last sent messages of a connected account | Shown to the person first; nothing is read or stored before their yes. Then the engine reads them once: their own words, to whom, the subject and the date. The twin keeps how the last ones begin. |
+| An invitation | Taken on a page in the browser, or by a code. The pass that comes rests sealed on this computer. What is said on it goes through our service to Anthropic; the paper says so ([the free trial](trial.md)). |
 | A key | Into the daemon's own store on this computer. It is never shown again, and goes to its company only. |
 | Her recorded voice, her ears | Files on this computer. Her ears (88 MB) and her quick voice (99 MB) are downloaded only after a yes to a card that names the size of both. |
-
-A twin that works already is left alone: the question is not asked again.
 
 ## How it works
 
@@ -123,7 +121,7 @@ light, before the daemon has answered.
 
 The daemon side: `POST /engines/{id}/probe` takes the person's own words (`text`), `POST /meeting/ask` answers a question,
 `/voice/live` keeps the files a window hears with, `/settings/person` keeps the name, `/settings/look` the form and the
-clock, `POST /twins/{id}/paste` takes messages without an account, and `GET /sent-messages` shows the last sent ones. Its
+clock. Its
 sentences come as codes, so the meeting is whole in Arabic.
 
 Her lines are `meet.line.*` in `locale/en.meeting.ts`. A `^` before a word marks where something appears. After a change:
@@ -161,7 +159,7 @@ window had there too.
   made-up voices were read, plain and with a Slavic accent, in a quiet and in a noisy room: 1,967 were understood, 286 were
   not, and 7 were understood wrongly.
 - **A finished build, served the way the installed app serves its files:** one unbroken meeting by hand, from the first
-  second on an empty computer to the page of the wish, with a twin from three pasted messages, and one by voice, in just
+  second on an empty computer to the page of the wish (then still with a twin from three pasted messages), and one by voice, in just
   under four minutes. There a made-up person said 20 sentences, with her own voice coming back into the microphone at 0.3 of
   its loudness, and all were understood; she answered 0.4 to 1.6 s after each (2.6 s where a new form came first). By hand
   were only the first touch, the yes to the microphone and the signature: a spoken "yes" at the paper signed nothing. In a
@@ -184,6 +182,8 @@ window had there too.
   the person had answered, was ready 17.6 s after that answer, long before the short questions were over (114 s). That
   meeting took eight calls, est. $0.12. Her voice did not break off once in 150 s beside that work, and after the first
   second no picture on the screen came more than 0.12 s after the one before.
+- **Without the twin** (2026-12-30, headless at 1440 × 900 on the scripted engine): one meeting by hand from the first touch
+  to the page of the wish, and one whose window had been closed at the twin, which went on at the summary.
 - **Her recordings:** 1,421 clips, each line word for word as the catalog has it (`recorded.test.ts`). Of the 1,212
   that a recogniser listened to at first it wrote down 1,118 exactly as they stand; the others differ in spelling
   ("alright", "10 o'clock") or in a word that sounds the same. Of the 115 that were added last, 110.

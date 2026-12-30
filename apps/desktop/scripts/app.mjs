@@ -9,7 +9,11 @@
 //   evening, month, years, many
 //              a made-up life of that length (many: three years with fifty open projects) on a fresh folder of its own, to look at Home with (docs/features/home.md),
 //              seeded by scripts/home_fixture.py and played like the showcase
-//   browser    with showcase, empty or a life: the daemon and the window's dev server in a browser instead of the app
+//   sample     the sample world (docs/features/sample-world.md): one made-up life with something on every page, in the real
+//              window beside the person's own app, under a name, a folder and a browser profile of its own. It stays as it
+//              was left; closing the window ends all of it
+//   fresh      with sample: throw that life away first and make it again
+//   browser    with showcase, empty, sample or a life: the daemon and the window's dev server in a browser instead of the app
 //   plan       say what would start, and start nothing
 //   --background  starts hidden in the tray, as she was before she renewed herself (scripts/renew.mjs)
 //   --own-data from a linked working copy: open the person's own data all the same. Without it such a copy is
@@ -17,10 +21,11 @@
 // With ATHENA_LIVE_FROM an empty run has her ears and her quick voice from that folder, and downloads neither
 // (scripts/live_files.py).
 // `pnpm app:inspect`, `pnpm app:empty`, `pnpm app:empty:inspect`, `pnpm app:empty:browser`, `pnpm app:showcase`,
-// `pnpm app:showcase:browser`, `pnpm app:month` and `pnpm app:month:browser` name the common ones.
-import { execFileSync, spawn } from "node:child_process";
+// `pnpm app:showcase:browser`, `pnpm app:month`, `pnpm app:month:browser` and `pnpm app:sample` name the common ones.
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { connect } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -28,7 +33,7 @@ import { launched, readJson, unfinished, working, writeWhole } from "../../../sc
 
 /** The made-up lives of scripts/home_fixture.py. */
 export const LIVES = ["evening", "month", "years", "many"];
-export const WORDS = ["inspect", "empty", "keep-keys", "showcase", ...LIVES, "browser", "plan"];
+export const WORDS = ["inspect", "empty", "keep-keys", "showcase", ...LIVES, "sample", "fresh", "browser", "plan"];
 /** The one flag: a linked working copy may open the person's own data. */
 export const OWN_DATA = "--own-data";
 /** The other: the app starts hidden in the tray. */
@@ -60,6 +65,17 @@ export const SHOWCASE_PORTS = { daemon: 8793, window: 1423 };
 export const EMPTY_PORTS = { daemon: 8791, window: 1421 };
 /** A browser's made-up life, beside both of them. */
 export const LIFE_PORTS = { daemon: 8792, window: 1422 };
+/** The sample world's one folder: its data, its window's profile and its window's name. It is kept between runs. */
+export const SAMPLE_ROOT = join(tmpdir(), "athena-sample");
+/** The sample world's daemon and its window's dev server, beside all of the above. */
+export const SAMPLE_PORTS = { daemon: 8861, window: 5861 };
+/** What the sample's window is to the computer: another app than the person's, so neither shares a thing with the other. */
+export const SAMPLE_APP = { identifier: "ai.athena.sample", productName: "Athena, the sample world" };
+/** A variable that holds a secret or steers an engine, a service or this app: none reaches the sample
+ *  (scripts/sample_walls.py closes the same wall again in the daemon). */
+const SECRET = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?)(_|$)|^(ATHENA|VITE|TAURI|ANTHROPIC|CLAUDE|OPENAI|CODEX|META|XAI|GEMINI|GOOGLE|AWS|AZURE|GH|GITHUB|HF)_/i;
+/** The sample's window finds this computer and nothing else, by name or through a proxy. */
+const NO_WAY_OUT = '--host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE *.localhost , EXCLUDE 127.0.0.1" --no-proxy-server --disable-background-networking --disable-component-update';
 
 const NOT_FROM_A_COPY = [
   "This is a linked working copy, and this would open your own Athena data with the code in it.",
@@ -96,16 +112,18 @@ export function plan(given, env, { root, now = new Date(), linked = false } = {}
   if (unknown.length) return { error: `Unknown word: ${unknown.join(", ")}. Use any of: ${WORDS.join(", ")}.` };
   const has = (w) => words.includes(w);
   if (has("keep-keys") && !has("empty")) return { error: "keep-keys only goes with empty." };
+  if (has("fresh") && !has("sample")) return { error: "fresh only goes with sample: every other one is fresh by itself." };
   const lives = words.filter((w) => LIVES.includes(w));
-  const fresh = [...["showcase", "empty"].filter(has), ...lives];
+  const fresh = [...["showcase", "empty", "sample"].filter(has), ...lives];
   if (fresh.length > 1) return { error: `${fresh[0]} starts its own fresh folder; leave out ${fresh.slice(1).join(" and ")}.` };
-  if (has("browser") && !fresh.length) return { error: "browser only goes with showcase, empty or a life." };
+  if (has("browser") && !fresh.length) return { error: "browser only goes with showcase, empty, sample or a life." };
   const named = Object.entries(env).some(([k, v]) => k.toUpperCase() === "ATHENA_DATA_DIR" && v);
   if (linked && !fresh.length && !named && !given.includes(OWN_DATA)) return { error: NOT_FROM_A_COPY };
+  if (has("sample")) return sample(has, env, root ?? SAMPLE_ROOT);
   const args = ["dev"];
   if (has("inspect")) args.push("--config", "src-tauri/tauri.inspect.conf.json");
   if (given.includes(BACKGROUND)) args.push("--", "--", BACKGROUND); // past the CLI and past cargo
-  const out = { args, env: { ...env }, dataDir: null, run: null, left: [], fill: null, seed: null, daemon: null, browser: null };
+  const out = { args, env: { ...env }, dataDir: null, run: null, left: [], fill: null, seed: null, daemon: null, browser: null, sample: null };
   if (fresh.length) {
     out.run = runId(now);
     out.dataDir = join(root ?? rootOf(words), out.run);
@@ -145,6 +163,34 @@ export function plan(given, env, { root, now = new Date(), linked = false } = {}
     }
   }
   return out;
+}
+
+/** The sample world: the daemon and the dev server run first, and the window finds both. Pure. */
+function sample(has, env, root) {
+  const origin = `http://localhost:${SAMPLE_PORTS.window}`;
+  const left = Object.keys(env).filter((name) => SECRET.test(name));
+  const kept = Object.fromEntries(Object.entries(env).filter(([name]) => !left.includes(name)));
+  const dataDir = join(root, "data"), conf = join(root, "window.conf.json");
+  return {
+    args: ["dev", "--no-watch", "--config", conf],
+    env: {
+      ...kept,
+      ATHENA_DATA_DIR: dataDir,
+      // Should its daemon end early the window says so: from here the shell finds no other one to start in its place.
+      ATHENA_REPO: root,
+      VITE_ATHENA_SHOWCASE: "1",
+      WEBVIEW2_USER_DATA_FOLDER: join(root, "webview"),
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, NO_WAY_OUT].filter(Boolean).join(" "),
+    },
+    dataDir,
+    run: null,
+    left,
+    fill: null,
+    seed: { command: "uv", args: ["run", "python", "scripts/sample_world.py", dataDir, "--serve", String(SAMPLE_PORTS.daemon), "--origin", origin] },
+    daemon: null,
+    browser: { port: SAMPLE_PORTS.window, origin },
+    sample: { root, conf, fresh: has("fresh"), window: !has("browser"), inspect: has("inspect"), says: { ...SAMPLE_APP, build: { devUrl: origin, beforeDevCommand: "" } } },
+  };
 }
 
 /** Where the runs of these words keep their folders. */
@@ -252,6 +298,60 @@ function run(command, args, options) {
   });
 }
 
+/** Whether something on this computer answers at `port`. */
+const taken = (port) =>
+  new Promise((done) => {
+    const socket = connect(port, "127.0.0.1", () => (socket.destroy(), done(true)));
+    socket.on("error", () => done(false));
+  });
+
+/** Ends a child with all it started: on Windows ending `uv` or the Tauri CLI alone would leave theirs. */
+function endTree(child) {
+  if (!child || child.exitCode !== null) return;
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore" });
+  else child.kill();
+}
+
+/** Opens the sample world and stays until its window is closed; answers the exit code. */
+async function openSample(p, app, repo) {
+  for (const port of Object.values(SAMPLE_PORTS))
+    if (await taken(port)) {
+      console.error(`Port ${port} is in use. The sample world is open already, or something else has it: close that first.`);
+      return 2;
+    }
+  if (p.sample.fresh) rmSync(p.sample.root, { recursive: true, force: true, maxRetries: 12, retryDelay: 100 });
+  mkdirSync(p.sample.root, { recursive: true });
+  writeFileSync(p.sample.conf, JSON.stringify(p.sample.says));
+  const children = [];
+  const begin = (command, args, options) => {
+    const child = spawn(command, args, { env: p.env, stdio: "inherit", ...options });
+    children.push(child);
+    return child;
+  };
+  const endAll = () => children.splice(0).reverse().forEach(endTree);
+  process.once("exit", endAll);
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, () => process.exit(130));
+  const ended = (child) => new Promise((done) => (child.once("exit", (code) => done(code ?? 1)), child.once("error", () => done(1))));
+
+  const daemon = begin(p.seed.command, p.seed.args, { cwd: repo, stdio: ["ignore", "pipe", "inherit"] });
+  const gone = ended(daemon);
+  let said = "";
+  const ready = new Promise((done) =>
+    daemon.stdout.on("data", (some) => {
+      if (!p.sample.window) process.stdout.write(some); // the address to open, for a browser
+      said = (said + some).slice(-400);
+      if (said.includes("listening on")) done(null);
+    }),
+  );
+  const early = await Promise.race([ready, gone]);
+  if (early !== null) return early || 1;
+  const vite = join(app, "node_modules", "vite", "bin", "vite.js");
+  const pages = begin(process.execPath, [vite, "--port", String(p.browser.port), "--strictPort", ...(p.sample.inspect ? ["--config", "vite.inspect.config.mjs"] : [])], { cwd: app });
+  const both = [gone, ended(pages)];
+  if (p.sample.window) both.push(ended(begin(process.execPath, [join(app, "node_modules", "@tauri-apps", "cli", "tauri.js"), ...p.args], { cwd: app })));
+  return Promise.race(both);
+}
+
 async function main() {
   const words = process.argv.slice(2);
   const app = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -261,17 +361,19 @@ async function main() {
     process.exit(2);
   }
   const repo = join(app, "..", "..");
-  const kind = words.includes("showcase") ? "Showcase" : words.includes("empty") ? "Empty" : "Made-up";
+  const kind = words.includes("sample") ? "Sample" : words.includes("showcase") ? "Showcase" : words.includes("empty") ? "Empty" : "Made-up";
   if (words.includes("inspect")) console.log("Inspect mode: in a window press ; then i, then right-click an element.");
   if (p.dataDir) {
-    console.log(`${kind} run ${p.run}: data in ${p.dataDir}`);
+    console.log(p.run ? `${kind} run ${p.run}: data in ${p.dataDir}` : `${kind} world: data in ${p.dataDir}`);
     console.log(p.left.length ? `Left out of the environment: ${p.left.join(", ")}` : "No model keys in the environment.");
   }
   if (p.fill) console.log(`${p.fill.command} ${p.fill.args.join(" ")}`);
   const serves = p.seed ?? p.daemon;
   if (serves) console.log(`${serves.command} ${serves.args.join(" ")}`);
-  console.log(p.browser ? `vite --port ${p.browser.port}` : `tauri ${p.args.join(" ")}`);
+  if (p.browser) console.log(`vite --port ${p.browser.port}`);
+  if (!p.browser || p.sample?.window) console.log(`tauri ${p.args.join(" ")}`);
   if (words.includes("plan")) return;
+  if (p.sample) process.exit(await openSample(p, app, repo));
   if (p.dataDir) {
     clearEarlierRuns(rootOf(words), p.run);
     mkdirSync(p.dataDir, { recursive: true });

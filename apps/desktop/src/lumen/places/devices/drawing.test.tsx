@@ -1,6 +1,9 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { type Bird, Drawing, flight, outline, risen, turnsOf } from "./Drawing";
+import { ALL_FORMS } from "../../meeting/forms";
+import { Drawing, risen, turnsOf } from "./Drawing";
+import { type Bird, flight, LINE, motifOf, outline } from "./motifs";
+import { COMING } from "./portrait";
 
 afterEach(cleanup);
 
@@ -63,4 +66,65 @@ it("cuts nothing round out of a screen that is round itself", () => {
   const { container } = render(<Drawing form="phone" look="lit" birds={14} />);
   expect(container.querySelector("clipPath rect")!.getAttribute("rx")).toBe("0");
   expect(Number(container.querySelector(".lm-dl-light")!.getAttribute("rx"))).toBeGreaterThan(0);
+});
+
+const EVERYONE = [...ALL_FORMS, "x-0123456789ab"];
+const DEVICES = ["desk", "laptop", "tablet", "phone"] as const;
+
+describe("what she is made of", () => {
+  it("is another thing for each of the eleven, and embers for whoever was made here", () => {
+    const seen = (who: string) => motifOf(who).pieces(GLASS, 40, 7).map((p) => p.d).join("");
+    expect(new Set(EVERYONE.map(seen)).size).toBe(12);
+    expect(new Set(EVERYONE.map((who) => motifOf(who).waits)).size).toBe(12);
+    expect(motifOf("x-ba9876543210")).toBe(motifOf("x-0123456789ab"));
+  });
+
+  it.each(EVERYONE)("%s fills every screen, on the line and near, in a few paths of real numbers", (who) => {
+    for (const form of DEVICES)
+      for (const near of [false, true]) {
+        const { container, unmount } = render(<Drawing form={form} look="lit" who={who} birds={30} near={near} />);
+        const all = paths(container);
+        expect(all.length).toBeGreaterThan(0);
+        expect(all.length).toBeLessThanOrEqual(12);
+        for (const p of all) expect(p.getAttribute("d")).toMatch(/^M[-\d. MLCQAZ]+Z$/);
+        // the birds it has always had are the measure of what a screen costs
+        expect(all.reduce((n, p) => n + p.getAttribute("d")!.length, 0), `${form} ${near}`).toBeLessThan(90_000);
+        unmount();
+      }
+  });
+
+  it.each(EVERYONE)("%s is mostly over the line, and is the same each time", (who) => {
+    const all = motifOf(who).pieces(GLASS, 60, 11);
+    expect(all.filter((p) => p.y <= GLASS.y + LINE * GLASS.h + 1).length / all.length).toBeGreaterThan(0.95);
+    expect(motifOf(who).pieces(GLASS, 60, 11)).toEqual(all);
+  });
+
+  it.each(EVERYONE)("%s has one piece waiting at the door of a device that asks, and nothing in one she is not on", (who) => {
+    const { container, rerender } = render(<Drawing form="phone" look="asking" who={who} birds={20} />);
+    expect(container.querySelector(".lm-dl-waits")!.getAttribute("d")).toBe(motifOf(who).waits);
+    expect(paths(container)).toHaveLength(0);
+    rerender(<Drawing form="phone" look="dim" who={who} birds={20} portrait="blob:her" />);
+    expect(container.querySelector(".lm-dl-stirs, .lm-dl-herself")).toBeNull();
+  });
+});
+
+describe("she herself in a screen", () => {
+  const her = (of: Element) => of.querySelector("image")?.getAttribute("href");
+
+  it("stands there in place of what she is made of, and that is there where no picture of her can be had", () => {
+    const { container, rerender } = render(<Drawing form="desk" look="lit" who="stone" birds={30} portrait="blob:her" />);
+    expect(her(container)).toBe("blob:her");
+    expect(container.querySelector(".lm-dl-passes")).toBeNull(); // nothing flies in front of her face
+    expect(paths(container)).toHaveLength(0);
+    rerender(<Drawing form="desk" look="lit" who="stone" birds={30} portrait={COMING} />);
+    expect([her(container), paths(container).length]).toEqual([undefined, 0]);
+    rerender(<Drawing form="desk" look="lit" who="stone" birds={30} portrait={null} />);
+    expect(her(container)).toBeUndefined();
+    expect(paths(container).length).toBeGreaterThan(0);
+  });
+
+  it("rises with the light of one that is set up", () => {
+    const { container } = render(<Drawing form="phone" look="coming" far={0.4} who="ink" near portrait="blob:her" />);
+    expect((container.querySelector("image")!.closest(".lm-dl-world") as SVGElement).style.clipPath).toBe("inset(60.0% 0 0 0)");
+  });
 });

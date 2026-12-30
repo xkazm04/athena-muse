@@ -63,6 +63,7 @@ CODES: dict[str, Entry] = {
     "develop.outcome.cost.nothing": "Nothing billed",
     "develop.outcome.cost.plan": "plan use worth {usd} at list prices",
     "develop.outcome.cost.plan.calls": ("{n} call on your plan", "{n} calls on your plan"),
+    "develop.outcome.cost.gift": "{usd} of your free trial",
     "develop.outcome.cost.unpriced": ("{n} call with no known price", "{n} calls with no known price"),
     "develop.outcome.cost.estimated": (
         "Every model call in this project: billed at list prices for its tokens (est.)."

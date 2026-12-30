@@ -24,6 +24,7 @@ A project may cap what Athena spends on engines billed per token on the person's
 
   The reason names the amounts, marked est.
 - **Plan and local engines run free of limits.** Claude Code, Codex, Muse Code and the simulated engine are never refused and never counted.
+- **The [free trial](trial.md) is a gift** (`billing: "gift"`, `spend.GIFT`). Its calls are priced and on the ledger, but they are ours to pay: no limit of the person's refuses them, they hold nothing, and no sum of the person's money has them in it. Our service holds their limit.
 - **Reserve, then record.** A running call holds its estimate. Leaving the hold writes the call's one ledger row, in a `finally`, however it ended: answered, failed, or left mid-stream when its reader went away (ADR 0062). The row's cost is its reported usage, priced; else, once the call reached the provider (a chunk or usage arrived), its estimate, labelled est.; else none. The month's spend is the sum of every metered row of the month, so a restart forgets none of it.
 - **What a provider reported is booked, however the call ended** (ADR NEXT-p).
   - A Claude API stream that broke, was stopped or was left books the input its `message_start` reported
@@ -57,7 +58,7 @@ A project may cap what Athena spends on engines billed per token on the person's
   billed (`spend.METERED`, the calls the monthly cap counts), `plan_calls` and `plan_usd` (what plan use
   would cost at list prices, est.) and `unpriced` (billed calls with no known price; a call that failed before
   any answer and a check of a key are not counted). `ledger.money_columns` is the one definition; a project's
-  outcome reads it too.
+  outcome reads it too. `gift_calls` and `gift_usd` are what the [free trial](trial.md) took, said only where there was one.
 - **In words** (`lumen/locale/cost.ts`): the billed figure first, then plan use as worth at list prices and the
   unpriced calls; "Nothing billed" when all is on a plan, never $0 for a call with no price. Costs (glance,
   months, the total with what it covers, each call), the book's costs panel and the outcome say it so.

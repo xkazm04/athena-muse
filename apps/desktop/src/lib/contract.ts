@@ -48,6 +48,7 @@ export type ErrorWord =
 /**
  * ADR 0083: `openai_api` (OpenAI's API on the person's key) and `codex` (the Codex CLI on their plan)
  * are planned until the engines track builds them: offered with the reason, never chosen.
+ * `athena_trial` is Claude on our key, for an invited person (docs/features/trial.md): chosen, never given.
  */
 export type EngineId =
   | "muse"
@@ -56,6 +57,7 @@ export type EngineId =
   | "claude_api"
   | "openai_api"
   | "codex"
+  | "athena_trial"
   | "local"
   | "scripted";
 /** docs/concepts/next-gen-ui/LIFECYCLE.md: answered once; a project that waits; one with more work than time. */
@@ -363,17 +365,25 @@ export type EngineSource = "env" | "setting" | "default";
 /**
  * `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
  * `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
+ * `no_pass`: the trial, before an invitation was taken on this computer.
  */
-export type EngineReadiness = "ready" | "no_key" | "not_installed" | "refused" | "simulated" | "planned";
+export type EngineReadiness =
+  | "ready"
+  | "no_key"
+  | "no_pass"
+  | "not_installed"
+  | "refused"
+  | "simulated"
+  | "planned";
 /** Whether a plan engine's program is signed in (ADR 0083), read by its program; `unknown` until read. */
 export type PlanSignIn = "signed_in" | "signed_out" | "unknown";
 /** Where a model list came from: asked of the provider, or Athena's own list when it cannot be asked. */
 export type ModelListSource = "provider" | "declared";
 /** An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does. */
 export type EngineDestination = "device" | "cloud";
-/** the person's key, their CLI plan, or nothing */
-export type EngineBilling = "own_key" | "plan" | "none";
-export type EngineAuth = "api_key" | "cli_sign_in" | "none";
+/** The person's key, their CLI plan, our key as a gift to them, or nothing. */
+export type EngineBilling = "own_key" | "plan" | "gift" | "none";
+export type EngineAuth = "api_key" | "cli_sign_in" | "invitation" | "none";
 export type EngineCapability = "tools" | "streaming" | "usage" | "cancellation" | "structured_output";
 
 export interface Health {
@@ -395,6 +405,8 @@ export interface Probe {
   model?: string;
   latency_ms?: number;
   error?: string;
+  /** on a candidate's probe, where the registry knows the words */
+  error_code?: Phrase;
 }
 
 /** One engine as Settings offers it, read without calling it (a key on file, a program on PATH). */
@@ -489,6 +501,9 @@ export interface ProbeSent {
   cost_usd?: number;
   not_sent: string;
   not_sent_code?: Phrase;
+  /** what a service of ours in between keeps of it: the trial alone has one */
+  kept?: string;
+  kept_code?: Phrase;
   /** the call was made to a provider off this computer (even one that then failed) */
   left: boolean;
 }
@@ -1430,6 +1445,104 @@ export interface ManyRoundBody {
   folder?: string;
 }
 
+// === src/athena/contracts/trial.py
+// Group `engines`: the free trial, where an invited person thinks on our key (docs/concepts/trial).
+//
+// What our service says of money travels here in US dollars. Every answer below is a `TrialView`; a change of it
+// is the event `trial`.
+
+/**
+ * `none`: no invitation was taken on this computer. `asking`: the browser is open and has not come back.
+ * `used_up`: nothing is left, or its time is over. `stopped`: ended by us or by Anthropic. `paused`: for
+ * everybody, for a while. `unreachable`: our service did not answer; the figures are the last ones it gave.
+ */
+export type TrialState = "none" | "asking" | "active" | "used_up" | "stopped" | "paused" | "unreachable";
+/** the package an invitation brings, or a paid month */
+export type TrialGrantKind = "gift" | "month";
+/** `ending`: cancelled, runs to the end of what is paid. `late`: the last payment failed. */
+export type TrialPlanState = "active" | "ending" | "late" | "ended";
+
+export interface TrialGrant {
+  kind: TrialGrantKind;
+  granted_usd: number;
+  spent_usd: number;
+  /** a gift has none before it is first used */
+  until?: string;
+}
+
+export interface TrialPlan {
+  state: TrialPlanState;
+  /** the end of the month that is paid */
+  until: string;
+}
+
+export interface TrialAsking {
+  /** the page to open in the person's browser */
+  url: string;
+  /** this computer listens for the answer until then */
+  until: string;
+}
+
+/** What one answer, or one page, came to on the trial so far: the middle of `n` of them (est.). */
+export interface TrialCost {
+  n: number;
+  usd: number;
+}
+
+/**
+ * GET /trial, and the answer of every other route of it. It reads rows only and asks nobody.
+ *
+ * `offered` false: this Athena has no address of our service, `state` is `none`, and a window shows nothing
+ * of a trial anywhere.
+ */
+export interface TrialView {
+  offered: boolean;
+  state: TrialState;
+  /** her Settings, or an open project's own choice, think on it */
+  in_use: boolean;
+  /** a monthly plan can be taken now */
+  plan_offered: boolean;
+  /** over `grants`; these three are absent until a pass was given */
+  granted_usd?: number;
+  spent_usd?: number;
+  /** what running calls have set aside is not in it */
+  left_usd?: number;
+  /** little is left, by the setting `trial_low_pct` */
+  low?: boolean;
+  /** when the grant that is used first ends */
+  until?: string;
+  /** those that still have something, the one that is used first in front; else the last */
+  grants: TrialGrant[];
+  plan?: TrialPlan;
+  asking?: TrialAsking;
+  /** when our service gave these figures */
+  read?: string;
+  /** Plain words with their code: why `state` is what it is, or why the last invitation was not taken. */
+  reason?: string;
+  reason_code?: Phrase;
+  /** by the ledger; absent while it has none */
+  question?: TrialCost;
+  page?: TrialCost;
+}
+
+/**
+ * POST /trial/code: the code our site shows, as it was typed. Refused (400) with `trial.code_form` when
+ * it cannot be one, and with our service's own refusal else: `trial.refused.code_wrong`,
+ * `trial.refused.too_many_tries`, `trial.refused.not_invited`; 503 with `trial.unreachable`.
+ */
+export interface TrialCodeBody {
+  code: string;
+}
+
+/**
+ * POST /trial/plan: a page to open in the person's browser, theirs alone and good for a short while.
+ * Refused with `trial.refused.no_plan` while none is offered, and with `trial.unreachable`.
+ */
+export interface TrialPlanPage {
+  url: string;
+  page: "take" | "manage";
+}
+
 // === src/athena/contracts/trust.py
 // Group `trust`: the action catalog and its gate, cards and receipts, memory, spend and plan usage.
 
@@ -1573,7 +1686,8 @@ export type ActionName =
   | "all_projects"
   | "search_projects"
   | "hand_over"
-  | "begin";
+  | "begin"
+  | "twin_add";
 
 // The closed action catalog. The daemon is its only author; the class decides whether it runs or
 // files a card. A project never changes a class.
@@ -1673,6 +1787,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   search_projects: "auto",
   begin: "auto",
   hand_over: "gated",
+  // A twin for this project (a clone that writes to people as the person): offered in a project's own turn,
+  // never to an outside client. Signing makes it, still to be set up; it writes to nobody before it is live.
+  twin_add: "gated",
 };
 
 /** POST /spaces/{id}/core-recall: let core's facts into this project's recall, or keep them out. */
@@ -2028,6 +2145,12 @@ export interface LedgerTotals {
   plan_usd?: number;
   /** calls no account paid for: on this computer's own model, or simulated */
   free_calls?: number;
+  /**
+   * Calls on the free trial, and what they cost us at list prices (est.): a gift, never the person's money.
+   * Both are absent where there were none.
+   */
+  gift_calls?: number;
+  gift_usd?: number;
 }
 
 export interface LedgerPage {
@@ -2086,6 +2209,8 @@ export interface LedgerMonth {
   plan_calls?: number;
   plan_usd?: number;
   free_calls?: number;
+  gift_calls?: number;
+  gift_usd?: number;
 }
 
 /** One project's calls of a month, or those of one kind of work, its figures as in `LedgerTotals`. */
@@ -2101,11 +2226,13 @@ export interface LedgerPart {
   plan_calls?: number;
   plan_usd?: number;
   free_calls?: number;
+  gift_calls?: number;
+  gift_usd?: number;
 }
 
 export interface UnmeteredEngine {
   engine: EngineId;
-  /** plain words: on the person's plan, or on this computer */
+  /** plain words: on the person's plan, on the free trial, or on this computer */
   why: string;
 }
 
@@ -2241,7 +2368,9 @@ export type UsageNoticeKind =
   | "plan_low"
   | "budget_near"
   | "budget_reached"
-  | "switched";
+  | "switched"
+  | "trial_low"
+  | "trial_used_up";
 
 /**
  * One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is
@@ -2333,7 +2462,7 @@ export interface UsageKey {
 /** Why routines marked able to wait are held now. */
 export interface UsageHold {
   reason: UsageHoldReason;
-  /** a plan's source, or `key:<provider>` */
+  /** a plan's source, `key:<provider>`, or `trial` */
   source: string;
   /** plain words */
   words: string;
@@ -2349,7 +2478,7 @@ export interface UsageView {
 }
 
 // What she can think with on all of the person's computers (ADR 0118).
-export type UsageWayKind = "plan" | "key" | "local";
+export type UsageWayKind = "plan" | "key" | "trial" | "local";
 /**
  * How much room a way has, by the settings the notices go by. `low`: at this pace it runs out well before it
  * starts again, or most of its budget is spent (est.). `out`: used up to where routines wait. `unknown`: no
@@ -2388,13 +2517,27 @@ export interface UsageSpent {
   unpriced_calls?: number;
 }
 
+/** What the free trial on one computer has, as our service gave it last. */
+export interface UsageTrial {
+  /** `month` once a monthly plan pays for it */
+  kind: TrialGrantKind;
+  state: TrialState;
+  granted_usd: number;
+  left_usd: number;
+  /** when the grant that is used first ends */
+  until?: string;
+}
+
 /**
- * One way Athena can think: a provider's plan, a key of the person's, or a model on a computer of theirs.
- * A plan several of their computers are signed in to is one way, with its newest reading. A key's calls are
- * counted by each computer, so a key is a way on each.
+ * One way Athena can think: a provider's plan, a key of the person's, the free trial, or a model on a
+ * computer of theirs. A plan several of their computers are signed in to is one way, with its newest
+ * reading. A key's calls are counted by each computer, so a key is a way on each.
  */
 export interface UsageWay {
-  /** A plan's source, `key:<provider>`, `plan:muse_code` or `local`; after `<peer_id>/` when it is not here. */
+  /**
+   * A plan's source, `key:<provider>`, `plan:muse_code`, `trial` or `local`; after `<peer_id>/` when it is
+   * not here.
+   */
   id: string;
   kind: UsageWayKind;
   engine: EngineId;
@@ -2419,6 +2562,8 @@ export interface UsageWay {
   holds?: boolean;
   /** a key's */
   spent?: UsageSpent;
+  /** the free trial's */
+  trial?: UsageTrial;
 }
 
 /**
@@ -2525,6 +2670,7 @@ export interface UsageNotice {
   source: string;
   /** plain words */
   words: string;
+  words_code?: Phrase;
 }
 
 // === src/athena/contracts/stream.py
@@ -5607,6 +5753,8 @@ export const BUDGET_MAX = 9;
 export const BUILDUP_SENTENCE_MAX = 600;
 /** a plan's title */
 export const BUILDUP_TITLE_MAX = 40;
+/** why a project calls for a twin, one sentence */
+export const TWIN_WHY_MAX = 240;
 /** a blueprint part's label, read whole at L0 */
 export const PART_LABEL_MAX = 42;
 /** an option's label */
@@ -5927,6 +6075,17 @@ export interface PlanExample {
 }
 
 /**
+ * A twin this project calls for: somebody in it is written to as the person, in their own voice. Athena's
+ * proposal; it stands on the paper as a line of its own, and only the signature makes it.
+ */
+export interface PlanTwin {
+  /** one sentence to the person, at most TWIN_WHY_MAX */
+  why: string;
+  /** where it would write, as she read it; empty when the words did not say */
+  channels: ChannelKind[];
+}
+
+/**
  * What Athena makes of the sentence: the profile and what it sets (the budget, the intake, the
  * archetype), the questions, the parts they choose between, the gates and locks, the develop default
  * and what done means.
@@ -5969,6 +6128,8 @@ export interface BuildUpPlan {
    */
   own?: OwnSet;
   promise?: PagePromise;
+  /** omitted when nothing in it is written as the person, and in a project that has a twin already */
+  twin?: PlanTwin;
 }
 
 export interface Answer {
@@ -6308,6 +6469,8 @@ export interface AnswerBody {
  */
 export interface BuildUpSignBody {
   rev: number;
+  /** false: the person took the twin off the paper. Omitted: as the paper stands (a proposed twin is made) */
+  twin?: boolean;
 }
 
 /**
@@ -6340,6 +6503,8 @@ export interface BuildUpSigned {
   buildup: BuildUp;
   space: SpaceSummary;
   workspace: WorkspaceSpec;
+  /** the id of the twin this signature made, at `setting_up`; the window opens its setup. Omitted when none */
+  twin?: string;
 }
 /** POST /buildups/{id}/say (NDJSON): her narration as she reads, and the build-up after each step. */
 export type BuildUpEvent = TurnStamp &
@@ -9319,6 +9484,8 @@ export type AppEventType =
   | "voice_session"
   | "links"
   | "usage"
+  /** the free trial */
+  | "trial"
   /** ADR 0118 */
   | "friends"
   /** ADR 0101 (Think lab) */
@@ -9379,6 +9546,7 @@ export interface FindsNotice {
  * voice: `voice` (a side's engine, state or download changed), or `live` (ADR 0112: a part of the
  * window's own hearing and speaking did); voice_session: `session` (see VoiceNote);
  * links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
+ * trial: nothing more (an invitation was taken, what is left moved, or it ended: read `/trial` again).
  * friends: nothing more (a friend's Athena came or went: read `/people/friends` again).
  * lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
  * the revision drawn is newer; one that only changed what she is on carries the same revision).
@@ -11571,6 +11739,13 @@ export const ROUTES = {
   usage_account_use: "/usage/accounts/{id}/use",
   usage_account_sign_in: "/usage/accounts/{id}/sign_in",
   usage_admin_key: "/usage/admin-keys/{provider}",
+  // the free trial (docs/features/trial.md). GET answers what is known; DELETE gives the pass back
+  trial: "/trial",
+  /** POST opens the listener for the browser, DELETE closes it */
+  trial_ask: "/trial/ask",
+  trial_code: "/trial/code",
+  trial_refresh: "/trial/refresh",
+  trial_plan: "/trial/plan",
   // how a page comes together (COMPOSITION.md): a question's own thread, a line's layer and its choice, a
   // picture's bytes, the page's overview. `{record_id}` is the id of any revision of the line
   // (CheckItem.record_id): an item's key, `<list>/<text>`, holds a slash, which one segment cannot.

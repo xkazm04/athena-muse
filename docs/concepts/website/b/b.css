@@ -1,0 +1,91 @@
+/* Direction B, "One day". Paper is the app's own day light; petrol is hers; the one rust is the person: what they say (in the serif), and what they may press.
+   The sky stands behind everything and is the only ground: she is laid over it (darker by day, lighter by night), so she needs no edge. */
+:root{--line:72svh;--side:clamp(20px,3.4vw,60px);--serif:"Instrument Serif",Georgia,serif;--rule:rgba(11,52,58,.045);--wire:color-mix(in srgb,var(--cool) 62%,transparent)}
+:root[data-light=dusk]{--rule:transparent}
+:root[data-light=night]{--rule:rgba(170,196,255,.03)}
+html{scroll-padding-top:0}
+body{background:none;font-size:17px;line-height:1.5}
+a{text-underline-offset:.22em;text-decoration-thickness:1px;text-decoration-color:var(--faint)}
+a:hover{text-decoration-color:currentColor}
+h1,h2,h3{font-weight:380;letter-spacing:-.034em;line-height:1.02;text-wrap:balance}
+p{text-wrap:pretty}
+.said{font-family:var(--serif);color:var(--you);letter-spacing:-.012em;line-height:1.06;font-weight:400}
+.dim{color:var(--dim)}
+.in{padding-inline:var(--side)}
+
+[tabindex="-1"]:focus-visible{outline:none}
+
+/* ---- the sky ---- */
+.sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.sky>i{position:absolute;inset:0}
+.s-day{background:repeating-linear-gradient(rgba(11,52,58,.042) 0 1px,transparent 1px 8px),#f4f0e8;-webkit-mask:none}
+.s-gold{opacity:0;background:linear-gradient(#8fa9a4 0%,#c3bca0 24%,#e8bd83 46%,#ee9c56 63%,#e67d3a var(--line),#dba273 var(--line),#cf9061 86%,#bf7c4f 100%)}
+/* before the low sun, rust and petrol are a shade deeper, so that they are read */
+:root[data-gold]{--you:#682a06;--cool:#053f46;--dim:rgba(11,34,39,.94);--faint:rgba(11,34,39,.4)}
+.s-dusk{opacity:0;background:radial-gradient(80% 70% at 84% 108%,rgba(150,66,28,.30),transparent),linear-gradient(#0f0b0d,#170e0c)}
+.s-glow{opacity:0;background:radial-gradient(90% 46svh at 62% var(--line),rgba(238,118,44,.62),rgba(178,66,30,.34) 38%,rgba(94,36,28,.14) 68%,transparent) top/100% var(--line) no-repeat,linear-gradient(transparent var(--line),rgba(150,62,28,.20) var(--line),transparent 96%)}
+.s-night{opacity:0;background:repeating-linear-gradient(rgba(170,196,255,.026) 0 1px,transparent 1px 8px),radial-gradient(70% 60% at 14% 8%,rgba(30,48,120,.34),transparent),radial-gradient(60% 50% at 96% 30%,rgba(60,40,96,.20),transparent),#04060c}
+.sunbox{position:absolute;inset:0 0 auto;height:var(--line);overflow:hidden}
+.sun{position:absolute;inset:0;opacity:0;will-change:transform}
+.sun::before{content:"";position:absolute;left:81%;top:26%;width:30svh;height:30svh;margin-left:-15svh;border-radius:50%;background:radial-gradient(#fff3e2 30%,#ffe6c6 56%,#ffd3a0 70%);box-shadow:0 0 110px 26px rgba(255,206,150,.5)}
+
+/* ---- header ---- */
+.head{position:absolute;inset:0 0 auto;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px var(--side)}
+.head a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.head .home{gap:10px;font-weight:600;font-size:19px;letter-spacing:-.02em}
+.head .home .mark{width:26px;height:26px}
+.head nav{display:flex;gap:clamp(14px,2.2vw,34px)}
+.head nav a:hover,.head nav a[aria-current]{text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:.4em}
+.head .ask{color:var(--you);font-weight:560}
+
+/* ---- the one action, with her visitor on it ---- */
+.key{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 30px;border-radius:12px;background:var(--you);color:var(--on-you);font-weight:560;font-size:18px;text-decoration:none;transition:transform .25s}
+.key::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#fff;opacity:0;transition:opacity .2s}
+.key:hover::before{opacity:.12}
+.key .bird{position:absolute;color:var(--you);right:20px;bottom:calc(100% - 3px);width:36px;height:34px;transition:transform .35s cubic-bezier(.3,1.6,.5,1);transform-origin:40% 100%}
+.key:hover .bird{transform:rotate(-9deg) translateY(-2px)}
+.quiet{display:inline-flex;align-items:center;min-height:44px}
+.bird{fill:currentColor;display:block}
+.act{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}
+.small{font-size:15px;line-height:1.45;color:var(--dim)}
+.wire{display:block;height:1.5px;background:linear-gradient(90deg,transparent,var(--cool) 10%,var(--cool) 78%,transparent)}
+button.plain{min-height:44px;padding:0 2px;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:.24em;color:inherit}
+button.plain:hover{text-decoration-color:currentColor}
+.press{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--you);color:var(--you);font-weight:540;transition:background-color .2s,color .2s}
+.press:hover{background:var(--you);color:var(--on-you)}
+
+/* ---- her ---- */
+.her{position:absolute;inset:0;mix-blend-mode:darken}
+:root:not([data-light=day]) .her{mix-blend-mode:lighten}
+/* at full day the ground is one paper, and white marble may be whiter than it */
+.her.rest{mix-blend-mode:normal!important}
+.her canvas{display:block;width:100%;height:100%}
+
+/* ---- the evening every page ends with ---- */
+.foot{position:relative;color:#eff4ff;margin-top:clamp(60px,9vw,140px);--ink:#eff4ff;--dim:rgba(212,225,255,.76);--cool:#aac4ff;--faint:rgba(200,216,255,.4);--you:#ffbe7a}
+.evening{position:relative;height:clamp(300px,34vw,520px);overflow:hidden;background:linear-gradient(transparent,#dfd6bd 26%,#e8bd83 54%,#ee9c56 80%,#e67d3a)}
+.evening::before{content:"";position:absolute;left:81%;bottom:0;width:clamp(120px,16vw,240px);aspect-ratio:1;transform:translate(-50%,54%);border-radius:50%;background:radial-gradient(#fff3e2 30%,#ffe6c6 56%,#ffd3a0 70%);box-shadow:0 0 110px 26px rgba(255,214,160,.5)}
+.evening span{position:absolute;color:#1c1716}
+.evening .bird{width:100%}
+.ground{position:relative;background:linear-gradient(#1a0f0f,#0a0910 34%,#04060c);padding:0 var(--side) 44px}
+.ground>.wire{position:absolute;inset:0 0 auto;background:linear-gradient(90deg,#ffcf94,#ffbe7a 40%,#aac4ff)}
+.wirebirds{position:absolute;bottom:calc(100% - 3px);right:max(var(--side),14.5%);display:flex;gap:10px;color:#1c1112}
+.wirebirds .bird{width:26px;height:19px}
+.footin{display:grid;grid-template-columns:1.5fr max-content 1.2fr 1.2fr;gap:28px clamp(24px,4vw,64px);padding-top:56px;font-size:15px;line-height:1.5;color:var(--dim)}
+.footin .big{font-size:24px;line-height:1.18;letter-spacing:-.02em;color:var(--ink);max-width:13em}
+.footin a{display:inline-block;padding:10px 0;margin:-10px 0}
+/* where it is dusk or night already, only the last of the light stands on the horizon */
+:root[data-light=dusk] .evening{height:clamp(200px,22vw,320px);background:linear-gradient(transparent,rgba(94,36,28,.35) 45%,#8a3c1f 80%,#d9803f)}
+:root[data-light=dusk] .evening::before{display:none}
+:root[data-light=night] .evening{height:clamp(90px,10vw,150px);background:none}
+:root:not([data-light=day]) .evening span,:root[data-light=night] .evening::before{display:none}
+:root[data-light=night] .ground{background:none}
+:root[data-light=night] .ground>.wire{background:linear-gradient(90deg,transparent,#aac4ff 14%,#f3f7ff 50%,#aac4ff 84%,transparent)}
+:root[data-light=night] .wirebirds{color:#aac4ff}
+@media (max-width:900px){.footin{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){
+  body{font-size:16.5px}
+  .head{padding-block:8px}.head nav{gap:14px;font-size:14.5px;white-space:nowrap}.head .home{font-size:17px}.head .home .mark{width:23px;height:23px}
+  .footin{grid-template-columns:1fr;gap:22px;padding-top:40px}
+  .evening span:nth-child(n+5){display:none}
+}

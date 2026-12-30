@@ -84,6 +84,7 @@ from athena.swarm import routes as routes_swarms
 from athena.tidy import routes as routes_tidy
 from athena.tidy import run as tidy
 from athena.tidy.quiet import by_a_person
+from athena.trial import routes as routes_trial
 from athena.twins import poller
 from athena.twins import routes as routes_twins
 from athena.usage import routes as routes_usage
@@ -174,6 +175,7 @@ def create_app(
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
         *routes_usage.routes(daemon),  # plan limits, key budgets, Claude accounts (ADR 0071)
         *routes_renewal.routes(daemon),  # ADR 0212: she brings herself up to date
+        *routes_trial.routes(daemon),  # the free trial: an invitation, what is left, the ways on
         *routes_voice.routes(daemon),  # hearing the person, reading her words out
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
         *routes_lab.routes(daemon),  # ADR 0101: Think lab, a large design from one sentence
@@ -285,6 +287,7 @@ def create_app(
                 await asyncio.to_thread(daemon.athenas.close)  # those taken away go for good
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
+            daemon.trial.close()  # no browser is waited for any more
             daemon.awake.close()  # the computer sleeps again as it always did
             if daemon.peers is not None:
                 await asyncio.to_thread(daemon.peers.close)

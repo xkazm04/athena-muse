@@ -68,7 +68,7 @@ dress(light);
 
 function open(): Scene {
   return createScene(
-    { root, stage: part("stage"), line: part("line"), twin: part("twin"), labels: part("labels"), wires: part("wires") },
+    { root, stage: part("stage"), line: part("line"), labels: part("labels"), wires: part("wires") },
     { light, calm: asked.has("calm"), sound: sound as unknown as Sound, ears: () => ears },
   );
 }
@@ -78,7 +78,6 @@ const LABELS: Record<LabelId, string> = {
   mind: "Claude, with your plan",
   form: "Breath",
   hear: "Your microphone",
-  twin: "Knows your tone",
   light: "Night",
   voice: "Heart, warm",
   tone: "Plain and short",

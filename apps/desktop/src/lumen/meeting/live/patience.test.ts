@@ -123,7 +123,6 @@ describe("a sentence that was left in the middle", () => {
     ["That's what I need.", 0.4],
     ["It is not too bad, not really.", 0.03],
     ["What are you waiting for?", 0.42],
-    ["Skip the twin for now,", 0.03],
     ["I have a flat to sell.", 0.4],
     ["I will take plan A.", 0.2],
     ["Say hello to Will.", 0.1],

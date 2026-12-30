@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena: say something</title>
+<meta name="description" content="Athena is a personal companion that lives on your own computer. You say what you want off your mind, she thinks it through with you and builds each project a page of its own.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="c.css">
+<style>
+.hello{position:absolute;inset:0;z-index:4;transition:opacity .35s;pointer-events:none}
+.hello>*{pointer-events:auto}
+.stage[data-on=play] .hello{opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.words{position:absolute;left:var(--pad);bottom:calc(100% - var(--line) + 104px);width:min(50%,720px)}
+.words h1{font-size:clamp(48px,6.3vw,96px);line-height:.98;letter-spacing:-.045em}
+.words p{font-size:clamp(17px,1.4vw,20px);line-height:1.5;color:var(--dim);max-width:33em;margin-top:26px}
+.words p.mine{color:var(--you);font-size:clamp(30px,3.2vw,46px);line-height:1.08;margin:0 0 22px;max-width:16em}
+.words.own h1{font-size:clamp(28px,2.5vw,40px);line-height:1.12;letter-spacing:-.03em;max-width:19em}
+.words.own a{font-size:inherit;color:var(--ink);margin-left:6px;display:inline-flex;align-items:center}
+.hello .say{position:absolute;left:var(--pad);bottom:calc(100% - var(--line) - 1px);width:min(48%,680px)}
+.offer{position:absolute;left:var(--pad);top:calc(var(--line) + 1px);width:min(66%,980px);display:flex;gap:14px;align-items:flex-start}
+.offer .tosay{flex:1 1 0;font-size:clamp(20px,1.65vw,24px);min-height:44px}
+.offer .tosay:nth-child(2){flex-grow:1.35}
+.offer .tosay.in{animation:drop .3s var(--ease) both}
+.offnote{position:absolute;left:var(--pad);bottom:16px;display:flex;gap:0 20px;align-items:center;flex-wrap:wrap}
+@media (max-width:760px){
+  .words{top:78px;bottom:auto;width:auto;right:var(--pad)}
+  .words h1{font-size:42px;max-width:7.4em}
+  .words p{position:absolute;top:calc(var(--line) - 78px + 13px);margin:0;font-size:16px;line-height:1.4}
+  .words.own h1{font-size:23px;max-width:none}.words.own .mine{font-size:26px;margin-bottom:10px}.words.own p{position:static;margin-top:10px}
+  .hello .say{bottom:auto;top:calc(var(--line) + 96px);width:auto;right:var(--pad);border-bottom:1.5px solid var(--you)}
+  .hello .say input{height:52px;font-size:28px}.hello .say button{width:44px;height:44px;margin-bottom:4px}
+  .offer{top:calc(var(--line) + 152px);width:auto;right:var(--pad);display:block}
+  .offer .tosay{display:block;width:100%;border:0;border-bottom:1px solid var(--edge);background:none;border-radius:0;padding:11px 0;font-size:20px}
+  .offnote{bottom:8px}.offnote .note{display:none}
+}
+
+/* three things one can check by pressing */
+.fact{max-width:1440px;margin:0 auto;padding:clamp(80px,11vw,170px) var(--pad) 0}
+.fact h2{font-size:clamp(32px,4vw,58px);letter-spacing:-.04em;line-height:1.02;max-width:15em}
+.fact>.lead{color:var(--dim);max-width:36em;margin-top:18px;font-size:18px}
+.sayit{font:400 clamp(26px,2.8vw,40px)/1.1 var(--mine);color:var(--you);text-align:left;border-bottom:2px solid var(--you);padding:8px 0 10px;min-height:44px;transition:opacity .3s}
+.sayit:disabled{cursor:default;opacity:.55}
+
+.hours{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:40px clamp(30px,6vw,100px);align-items:end}
+.hours .sayit{margin-top:clamp(30px,4vw,56px)}
+.week{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(8px,1.4vw,20px);align-items:end;height:330px;border-bottom:1.5px solid var(--cool);position:relative}
+.day{position:relative;height:100%}
+.day i{position:absolute;left:0;right:0;bottom:0;border-radius:4px 4px 0 0;background:var(--glass2);box-shadow:inset 0 2px var(--cool);height:calc(var(--h)*36px)}
+.day i.more{bottom:calc(var(--b)*36px);box-shadow:none;background:var(--you);transform:scaleY(0);transform-origin:bottom;transition:transform .55s var(--ease)}
+.on .day i.more{transform:none}
+.day b{position:absolute;left:0;right:0;text-align:center;bottom:calc(var(--h)*36px + 6px);font-weight:500;font-size:18px;font-variant-numeric:tabular-nums;transition:transform .55s var(--ease)}
+.on .day b.up{transform:translateY(-108px)}
+.names{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(8px,1.4vw,20px);font-size:15px;color:var(--dim);text-align:center;padding-top:8px}
+.kept{min-height:118px;margin-top:22px}
+.kept p{font-size:17px;line-height:1.45}
+.kept .mine{font-size:21px}
+
+.letter{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:30px clamp(30px,6vw,100px);align-items:center}
+.desk{perspective:1400px}
+.desk .sheet{transition:transform .6s var(--ease),opacity .5s;transform-origin:50% 0;font-size:18px;line-height:1.55;padding-bottom:22px}
+.desk .to{font-size:15px;color:var(--pd);border-bottom:1px solid rgba(11,34,39,.16);padding-bottom:10px;margin-bottom:16px}
+.desk .sheet p+p{margin-top:12px}
+.desk.away .sheet{transform:translateY(16px) rotate(-1.4deg) scale(.96);opacity:.26;pointer-events:none}
+.letter .signhere{margin-bottom:0}
+.letter .say2{margin-top:22px;min-height:112px}
+.refuse{min-height:48px;padding:0 20px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--you);color:var(--you);font-weight:550}
+.refuse:hover{background:var(--glass2)}
+
+.where{position:relative;margin-top:clamp(44px,5vw,76px);display:grid;grid-template-columns:minmax(230px,.8fr) 2fr;align-items:center;--on:0}
+.inside{position:relative;padding:26px 26px 28px;border-radius:14px;background:var(--glass);box-shadow:inset 0 0 0 1.5px var(--cool);z-index:1}
+.inside b{font-weight:500;font-size:22px;letter-spacing:-.02em;display:block}
+.inside span{color:var(--dim);font-size:16px}
+.out{display:grid;grid-template-columns:repeat(3,1fr);position:relative;padding:44px 0}
+.out::before{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;background:linear-gradient(90deg,var(--cool),var(--cool) 80%,transparent);transform-origin:left;transition:transform .7s var(--ease)}
+.out p{position:relative;padding:0 0 74px clamp(18px,3.4vw,54px);font-size:clamp(18px,1.6vw,22px);letter-spacing:-.015em;line-height:1.2;transition:opacity .35s,transform .5s var(--ease)}
+.out p:nth-child(2){padding:74px 0 0 clamp(18px,3.4vw,54px)}
+.out p::after{content:"";position:absolute;left:clamp(4px,1.4vw,24px);top:50%;width:11px;height:11px;margin-top:-5px;border-radius:50%;background:var(--cool);transition:background .3s}
+.only .out::before{transform:scaleX(0)}
+.only .out p{opacity:.24;transform:translateX(22px);text-decoration:line-through;text-decoration-thickness:1px}
+.only .out p::after{background:transparent;box-shadow:inset 0 0 0 1.5px var(--cool)}
+.switch{display:inline-flex;align-items:center;gap:14px;min-height:48px;font-size:19px;font-weight:500;margin-top:30px}
+.switch i{width:58px;height:34px;border-radius:17px;box-shadow:inset 0 0 0 1.5px var(--you);position:relative;transition:background .25s;flex:none}
+.switch i::after{content:"";position:absolute;left:5px;top:5px;width:24px;height:24px;border-radius:50%;background:var(--you);transition:transform .25s var(--ease),background .25s}
+.switch[aria-checked=true] i{background:var(--you)}
+.switch[aria-checked=true] i::after{transform:translateX(24px);background:var(--on-you)}
+.where+.switch+p{margin-top:12px;color:var(--dim);min-height:3em;max-width:38em}
+
+.real{max-width:1440px;margin:clamp(90px,12vw,180px) auto 0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px clamp(30px,5vw,80px);align-items:center;padding-right:var(--pad)}
+.real figure img{display:block;width:100%;height:auto;border-radius:0 14px 14px 0;box-shadow:0 0 0 1px var(--edge),0 30px 80px -30px var(--shade)}
+.real figcaption{padding:12px var(--pad) 0}
+.real h2{font-size:clamp(32px,3.5vw,52px);letter-spacing:-.04em;line-height:1.02}
+.real p{margin:18px 0 24px;color:var(--dim)}
+.real .note{margin:20px 0 0}
+@media (max-width:760px){
+  .hours,.letter,.real{grid-template-columns:1fr}
+  .week{height:318px}
+  .where{grid-template-columns:1fr}
+  .out{grid-template-columns:1fr;padding:0 0 0 26px}
+  .out::before{left:26px;right:auto;top:0;bottom:0;height:auto;width:1.5px;transform-origin:top;background:linear-gradient(var(--cool),var(--cool) 80%,transparent)}
+  .only .out::before{transform:scaleY(0)}
+  .out p,.out p:nth-child(2){padding:18px 0 18px 26px}
+  .out p::after{left:-5px}
+  .real{padding-right:0}.real>div{padding:0 var(--pad)}.real figure img{border-radius:0}
+}
+</style>
+</head>
+<body data-light="dusk">
+<main>
+<section class="stage" id="stage" aria-label="Say something to Athena">
+  <canvas data-alive role="img" aria-label="Athena, a face of light, looking at you"></canvas>
+  <div class="hello">
+    <div class="words" id="words" aria-live="polite">
+      <h1>Say what you want off your mind.</h1>
+      <p>Athena is a personal companion that lives on your own computer. She thinks it through with you and builds each project a page of its own.</p>
+    </div>
+    <form class="say" id="say"><label class="sr" for="line">Say something to Athena</label><input id="line" autocomplete="off" maxlength="160" placeholder="Say something"><button type="submit" aria-label="Say it"></button></form>
+    <div class="offer" id="offer" role="group" aria-label="Sentences you can say"></div>
+    <div class="offnote"><button type="button" class="quiet" id="others">Three other sentences</button><p class="note" id="offnote">Take one: it is a worked example, played as she would.</p></div>
+  </div>
+</section>
+
+<section class="fact" id="undo">
+  <div class="hours" id="hours">
+    <div>
+      <h2>You change it by talking. Every change has an Undo.</h2>
+      <button type="button" class="sayit" id="more">Three more hours yesterday.</button>
+      <div class="kept" id="kept" aria-live="polite"><p class="note">Say it, and see where it goes. The hours are invented.</p></div>
+    </div>
+    <div><div class="week" id="week" role="img" aria-label="Hours worked: Monday 6, Tuesday 7, Wednesday 4, Thursday 5, today none yet"></div><div class="names" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Today</span></div></div>
+  </div>
+</section>
+
+<section class="fact" id="refusal">
+  <div class="letter">
+    <div class="desk" id="desk"><article class="sheet" aria-label="A letter she wrote, waiting for you"><p class="to">To Café Morava, in your name (an invented letter)</p><p>Dear Mrs Horáková,</p><p>your order of 3 December came to €420, and I cannot see the payment yet. Could you tell me when to expect it?</p>
+      <button type="button" class="signhere" id="sign"><span class="t">Press and hold to sign</span></button></article></div>
+    <div><h2>She may write the letter. Sending it takes your yes.</h2><p class="lead" style="margin-top:18px;color:var(--dim)">What spends money, leaves your computer in your name or cannot be undone waits for you. Refuse this one and see.</p>
+      <div class="say2" id="say2" aria-live="polite"><button type="button" class="refuse" id="refuse">Refuse it</button></div></div>
+  </div>
+</section>
+
+<section class="fact" id="only">
+  <h2>You choose the AI she thinks with. It can be one on your own computer.</h2>
+  <div class="where" id="where"><div class="inside"><b>Your computer</b><span>with a model of its own on it</span></div><div class="out"><p>Your Claude plan</p><p>Your ChatGPT plan</p><p>A key of your own</p></div></div>
+  <button type="button" class="switch" id="switch" role="switch" aria-checked="false"><i></i>Only this computer</button>
+  <p id="switched" aria-live="polite">She thinks with the one you chose, and never switches by herself.</p>
+</section>
+
+<section class="real">
+  <figure><img id="shot" src="../assets/pictures/app-projects.webp" width="1440" height="900"  alt="Athena's app: five open projects as stars in a night sky, she stands on her line below and says that three of them wait for you"><figcaption class="note">The real app, on invented data.</figcaption></figure>
+  <div><h2>Now a sentence that is really yours.</h2><p>Invited people get a package worth $5 of her thinking, paid by us. No subscription, no card. By our estimates that is a first meeting, some questions, and a first project with its page.</p><a class="key" href="try.html">Ask for a key</a></div>
+</section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../assets/examples.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="c.js"></script>
+<script src="play.js"></script>
+<script>{
+  const $ = id => document.getElementById(id), { esc, keep, hold, PEN, sign, ARROW } = C, stage = $('stage'), offer = $('offer'), line = $('line'), words = $('words'), HELLO = words.innerHTML;
+  C.header('index'); C.footer('index'); $('say').querySelector('button').innerHTML = ARROW;
+  const phone = () => stage.clientWidth <= 760;
+
+  // ---------- she and the line ----------
+  const clampTo = (v, a, b) => Math.max(a, Math.min(b, v)), spot = () => { const H = stage.clientHeight; return phone() ? { line: Math.round(clampTo(H * .5, 380, 424)), x: .73, top: 178, zoom: 1 } : { line: Math.round(H - Math.max(212, H * .255)), x: stage.clientWidth < 1100 ? .76 : .735, top: 30, zoom: 1.04 }; };
+  const lay = ms => { const p = spot(); stage.style.setProperty('--line', p.line + 'px'); room.move(p, ms); };
+  const room = C.makeRoom(stage, spot()); stage.style.setProperty('--line', spot().line + 'px');
+  const play = window.play(room, { on: { leave } });
+  addEventListener('resize', () => { if (!play.phase) lay(0); });
+
+  // ---------- what one could say ----------
+  const SETS = [['wedding', 'dinner-plan', 'unpaid-invoices'], ['kitchen-renovation', 'fractions-unit', 'monthly-budget'], ['family-trip', 'parent-care', 'cafe-stock'], ['podcast-episode', 'boiler-repair', 'half-marathon'], ['family-history', 'staff-rota', 'exam-plan'], ['release-date', 'vegetable-beds', 'deposit-dispute']];
+  let set = 0, shown = '', typed = 0;
+  function hang(list) { const k = list.map(e => e.id).join(); if (k === shown) return; shown = k; offer.innerHTML = list.map((e, i) => `<button type="button" class="tosay in" data-id="${e.id}" style="animation-delay:${i * 45}ms">${esc(e.request)}</button>`).join(''); }
+  const byId = id => EXAMPLES.find(e => e.id === id), first = () => { hang(SETS[set].map(byId)); $('offnote').textContent = 'Take one: it is a worked example, played as she would.'; $('others').hidden = false; };
+  first(); $('others').onclick = () => { set = (set + 1) % SETS.length; first(); };
+  offer.addEventListener('click', e => { const b = e.target.closest('.tosay'); if (b) begin(byId(b.dataset.id)); });
+  offer.addEventListener('pointerover', () => { if (room.mood === 'idle') room.state('listening'); }); offer.addEventListener('pointerleave', () => { if (!play.phase && document.activeElement !== line) room.state('idle'); });
+
+  function begin(ex) { line.value = ''; line.blur(); if (scrollY > 40) scrollTo({ top: 0, behavior: C.calm ? 'auto' : 'smooth' }); play.start(ex); }
+  function leave() { play.stop(); words.className = 'words'; words.innerHTML = HELLO; set = (set + 1) % SETS.length; first(); lay(); room.state('idle'); }
+
+  // ---------- a sentence of one's own ----------
+  line.addEventListener('focus', () => room.state('listening')); line.addEventListener('blur', () => { if (!play.phase && room.mood === 'listening') room.state('idle'); });
+  line.addEventListener('input', () => { clearTimeout(typed); typed = setTimeout(() => { const v = line.value.trim(); if (v.length < 4) return first(); const n = window.play.nearest(v); if (n.found) { hang(n.list); $('others').hidden = true; $('offnote').textContent = 'The nearest of her worked examples.'; } }, 110); });
+  function say(v) {
+    v = v.trim(); if (!v) return line.focus(); const same = window.play.exact(v); if (same) return begin(same); const n = window.play.nearest(v); line.value = '';
+    room.think(650, () => { words.className = 'words own'; words.innerHTML = `<p class="mine">${esc(v)}</p><h1>${n.found ? 'That one is yours, and on this page I only know my examples. These come nearest.' : 'That one is yours, and on this page I only know my examples. None comes near, so here are three others.'}</h1><p>In the app I would start from your own words. <a class="quiet" href="try.html">Ask for a key</a></p>`; hang(n.list); $('others').hidden = true; $('offnote').textContent = 'Worked examples. What you typed stays on this page.'; room.talk('That one is yours, and on this page I only know my examples.'); });
+  }
+  $('say').addEventListener('submit', e => { e.preventDefault(); say(line.value); });
+  window.sayHere = v => { if (play.phase) { play.stop(); lay(); } scrollTo({ top: 0, behavior: C.calm ? 'auto' : 'smooth' }); say(v); };
+  const brought = keep.get('said'), asked = keep.get('play'); keep.set('said', null); keep.set('play', null);
+  if (asked && byId(asked)) begin(byId(asked)); else if (brought) say(brought);
+
+  // ---------- three things to check ----------
+  const HOURS = [6, 7, 4, 5, 0], week = $('week'); week.innerHTML = HOURS.map((h, i) => `<div class="day"><i style="--h:${h}"></i>${i === 3 ? '<i class="more" style="--h:3;--b:5"></i>' : ''}<b style="--h:${h}"${i === 3 ? ' class="up"' : ''}>${h || ''}</b></div>`).join('');
+  const kept = $('kept'), KEPT = kept.innerHTML, up = week.querySelector('.up');
+  $('more').onclick = () => { $('hours').classList.add('on'); up.textContent = 8; $('more').disabled = true; kept.innerHTML = '<p>Thursday went from 5 to 8 hours, because you said:</p><p class="mine">Three more hours yesterday.</p><button type="button" class="quiet" id="undoit">Undo</button>'; const b = $('undoit'); b.focus({ preventScroll: true }); b.onclick = () => { $('hours').classList.remove('on'); up.textContent = 5; $('more').disabled = false; kept.innerHTML = '<p>Taken back. Thursday has its 5 hours again.</p>'; $('more').focus({ preventScroll: true }); }; };
+
+  const sg = $('sign'), desk = $('desk'), say2 = $('say2'), ASK = say2.innerHTML; sg.insertAdjacentHTML('afterbegin', PEN);
+  const pen = hold(sg, { on: s => sign(sg, s), off: () => { note('Not signed, so it stays where it is.', 0); }, done: () => { sg.classList.add('signed'); note('Signed. In the app the letter would go out now. Here nothing is sent.', 1); } });
+  const note = (t, again) => { say2.innerHTML = `<p style="margin-bottom:14px">${t}</p>${again ? '<button type="button" class="quiet" id="look">Lay it out again</button>' : '<button type="button" class="refuse" id="refuse">Refuse it</button>'}`; again ? $('look').onclick = fresh : $('refuse').onclick = no; };
+  const fresh = () => { desk.classList.remove('away'); sg.classList.remove('signed'); sg.disabled = false; pen.again(); say2.innerHTML = ASK; $('refuse').onclick = no; $('refuse').focus({ preventScroll: true }); }, no = () => { desk.classList.add('away'); sg.disabled = true; note('Refused. Nothing left your computer, and nothing was paid.', 1); $('look').focus({ preventScroll: true }); };
+  $('refuse').onclick = no;
+
+  $('switch').onclick = e => { const b = e.currentTarget, onn = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', onn); $('where').classList.toggle('only', onn); $('switched').textContent = onn ? 'Now nothing goes to a model outside this computer. The three others are gone until you switch it off.' : 'She thinks with the one you chose, and never switches by herself.'; };
+
+  SITE.on(({ light }) => { $('shot').src = '../assets/pictures/' + (light === 'day' ? 'app-home-day' : 'app-projects') + '.webp'; $('shot').alt = light === 'day' ? "Athena's app by day: she stands on her line, and below it hangs what waits for you" : "Athena's app: five open projects as stars in a night sky, she stands on her line below and says that three of them wait for you"; });
+}</script>
+</body>
+</html>

@@ -19,7 +19,6 @@ import { ChoiceKind, MatrixKind, SignKind } from "./kinds";
 import { Glyph } from "./marks";
 import { answer, currentStep, decideOne, goBack, labelOf, stepsOf, useRun } from "./run";
 import { ToneAbKind, ToneHearKind, ToneListenKind, ToneStyleKind, ToneVoiceKind, talkLine, toneName } from "./tone";
-import { AccountKind, ExamplesKind, LimitsKind, VoiceKind, openTwin, twinLeft, twinLeftWords, twinSign, twinSummary } from "./twin";
 import type { KindName, KindProps, PhaseDef, StepDef } from "./types";
 import { assumed, setPreview, useWalk, type How, type Json, type SetupPhase } from "./walk";
 
@@ -35,10 +34,6 @@ const KINDS: Record<KindName, (p: KindProps) => ReactNode> = {
   "tone-voice": ToneVoiceKind,
   "tone-listen": ToneListenKind,
   "tone-hear": ToneHearKind,
-  "tw-account": AccountKind,
-  "tw-examples": ExamplesKind,
-  "tw-voice": VoiceKind,
-  "tw-limits": LimitsKind,
 };
 
 export function openLayer(from: string, title: string): void {
@@ -141,11 +136,11 @@ export function QuestionCard({ P }: { P: PhaseDef }) {
         <div className="lm-su-body">
           {s.kind === "sign" ? (
             <SignKind
-              item={P.id === "engine" ? engineSign() : twinSign()}
+              item={engineSign()}
               phase={P.id}
               cur={cur}
-              show={P.id === "engine" ? 5 : 4}
-              already={P.id === "engine" && pickInForce() ? t("setup.engine.sign.inForce") : undefined}
+              show={5}
+              already={pickInForce() ? t("setup.engine.sign.inForce") : undefined}
               pick={(v) => pick(v)}
             />
           ) : (
@@ -239,10 +234,9 @@ export function Pill({ text }: { text: string }) {
 // ---------- the greeting ----------
 
 export function Hello({ onBegin, onSkip }: { onBegin: () => void; onSkip: () => void }) {
-  const trio: [string, string, string, "engine" | "tone" | "twin"][] = [
+  const asked: [string, string, string, SetupPhase][] = [
     [t("setup.engine"), t("setup.required"), t("setup.hello.engine"), "engine"],
     [t("setup.tone"), t("setup.optional"), t("setup.hello.tone"), "tone"],
-    [t("setup.twin"), t("setup.optional"), t("setup.hello.twin"), "twin"],
   ];
   return (
     <section className="lm-su-card" data-hello="">
@@ -259,7 +253,7 @@ export function Hello({ onBegin, onSkip }: { onBegin: () => void; onSkip: () => 
           <p className="lm-su-pitch">{t("setup.hello.pitch")}</p>
         </div>
         <ol className="lm-su-trio">
-          {trio.map(([title, need, sub, mark], i) => (
+          {asked.map(([title, need, sub, mark], i) => (
             <li key={mark} style={{ ["--lm-su-i" as string]: i }}>
               <span className="lm-su-tn">{i + 1}</span>
               <span className="lm-su-ti">{Glyph[mark]}</span>
@@ -301,7 +295,7 @@ function WhyLine({ why }: { why: string }) {
   );
 }
 
-export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: SetupPhase) => void; onTwin: () => void; onStart: () => void; onSkip: () => void }) {
+export function Summary({ onChange, onStart, onSkip }: { onChange: (p: SetupPhase) => void; onStart: () => void; onSkip: () => void }) {
   const walk = useWalk((s) => s.walk);
   const view = useMain((s) => s.settings);
   const unread = useMain((s) => s.settingsProblem);
@@ -310,9 +304,7 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
   const tone = view?.tone;
   const inForce = engineInForce(view);
   const tested = inForce ? testFor(inForce) : undefined;
-  const twinDone = !!walk.done.twin;
-  const left = twinLeft(useSetupData((d) => d.twin));
-  const done = { ...walk.done, engine: ok, twin: twinDone && left === "nothing" };
+  const done = { ...walk.done, engine: ok };
   const notSure = assumed(walk);
   const head = useAsked("ready");
   const row = (id: SetupPhase, mark: ReactNode, name: string, need: string, value: string, sub: string, act: ReactNode) => (
@@ -340,7 +332,7 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
             <BlueprintButton />
           </header>
           <h3 ref={head} tabIndex={-1}>
-            {ok ? (done.twin ? t("setup.ready.all") : t("setup.ready.one")) : t("setup.ready.first")}
+            {ok ? (done.tone ? t("setup.ready.all") : t("setup.ready.one")) : t("setup.ready.first")}
           </h3>
         </div>
         <div className="lm-su-orows">
@@ -366,24 +358,6 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
               {walk.done.tone ? t("setup.change") : t("setup.set")}
             </button>,
           )}
-          {row(
-            "twin",
-            Glyph.twin,
-            t("setup.twin"),
-            t("setup.optional").toLowerCase(),
-            twinDone ? twinSummary() : walk.twinSkipped ? t("setup.ready.notNow") : t("setup.ready.notSetTwin"),
-            twinDone ? twinLeftWords() : t("setup.ready.twinSub"),
-            twinDone ? (
-              <>
-                <button type="button" className="lm-su-mini" onClick={openTwin}>
-                  {left === "nothing" ? t("setup.twin.left.openLive") : t("setup.twin.left.open")}
-                </button>
-                <button type="button" className="lm-su-mini" onClick={() => onChange("twin")}>
-                  {t("setup.change")}
-                </button>
-              </>
-            ) : null,
-          )}
         </div>
         <div className="lm-su-cc">
           {(tested && !tested.ok) || notSure.length ? (
@@ -397,12 +371,6 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
             <button type="button" className="lm-su-btn" data-primary="" data-enter="" data-big="" disabled={!ok} onClick={onStart}>
               {t("setup.ready.start")}
             </button>
-            {twinDone ? null : (
-              <button type="button" className="lm-su-btn" data-big="" disabled={!ok} onClick={onTwin}>
-                {Glyph.twin}
-                <span>{t("setup.ready.twin")}</span>
-              </button>
-            )}
             <span className="lm-su-sp" />
             {ok ? null : (
               <button type="button" className="lm-su-skip" onClick={onSkip}>
@@ -444,7 +412,7 @@ function useEngineRow(): { value: string; sub: string } {
   return { value, sub: spend.month_usd === undefined ? t("setup.ready.capNone", { spent }) : t("setup.ready.cap", { n: spend.month_usd, spent }) };
 }
 
-const SHORTS: Record<SetupPhase, Record<string, string>> = { engine: {}, tone: {}, twin: {} };
+const SHORTS: Record<SetupPhase, Record<string, string>> = { engine: {}, tone: {} };
 /** A step's short name for the Revisit later list, registered by the stage from the phases it draws. */
 export function rememberShorts(p: SetupPhase, steps: StepDef[]): void {
   for (const s of steps) SHORTS[p][s.id] = s.short;

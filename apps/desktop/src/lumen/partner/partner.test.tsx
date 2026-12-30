@@ -19,6 +19,8 @@ import { FakeEngine } from "../journey/testing/engine";
 import { resetNeeds } from "../needs/store";
 import { resetRemembered } from "../places/Remembered";
 import { ask, done, heldRuns, runs, send, text } from "../shell/testing/runs";
+import { resetTrial } from "../trial/store";
+import { USED_UP } from "../trial/testing/trials";
 import { begin, resetPartner } from "./store";
 
 vi.mock("../../lib/api");
@@ -469,4 +471,33 @@ describe("what she says first", () => {
 it("asks nothing of the daemon's stream on its own", async () => {
   await home(pair("1", "Hello", [words("Hello to you.")]));
   expect(daemon.streamRun).not.toHaveBeenCalled();
+});
+
+describe("a free trial that is used up", () => {
+  const over = { error: "engine_unavailable", reason: "Your free trial is used up.", reason_code: { code: "trial.refused.used_up", values: {} } };
+  beforeEach(() => {
+    resetTrial();
+    vi.mocked(api.trial).mockResolvedValue(USED_UP);
+  });
+
+  it("shows the ways on where it happened, in place of a failure, and asks again once she can think", async () => {
+    await home([], { engine: { ...engine, engine: "athena_trial", simulated: false } });
+    const run = await ask("Plan my week", "turn_9");
+    await send(run, { type: "error", turn_id: "turn_9", ...over });
+    await act(async () => run.end());
+    const here = within(thread());
+    expect(await here.findByRole("group", { name: "Ways to go on" })).toBeTruthy();
+    expect(thread().querySelector(".lm-pl-refusal")).toBeNull();
+    expect(here.queryByRole("button", { name: "Ask again" })).toBeNull();
+    await act(async () => useMain.setState({ engine: { ...engine, engine: "codex", simulated: false } }));
+    await click(here.getByRole("button", { name: "Ask again" }));
+    expect(runs.at(-1)!.body).toMatchObject({ text: "Plan my week" });
+  });
+
+  it("stands there after a new start too, under the last thing said alone", async () => {
+    const stopped = { stopped: over.reason, stopped_code: over.reason_code };
+    await home([...pair("1", "First", [], stopped), ...pair("2", "Second", [], stopped)], { engine: { ...engine, engine: "athena_trial", simulated: false } });
+    expect(await within(thread()).findAllByRole("group", { name: "Ways to go on" })).toHaveLength(1);
+    expect(thread().querySelectorAll(".lm-pl-refusal")).toHaveLength(1);
+  });
 });

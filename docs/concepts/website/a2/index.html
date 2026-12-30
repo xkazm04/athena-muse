@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena, a personal companion on your own computer</title>
+<meta name="description" content="Say what you want off your mind. Athena lives on your own computer, thinks it through with you and builds each project a page of its own.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+/* first screen: she stands on the line and the claim stands clear of it, above; the ways in hang from it */
+.hero{--line:min(64vh,720px);height:calc(var(--line) + 250px);min-height:720px}
+@supports (height:1svh){.hero{--line:min(64svh,720px)}}
+.claim{position:absolute;z-index:3;left:60.5%;right:var(--m);bottom:calc(100% - var(--line) + 60px)}
+.claim h1{font-size:clamp(42px,min(5.6vw,9.6vh),90px);line-height:1}
+.claim .lead{margin-top:26px;max-width:24em}
+.under{position:absolute;z-index:3;top:var(--line);left:60.5%;right:var(--m)}
+.people{position:absolute;z-index:3;top:var(--line);left:var(--m);width:calc(60.5% - var(--m) - 64px);display:grid;grid-template-columns:.9fr 1.06fr 1fr;gap:0 34px;align-items:start}
+.people .said{font-size:20.5px;letter-spacing:-.014em;line-height:1.32;animation:drop calc(.7s + var(--i) * .22s) cubic-bezier(.2,.7,.2,1)}
+.people .hint{grid-column:1/-1;margin-top:22px;padding-left:1px}
+@keyframes drop{from{transform:translateY(-18px)}to{transform:none}}
+
+/* the map: what you said in the middle, what she understood around it, as in the app */
+.think{position:relative;padding:96px var(--m) 0;z-index:2}
+.think .intro{display:grid;grid-template-columns:1fr 1fr;align-items:end}
+.tell{padding:0 110px 46px 0}
+.tell .lead{margin-top:22px;max-width:24em}
+.saidit{padding-left:104px}
+.root{font-size:clamp(22px,2.05vw,30px);line-height:1.26;letter-spacing:-.022em;font-weight:500;padding-bottom:16px;max-width:21em;text-wrap:balance}
+.which{padding-left:2px;gap:8px}
+.which .tab{min-height:46px;padding:0 16px;font-size:15.5px;color:var(--dim)}
+.which .tab[aria-pressed=true]{color:var(--ink)}
+.map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin:0 calc(var(--m) * -.4);padding-top:54px;--off:clamp(50px,7.6vw,120px)}
+.map ol{display:contents;list-style:none;padding:0}
+.limbs{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;max-width:none}
+.limb{fill:none;stroke-width:1.5;stroke-linecap:round;stroke:var(--cool);transition:opacity .3s}
+.limb.thin{stroke-width:.8;opacity:.36}
+.limb.open{stroke:var(--faint);stroke-dasharray:1.5 7;opacity:.8}
+.limb.you{stroke:var(--you)}
+.limb.new{stroke-dasharray:1;animation:write .75s cubic-bezier(.4,.1,.3,1) both}
+.core{grid-column:2;position:relative;font-size:clamp(28px,2.9vw,42px);font-weight:500;letter-spacing:-.032em;line-height:1.08;text-align:center;padding:28px 10px;max-width:6.6em;text-wrap:balance}
+.core::before,.core::after{content:"";position:absolute;left:-14%;right:-14%;height:1.5px;background:linear-gradient(90deg,transparent,var(--cool) 30%,var(--hot) 50%,var(--cool) 70%,transparent)}
+.core::before{top:0}.core::after{bottom:0}
+.br{display:flex;align-items:center;gap:clamp(34px,4.4vw,64px);padding:20px 0;--hue:var(--cool)}
+.br.right{grid-column:3;justify-self:start;margin-left:var(--off)}
+.br.left{grid-column:1;justify-self:end;margin-right:var(--off);flex-direction:row-reverse;text-align:right}
+.bh{max-width:214px;flex:none}
+.bt{font-size:clamp(21px,1.85vw,27px);letter-spacing:-.022em;font-weight:500;line-height:1.16;padding-bottom:7px;color:var(--hue);width:fit-content;transition:color .3s}
+.left .bt{margin-left:auto}
+.bq{font-size:15.5px;line-height:1.38;color:var(--dim);padding-top:8px;text-wrap:balance;width:fit-content}
+.left .bq{margin-left:auto}
+.br.open .bt{color:var(--dim)}.br.open .bq{opacity:.62}
+.leaves{display:flex;flex-direction:column;gap:14px;padding:0;list-style:none;max-width:186px}
+.leaf{font-size:16.5px;font-weight:500;line-height:1.24;padding-bottom:6px;text-wrap:balance}
+.new .leaf{animation:come .5s .45s both}
+@keyframes come{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.left.new .leaf{animation-name:comel}
+@keyframes comel{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.ask{grid-column:3;align-self:start;margin-left:var(--off);padding-top:50px}
+.ask .who{font-size:15.5px;color:var(--you);font-weight:500}
+.ask .q{font-size:clamp(23px,2.1vw,30px);letter-spacing:-.024em;font-weight:500;line-height:1.2;padding:4px 0 12px}
+.opts{display:flex;flex-wrap:wrap;gap:12px 10px}
+.opts .tab{min-height:50px;padding:9px 18px;font-size:16px;line-height:1.3;font-weight:500;text-align:left}
+.opts .tab.shut{color:var(--dim)}
+.opts .send{background:var(--you);color:var(--on-you);border-color:transparent;font-weight:600}
+.because{margin-top:14px;min-height:48px;font-size:15.5px;color:var(--dim);max-width:30em}
+.tools{grid-column:1;align-self:start;justify-self:end;margin-right:var(--off);padding-top:74px;display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.tools button:disabled{opacity:.4;cursor:default}
+
+/* the paper */
+.sign{position:relative;z-index:2;padding:96px var(--m) 0;display:grid;grid-template-columns:calc(50% + 72px) minmax(0,1fr);column-gap:6%}
+.sheet{padding:44px 48px 0;border-radius:3px 3px 0 0;font-size:16.5px;line-height:1.5;display:flex;flex-direction:column;min-height:470px}
+.sheet h3{font-size:32px;font-weight:500;letter-spacing:-.03em;line-height:1.12;margin-bottom:22px}
+.sheet dl{display:grid;grid-template-columns:8.6em 1fr;gap:9px 18px}
+.sheet dt{color:var(--dim)}
+.sheet dd{font-weight:500}
+.sheet .open{color:var(--dim);font-weight:400}
+.sheet .rule{height:1px;background:var(--edge);grid-column:1/-1;margin:6px 0}
+.sheet .space{flex:1;min-height:92px}
+.sheet .x{font-size:15px;color:var(--dim);padding-bottom:9px}
+.inkline{height:1.6px;background:var(--cool);margin:0 -48px 0 0}
+.sheet2{padding:0 48px 30px;border-radius:0 0 3px 3px;min-height:112px;position:relative}
+.sheet2 .hand{left:56px;top:-60px}
+.sheet2 .tab{border-color:var(--edge)}
+.sheet2 .hang{align-items:center}
+.stands h2{font-size:clamp(40px,5vw,76px);line-height:1}
+.stands{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:24px}
+.after .lead{margin-top:26px;max-width:26em}
+
+/* its page */
+/* its page: what the line has been leading to */
+.page{position:relative;z-index:2;padding:170px var(--m) 0}
+.page .say{display:grid;grid-template-columns:1fr;gap:30px;margin-bottom:58px}
+.page h2{font-size:clamp(46px,7.3vw,116px);line-height:.96;letter-spacing:-.045em;max-width:11.4em}
+.page .say .lead{max-width:31em;margin-left:calc(50% + 0px);font-size:22px}
+.shot{position:relative;border-radius:12px 12px 0 0;overflow:hidden;aspect-ratio:1440/900;background:#e8f1ec;outline:1px solid var(--edge)}
+.lit{position:relative}
+.lit::before{content:"";position:absolute;inset:-90px calc(var(--m) * -1) -40px;pointer-events:none;background:radial-gradient(60% 62% at 50% 56%,color-mix(in srgb,var(--cool) 17%,transparent),transparent 72%)}
+:root[data-light=day] .lit::before{display:none}
+.shot img{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .3s}
+.shot img.on{opacity:1}
+.page .hang{padding-left:24px}
+.page .note{margin-left:auto;padding-top:16px}
+.talk{display:grid;grid-template-columns:1fr 1fr;gap:18px 0;margin-top:76px;align-items:start}
+.talk blockquote{margin:0;font-size:clamp(30px,3.7vw,56px);letter-spacing:-.036em;line-height:1.04;color:var(--you);font-weight:500;padding-right:40px}
+.talk .lead{max-width:27em}
+
+/* whose computer it is */
+.own{position:relative;z-index:2;padding:140px var(--m) 0}
+.own h2{max-width:15em}
+.where{position:relative;margin-top:40px;display:grid;grid-template-columns:minmax(0,1fr) 27%;height:300px}
+.where .edge{position:absolute;top:0;bottom:0;right:27%;width:0;border-right:1.5px dashed var(--faint)}
+.where .name{font-size:15.5px;color:var(--dim);position:absolute;top:0;white-space:nowrap}
+.where>.name{right:calc(27% + 26px)}
+.in,.out{position:absolute;padding-left:0}
+.holds{position:absolute;left:0;right:calc(27% + 340px);top:110px;display:grid;grid-template-columns:.9fr 1.15fr 1.1fr;gap:34px}
+.holds>div{position:relative;padding-top:calc(var(--drop) + 14px)}
+.holds>div::before{content:"";position:absolute;left:0;top:0;width:1px;height:var(--drop);background:var(--cool);opacity:.7}
+.holds b{display:block;font-weight:500;font-size:19px;line-height:1.3;letter-spacing:-.015em}
+.holds span{display:block;color:var(--dim);font-size:15.5px;line-height:1.48;margin-top:6px}
+.ai{position:absolute;display:flex;align-items:center;min-height:48px;font-size:17px;font-weight:500;text-align:left;white-space:nowrap;color:var(--dim);padding:0 0 0 20px;transition:color .18s}
+.ai::before{content:"";position:absolute;left:0;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;border:1.5px solid var(--cool);transition:background .18s}
+.ai[aria-checked=true]{color:var(--ink)}
+.ai[aria-checked=true]::before{background:var(--hot);border-color:var(--hot);box-shadow:0 0 14px 3px var(--cool)}
+:root[data-light=day] .ai[aria-checked=true]::before{box-shadow:none}
+.ai:hover{color:var(--ink)}
+.ai:disabled{color:var(--faint);cursor:default;text-decoration:line-through}
+.ai:disabled::before,.ai[aria-checked=true]:disabled::before{border-color:var(--faint);background:none;box-shadow:none}
+.only{display:flex;align-items:center;gap:14px;min-height:48px;font-weight:500;font-size:17px}
+.only i{width:50px;height:28px;border-radius:14px;border:1.5px solid var(--dim);position:relative;flex:none;transition:background .18s}
+.only i::before{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:var(--dim);transition:transform .18s,background .18s}
+.only[aria-checked=true] i{background:var(--you);border-color:var(--you)}
+.only[aria-checked=true] i::before{transform:translateX(22px);background:var(--on-you)}
+.route{display:grid;gap:6px;margin:8px 0 0 calc(73% - 262px)}
+.route p{flex:1;color:var(--dim);font-size:16px;min-height:50px;max-width:34em}
+
+/* the eleven, and the end of the line */
+.end{position:relative;z-index:2;padding:130px 0 0}
+.end .say{padding:0 var(--m) 0;display:flex;align-items:baseline;justify-content:space-between;gap:20px}
+.eleven{position:relative;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));padding:46px calc(var(--m) * .7) 0}
+.eleven a{display:block;text-decoration:none;position:relative}
+.eleven canvas{display:block;width:118%;margin:0 -9%;max-width:none}
+.last{display:grid;grid-template-columns:1fr 1fr;gap:30px 7%;padding:0 var(--m) 90px}
+.last p{padding-top:26px}
+.last .hang{justify-content:flex-end;padding-right:22px}
+.last .hang .go{border-radius:0 0 15px 15px}
+
+@media (max-width:1180px){
+  .claim{left:58%}.under{left:58%}.under .hang{flex-wrap:nowrap;gap:8px}.under .tab{padding:0 14px;white-space:nowrap}.under .tab.go{padding:0 20px}
+  .people{width:calc(58% - var(--m) - 30px);gap:0 20px}.people .said{font-size:17px}
+  .tell{padding-right:60px}.saidit{padding-left:92px}.which .tab{padding:0 11px;font-size:15px}
+  .bh{max-width:150px}.bq{font-size:14.5px}.leaves{max-width:128px}.leaf{font-size:15px}.core{font-size:27px;max-width:5.6em;padding:22px 0}
+  .sheet{padding:36px 34px 0}.sheet2{padding:0 34px 26px}.inkline{margin-right:-34px}
+  .page .say .lead{font-size:19px}
+  .holds{right:calc(27% + 306px);gap:14px;grid-template-columns:.8fr 1.1fr 1fr}.holds b{font-size:16.5px}.holds span{font-size:14.5px}.where{height:330px}
+}
+@media (max-width:720px){
+  .hero{--line:45svh;height:auto;min-height:0;padding-top:var(--line)}
+  .hero canvas[data-alive],.hero .string{height:100svh}
+  .claim,.under,.people{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;margin:0 20px 0 48px}
+  .claim{padding-top:22px}.claim h1{font-size:42px}.claim .lead{margin-top:14px;font-size:17.5px}
+  .under{margin-top:22px}.under .hang{flex-wrap:nowrap;gap:4px}
+  .under .tab{border-radius:4px 4px 15px 15px;white-space:nowrap}.under .tab:not(.go){background:none;border-color:transparent;min-height:60px;padding:0 12px;color:var(--cool)}
+  .people{display:block;margin-top:40px}
+  .people .said{padding:0 0 14px;margin-top:20px;font-size:19px;animation:none}.people .said::before,.people .said::after{display:none}
+  .people .hint{margin-top:14px}
+  .think,.sign,.page,.own{display:block;padding:92px 20px 0 48px}
+  .think .intro{display:block}.tell{padding:0}.saidit{padding:0}
+  .root{padding:44px 0 12px;font-size:22px}
+  .which{margin-left:-6px;gap:5px;flex-wrap:nowrap}.which .tab{padding:0 10px;font-size:14.5px;white-space:nowrap}
+  .map{display:block;margin:0;padding-top:10px}.map ol{display:block}.core,.limbs{display:none}
+  .br,.br.left,.br.right{display:block;margin:0;padding:24px 0 0;text-align:left;justify-self:auto}.bh{max-width:none}.bt{font-size:21px;padding-bottom:5px}.left .bt,.left .bq{margin-left:0}
+  .bq{padding-left:30px;font-size:15px}.leaves{padding:12px 0 0 30px;max-width:none;gap:9px}.leaf{width:fit-content;font-size:17px}
+  .ask{margin:0;padding-top:34px}.tools{margin:0;padding-top:8px;align-items:flex-start;text-align:left;justify-self:auto}
+  .opts{flex-direction:column;align-items:stretch}.opts .tab{justify-content:flex-start;border-radius:4px 4px 14px 14px;border-top:1px solid var(--edge)}.opts .tab:first-child{border-radius:0 0 14px 14px;border-top:0}
+  .sign{display:flex;flex-direction:column}.stands{order:-1;padding-bottom:30px}.after{margin-top:22px}.stands h2{font-size:42px}
+  .sheet{padding:28px 22px 0;min-height:480px;margin-right:-4px}.sheet2{padding:0 22px 24px;margin-right:-4px}.inkline{margin:0 -22px}
+  .sheet dl{grid-template-columns:1fr;gap:0}.sheet dd{margin-bottom:12px}.sheet h3{font-size:26px}
+  .sheet2 .hand{left:26px}
+  .page .say{display:block;padding:0;margin-bottom:30px}.page h2{font-size:44px;line-height:1}.page .say .lead{margin:18px 0 0;font-size:17.5px}
+  .lit::before{display:none}
+  .shot{margin:0 -20px 0 -14px;border-radius:10px 0 0 0;aspect-ratio:4/3.6}.shot img{width:auto;height:100%;max-width:none}
+  .page .hang{padding:0;gap:5px;margin-left:-14px}.page .hang .tab{padding:0 11px;font-size:15px}.page .hang .note{flex-basis:100%;padding-left:14px}.page .note{margin:0}
+  .talk{display:block;margin-top:40px}.talk blockquote{font-size:32px;padding:0}.talk p{margin-top:14px}
+  .where{display:block;height:auto;margin-top:34px}.where .edge{display:none}.where .name{position:static;margin-bottom:4px}
+  .holds{position:static;display:block}.holds>div{padding:0;margin-bottom:22px}.holds>div::before{display:none}
+  .route{margin:8px 0 0}
+  .ai{position:relative;left:auto!important;top:auto!important;width:100%}
+  .out{position:relative;border-top:1.5px dashed var(--faint);margin-top:14px;padding-top:12px}.out .name{margin-left:0}
+  .end{padding-top:100px}.end .say{display:block;padding-left:48px}
+  .eleven{display:flex;overflow-x:auto;padding:26px 20px 0 34px;scrollbar-width:none;scroll-snap-type:x proximity}.eleven a{flex:0 0 118px}
+  .last{display:flex;flex-direction:column-reverse;padding:0 20px 60px 48px}.last .hang{justify-content:flex-start}.last p{padding-top:0}
+}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+  <section class="stage hero" id="hero">
+    <canvas id="her" data-alive role="img" aria-label="Athena, drawn by a few thousand swallows, looks at you"></canvas>
+    <div class="claim clear">
+      <h1 id="claim">Say what you want off your mind.</h1>
+      <p class="lead">Athena is a personal companion that lives on your own computer. She thinks it through with you, and builds each project a page of its own.</p>
+    </div>
+    <div class="under" id="under">
+      <div class="hang keep"><a class="tab go" href="try.html">Ask for a key</a><a class="tab" href="athenas.html">Meet the eleven</a></div>
+    </div>
+    <div class="people" id="people"></div>
+  </section>
+
+  <section class="think" id="think">
+    <div class="intro">
+      <div class="tell">
+        <h2>One sentence becomes a map.</h2>
+        <p class="lead">She lays out what you said and asks one question at a time. Every answer changes the map. Every step can be taken back.</p>
+      </div>
+      <div class="saidit">
+        <p class="root" id="root"></p>
+        <div class="hang keep which" id="which" role="group" aria-label="Which request"></div>
+      </div>
+    </div>
+    <div class="map" id="map">
+      <svg class="limbs" id="limbs" aria-hidden="true"></svg>
+      <p class="core" id="core"></p>
+      <ol id="branches"></ol>
+      <div class="ask" id="ask" aria-live="polite"></div>
+      <div class="tools" id="tools"><button class="quiet" id="back">Take the last answer back</button><a class="quiet" href="examples.html">See fifty requests</a></div>
+    </div>
+  </section>
+
+  <section class="sign" id="sign">
+    <div class="paper sheet" id="sheet"><h3 id="ptitle"></h3><dl id="plist"></dl><div class="space"></div><p class="x">Your name</p><div class="inkline" id="inkline"></div></div>
+    <div class="stands"><h2>Then you sign one paper.</h2></div>
+    <div class="paper sheet2" id="place"><div class="hang"><button class="tab go" id="signit">Sign it</button><span class="small" id="signed" aria-live="polite">Your name goes on the line.</span></div></div>
+    <div class="after"><p class="lead">Nothing is built before that. And whatever spends money, leaves your computer in your name or cannot be undone comes back to you later and waits for your yes.</p></div>
+  </section>
+
+  <section class="page" id="page">
+    <div class="say">
+      <h2>She writes the project a page of its own.</h2>
+      <p class="lead">With its own things, rules and look. No template, no coding. Three simulated projects had theirs five to six minutes after the signature.</p>
+    </div>
+    <div class="lit"><div class="shot" id="shot"></div></div>
+    <div class="hang keep" id="shots" role="group" aria-label="Parts of the page"></div>
+    <div class="talk">
+      <blockquote>“Three more hours yesterday.”</blockquote>
+      <p class="lead">You change it by talking, and what you say goes where it belongs. Every change has an Undo. The page is shut in: it runs without the internet.</p>
+    </div>
+  </section>
+
+  <section class="own" id="own">
+    <h2>What she knows about you is a folder on your computer.</h2>
+    <div class="where" id="where">
+      <span class="name">Your computer</span>
+      <div class="holds" id="holds">
+        <div style="--drop:26px"><b>What you made</b><span>Your projects and their pages.</span></div>
+        <div style="--drop:62px"><b>What she remembers</b><span>Each line with the words it came from. You see it, and you can undo it.</span></div>
+        <div style="--drop:40px"><b>What it cost</b><span>Every cost is on record, with limits you set.</span></div>
+      </div>
+      <button class="ai" role="radio" data-ai="local">A model on this computer</button>
+      <i class="edge" id="edge"></i>
+      <div class="out" id="out"><span class="name">Outside</span>
+        <button class="ai" role="radio" data-ai="claude">Your Claude plan</button><button class="ai" role="radio" data-ai="chatgpt">Your ChatGPT plan</button><button class="ai" role="radio" data-ai="key">A key of your own</button>
+      </div>
+    </div>
+    <div class="route"><button class="only" id="only" role="switch" aria-checked="false"><i></i>Only this computer</button><p id="routed" aria-live="polite"></p></div>
+  </section>
+
+  <section class="end" id="end">
+    <div class="say"><h2>Eleven ways to see her.</h2><a class="quiet" href="athenas.html">Meet the eleven</a></div>
+    <div class="eleven" id="eleven" data-wide></div>
+    <div class="last">
+      <p class="lead">For now Athena opens to people we invite. A key is a package worth $5 of her thinking, paid by us. No subscription, no card.</p>
+      <div class="hang"><a class="tab go" id="lastgo" href="try.html">Ask for a key</a></div>
+    </div>
+  </section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../assets/examples.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { el, svg, string, wire, reader, pulse, inside, signature, calm } = LINE, $ = id => document.getElementById(id), phone = matchMedia('(max-width:720px)'), main = $('main');
+const margin = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--m'));
+
+// ---------- the first screen ----------
+let her = null;
+const hero = $('hero'), heroY = () => parseFloat(getComputedStyle(phone.matches ? hero : $('under'))[phone.matches ? 'paddingTop' : 'top']);
+const place = () => phone.matches ? { line: heroY() / $('her').clientHeight, x: .5, top: 62, span: 0, zoom: 1 } : { line: heroY() / hero.clientHeight, x: innerWidth < 1181 ? .345 : .395, top: 70, span: 0, zoom: 1 };
+const taut = string(hero, { y: heroY, to: () => phone.matches ? hero.clientWidth : hero.clientWidth - margin() / 2 - 90, open: () => !phone.matches });
+alive($('her'), { form: 'flock', light: SITE.light, showLine: 0, ...place() }).then(h => { her = h; SITE.on(({ light }) => h.light(light)); addEventListener('resize', () => h.place(place())); setTimeout(() => taut.pluck(.3, 7), 900); });
+
+// ---------- a request becomes a map ----------
+// The short names and what an answer adds, for three of the invented requests; questions, answers and reasons come from the examples.
+const MAPS = {
+  'kitchen-renovation': { name: 'The kitchen', start: 4, b: [['What you need', { layout: ['A layout you like'], quotes: ['One layout, three quotes', 'Quotes side by side'], full: ['One layout, three quotes', 'A works schedule'] }], ['Your kitchen', { yes: ['Drawn on your floor plan'], measure: ['A measuring guide first'] }], ['Layouts', { lshape: ['L-shape'], island: ['Island'], galley: ['Galley'] }], ['Visits', { draft: ['She drafts, you send'], sign: ['Booked after you sign'] }], ['Fitters', { local: ['Three local ones, well reviewed'], known: ['The ones you know'] }], ['Cost', { low: ['Up to €12,000', 'Keep what works'], mid: ['€12,000 to €20,000'], high: ['Upgrades worth paying for'] }]] },
+  'half-marathon': { name: 'Half marathon', start: 1, b: [['The goal', { finish: ['Finish comfortably', 'Weeks to 12 April'], time: ['Under 2 hours', 'Pace targets'] }], ['Your runs', { watch: ['From your running watch', 'Training load'], tell: ['You tell her after each run'] }], ['The build', { gentle: ['3 runs a week', 'Cross-training days'], steady: ['4 runs a week'], push: ['5 runs a week', 'Speed sessions'] }], ['Your body', { yes: ['Heart-rate zones', 'Sleep against load'], no: ['Pace only'] }]] },
+  'cafe-stock': { name: 'Café stock', start: 1, b: [['What helps', { alerts: ['A heads-up in time'], orders: ['Draft orders', 'Days until empty'], waste: ['Milk thrown away'] }], ['What she reads', { till: ['Till sales'], invoices: ['Supplier invoices'], count: ['Your weekly count'] }], ['The forecast', { avg: ['Average of 4 weeks'], weekday: ['By weekday', 'With the weather'] }], ['Orders', { draft: ['Drafts only'], sign: ['Sent after you sign'] }]] }
+};
+// each branch has a colour of its own between hers and yours
+const HUES = [100, 74, 86, 52, 64, 40].map(p => p === 100 ? 'var(--cool)' : `color-mix(in oklch, var(--cool) ${p}%, var(--you))`);
+let ex, plan, given = [], fresh = -1, signed = false;
+const ids = Object.keys(MAPS), people = $('people');
+const says = ids.map((id, i) => { const e = EXAMPLES.find(x => x.id === id), b = el('button.said', `“${e.request}”`, { onclick: () => { choose(id); $('think').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); } }); b.style.setProperty('--drop', [34, 66, 46][i] + 'px'); b.style.setProperty('--i', i); b.dataset.id = id; return b; });
+people.append(...says, el('p.small.hint', 'Three of fifty invented requests. Press one, and it becomes a map.'));
+const which = ids.map(id => el('button.tab', MAPS[id].name, { 'data-id': id, onclick: () => choose(id) }));
+$('which').append(...which);
+function choose(id) { ex = EXAMPLES.find(e => e.id === id); plan = MAPS[id]; given = ex.questions.slice(0, plan.start).map(q => q.rec); fresh = -1; signed = false; for (const s of [...says, ...which]) s.setAttribute('aria-pressed', s.dataset.id === id); show(); }
+const leavesOf = i => given[i].flatMap(v => plan.b[i][1][v] || []);
+function answer(v) { given.push(v); fresh = given.length - 1; signed = false; show(); (document.querySelector('#ask button') || $('signit')).focus({ preventScroll: true }); const p = $('limbs').querySelector('.limb.new'); if (p) pulse($('map'), p, { ms: 750 }); }
+$('back').onclick = () => { given.pop(); fresh = -1; signed = false; show(); if (!given.length) document.querySelector('#ask button')?.focus({ preventScroll: true }); };
+function show() {
+  const n = ex.questions.length, rows = Math.ceil(n / 2);
+  $('root').textContent = `“${ex.request}”`; $('back').disabled = !given.length; $('core').textContent = plan.name; $('core').style.gridRow = `1 / span ${rows}`;
+  $('branches').replaceChildren(...ex.questions.map((q, i) => {
+    const on = i < given.length, li = el('li.br' + (i % 2 ? '.left' : '.right') + (on ? '' : '.open') + (i === fresh ? '.new' : ''), [el('div.bh', [el('p.bt', plan.b[i][0]), el('p.bq', q.q)]), on ? el('ul.leaves', leavesOf(i).map(t => el('li.leaf', t))) : null]);
+    li.style.gridRow = Math.floor(i / 2) + 1; li.style.setProperty('--hue', HUES[i % HUES.length]); return li;
+  }));
+  const q = ex.questions[given.length], ask = $('ask'); ask.style.gridRow = $('tools').style.gridRow = rows + 1;
+  if (!q) ask.replaceChildren(el('p.who', 'Athena'), el('p.q', 'That is all I need. The paper is ready.'), el('p.because', 'You sign it below, and only then she builds.'));
+  else {
+    const many = q.kind === 'multi', why = el('p.because', q.because || q.why), picked = new Set(many ? q.rec : []);
+    const opts = q.options.map(o => { const b = el('button.tab' + (o.locked ? '.shut' : ''), o.label); if (many) b.setAttribute('aria-pressed', picked.has(o.v)); b.onclick = () => { if (o.locked) { why.textContent = o.locked; why.classList.add('warm'); } else if (many) { picked.has(o.v) ? picked.delete(o.v) : picked.add(o.v); b.setAttribute('aria-pressed', picked.has(o.v)); send.disabled = !picked.size; } else answer([o.v]); }; return b; });
+    const send = many ? el('button.tab.send', 'Use these', { onclick: () => answer(q.options.filter(o => picked.has(o.v)).map(o => o.v)) }) : null;
+    ask.replaceChildren(el('p.who', 'Athena asks'), el('p.q', q.q), el('div.opts', [...opts, send]), why);
+  }
+  // the paper says what was agreed so far
+  $('ptitle').textContent = ex.title; const row = (t, d, c) => [el('dt', t), el('dd' + (c || ''), d)];
+  $('plist').replaceChildren(...ex.questions.flatMap((_, i) => given[i] ? row(plan.b[i][0], leavesOf(i).join(', ')) : row(plan.b[i][0], 'still open', '.open')), el('div.rule'), ...row('Waits for you', ex.gates.length ? ex.gates.join(', ') : 'Nothing in this one'), ...row('Never', ex.locks.join(' ')));
+  sign(); limbs(); if (window.way) way.draw();
+}
+/** The map's limbs: out of the middle, under each name, and on to what hangs on it. */
+function limbs() {
+  const box = $('map'), s = $('limbs'); if (phone.matches) { s.replaceChildren(); return; }
+  s.setAttribute('width', box.clientWidth); s.setAttribute('height', box.clientHeight);
+  const c = inside($('core'), box), cx = (c.l + c.r) / 2, cy = (c.t + c.b) / 2, lis = [...document.querySelectorAll('.br')], rows = Math.ceil(lis.length / 2), out = [], f = x => x.toFixed(1);
+  lis.forEach((li, i) => {
+    const right = i % 2 === 0, k = right ? 1 : -1, row = Math.floor(i / 2), t = inside(li.querySelector('.bt'), box), on = i < given.length, hue = li.style.getPropertyValue('--hue'), isNew = i === fresh;
+    const sy = rows < 2 ? cy : c.t + (c.h * row) / (rows - 1), sx = right ? c.r + c.w * .04 : c.l - c.w * .04, q = inside(li.querySelector('.bq'), box), x0 = right ? t.l : t.r, x1 = right ? Math.max(t.r, q.r) + 22 : Math.min(t.l, q.l) - 22, uy = t.b, span = x0 - sx;
+    const limb = (dy, a, b) => `M${f(sx)} ${f(sy + dy)}C${f(sx + span * a)} ${f(sy + dy)} ${f(x0 - span * b)} ${f(uy)} ${f(x0)} ${f(uy)}`;
+    if (!on) { out.push([limb(0, .55, .5) + `H${f(right ? t.r : t.l)}`, 'limb open', '']); return; }
+    for (const [dy, a, b] of [[-5, .42, .62], [5, .7, .4], [9, .5, .3]]) out.push([limb(dy * (row < (rows - 1) / 2 ? -1 : 1), a, b), 'limb thin', hue]);
+    out.push([limb(0, .55, .5) + `H${f(x1)}`, 'limb' + (isNew ? ' new' : ''), hue]);
+    for (const leaf of li.querySelectorAll('.leaf')) { const l = inside(leaf, box), a = right ? l.l - 6 : l.r + 6, z = right ? l.r + 10 : l.l - 10, m = (x1 + a) / 2; out.push([Math.abs(l.b - uy) < 1.5 ? `M${f(x1)} ${f(uy)}H${f(z)}` : `M${f(x1)} ${f(uy)}C${f(m)} ${f(uy)} ${f(m)} ${f(l.b)} ${f(a)} ${f(l.b)}H${f(z)}`, 'limb leafline' + (isNew ? ' late' : ''), hue]); }
+  });
+  const q = inside(document.querySelector('#ask .q'), box), o = document.querySelector('#ask .opts'), end = o ? Math.max(inside(o, box).r, q.r + 30) : q.r + 60;
+  out.push([`M${f(cx)} ${f(c.b + 10)}C${f(cx)} ${f(q.b - 30)} ${f(cx + 40)} ${f(q.b)} ${f(q.l)} ${f(q.b)}H${f(end)}`, 'limb you', '']);
+  s.replaceChildren(...out.map(([d, cls, hue]) => { const p = svg('path', { d, class: cls, ...(cls.includes('new') ? { pathLength: 1 } : {}) }); if (hue) p.style.stroke = hue; return p; }));
+}
+function sign() {
+  const p = $('place'); p.querySelector('.hand')?.remove(); if (signed) p.append(signature()); document.querySelector('#sheet .x').style.opacity = signed ? 0 : 1;
+  $('signit').textContent = signed ? 'Take it back' : 'Sign it'; $('signit').classList.toggle('go', !signed); $('signed').textContent = signed ? 'Signed. Now she writes its page.' : given.length < ex.questions.length ? 'You can sign with questions open.' : 'Your name goes on the line.';
+}
+$('signit').onclick = () => { signed = !signed; sign(); if (signed && !phone.matches) setTimeout(() => { const p = way.svg.querySelectorAll('.core.main')[2]; if (p && signed) pulse(main, p, { ms: 1700, to: sent() }); }, calm ? 0 : 950); };
+
+// ---------- its page ----------
+const SHOTS = [['page-bakery', 'Counter', 'What was sold at the counter, what waits for a yes, tomorrow, and the money'], ['page-bakery-baking', 'Baking', 'The proposed baking list for New Year’s Eve'], ['page-bakery-goods', 'Goods', 'All goods of the bakery'], ['page-bakery-money', 'Money', 'What came in, what is owed and what is left']];
+const shot = $('shot'), pics = SHOTS.map(([f, , alt], i) => el('img' + (i ? '' : '.on'), null, { src: `../assets/pictures/${f}.webp`, alt: i ? '' : alt, width: 1440, height: 900 }));
+shot.append(...pics);
+const tabs = SHOTS.map(([, name], i) => el('button.tab', name, { 'aria-pressed': !i, onclick: () => { pics.forEach((p, k) => { p.classList.toggle('on', k === i); p.alt = k === i ? SHOTS[k][2] : ''; }); tabs.forEach((t, k) => t.setAttribute('aria-pressed', k === i)); } }));
+$('shots').append(...tabs, el('p.small.note', 'A design study of a project’s page, for an invented bakery.'));
+
+// ---------- what is inside, what is outside ----------
+let ai = 'claude', only = false;
+const choices = [...document.querySelectorAll('.ai')];
+const seat = () => { if (phone.matches) return; const w = $('where'), W = w.clientWidth, edge = W * .73, put = (k, x, y) => { const b = choices.find(c => c.dataset.ai === k); b.style.left = x + 'px'; b.style.top = y - 24 + 'px'; }; $('out').style.left = edge + 26 + 'px'; $('out').style.top = 0; const x = W < 1100 ? 40 : 62; put('claude', x, 48); put('chatgpt', x, 110); put('key', x, 172); put('local', edge - 232, 236); };
+function route() {
+  for (const c of choices) { const k = c.dataset.ai; c.setAttribute('aria-checked', k === ai); c.disabled = only && k !== 'local'; c.tabIndex = k === ai || (only && k === 'local') ? 0 : -1; }
+  $('only').setAttribute('aria-checked', only);
+  $('routed').textContent = only && ai !== 'local' ? 'Nothing goes to a model outside now. She never switches by herself: choose the one on this computer.' : ai === 'local' ? (only ? 'She thinks on this computer, and nothing goes to a model outside it.' : 'She thinks on this computer.') : 'You choose the AI she thinks with. She never switches by herself.';
+  if (window.way) way.draw();
+}
+for (const c of choices) c.onclick = () => { ai = c.dataset.ai; route(); };
+$('where').addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d || !e.target.matches('.ai')) return; e.preventDefault(); const on = ['claude', 'chatgpt', 'key', 'local'].filter(k => !only || k === 'local'), i = (on.indexOf(ai) + d + on.length) % on.length; ai = on[i]; route(); choices.find(c => c.dataset.ai === ai).focus(); });
+$('only').onclick = () => { only = !only; route(); };
+
+// ---------- the eleven ----------
+const small = Object.entries(FORMS).map(([k, f]) => { const c = el('canvas', null, { width: 288, height: 352, 'aria-hidden': 'true' }), a = el('a', [c], { href: 'athenas.html#' + k, 'aria-label': f.name }); $('eleven').append(a); return [k, film(c, k, SITE.light)]; });
+SITE.on(({ light }) => small.forEach(([k, f]) => f.show(k, light)));
+
+// ---------- the line, once through the whole page ----------
+const turnAt = m => m < 60 ? 286 : 310; // where the line goes on, still on your computer
+let sent = () => 1; // how far along its last stretch the page is
+function whole() {
+  const W = main.clientWidth, M = margin(), H = heroY(), out = [];
+  const root = inside($('root'), main), ink = inside($('inkline'), main), pic = inside(shot, main), wh = inside($('where'), main), row = inside($('eleven'), main), go = inside($('lastgo'), main);
+  if (!phone.matches) {
+    const L = M / 2, R = W - M / 2, core = inside($('core'), main), cx = (core.l + core.r) / 2, sheet = inside($('sheet'), main), box = wh.t + 110, X = wh.l + wh.w * .73;
+    out.push({ pts: [[R - 90, H], [R, H], [R, root.b], [cx, root.b], [cx, core.t]], r: 90, cls: 'main' });
+    out.push({ pts: [[cx, core.b], [cx, sheet.t + 8]], cls: 'main', strands: false });
+    out.push({ pts: [[sheet.r - 1, ink.t], [R, ink.t], [R, pic.b], [L, pic.b], [L, box], [X - turnAt(M), box], [X - turnAt(M), wh.b + 168], [L, wh.b + 168], [L, row.b], [go.r, row.b]], r: 90, cls: 'main' });
+    const a = R - sheet.r + pic.b - ink.t + (R - L) * .5, all = a + (R - L) * .5 + (box - pic.b) + (X - turnAt(M) - L) + (wh.b + 168 - box) * 2 + (row.b - wh.b - 168) + go.r - L; sent = () => Math.min(1, a / all);
+    const c = choices.find(x => x.dataset.ai === ai), to = inside(c, main), y = to.t + to.h / 2, local = ai === 'local', from = X - turnAt(M);
+    if (local) out.push({ pts: [[from - 90, box], [to.l - 34, box], [to.l - 34, y], [to.l, y]], r: 30 });
+    else if (only) out.push({ pts: [[from - 90, box], [X - 14, box]], strands: false });
+    else out.push({ pts: [[from - 90, box], [X, box], [X, box], [to.l - 40, box], [to.l - 40, y], [to.l, y]].filter((p, i, a) => !i || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]), r: Math.min(34, Math.abs(y - box) / 2 || 1) });
+  } else {
+    const S = 20, G = W - 0; out.push({ pts: [[S, H], [S, row.b], [go.l + go.w / 2, row.b]], r: 34 });
+    const off = (y, to, r = 30) => out.push({ pts: [[S, y - 60], [S, y], [to, y]], r });
+    off(root.b, G);
+    for (const li of document.querySelectorAll('.br:not(.open)')) { const t = inside(li.querySelector('.bt'), main); out.push({ pts: [[S, t.b - 62], [S, t.b], [t.l + 150, t.b]], r: 46 }); for (const leaf of li.querySelectorAll('.leaf')) { const l = inside(leaf, main); out.push({ pts: [[t.l + 8, t.b], [t.l + 8, l.b], [l.r + 10, l.b]], r: 14, strands: false, cls: 'thin' }); } }
+    const q = inside(document.querySelector('#ask .q'), main), o = document.querySelector('#ask .opts'); out.push({ pts: [[S, q.b - 70], [S, q.b], [o ? inside(o, main).r : q.l + 300, q.b]], r: 46, cls: 'you' });
+    off(ink.t, ink.l); off(pic.b, G);
+    const c = choices.find(x => x.dataset.ai === ai), to = inside(c, main), y = to.t + to.h / 2; if (!(only && ai !== 'local')) off(y, to.l);
+    for (const d of $('holds').children) { const b = inside(d.querySelector('b'), main); off(b.t + 14, b.l - 8, 20); }
+    for (const s of says) { const b = inside(s, main); out.push({ pts: [[S, b.t - 30], [S, b.t + 13], [b.l - 8, b.t + 13]], r: 20 }); }
+  }
+  return out;
+}
+choose('kitchen-renovation'); seat(); route();
+window.way = wire(main, whole); reader(main, way);
+const again = () => { seat(); limbs(); way.draw(); };
+addEventListener('resize', again); document.fonts.ready.then(again); new ResizeObserver(() => { limbs(); }).observe($('map'));
+}</script>
+</body>
+</html>

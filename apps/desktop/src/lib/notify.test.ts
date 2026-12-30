@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as plugin from "@tauri-apps/plugin-notification";
 import { usageSettings } from "./api";
+import { setLocale } from "../lumen/locale/t";
 import type { AppEvent, UsageSetting } from "./contract";
 import { notifyAsks, notifyNudge, notifyOffer, notifyPaper, notifyUsage, resetNotifyForTests } from "./notify";
 import { isTauri } from "./windows";
@@ -165,6 +166,15 @@ describe("the usage notifier", () => {
     await notifyUsage(told);
     expect(plugin.requestPermission).not.toHaveBeenCalled();
     expect(plugin.sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("is told in the person's language where its words have a code", async () => {
+    setLocale("ar");
+    await notifyUsage({ type: "usage", notice: { kind: "trial_low", source: "trial", words: "$0.80 is left of your free trial.", words_code: { code: "trial.told.low", values: { usd: 0.8 } } } });
+    const [[{ body }]] = vi.mocked(plugin.sendNotification).mock.calls as unknown as [[{ body: string }]];
+    expect(body).toContain("تجربتك المجانية");
+    expect(body).toContain("$0.80");
+    setLocale("en");
   });
 
   it("shares one answer with a line she says first", async () => {

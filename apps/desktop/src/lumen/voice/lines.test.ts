@@ -30,7 +30,7 @@ afterEach(() => {
 
 describe("a voice line", () => {
   it("is in the catalog beside every line the setup says, and every setup voice line has its text", () => {
-    expect(voiceLines.filter((v) => v.base.startsWith("setup.")).length).toBeGreaterThan(60);
+    expect(voiceLines.filter((v) => v.base.startsWith("setup.")).length).toBeGreaterThan(50);
     const orphans = Object.keys(en).filter((k) => k.startsWith("setup.") && VOICE.test(k) && !(k.replace(VOICE, "") in en));
     expect(orphans).toEqual([]);
     // a variant always stands beside the line it varies
@@ -103,7 +103,7 @@ describe("the talking tone picks the voice line", () => {
     useMain.setState({
       settings: { tone: { talking: { mode: "summaries", speed: 1, detail: "gist", delivery: "warm" } } } as unknown as SettingsView,
     });
-    expect(spokenOf(line("setup.twin.hi" as SpokenKey))).toBe("A twin drafts in your voice, and it never sends on its own.");
+    expect(spokenOf(line("setup.tone.hi" as SpokenKey))).toBe("Now, how I sound.");
     expect(spokenOf(line("setup.ready.say.one" as SpokenKey))).toBe("You're all set.");
   });
 

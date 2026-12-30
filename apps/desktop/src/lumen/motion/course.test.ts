@@ -10,10 +10,10 @@ describe("the way from one page to the next", () => {
     ["#projects", "#projects/spc_1", "deeper"],
     ["#projects", "#p/spc_1/use", "deeper"],
     ["#projects/spc_1", "#projects/spc_1/memory", "across"],
-    ["#twins", "#twin/tw_1", "deeper"],
-    ["#twin/tw_1", "#twin/tw_1/voice", "deeper"],
+    ["#projects/spc_1", "#projects/spc_1/twin", "deeper"],
+    ["#projects/spc_1/twin", "#projects/spc_1/twin/voice", "deeper"],
     ["#home", "#start", "deeper"],
-    ["#twin/tw_1/draft/d1", "#twins", "back"],
+    ["#projects/spc_1/twin/draft/d1", "#projects/spc_1", "back"],
     ["#p/spc_1/develop", "#home", "back"],
     ["#settings/look", "#home", "back"],
     ["#p/spc_1/build", "#p/spc_1/use", "onward"],
@@ -21,7 +21,7 @@ describe("the way from one page to the next", () => {
     ["#p/spc_1/develop", "#projects/spc_1", "onward"],
     ["#p/spc_1/develop", "#p/spc_1/build", "before"],
     ["#p/spc_1/use", "#p/spc_2/use", "across"],
-    ["#settings", "#twins", "across"],
+    ["#settings", "#devices", "across"],
     ["#athena", "#projects", "across"],
   ])("%s to %s is %s", (from, to, course) => {
     expect(way(from, to)).toBe(course);
@@ -40,7 +40,7 @@ describe("the way from one page to the next", () => {
     const unnamed: Route = { view: "lab" };
     expect(courseOf({ view: "home" }, unnamed)).toBe("deeper");
     expect(courseOf(unnamed, { view: "home" })).toBe("back");
-    expect(courseOf(unnamed, { view: "twins" })).toBe("across");
+    expect(courseOf(unnamed, { view: "devices" })).toBe("across");
   });
 
   it("comes from the other side where the page reads from the right", () => {

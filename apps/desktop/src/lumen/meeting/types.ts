@@ -288,36 +288,9 @@ export interface Line {
   drop(): void;
 }
 
-// ---------- the twin: a portrait cut out of your own sentences -----------------------------------------
-
-/** One sentence; `k` marks what it is evidence for (a habit's id), "" for none. */
-export interface TwinPiece {
-  k: string;
-  t: string;
-}
-
-export interface Twin {
-  words(lines: readonly (readonly TwinPiece[])[]): void;
-  /** a: how visible; x: where, in units of her world; k: size; read: how much is filled in; dim: how far
-   *  everything but the lit habits steps back; lit: which habits are lit, 0 to 1. */
-  to(goals: Partial<TwinGoals>): void;
-  jump(goals: Partial<TwinGoals>): void;
-  light(habits: Readonly<Record<string, number>>): void;
-  at(u: number, v: number): Point;
-  readonly box: Box | null;
-}
-
-export interface TwinGoals {
-  a: number;
-  x: number;
-  k: number;
-  read: number;
-  dim: number;
-}
-
 // ---------- the labels on their wires ------------------------------------------------------------------
 
-export type LabelId = "mind" | "form" | "hear" | "twin" | "light" | "voice" | "tone" | "habit";
+export type LabelId = "mind" | "form" | "hear" | "light" | "voice" | "tone";
 
 // ---------- all that is drawn, on one clock ------------------------------------------------------------
 
@@ -326,7 +299,6 @@ export interface SceneParts {
   root: HTMLElement;
   stage: HTMLCanvasElement;
   line: HTMLCanvasElement;
-  twin: HTMLCanvasElement;
   /** Holds one element per label, `[data-label=<LabelId>]`, which the page fills and the scene places. */
   labels: HTMLElement;
   wires: SVGSVGElement;
@@ -345,7 +317,6 @@ export interface SceneHow {
 export interface Scene {
   readonly stage: Stage;
   readonly line: Line;
-  readonly twin: Twin;
   /** Daybreak: `change` puts everything into the new light at once; `way` > 0 when it gets lighter, < 0 when
    *  darker, 0 when there is nothing left to do (asked at the last moment); `from` is the place on the line. */
   dawn(change: () => void, way: () => number, from: Point): void;

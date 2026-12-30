@@ -2,7 +2,7 @@
 // the two addresses, so a stage says nothing about it and a new one needs no entry here: an address this file
 // does not know lies under home, by its own parts.
 
-import { toHash, type Route } from "../../main/route";
+import { routeSpace, toHash, type Route } from "../../main/route";
 
 /** `deeper`: into what stood there. `back`: out of it again. `onward`, `before`: a neighbour, in the order the
  *  two have. `across`: neither lies in or beside the other. */
@@ -33,11 +33,10 @@ export function pathOf(route: Route): string[] {
       return ["projects", route.id ?? "", route.phase ?? "use"];
     case "buildup":
       return ["projects", "+"];
-    case "twins":
-      return ["twins"];
     default: {
       const parts = toHash(route).replace(/^#/, "").split("/");
-      return parts[0] === "twin" ? ["twins", ...parts.slice(1)] : parts;
+      // a project's twin lies in the project's own page
+      return routeSpace(route) ? [...parts.slice(0, 2), "page", ...parts.slice(2)] : parts;
     }
   }
 }

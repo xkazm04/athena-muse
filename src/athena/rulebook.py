@@ -49,6 +49,7 @@ from athena.twins import view
 SIGNED: dict[ActionName, tuple[str, str]] = {
     "propose_brief": ("Changing the project's brief", "The brief steers every turn here"),
     "add_app": ("Adding an app to the project", "An app is a new place she reads and acts in"),
+    "twin_add": ("Adding a twin to the project", "It will write to people in your name"),
     "forget": ("Forgetting something she was told", "What she forgets is yours to decide"),
     "run_merge": ("Putting a finished piece into your project", "Your project changes only when you sign"),
     "twin_send": (

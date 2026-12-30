@@ -145,8 +145,8 @@ function parts(shards) {
   const cached = ["--cache", "--cache-strategy", "content", "--cache-location", "node_modules/.cache/eslint/"];
   return [
     { name: "docs", run: ["node", ["scripts/check.mjs"]] },
-    { name: "ruff", run: uv("ruff", "check", "src", "tests") },
-    { name: "format", run: uv("ruff", "format", "--check", "src", "tests") },
+    { name: "ruff", run: uv("ruff", "check", "src", "tests", "services") },
+    { name: "format", run: uv("ruff", "format", "--check", "src", "tests", "services") },
     { name: "mypy", run: uv("mypy") },
     { name: "typecheck", run: desktop("typecheck") },
     { name: "lint", run: desktop("lint", ...cached) },

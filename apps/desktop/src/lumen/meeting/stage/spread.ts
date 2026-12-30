@@ -5,24 +5,20 @@
 import type { Anchor, LabelId, Point } from "../types";
 
 interface Tied {
-  /** The point of her it belongs to: beside her in the middle, and when she stands aside for the twin. */
+  /** The point of her it belongs to. */
   at: Anchor;
-  aside: Anchor;
-  /** Which side of her it stands on. Beside the twin everything of hers is on the left. */
+  /** Which side of her it stands on. */
   left?: true;
 }
 
-export const TIED: Readonly<Record<Exclude<LabelId, "habit">, Tied>> = {
-  mind: { at: [-4.4, 11, 6.4], aside: [-4.4, 12.2, 5.6], left: true },
-  form: { at: [-6.6, 6.2, 4.5], aside: [-6.9, 5.8, 3.2], left: true },
-  hear: { at: [-7.6, 1, 0.4], aside: [-7.6, 0.8, 0.4], left: true },
-  twin: { at: [-3.4, -8.7, 2.5], aside: [-3.4, -8.7, 2.5], left: true },
-  light: { at: [5.6, 10, 5.6], aside: [-6.2, 7.6, 4.4] },
-  voice: { at: [1.6, -3.3, 10.8], aside: [-1.6, -3.5, 10.6] },
-  tone: { at: [3.3, -8.7, 2.6], aside: [-3.3, -8.9, 2.6] },
+export const TIED: Readonly<Record<LabelId, Tied>> = {
+  mind: { at: [-4.4, 11, 6.4], left: true },
+  form: { at: [-6.6, 6.2, 4.5], left: true },
+  hear: { at: [-7.6, 1, 0.4], left: true },
+  light: { at: [5.6, 10, 5.6] },
+  voice: { at: [1.6, -3.3, 10.8] },
+  tone: { at: [3.3, -8.7, 2.6] },
 };
-/** On the twin: shares of its width and height. */
-export const ON_TWIN = { twin: [0.6, 0.1], habit: [0.7, 0.64] } as const satisfies Partial<Record<LabelId, Point>>;
 
 export interface Standing {
   id: LabelId;

@@ -35,6 +35,8 @@ export interface VoiceState {
   /** Why it ended before it was whole (stopped, cut, lost), "" when it did not: the last line of `full`,
    *  shown under her words so a long reply never scrolls it out of sight. */
   why: string;
+  /** The code of that, where the daemon gave one. */
+  code?: string;
   /** A new number per reply: a folded or hidden reply opens again with the next one. */
   seq: number;
   /** Her spoken line for this reply, "" when it has none (the reading then reads `full`); read it with `spokenOf`. */
@@ -124,7 +126,7 @@ export interface TurnWords {
   remembered: (memory: KeptMemory) => void;
   spoken: (line: string) => void;
   /** It ended; `reason` when it stopped, shown verbatim in place of what did not come. */
-  end: (reason?: string) => void;
+  end: (reason?: string, code?: string) => void;
   /** Its stream was lost: `why` stands under what came, and `again` reads the kept reply. */
   lost: (why: string, again: () => void) => void;
   /** The reply as the conversation kept it, in place of what streamed; `reason` when it was stopped,
@@ -171,7 +173,7 @@ export function answerTurn(you: string, where: string | null): TurnWords {
     doing: (doing) => put({ doing }),
     remembered: (memory) => put({ remembered: [...turn.remembered, memory] }),
     spoken: (spoken) => put({ spoken }),
-    end: (reason) => put({ ...ended(streamed, reason), failed: !!reason, lost: null }),
+    end: (reason, code) => put({ ...ended(streamed, reason), code, failed: !!reason, lost: null }),
     stopped: (why) => put({ ...ended(streamed, why), failed: false, lost: null }),
     lost: (why, again) => put({ ...ended(streamed, why), failed: true, lost: again }),
     kept: (text, reason, asked) => {

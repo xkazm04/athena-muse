@@ -23,18 +23,17 @@ const ADDABLE = ["gmail", "outlook", "slack", "whatsapp"] as const;
 type Addable = (typeof ADDABLE)[number];
 const RULED: ChannelKind[] = ["gmail", "outlook", "slack"];
 
-export const PANEL_ID = "channels";
-
-/** The panel's rows: each line with its level, and the lines it may be given. */
-export function ChannelRows({ twin }: { twin: TwinDetail }) {
+/** The rows of `panel`: each line with its level; with `adds`, also the lines it may be given. What a row opens stands
+ *  beside that panel. */
+export function ChannelRows({ twin, panel, adds = false }: { twin: TwinDetail; panel: string; adds?: boolean }) {
   const has = new Set(twin.channels.map((c) => c.kind));
-  const more = ADDABLE.filter((k) => !has.has(k));
+  const more = adds ? ADDABLE.filter((k) => !has.has(k)) : [];
   return (
     <div className="lm-tw-channels">
       <ul className="lm-tw-list">
         {twin.channels.map((c) => (
           <li key={c.kind} className="lm-tw-item">
-            <button type="button" className="lm-tw-item__main" onClick={() => drill(channelName(c.kind), <ChannelEditor twinId={twin.id} kind={c.kind} />, PANEL_ID)}>
+            <button type="button" className="lm-tw-item__main" onClick={() => drill(channelName(c.kind), <ChannelEditor twinId={twin.id} kind={c.kind} />, panel)}>
               <b>{c.account ? t("twins.channel.as", { name: channelName(c.kind), account: c.account }) : channelName(c.kind)}</b>
               <small>
                 {channelLevel(c)}
@@ -51,7 +50,7 @@ export function ChannelRows({ twin }: { twin: TwinDetail }) {
       {more.length ? (
         <div className="lm-tw-acts" role="group" aria-label={t("twins.add.label")}>
           {more.map((k) => (
-            <button key={k} type="button" className="lm-btn" onClick={() => drill(t("twins.add.title", { name: channelName(k) }), <AddLine twinId={twin.id} kind={k} />, PANEL_ID)}>
+            <button key={k} type="button" className="lm-btn" onClick={() => drill(t("twins.add.title", { name: channelName(k) }), <AddLine twinId={twin.id} kind={k} />, panel)}>
               {t("twins.add", { name: channelName(k) })}
             </button>
           ))}

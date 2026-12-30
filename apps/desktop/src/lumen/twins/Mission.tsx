@@ -1,4 +1,4 @@
-// A mission as a script (`#twin/<id>/mission/<mid>`): its goal and beats, each ticked as the conversation
+// A mission as a script (`#projects/<id>/twin/mission/<mid>`): its goal and beats, each ticked as the conversation
 // reaches it, beside the conversation itself: the other side's words as they came and the twin's, each
 // with how the one send rule ruled on it. A draft that waits opens in the trusted frame; a mission handed
 // back says so, and one that ended says what it filed.
@@ -7,45 +7,42 @@ import { useEffect, useMemo } from "react";
 import type { Mission, TwinDetail } from "../../lib/contract";
 import { wordsOf } from "../locale/said";
 import { t } from "../locale/t";
-import { usePrompts, useStageHead } from "../shell/api";
+import { useLumen, usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef } from "../shell/types";
 import { byHand, channelName, missionState, when } from "./format";
-import { CopyButton, go, stateOf, Turn, TwinGate, useTwin } from "./parts";
+import { CopyButton, go, nameIn, stateOf, ToTwin, Turn } from "./parts";
 import { loadMission, useTwinsData } from "./store";
 
-export function MissionPage({ id, mid }: { id: string; mid: string }) {
-  const r = useTwin(id);
+export function MissionPage({ twin, mid }: { twin: TwinDetail; mid: string }) {
   const m = useTwinsData((s) => s.missions[mid]);
   useEffect(() => {
-    void loadMission(id, mid);
-  }, [id, mid]);
-  if (!r.value) return <TwinGate id={id} r={r} spans={[4, 8]} />;
+    void loadMission(twin.id, mid);
+  }, [twin.id, mid]);
   if (!m?.value)
     return (
       <PanelGrid
-        panels={[{ id: "mission", title: t("twins.mission.title"), span: 12, state: stateOf(m), wait: t("twins.reading"), problem: m?.problem, retry: () => void loadMission(id, mid) }]}
-        label={t("twins.panels")}
+        panels={[{ id: "mission", title: t("twins.mission.title"), span: 12, state: stateOf(m), wait: t("twins.reading"), problem: m?.problem, retry: () => void loadMission(twin.id, mid) }]}
+        label={t("twins.twin")}
       />
     );
-  return <MissionView twin={r.value} m={m.value} />;
+  return <MissionView twin={twin} m={m.value} />;
 }
 
 function MissionView({ twin, m }: { twin: TwinDetail; m: Mission }) {
-  const name = twin.name || t("twins.unnamed");
+  const { project } = useLumen();
+  const name = nameIn(project, twin);
   const head = useMemo<HeadSpec>(
     () => ({
-      kicker: [t("twins.kicker"), name, m.practice ? t("twins.practice") : t("twins.mission.kicker")],
+      kicker: [project?.name ?? "", name, m.practice ? t("twins.practice") : t("twins.mission.kicker")],
       title: m.title || m.goal,
       titleText: m.title || m.goal,
       tools: (
-        <button type="button" className="lm-btn" onClick={() => go({ view: "twin", id: twin.id })}>
-          {t("twins.back", { name })}
-        </button>
+        <ToTwin twin={twin} />
       ),
     }),
-    [name, m.practice, m.title, m.goal, twin.id],
+    [project, name, m.practice, m.title, m.goal, twin],
   );
   useStageHead(head);
   usePrompts(null);
@@ -125,7 +122,7 @@ function MissionView({ twin, m }: { twin: TwinDetail; m: Mission }) {
                         </button>
                       ) : null}
                       {hand ? <CopyButton text={d.text} /> : null}
-                      <button type="button" className="lm-link" onClick={() => go({ view: "twin_draft", id: twin.id, draft: d.id })}>
+                      <button type="button" className="lm-link" onClick={() => go({ view: "twin_draft", space: twin.space_id, draft: d.id })}>
                         {t("twins.draft.open")}
                       </button>
                     </>
@@ -138,5 +135,5 @@ function MissionView({ twin, m }: { twin: TwinDetail; m: Mission }) {
       ),
     },
   ];
-  return <PanelGrid panels={panels} label={t("twins.panels")} />;
+  return <PanelGrid panels={panels} label={t("twins.twin")} />;
 }

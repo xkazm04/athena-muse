@@ -10,6 +10,7 @@ from athena.contracts.pages import PageKeptFrom, PagePromise
 from athena.contracts.projects import CodingAgent, Retention, SpaceSummary
 from athena.contracts.stream import DoneEvent, ErrorEvent, StartEvent, TextEvent, TurnStamp
 from athena.contracts.trust import KeepApplied, KeepBody, KeepReview, Receipt, SpendCaps
+from athena.contracts.twins import ChannelKind
 
 # --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ---------------------------
 # One sentence becomes a workspace through a few questions, each of which visibly changes the blueprint.
@@ -21,6 +22,7 @@ BUDGET_MIN = 2  # FRAMEWORK §3: the question budget is capped to 2-9; a ceiling
 BUDGET_MAX = 9
 BUILDUP_SENTENCE_MAX = 600  # the one sentence a build-up starts from
 BUILDUP_TITLE_MAX = 40  # a plan's title
+TWIN_WHY_MAX = 240  # why a project calls for a twin, one sentence
 PART_LABEL_MAX = 42  # a blueprint part's label, read whole at L0
 OPTION_LABEL_MAX = 64  # an option's label
 
@@ -259,6 +261,14 @@ class PlanExample(TypedDict):
     basis: list[str]
 
 
+class PlanTwin(TypedDict):
+    """A twin this project calls for: somebody in it is written to as the person, in their own voice. Athena's
+    proposal; it stands on the paper as a line of its own, and only the signature makes it."""
+
+    why: str  # one sentence to the person, at most TWIN_WHY_MAX
+    channels: list[ChannelKind]  # where it would write, as she read it; empty when the words did not say
+
+
 class BuildUpPlan(TypedDict):
     """What Athena makes of the sentence: the profile and what it sets (the budget, the intake, the
     archetype), the questions, the parts they choose between, the gates and locks, the develop default
@@ -287,6 +297,8 @@ class BuildUpPlan(TypedDict):
     #: a project had a page of its own.
     own: NotRequired[OwnSet]
     promise: NotRequired[PagePromise]
+    #: omitted when nothing in it is written as the person, and in a project that has a twin already
+    twin: NotRequired[PlanTwin]
 
 
 class Answer(TypedDict):
@@ -561,6 +573,8 @@ class BuildUpSignBody(TypedDict):
     `review_stale`, and nothing is built."""
 
     rev: int
+    #: false: the person took the twin off the paper. Omitted: as the paper stands (a proposed twin is made)
+    twin: NotRequired[bool]
 
 
 class WorkspaceSpec(TypedDict):
@@ -591,6 +605,8 @@ class BuildUpSigned(TypedDict):
     buildup: BuildUp
     space: SpaceSummary
     workspace: WorkspaceSpec
+    #: the id of the twin this signature made, at `setting_up`; the window opens its setup. Omitted when none
+    twin: NotRequired[str]
 
 
 class BuildUpSnapshot(TurnStamp):

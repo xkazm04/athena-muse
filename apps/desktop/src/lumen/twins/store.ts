@@ -1,4 +1,4 @@
-// What the twins stage reads from the daemon: the overview (`GET /twins`), one twin whole (`GET
+// What a twin's pages read from the daemon: which project has which (`GET /twins`), one twin whole (`GET
 // /twins/{id}`), a mission, how a twin sounds, and the accounts `GET /connectors` lists. Each read keeps
 // its own state (reading, read, refused with the daemon's words), so a panel can say which it is. A setup
 // change answers the whole twin, which replaces the one kept. Events the daemon publishes (a twin
@@ -35,6 +35,10 @@ export const useTwinsData = create<TwinsData>()(() => ({ page: none(), twins: {}
 export function resetTwinsData(): void {
   useTwinsData.setState({ page: none(), twins: {}, missions: {}, previews: {}, connections: none() });
 }
+
+/** The id of a project's twin among what was read. One that was only just made is kept whole before it is in the list. */
+export const idIn = (s: TwinsData, space: string): string | undefined =>
+  Object.values(s.twins).find((r) => r.value?.space_id === space)?.value?.id ?? s.page.value?.twins.find((x) => x.space_id === space)?.id;
 
 const unreachable = () => t("twins.problem.unreachable");
 

@@ -1,0 +1,33 @@
+/* What all three directions share: letters, the three lights, the two marks. Layout and character belong to each direction.
+   Cool is hers, warm is the person's (what one may press, what waits for one). */
+@font-face{font-family:Geist;src:url(../assets/fonts/geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Geist;src:url(../assets/fonts/geist-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:"Geist Mono";src:url(../assets/fonts/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-display:swap}
+:root{--bg:#04060c;--ink:#eff4ff;--dim:rgba(212,225,255,.74);--faint:rgba(200,216,255,.30);--cool:#aac4ff;--hot:#f3f7ff;--you:#ffbe7a;--on-you:#1a0e04;
+  --glass:rgba(17,25,54,.58);--glass2:rgba(34,48,98,.62);--edge:rgba(160,188,255,.17);--shade:rgba(0,2,10,.55);--solid:#0c1226;color-scheme:dark}
+:root[data-light=dusk]{--bg:#120b0b;--ink:#fff5e8;--dim:rgba(255,234,208,.76);--faint:rgba(255,220,176,.30);--cool:#a5e6dd;--hot:#f2fffb;--you:#ffb858;--on-you:#1a0e04;
+  --glass:rgba(48,29,24,.62);--glass2:rgba(74,46,34,.66);--edge:rgba(240,200,146,.20);--shade:rgba(10,3,2,.5);--solid:#231512}
+:root[data-light=day]{--bg:#f4f0e8;--ink:#0b2227;--dim:rgba(11,34,39,.78);--faint:rgba(11,52,58,.28);--cool:#0d5d64;--hot:#052f35;--you:#a04f12;--on-you:#fff;
+  --glass:rgba(255,253,249,.72);--glass2:rgba(255,255,253,.92);--edge:rgba(9,60,66,.17);--shade:rgba(60,50,30,.14);--solid:#fffdf8;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-behavior:smooth;scrollbar-color:var(--faint) transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Geist,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+img,canvas,svg{max-width:100%}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+a,button{touch-action:manipulation}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--you);outline-offset:4px;border-radius:6px}
+::selection{background:var(--you);color:var(--on-you)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* <span class="mark"></span> is filled by site.js with whichever mark is being tried */
+.mark{display:inline-grid;place-items:center;width:1.7em;height:1.7em;flex:none}
+.mark svg{width:100%;height:100%;fill:none;stroke:var(--hot);overflow:visible}
+.mark .h{stroke:var(--cool)}
+/* the line she stands on */
+.herline{position:absolute;left:0;right:0;height:1.5px;margin-top:-.75px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--cool) 16%,var(--hot) 45%,var(--cool) 84%,transparent);box-shadow:0 0 14px -2px var(--cool)}
+:root[data-light=day] .herline{box-shadow:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}

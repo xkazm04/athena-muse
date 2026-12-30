@@ -1,4 +1,4 @@
-// English words for the twins: the overview, one twin with its setup and channels, its voice, a new
+// English words for a project's twin: its panel on the project's page, the twin with its setup and channels, its voice, a new
 // mission, a mission as a script, and a draft beside the message it answers. Keys start with "twins." so
 // no two files can claim the same one. Plain words only: never "token", "connector", "OAuth" or "API"
 // where the person reads them, except where a provider's own page names it.
@@ -6,8 +6,6 @@
 import type { Entry } from "./entry";
 
 export const twins = {
-  "twins.kicker": "Twins",
-  "twins.panels": "Twins",
   "twins.twin": "Twin",
   "twins.reading": "Reading…",
   "twins.unnamed": "New twin",
@@ -19,7 +17,6 @@ export const twins = {
   "twins.minutes": { one: "{n} minute", other: "{n} minutes" },
   "twins.problem.unreachable": "The twins could not be reached. Nothing changed.",
   "twins.new": "New twin",
-  "twins.all": "All twins",
   "twins.back": "Back to {name}",
   "twins.sign": "Sign",
   "twins.copy": "Copy",
@@ -31,32 +28,27 @@ export const twins = {
   "twins.sure": "{n}% sure",
   "twins.sure.bar": "{n}% sure, against a bar of {bar}",
 
-  // the overview
-  "twins.overview.title": { one: "One twin speaks for you", other: "{n} twins speak for you" },
-  "twins.overview.title.none": "A twin speaks for you, in your voice",
+  // on the project's page
+  "twins.none": "A twin writes to people as you, in your own voice.",
+  "twins.none.closed": "This project is closed, and it has no twin.",
+  "twins.start": "Start a twin",
+  "twins.proposed": "Athena proposes a twin for this project. It waits for your signature.",
+  "twins.proposed.sub": "Waits for your signature",
+  "twins.goOn": "Go on",
+  "twins.open": "Open",
+
+  // what waits and what was done
   "twins.week.title": "This week",
-  "twins.week.sub": "Over every twin, the last seven days",
-  "twins.stat.live": "Live",
-  "twins.stat.waiting": "Waiting for you",
-  "twins.stat.open": "Missions open",
   "twins.stat.sent": "Sent",
   "twins.stat.alone": "Sent alone",
   "twins.stat.held": "Held by a risk",
   "twins.stat.cost": "Cost",
   "twins.stat.reply": "Median reply",
-  "twins.wallet.title": "Your twins",
-  "twins.wallet.sub": "Each with the lines it speaks on",
-  "twins.wallet.empty": "No twin yet. A twin drafts the next message in a conversation in your voice, and sends only what its level and rules let it.",
   "twins.card.waiting": { one: "{n} waits for you", other: "{n} wait for you" },
-  "twins.card.open": { one: "{n} mission open", other: "{n} missions open" },
-  "twins.channel.at": "{name} · {level}",
   "twins.queue.title": "Waiting for you",
   "twins.queue.sub": "Drafts the send rule held for your signature",
   "twins.queue.empty": "Nothing waits for you.",
   "twins.draft.to": "To {to}",
-  "twins.ledger.title": "Missions",
-  "twins.ledger.sub": "Every twin's, the latest first",
-  "twins.ledger.empty": "No missions yet. Give a live twin a goal on one conversation.",
 
   // states and words
   "twins.state.setting_up": "Being set up",
@@ -130,7 +122,8 @@ export const twins = {
   "twins.setup.title": "Setting it up",
   "twins.setup.ask": "Her question",
   "twins.setup.thinking": "Athena is thinking…",
-  "twins.setup.none": "Answer her in the box below.",
+  "twins.setup.none": "She has a few questions for you.",
+  "twins.setup.begin": "Let's set it up",
   "twins.setup.ready": "Every place is covered. Rehearse it once, then issue it.",
   "twins.setup.suggestions": "Her suggestions",
   "twins.setup.box": "Answer in the box below, or pick one of hers.",

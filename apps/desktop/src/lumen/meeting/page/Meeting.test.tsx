@@ -96,7 +96,7 @@ describe("the first meeting", () => {
     expect(made[0]!.scene.stage.form).toBe("sky");
     await shows("Touch the line", hint);
     expect(say()).toBe("");
-    expect(document.querySelectorAll("canvas")).toHaveLength(3);
+    expect(document.querySelectorAll("canvas")).toHaveLength(2);
   });
 
   it.each<[string, AthenaCard[]]>([

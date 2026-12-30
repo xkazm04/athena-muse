@@ -158,17 +158,12 @@ describe("home", () => {
     expect(useMain.getState().route).toEqual({ view: "athena", in: "you" });
   });
 
-  it("reaches the twins, the devices and Settings, each on a page of its own", async () => {
+  it("reaches the devices and Settings, each on a page of its own", async () => {
     await open("#home");
-    const elsewhere = panel("Twins and Settings");
-    await act(async () => void fireEvent.click(within(elsewhere).getByRole("button", { name: "Devices" })));
+    const beside = within(panel("Devices and Settings"));
+    expect(beside.getAllByRole("button").map((b) => b.textContent)).toEqual(["Devices", "Settings"]);
+    await act(async () => void fireEvent.click(beside.getByRole("button", { name: "Devices" })));
     expect(useMain.getState().route).toEqual({ view: "settings", item: "devices" });
-    cleanup();
-    vi.mocked(api.twins).mockResolvedValue({ twins: [], stats: { live: 0, waiting_for_you: 0, missions_open: 0 } } as never);
-    vi.mocked(api.connections).mockResolvedValue([]);
-    await open("#home");
-    await act(async () => void fireEvent.click(within(panel("Twins and Settings")).getByRole("button", { name: "Twins" })));
-    expect(useMain.getState().route).toEqual({ view: "twins" });
   });
 });
 

@@ -2,7 +2,7 @@
 // in Settings and in the setup.
 
 import type { CandidateProbe, EngineOption } from "../../lib/contract";
-import { worded } from "../locale/said";
+import { worded, wordsOf } from "../locale/said";
 import { t } from "../locale/t";
 import { Refused, usd } from "./parts";
 import "./settings.css";
@@ -12,6 +12,7 @@ export function costWords(option: EngineOption, probe: CandidateProbe): string {
   if (option.billing === "own_key")
     return probe.sent.cost_usd !== undefined ? t("settings.try.cost.key", { cost: usd(probe.sent.cost_usd, true) }) : t("settings.try.cost.keyWords", { cost: worded(probe.sent).cost });
   if (option.billing === "plan") return t("settings.try.cost.plan");
+  if (option.billing === "gift") return t("settings.try.cost.gift");
   return option.destination === "device" ? t("settings.try.cost.device") : t("settings.try.cost.none");
 }
 
@@ -36,6 +37,12 @@ export function Sent({ probe, after }: { probe: CandidateProbe; after: boolean }
         <dd>{t("settings.try.sizeWords", { n: s.tokens, chars: s.characters, tokens: s.tokens })}</dd>
         <dt>{t("settings.try.cost")}</dt>
         <dd>{s.cost_usd !== undefined ? usd(s.cost_usd, true) : s.cost}</dd>
+        {s.kept ? (
+          <>
+            <dt>{t("settings.try.kept")}</dt>
+            <dd>{s.kept}</dd>
+          </>
+        ) : null}
         {s.not_sent ? (
           <>
             <dt>{t("settings.try.notSent")}</dt>
@@ -51,7 +58,7 @@ export function Sent({ probe, after }: { probe: CandidateProbe; after: boolean }
             {probe.reply ? ` ${t("settings.try.reply", { text: probe.reply })}` : ""}
           </p>
         ) : (
-          <Refused reason={probe.error ?? probe.sign_in_reason ?? t("settings.try.failed")} what={t("settings.try.what")} />
+          <Refused reason={wordsOf(probe, "error") ?? probe.sign_in_reason ?? t("settings.try.failed")} what={t("settings.try.what")} />
         )
       ) : null}
       {after && !s.left ? <p className="lm-st-hint">{t("settings.try.stayed")}</p> : null}

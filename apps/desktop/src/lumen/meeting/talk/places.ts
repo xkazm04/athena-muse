@@ -8,7 +8,7 @@ import { ASPECT } from "../stage/reliefs";
 import type { Line, Stage, StageGoals } from "../types";
 import type { Lay, ViewStore } from "../view";
 
-export type PlaceId = "theta" | "talk" | "ask" | "seats" | "name" | "sign" | "close" | "think" | "show" | "field" | "pair" | "sleep" | "plate";
+export type PlaceId = "theta" | "talk" | "ask" | "seats" | "name" | "sign" | "close" | "think" | "show" | "field" | "sleep" | "plate";
 
 interface Place {
   /** The height of the line, as a share of the window's. */
@@ -35,8 +35,6 @@ const PLACES: Record<PlaceId, Place> = {
   /** What she has made for them is large beside her, and hangs from the line. */
   show: { line: 0.655, her: { eyeX: 0.3, eyeY: 0.274, zoom: 52.5, cutA: 0.585, cutB: 0.455 } },
   field: { line: 0.6, her: { eyeY: 0.268, zoom: 54, cutA: 0.55, cutB: 0.43 } },
-  /** Your twin beside her. */
-  pair: { line: 0.585, her: { eyeY: 0.275, zoom: 54, cutA: 0.545, cutB: 0.43 } },
   sleep: { line: 0.5, her: { eyeX: 0.5, eyeY: 0.262, zoom: 55, cutA: 0.496, cutB: 0.39 } },
   /** The whole blueprint. */
   plate: { line: 0.8, her: { eyeY: 0.36, zoom: 44, cutA: 0.74, cutB: 0.56 } },

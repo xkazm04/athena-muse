@@ -35,11 +35,7 @@ export type KindName =
   | "tone-style"
   | "tone-voice"
   | "tone-listen"
-  | "tone-hear"
-  | "tw-account"
-  | "tw-examples"
-  | "tw-voice"
-  | "tw-limits";
+  | "tone-hear";
 
 export interface StepDef {
   id: string;
@@ -96,7 +92,7 @@ export interface PhaseDef {
   steps: StepDef[];
   /** L1 for the phase as a whole. */
   more?: () => ReactNode;
-  /** A way out of the whole phase (Skip tone, Not now), and what taking it means where that needs saying. */
+  /** A way out of the whole phase (Skip tone, Leave for later), and what taking it means where that needs saying. */
   skip?: { label: string; means?: string; run: () => void | Promise<void> };
   /** Her first line when the phase opens on its first question, with its voice line (`line()`). */
   hi: (first: boolean, cur: StepDef | undefined) => Line;
