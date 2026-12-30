@@ -9,6 +9,7 @@ tests and 40 hidden ones all passed, for a two-hundredth of the tokens the featu
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast, get_args
@@ -38,6 +39,9 @@ REMARKS_CHARS = 2000
 REPAIRS = 1
 #: The files a goal names that are read with it, and how large one may be.
 NAMED_MAX, NAMED_BYTES = 3, 48 * 1024
+
+#: Lines of the repository's listing that the draft gets: past it the deeper folders are counted.
+LISTING_MAX = 1200
 
 REVIEW = "## Reviewing a change nobody vouches for"
 
@@ -115,6 +119,21 @@ def names_in(words: str, files: Iterable[str]) -> list[str]:
     words = words.replace("\\", "/")
     said_there = [one for one in files if "/" in one or "." in one]
     return [one for one in said_there if re.search(rf"(?<![\w./-]){re.escape(one)}(?![\w/-])", words)]
+
+
+def listing(paths: Iterable[str], most: int = LISTING_MAX) -> str:
+    """The repository's files, and past `most` lines the deeper folders with how many they hold."""
+    shown = [p for p in paths if not any(reader.secret_name(part) for part in p.split("/"))]
+    deepest = max((p.count("/") for p in shown), default=0)
+    lines: list[str] = []
+    for depth in range(deepest, -1, -1):
+        held = Counter("/".join(p.split("/")[: depth + 1]) + "/" for p in shown if p.count("/") > depth)
+        lines = sorted(
+            [p for p in shown if p.count("/") <= depth] + [f"{f} ({n} files)" for f, n in held.items()]
+        )
+        if len(lines) <= most:
+            break
+    return "\n".join(lines[:most])
 
 
 def engine_for(daemon: Daemon, space_id: str) -> Engine:

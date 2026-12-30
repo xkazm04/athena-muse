@@ -318,6 +318,7 @@ export const settingsAsk = {
   "settings.s.awake_before_h": "Keep it awake before the night's work for",
   "settings.s.run_max_minutes": "One run lasts at most",
   "settings.s.run_tail_lines": "Lines kept of a check that failed",
+  "settings.s.run_hands": "Agents that work at once on one goal, at most",
   "settings.s.run_sent_back": "An agent's work is sent back by another reader at most",
   "settings.s.swarm_workers": "Agents of a swarm at once on this computer",
   "settings.s.swarm_tidy": "One agent tidies up after a swarm's parts are in",

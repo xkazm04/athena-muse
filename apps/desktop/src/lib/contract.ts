@@ -5075,6 +5075,11 @@ export interface AgentRun {
    * or the checks had not passed on it since something under it was declined.
    */
   left_out?: string[];
+  /**
+   * What each of several agents did that worked at once in its one copy (`run_hands`), before one of them
+   * went over the whole; omitted when a single agent did it.
+   */
+  hands?: string[];
   /** the swarm whose chapter it is; no single agent made it */
   swarm?: string;
   /**

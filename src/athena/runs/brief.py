@@ -16,7 +16,7 @@ from athena.openwork.facts import TEST_COMMANDS
 from athena.openwork.reader import redact
 from athena.runs.git import Lines
 
-_OPENING = (
+OPENING = (
     "You are working alone on one goal in a git working copy made for it. Nobody is there to answer you."
 )
 _RULES = (
@@ -116,7 +116,7 @@ def brief(
     project's own tests are agreed, and `checks` runs them (`named`) or, with no command known by name yet
     (`open`), holds what its files name already. `yours`: what the person changed in the places an earlier
     try had changed too."""
-    lines = [_OPENING, "", f"Goal: {goal['title'].strip()}"]
+    lines = [OPENING, "", f"Goal: {goal['title'].strip()}"]
     if done := goal["done_when"].strip():
         lines.append(f"Done when: {done}")
     if priority is not None:

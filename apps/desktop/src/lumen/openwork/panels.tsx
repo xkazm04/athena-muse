@@ -304,6 +304,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 .filter(Boolean)
                 .join(" · ") || t("openwork.runs.noChecks")}
             </p>
+            {run.hands?.length ? <p className="ow-meta">{t("openwork.runs.hands", { parts: run.hands.map(isolated).join(comma()) })}</p> : null}
             {under.length ? <p className="ow-meta">{t("openwork.runs.buildsOn", { goals: goals(under) })}</p> : null}
             {without.length ? <p className="ow-meta">{t("openwork.runs.leftOut", { goals: goals(without) })}</p> : null}
             {off.length ? <p className="ow-meta">{t("openwork.runs.takenOff", { goals: goals(off) })}</p> : null}

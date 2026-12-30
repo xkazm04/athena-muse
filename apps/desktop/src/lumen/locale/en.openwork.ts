@@ -260,6 +260,7 @@ export const openwork = {
   "openwork.runs.mergeAfter": "It comes after one that waits for you too: {goal}",
   "openwork.runs.buildsOn": "Started from the finished work of: {goals}",
   "openwork.runs.leftOut": "Started without work that waits for your signature: {goals}",
+  "openwork.runs.hands": "Several agents worked on it at once, then one went over the whole: {parts}",
   "openwork.runs.takenOff": "Taken off work that was left out or taken back: {goals}",
   "openwork.runs.started": "Started {when}",
   "openwork.runs.byItself": "Started by itself",

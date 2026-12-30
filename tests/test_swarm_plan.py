@@ -11,6 +11,7 @@ import pytest
 from athena.contracts import Goal, SwarmPiece
 from athena.errors import ApiError
 from athena.openwork.reader import Repo
+from athena.runs import reading
 from athena.swarm import areas, plan, replan
 from athena.swarm.moves import State, next_moves
 from athena.swarm.store import Kept
@@ -148,7 +149,7 @@ def test_the_plans_shape_says_when_one_agent_would_do() -> None:
 
 def test_a_long_listing_is_cut_by_folders_and_names_no_secret() -> None:
     files = [f"src/part{n}/file{m}.py" for n in range(20) for m in range(20)] + [".env", "README.md"]
-    told = plan.listing(files, 50)
+    told = reading.listing(files, 50)
     assert "src/part3/ (20 files)" in told and "README.md" in told and ".env" not in told
     assert len(told.splitlines()) <= 50
 

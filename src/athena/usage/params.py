@@ -132,6 +132,16 @@ CATALOGUE: tuple[Param, ...] = (
         "hours",
     ),
     Param("run_max_minutes", "One agent run lasts at most", "number", 30.0, 5, 180, "minutes"),
+    # 1: one agent does a goal. More stand in one copy at once, contained ones only (ADR 0198).
+    Param(
+        "run_hands",
+        "Agents that work at once on one goal, at most",
+        "number",
+        1.0,
+        1,
+        6,
+        "agents",
+    ),
     # 0: nobody reads it. Measured on 29 December 2026 (docs/concepts/swarms/EXERCISES.md).
     Param("run_sent_back", "Another reader sends an agent's work back at most", "number", 1.0, 0, 3, "times"),
     # Swarms (docs/concepts/swarms). The defaults are guesses until a real swarm was measured.

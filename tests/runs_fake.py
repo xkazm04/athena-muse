@@ -40,6 +40,9 @@ def main() -> int:
     seen["brief"] = sys.stdin.read()
     if "Another reader went through" in str(seen["brief"]):  # what the one that mends does
         spec = {**spec, **spec.get("mends", {})}
+    for words, does in spec.get("told", {}).items():  # what each of several does, by words of its brief
+        if words in str(seen["brief"]):
+            spec = {**spec, **does}
     if "--settings" in args:
         settings = Path(args[args.index("--settings") + 1])
         seen["settings"] = json.loads(settings.read_text(encoding="utf-8"))

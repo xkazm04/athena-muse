@@ -318,6 +318,7 @@ export const settingsAsk = {
   "settings.s.awake_before_h": "إبقاؤه مستيقظًا قبل العمل الليلي مدة",
   "settings.s.run_max_minutes": "أطول مدة لتشغيل واحد",
   "settings.s.run_tail_lines": "الأسطر المحفوظة من فحص لم ينجح",
+  "settings.s.run_hands": "الوكلاء العاملون معًا على هدف واحد، كحد أقصى",
   "settings.s.run_sent_back": "أكثر ما يعيد قارئ آخر عمل الوكيل",
   "settings.s.swarm_workers": "وكلاء السرب العاملون معًا على هذا الحاسوب، كحد أقصى",
   "settings.s.swarm_tidy": "وكيل واحد يرتّب بعد أن تدخل أجزاء السرب",

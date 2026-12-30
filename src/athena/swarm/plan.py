@@ -24,7 +24,7 @@ from athena.openwork import reader
 from athena.openwork.facts import cut, is_test
 from athena.openwork.first import READ_KINDS
 from athena.openwork.store import COMMAND_MAX, TEXT_MAX, TITLE_MAX
-from athena.runs.reading import NAMED_BYTES, NAMED_MAX, names_in
+from athena.runs.reading import NAMED_BYTES, NAMED_MAX, listing, names_in
 from athena.swarm.areas import area_of
 from athena.swarm.by_file import FILES
 from athena.usage.params import CATALOGUE
@@ -44,8 +44,6 @@ DONE_MAX = 800
 AT_ONCE_MIN = 2
 #: Ways to run a test file that one plan may name.
 TEST_WITH_MAX = 4
-#: Lines of the repository's listing that the draft gets: past it the deeper folders are counted.
-LISTING_MAX = 1200
 #: Files a goal names that are read with it, and how long one may be.
 REPAIRS = 1
 MILLION = 1_000_000
@@ -494,21 +492,6 @@ def read(raw: Any, goal_title: str) -> Plan | None:
         return None
     alone = cut(str(raw.get("why") or ""), TEXT_MAX) if raw.get("one_agent") is True else ""
     return Plan(cut(str(raw.get("title") or goal_title), TITLE_MAX), pieces, chapters, alone)
-
-
-def listing(paths: Iterable[str], most: int = LISTING_MAX) -> str:
-    """The repository's files, and past `most` lines the deeper folders with how many they hold."""
-    shown = [p for p in paths if not any(reader.secret_name(part) for part in p.split("/"))]
-    deepest = max((p.count("/") for p in shown), default=0)
-    lines: list[str] = []
-    for depth in range(deepest, -1, -1):
-        held = Counter("/".join(p.split("/")[: depth + 1]) + "/" for p in shown if p.count("/") > depth)
-        lines = sorted(
-            [p for p in shown if p.count("/") <= depth] + [f"{f} ({n} files)" for f, n in held.items()]
-        )
-        if len(lines) <= most:
-            break
-    return "\n".join(lines[:most])
 
 
 @dataclass(frozen=True)

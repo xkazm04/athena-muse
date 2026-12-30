@@ -472,6 +472,9 @@ class AgentRun(TypedDict):
     #: The runs that waited then and whose work it started without: it did not go together with the rest,
     #: or the checks had not passed on it since something under it was declined.
     left_out: NotRequired[list[str]]
+    #: What each of several agents did that worked at once in its one copy (`run_hands`), before one of them
+    #: went over the whole; omitted when a single agent did it.
+    hands: NotRequired[list[str]]
     swarm: NotRequired[str]  # the swarm whose chapter it is; no single agent made it
     #: What the reviewer still holds against pieces of the chapter, each after the piece's name; its card
     #: says it before the signature. Omitted when there is nothing.

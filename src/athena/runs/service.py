@@ -17,6 +17,7 @@ import sqlite3
 import sys
 import threading
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -48,7 +49,7 @@ from athena.gate import SetAside
 from athena.openwork import store as openwork
 from athena.openwork import versions
 from athena.openwork.facts import is_test, own_tests
-from athena.runs import box, guard, line, output, reading
+from athena.runs import box, guard, line, output, reading, together
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief, sent_back
@@ -1384,7 +1385,7 @@ class Runs:
             try:
                 reason, left = self._setup(live, run, chosen, job, copy, held, deadline, minutes)
                 if reason is None:  # a copy that could not be set up gets no agent
-                    result, reason = self._agent(live, chosen, job, deadline, minutes)
+                    result, reason = self._agents(live, run, chosen, job, deadline, minutes)
                     self._back(run, held)  # before any git of Athena's reads what the agent left
                     if live.stop.is_set():
                         self._salvage(live, run, job.scratch, copy)
@@ -1412,6 +1413,55 @@ class Runs:
         finally:
             with self._lock:
                 self._live.pop(run.id, None)
+
+    def _several(self, live: _Live, run: Run, job: Job) -> tuple[together.Part, ...]:
+        """The goal in parts for agents that stand in this copy at once (`run_hands`); none for one agent.
+        Only contained agents, and never over work that is there already: that is one agent's to look at."""
+        daemon = self._need()
+        most = int(daemon.usage.params.number("run_hands"))
+        if most < 2 or not job.sandboxed or "start" in run.place or run.body.get("yours"):
+            return ()
+        ask = reading.asking(daemon, run.space_id)
+        if ask is None:
+            return ()
+        git, top, base = self._git(), Path(run.place["repo"]), run.place["base"]
+        words = f"{run.body['title']}\nDone when: {run.place.get('done_when', '')}".strip()
+        try:
+            files = reading.listing(git.held(top, base))
+            with call_limits(CallLimits(cancel=live.stop)):
+                return together.parts(ask, words, files, reading.named_at(git, top, base, words), most)
+        except (EngineError, GitError) as e:  # then one agent does it
+            log.warning("a run was not cut into parts (%s)", type(e).__name__)
+            return ()
+
+    def _agents(
+        self, live: _Live, run: Run, chosen: _Chosen, job: Job, deadline: float, minutes: float
+    ) -> tuple[Result, Said | None]:
+        """One agent's turn, or that of several in the same copy and then of one who minds the whole
+        (ADR 0198). One of them that breaks off fails nothing: the last one hears of it."""
+        parts = self._several(live, run, job)
+        if not parts or live.stop.is_set():
+            return self._agent(live, chosen, job, deadline, minutes)
+        run.body["hands"] = [part.title for part in parts]
+        self._table().save(run)
+        self._changed(run.space_id)
+
+        def turn(n: int) -> tuple[Result, Said | None]:
+            scratch = job.scratch / f"part-{n}"
+            scratch.mkdir(parents=True, exist_ok=True)
+            told = together.brief_of(job.brief, parts, n)
+            return self._agent(live, chosen, replace(job, brief=told, scratch=scratch), deadline, minutes)
+
+        with ThreadPoolExecutor(len(parts), thread_name_prefix="agent-run-part") as pool:
+            ended = list(pool.map(turn, range(len(parts))))
+        results = [result for result, _ in ended]
+        reasons = [reason for _, reason in ended]
+        late = next((r for r in reasons if r is not None and r.code["code"] == "runs.too_long"), None)
+        if live.stop.is_set() or late is not None or all(r is not None for r in reasons):
+            return together.as_one(results[0], results[1:]), late or reasons[0]
+        told = together.brief_last(job.brief, parts, results)
+        last, reason = self._agent(live, chosen, replace(job, brief=told), deadline, minutes)
+        return together.as_one(last, results), reason
 
     def _agent(
         self, live: _Live, chosen: _Chosen, job: Job, deadline: float, minutes: float
