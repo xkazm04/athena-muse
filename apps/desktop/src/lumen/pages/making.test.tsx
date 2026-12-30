@@ -11,6 +11,7 @@ import type { CheckingProps } from "./frame/checks/Checking";
 import { Making } from "./Making";
 import { Page } from "./Page";
 import { Progress, toKnow } from "./Progress";
+import { Versions } from "./Versions";
 
 const trial: { now: CheckingProps | null } = { now: null }, inside = { busy: false, opened: 0 };
 const heard = vi.hoisted(() => new Set<(e: unknown) => void>());
@@ -114,6 +115,30 @@ describe("a page on its way", () => {
     inside.busy = false;
     await pass(5000);
     expect(inside.opened).toBe(2);
+  });
+});
+
+describe("a look that comes after the page", () => {
+  const theme = { name: "Record label", day: { ground: "#f0f0ec" }, night: { ground: "#19191d", accent: "#ff7959", waits: "#b9abff" } } as PageVersion["theme"];
+  it("is laid into it once nobody is at it, and with it the window's words over the page stand in full ink", async () => {
+    inside.busy = true;
+    const { container, rerender } = render(page({ ...plain, version }));
+    const own = () => container.querySelector(".lm-own")!.hasAttribute("data-worn");
+    expect(own()).toBe(false);
+    rerender(page({ ...plain, version: { ...version, theme } }));
+    await pass(5000);
+    expect([inside.opened, own()]).toEqual([1, true]);
+    rerender(page({ ...plain, version: { ...version, theme, drawn: true } }));
+    inside.busy = false;
+    await pass(5000);
+    expect(inside.opened).toBe(2); // both at once
+  });
+  it("is named among the versions, with its colours", () => {
+    render(<Versions versions={[{ ...version, n: 2, asked: "Like a record shop", theme }, { ...version, used: false }]} onUse={vi.fn()} onClose={vi.fn()} />);
+    const [mine, first] = screen.getAllByRole("listitem");
+    expect(mine!.textContent).toMatch(/Like a record shop.*Record label/);
+    expect(mine!.querySelector("rect")!.getAttribute("fill")).toBe("#19191d");
+    expect(first!.querySelector("rect")).toBeNull();
   });
 });
 

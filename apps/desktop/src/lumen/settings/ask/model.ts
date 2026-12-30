@@ -66,7 +66,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
     runs: ["run_max_minutes", "run_tail_lines"],
     swarms: ["swarm_workers", "swarm_tries", "swarm_attempts_max", "swarm_tokens_max", "swarm_try_tokens", "swarm_minutes_max", "swarm_lost_minutes", "swarm_bundle_mb"],
     schedules: ["schedules_max", "fetch_max_items", "fetch_retry_minutes", "page_read_chars"],
-    pages: ["page_read", "page_says", "page_reread", "page_carry", "page_carry_quiet_ms", "fill_read", "page_model", "page_mender", "page_mends", "page_call_s", "page_letters_goal", "overview_thread", "listings_max", "since_lines"],
+    pages: ["page_read", "page_says", "page_own_look", "page_reread", "page_carry", "page_carry_quiet_ms", "fill_read", "page_model", "page_mender", "page_mends", "page_call_s", "page_letters_goal", "overview_thread", "listings_max", "since_lines"],
     pictures: ["pictures_generator", "pictures_openai_month_max", "pictures_openai_quality", "pictures_at_once", "making_pictures_round", "making_pictures_max", "pictures_generate", "pictures_site", "pictures_generated_max", "pictures_generated_bytes_max"],
     lab: ["lab_ahead", "lab_drafts_max", "lab_asks_ready", "lab_lookups_max", "lab_pictures", "lab_pictures_max"],
     roadmap: ["roadmap_draft_priorities", "roadmap_draft_goals", "roadmap_draft_kb"],

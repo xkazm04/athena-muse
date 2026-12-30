@@ -17,10 +17,11 @@ from athena.contracts import PageRow, PageView
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.errors import ApiError
 from athena.own import kinds
-from athena.pages import run, runs, store, versions, wish
+from athena.pages import run, runs, store, versions, wish, write
+from athena.usage.params import Params
 from fill_kit import TALK, made
 from own_kit import DAY, on
-from pages_kit import FIRST, PROMISE, Fake, no, opens, surfaces, tried, yes
+from pages_kit import FIRST, LABEL, PROMISE, Fake, no, opens, surfaces, tried, yes
 
 SCENE = "(p) => { p.line(0, 0, 1, 1); }"
 
@@ -39,6 +40,7 @@ class Script(Fake):
     def __init__(self) -> None:
         super().__init__()
         self.pages, self.mends, self.asked = [page()], [change("'One'", "'Two'")], list[str]()
+        self.looks: list[Any] = [LABEL] * 3
         self.before: Callable[[str], None] = lambda _part: None
 
     def complete(
@@ -46,7 +48,13 @@ class Script(Fake):
     ) -> Iterator[TextDelta | ToolCall | Usage]:
         said = "\n".join(str(m["content"]) for m in messages)
         part = (
-            "mend" if "<<<<<<<" in said else "scene" if "p.line" in said and "THE SET" not in said else "page"
+            "theme"
+            if "Choose its look." in said
+            else "mend"
+            if "<<<<<<<" in said
+            else "scene"
+            if "p.line" in said and "THE SET" not in said
+            else "page"
         )
         self.asked.append(part)
         self.sent.append((self.model, said, None))  # type: ignore[arg-type]
@@ -54,6 +62,8 @@ class Script(Fake):
         yield TextDelta(
             f"```js\n{SCENE}\n```"
             if part == "scene"
+            else json.dumps(self.looks.pop(0))
+            if part == "theme"
             else self.mends.pop(0)
             if part == "mend"
             else self.pages.pop(0)
@@ -95,7 +105,7 @@ def test_the_signature_alone_brings_a_page_that_is_shown_only_when_it_was_tried(
     view = store.view(daemon, space)
     assert (view["state"], step(view), view["run"]["n"]) == ("checking", "trying", 1)
     assert "version" not in view and "ready" not in view["run"] and "new" not in view
-    assert view["run"]["first"] is True and sorted(engine.asked) == ["page", "scene"]
+    assert view["run"]["first"] is True and sorted(engine.asked) == ["page", "scene", "theme"]
     view = opens(daemon, space, 1)
     assert view["run"]["ready"] == 1 and "version" not in view  # the window puts it in, when nobody types
     view = run.use(daemon, space, 1)
@@ -103,8 +113,8 @@ def test_the_signature_alone_brings_a_page_that_is_shown_only_when_it_was_tried(
     assert "ready" not in view["run"] and step(view) == "trying"
     assert versions.drawings(daemon, space, 1) == {"scene": SCENE}
     view = tried(daemon, space, 1)
-    assert step(view) == "done" and view["cost_usd"] == pytest.approx(0.04)
-    assert surfaces(daemon) == ["page", "page"] and len(versions.changes(daemon, space)) == 1  # the set alone
+    assert step(view) == "done" and view["cost_usd"] == pytest.approx(0.06)
+    assert surfaces(daemon) == ["page"] * 3 and len(versions.changes(daemon, space)) == 1  # the set alone
 
 
 def test_a_mended_page_takes_the_place_under_a_line_that_goes_back(daemon: Daemon, engine: Script) -> None:
@@ -297,7 +307,7 @@ def test_an_answer_without_a_page_ends_in_plain_words_and_goes_on_when_asked(
     space = signed(daemon)
     view = store.view(daemon, space)
     assert (view["state"], step(view), view["reason_code"]["code"]) == ("plain", "failed", "pages.run.engine")
-    assert versions.every(daemon, space) == [] and view["cost_usd"] == pytest.approx(0.06)
+    assert versions.every(daemon, space) == [] and view["cost_usd"] == pytest.approx(0.08)
     assert run.write(daemon, space)["run"]["n"] == 1
 
 
@@ -367,13 +377,13 @@ def until(daemon: Daemon, engine: Script, part: str) -> tuple[str, threading.Eve
     return space, go
 
 
-@pytest.mark.parametrize("part", ["page", "scene", "mend"])
+@pytest.mark.parametrize("part", ["page", "scene", "theme", "mend"])
 def test_stop_in_the_middle_of_a_step_writes_nothing_and_it_goes_on_from_there(
     daemon: Daemon, threads: Script, part: str
 ) -> None:
     threads.pages, threads.mends = [page()] * 2, [change("'One'", "'Two'")] * 2
     space, go = until(daemon, threads, part)
-    if part == "scene":
+    if part in ("scene", "theme"):
         while runs.get(daemon.store, space).body["phase"] != "trying":  # type: ignore[union-attr]
             clock.awake_s()
     before = [v["n"] for v in versions.every(daemon, space)]
@@ -386,11 +396,11 @@ def test_stop_in_the_middle_of_a_step_writes_nothing_and_it_goes_on_from_there(
     run.write(daemon, space)
     ended(daemon)
     again = threads.asked[len(asked) :]
-    assert again == [part] or (part == "page" and set(again) <= {"page", "scene"})
+    assert again == [part] or (part == "page" and set(again) <= {"page", "scene", "theme"})
     assert step(store.view(daemon, space)) == "trying"
 
 
-@pytest.mark.parametrize("part", ["page", "scene", "mend"])
+@pytest.mark.parametrize("part", ["page", "scene", "theme", "mend"])
 def test_after_a_restart_only_the_step_that_did_not_end_is_done_again(
     daemon: Daemon, threads: Script, part: str
 ) -> None:
@@ -507,3 +517,86 @@ def test_the_routes_begin_stop_and_list_it(client: TestClient, daemon: Daemon, e
     first = {"first": yes("opens"), "seconds": 1.0}
     assert client.post(f"/spaces/{space}/page/versions/1/checked", json=first).json()["run"]["ready"] == 1
     assert client.post(f"/spaces/{space}/page/stop", json={}).json()["run"]["step"] == "stopped"
+
+
+# --- a look of its own ------------------------------------------------------------------------------------
+
+
+def worn(daemon: Daemon, space: str, n: int) -> str:
+    return versions.version(daemon, space, n).get("theme", {}).get("name", "")  # type: ignore[no-any-return, union-attr]
+
+
+def test_the_look_is_chosen_beside_the_page_and_a_page_that_is_shown_takes_it(
+    daemon: Daemon, threads: Script
+) -> None:
+    space, go = until(daemon, threads, "theme")
+    while runs.get(daemon.store, space).body["phase"] != "trying":  # type: ignore[union-attr]
+        clock.awake_s()
+    opens(daemon, space, 1)
+    assert "theme" not in run.use(daemon, space, 1)["version"]  # it waits for no look
+    go.set()
+    ended(daemon)
+    view = store.view(daemon, space)
+    assert (view["version"]["n"], view["version"]["theme"]["name"]) == (1, "Record label")
+    threads.mends = [change("'One'", "'Two'")]
+    tried(daemon, space, 1, no("figures"))
+    ended(daemon)
+    assert worn(daemon, space, 2) == "Record label" and threads.asked.count("theme") == 1
+
+
+def test_a_look_that_cannot_be_worn_goes_back_once_and_costs_no_page(daemon: Daemon, engine: Script) -> None:
+    pale = {**LABEL, "day": {**LABEL["day"], "ground": "#202020"}}
+    alike = {**LABEL, "night": {**LABEL["night"], "waits": "#ff8a59"}}
+    engine.looks = [pale, alike]
+    space = signed(daemon)
+    assert "day.ground: too dark for the day" in engine.sent[2][1]
+    view = opens(daemon, space, 1)
+    assert view["run"]["ready"] == 1 and "reason_code" not in view and worn(daemon, space, 1) == ""
+    engine.looks, engine.pages, engine.asked = [alike, LABEL], [page()], []
+    other = signed(daemon)
+    assert worn(daemon, other, 1) == "Record label" and engine.asked.count("theme") == 2
+
+    def fails(part: str) -> None:
+        if part == "theme":
+            raise EngineError("The limit is reached.")
+
+    engine.before, engine.pages = fails, [page()]
+    assert opens(daemon, signed(daemon), 1)["run"]["ready"] == 1
+
+
+def test_a_page_written_anew_keeps_the_look_and_one_without_any_gets_one(
+    daemon: Daemon, engine: Script
+) -> None:
+    for before, after, asked in ((None, "Record label", 1), (LABEL, "Record label", 0), ({}, "", 0)):
+        engine.pages, engine.asked, space = [page()], [], made(daemon)
+        kept: Any = {**before, "rules": 1} if before else before
+        versions.add(daemon, space, FIRST, PROMISE, by="athena", asked="", theme=kept)
+        versions.use(daemon, space, 1)
+        run.write(daemon, space, anew=True)
+        assert (worn(daemon, space, 2), engine.asked.count("theme")) == (after, asked), before
+
+
+def test_she_is_told_what_the_other_projects_wear_and_never_whose_it_is(
+    daemon: Daemon, engine: Script
+) -> None:
+    signed(daemon)
+    assert "Their other projects wear" not in engine.sent[engine.asked.index("theme")][1]
+    first = made(daemon)
+    versions.add(daemon, first, FIRST, PROMISE, by="athena", asked="", theme=write.worn(LABEL))
+    versions.use(daemon, first, 1)
+    engine.pages, engine.asked, engine.sent = [page()], [], []
+    signed(daemon)
+    said = engine.sent[engine.asked.index("theme")][1]
+    assert f"day {LABEL['day']['ground']}" in said and "Record label" not in said
+
+
+def test_switched_off_no_look_is_chosen_and_a_later_wish_brings_none(daemon: Daemon, engine: Script) -> None:
+    Params(daemon.settings).set("page_own_look", False)
+    space = signed(daemon)
+    opens(daemon, space, 1)
+    run.use(daemon, space, 1)
+    tried(daemon, space, 1)
+    Params(daemon.settings).set("page_own_look", True)
+    wish.begin(daemon, space, wish.Changed(FIRST, PROMISE, 1), "The week above the list", 0)
+    run.wished(daemon, space)
+    assert "theme" not in engine.asked and worn(daemon, space, 2) == ""

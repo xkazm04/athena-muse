@@ -157,6 +157,56 @@ test("a card that floats over a page hides words and lies on none, and one that 
   lay(over(""), put, long);
   assert.equal((await fault("look", "lying")).ok, "no");
 });
+test("words too near to what is behind them are named with their place, their colours and what is needed", async () => {
+  const put = (more) => ['<p id="news"', `${more}<p id="news"`];
+  const pale = async (...changes) => (lay(...changes), (await tried("look")).found.find((f) => f.check === "pale"));
+  // a name she can write another for, the two colours, how far they stand from each other, and only once for many rows
+  const rows = await pale(put(`<div class="late" style="background:#123">${[1, 2, 3].map((n) => `<p style="color:var(--faint)">Row number ${n} waits</p>`).join("")}</div>`));
+  assert.equal(rows.ok, "no");
+  assert.match(rows.line, /"Row number 1 waits" \(p in div\.late\): --faint #[0-9a-f]{6}, on #112233 is \d\.\d\d:1, 4\.5:1 is needed/);
+  assert.doesNotMatch(rows.line, /number 2/);
+  // the line that reads and ends where nobody can read it; what stands in a field
+  assert.match((await pale(put('<p style="position:relative;width:600px"><i style="position:absolute;inset:0 0 0 300px;background:#eee"></i><span style="position:relative;color:#fff">Half of this line stands on a light ground and half of it does not at all</span></p>'))).line ?? "", /Half of this line.*on #eeeeee/);
+  assert.match((await pale(put('<input aria-label="Where" value="The old school" style="width:200px;color:#333;background:#222">'))).line ?? "", /The old school.*on #222222/);
+  // a part that is faded fades with its ground: black on white at half is grey on grey
+  assert.match((await pale(put('<div style="opacity:.45"><p style="background:#fff;color:#777">It was so last year</p></div>'))).line ?? "", /It was so last year.*faded to/);
+});
+test("large words need 3:1, and of words over a picture or a run of colours it says that they were not measured", async () => {
+  const put = (more) => ['<p id="news"', `${more}<p id="news"`];
+  const pale = async (...changes) => (lay(...changes), (await tried("look")).found.find((f) => f.check === "pale"));
+  assert.deepEqual(await pale(put('<p style="font-size:24px;color:#777;background:#111">Four of them are left</p>')), { check: "pale", ok: "yes" });
+  assert.equal((await pale(put('<p style="font-size:19px;color:#777;background:#111">Four of them are left</p>'))).ok, "no");
+  const run = await pale(put('<p style="color:#fff;background:linear-gradient(90deg,#000,#fff)">From night to day</p>'));
+  assert.equal(run.ok, "yes");
+  assert.match(run.line, /Not measured.*From night to day/);
+  // where the best place of the run is not enough, and where the worst one is, nothing is left open
+  assert.match((await pale(put('<p style="color:#555;background:repeating-linear-gradient(90deg,#222 0 4px,#333 4px 8px)">Lines behind it</p>'))).line, /too pale.*Lines behind it/);
+  assert.deepEqual(await pale(put('<p style="color:#fff;background:repeating-linear-gradient(90deg,#222 0 4px,#333 4px 8px)">Lines behind it</p>')), { check: "pale", ok: "yes" });
+  const picture = await pale(put('<div style="position:relative;height:40px"><canvas id="sky" width="300" height="40" style="position:absolute;left:0;top:0"></canvas><p style="position:relative;color:#fff">Over the harbour</p></div>'), ["athena.on(draw); draw();", 'athena.on(draw); draw(); { const c = $("sky").getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, 300, 40); }']);
+  assert.equal(picture.ok, "yes");
+  assert.match(picture.line, /Not measured.*Over the harbour/);
+});
+test("a view that was opened is looked at down to its end, and by the other light as well", async () => {
+  const views = (css) => `<style>${css}</style><h1>Rooms</h1><script>const { el } = athena;
+athena.views({ home: () => el("main", el("h1", "Rooms"), el("button", { "data-opens": "long" }, "All of them")),
+  long: () => el("section", el("h1", "All of them"), el("div", { style: { height: "1500px" } }), el("p", { class: "end" }, "This is the last one")) }, { long: "All" });
+</script>`;
+  const pale = async (css) => (d.lay({ case: example().case, html: views(css) }), (await tried("look")).found.find((f) => f.check === "pale"));
+  assert.deepEqual(await pale(""), { check: "pale", ok: "yes" });
+  assert.match((await pale(".end{color:var(--rule-3)}")).line ?? "", /This is the last one.*\[long/);
+  assert.match((await pale(':root[data-look="light"] .end{color:var(--rule-3)}')).line ?? "", /This is the last one.*\[long, by day\]/);
+});
+test("a page wears the look that lies beside it", async () => {
+  const light = (ground, ink, accent, waits) => ({ ground, ink, accent, waits });
+  const theme = { name: "Press", faces: { say: "Archivo", read: "Archivo", figure: "IBM Plex Mono" }, corners: "square", day: light("#f0f0ec", "#19191d", "#ad2c0f", "#5842bc"), night: light("#19191d", "#f6f5f0", "#ff7959", "#b9abff") };
+  d.lay({ case: example().case, html: HTML, theme });
+  assert.equal(await w.page.eval(`fetch("/ticket", { method: "POST", body: JSON.stringify({ look: "dark" }) }).then((r) => r.text()).then((t) => show("http://design." + t + ".localhost:" + location.port + "/"))`), "ready");
+  assert.deepEqual(await w.inside(`[getComputedStyle(document.documentElement).getPropertyValue("--ground"), document.documentElement.hasAttribute("data-own")]`), ["#19191d", true]);
+  assert.deepEqual(wrong(await tried("look")), []);
+  lay();
+  assert.equal(await w.page.eval(`fetch("/ticket", { method: "POST", body: JSON.stringify({ look: "dark" }) }).then((r) => r.text()).then((t) => show("http://design." + t + ".localhost:" + location.port + "/"))`), "ready");
+  assert.equal(await w.inside(`document.documentElement.hasAttribute("data-own")`), false);
+});
 test("a name out of the records that the code asks for is found too", async () => {
   lay(["const list =", 'const first = () => athena.list("exam").find((e) => e.name === "Law for pharmacists"); const list =']);
   assert.match((await fault("look", "typed_in")).line ?? "", /Law for pharmacists/);
@@ -350,6 +400,12 @@ test("a page that stands still is a fault, not a slow computer", async () => {
   lay(["athena.on(draw); draw();", "athena.on(draw); draw(); setTimeout(() => { for (;;); }, 900);"]);
   const { found } = await check(w, "use", 25);
   assert.equal(found.find((f) => f.check === "walk").ok, "no");
+});
+test("and it is one still when the time was over before everything was tried", async () => {
+  lay(["athena.on(draw); draw();", "athena.on(draw); draw(); setTimeout(() => { for (;;); }, 900);"]);
+  const { found } = await check(w, "use", 4);
+  assert.ok(found.some((f) => f.ok === "not_tried"));
+  assert.match(found.find((f) => f.check === "walk").line, /stopped answering/);
 });
 test("what there was no time for says so", async () => {
   lay();

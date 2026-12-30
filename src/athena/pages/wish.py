@@ -8,15 +8,16 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, cast
 
 from athena import clock
 from athena.codes import phrase, said
-from athena.contracts import OwnSet, PageFinding, PagePromise, PageRecord
+from athena.contracts import OwnSet, PageFinding, PagePromise, PageRecord, PageTheme
 from athena.errors import ApiError
 from athena.pages import box, edits, runs, versions
 from athena.pages import promise as promised
+from athena.pages import theme as themes
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -38,6 +39,8 @@ class Changed:
     n: int  # the version it was made from
     #: What her answer says the page shows then: {"at": view, "of": "figure" or "record", "id", "name"}.
     shows: list[dict[str, str]] = field(default_factory=list)
+    #: The look it wears then: {} the window's, None the one it wears now.
+    theme: PageTheme | dict[str, Any] | None = None
 
 
 def changed(
@@ -53,6 +56,73 @@ def changed(
     if new.bad:
         return None, new.bad
     return Changed(new.html, wider(promise, own, new.html, [e.new for e in found]), n), []
+
+
+# --- how it looks -----------------------------------------------------------------------------------------
+
+#: The line that makes the letters of a page larger which wears the window's look: its first, written by the
+#: program and by nobody else. A look of its own says it itself (`size`) and stands over this.
+_LETTERS = re.compile(r'^<style data-letters="([\d.]+)">[^\n]*</style>\n')
+#: Two sizes a page with a scene has of its own (`looks/scene/look.css`), as large as they are there.
+_SCENE_TYPE = {"ft": "clamp(17px, 1.81vh, 19px)", "sm": "clamp(15px, 1.63vh, 16.5px)"}
+
+
+def letters(html: str) -> float:
+    """How much larger than usual the letters of a page are that wears the window's look."""
+    found = _LETTERS.match(html)
+    return float(found[1]) if found else 1.0
+
+
+def with_letters(html: str, size: float) -> str:
+    html = _LETTERS.sub("", html)
+    if size <= 1:
+        return html
+    said = [f"--t-say: calc(clamp(34px, 5.4vh, 46px) * {size:g})", f"--hand: {46 * size:.4g}px"]
+    said += [f"--{k}: {v * size:.4g}px" for k, v in themes._TYPE.items()]
+    said += [f"--{k}: calc({v} * {size:g})" for k, v in _SCENE_TYPE.items()]
+    return f'<style data-letters="{size:g}">:root {{ {"; ".join(said)} }}</style>\n{html}'
+
+
+def _laid(old: Any, new: Any) -> Any:
+    """`new` over `old`, field by field; null takes one out."""
+    if not (isinstance(old, Mapping) and isinstance(new, Mapping)):
+        return new
+    out = {**old, **{k: _laid(old.get(k), v) for k, v in new.items()}}
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def dressed(
+    answer: Mapping[str, Any], new: Changed | None, now: Changed, worn: PageTheme | None, *, may: bool
+) -> tuple[Changed | None, list[str]]:
+    """The page with the look in her answer (`theme`: what changes of it, null for the window's), or why it
+    cannot be worn. `new`: the page as the rest of the answer changes it, `now`: as it stands; `worn`: its own
+    look; `may`: whether pages have any (`page_own_look`)."""
+    from athena.pages import write
+
+    if "theme" not in answer:
+        return new, []
+    given, size = answer["theme"], letters(now.html)
+    if not now.n:
+        return new, ["there is no page of yours yet: give no `theme`"]
+    if given is None:
+        if not worn:
+            return new, []
+        page = new or now  # the colours go, and the letters stay as large as they could be read
+        return replace(page, theme={}, html=with_letters(page.html, worn["size"])), []
+    if not isinstance(given, Mapping):
+        return new, ["`theme` is an object with what changes, or null"]
+    if worn is None and set(given) <= {"size"}:
+        to = given.get("size", size)
+        if isinstance(to, bool) or not isinstance(to, int | float) or not 1 <= to <= themes.SIZE_MAX:
+            return new, [f"theme.size: a number from 1 to {themes.SIZE_MAX}"]
+        return (replace(new or now, html=with_letters((new or now).html, to)) if to != size else new), []
+    if not may:
+        return new, ["a look of its own is switched off in Settings: of `theme` only `size` can be given"]
+    try:
+        look = write.worn(_laid(worn or {"size": size}, given))
+    except themes.Unfit as e:
+        return new, [f"the look cannot be worn. {e}"]
+    return (replace(new or now, theme=look) if look != worn else new), []
 
 
 def wider(promise: PagePromise, own: OwnSet, html: str, news: Iterable[str]) -> PagePromise:
@@ -228,7 +298,9 @@ def begin(daemon: Daemon, space_id: str, new: Changed, words: str, line: int) ->
     free(daemon, space_id)
     old = runs.get(daemon.store, space_id)
     own, records = kinds.of(daemon, space_id), kinds.records(daemon, space_id)
-    made = versions.add(daemon, space_id, new.html, new.promise, by="athena", asked=words)
+    made = versions.add(
+        daemon, space_id, new.html, new.promise, by="athena", asked=words, theme=cast(Any, new.theme)
+    )
     versions.found(daemon, space_id, made["n"], promised.check(new.html, own, new.promise, records))
     going = old is not None and old.state == "running"
     if old is not None and "wish" in old.body:
@@ -236,6 +308,9 @@ def begin(daemon: Daemon, space_id: str, new: Changed, words: str, line: int) ->
     body = runs.fresh(new.n, new.promise)
     body.update(phase="trying", n=made["n"], ours=[made["n"]])
     body["scene"] = old.body["scene"] if old else versions.drawings(daemon, space_id, new.n).get("scene", "")
+    # a look that is still being chosen for the first page goes on; a wish for another thing brings none
+    waits = going and old is not None and old.body.get("theme", {}) is None and new.theme is None
+    body["theme"] = None if waits else {}
     body["wish"] = {
         "words": words,
         "line": line,

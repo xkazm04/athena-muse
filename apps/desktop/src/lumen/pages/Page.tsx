@@ -64,7 +64,7 @@ function useLaterDay(): string | undefined {
   return day;
 }
 
-/** So often it is looked whether a scene that was drawn after the page can be laid into it. */
+/** So often it is looked whether what was made after the page (its scene, its look) can be laid into it. */
 const SCENE_MS = 1500;
 
 /** What is being put into the project, and what only the person can settle about it. */
@@ -117,21 +117,22 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   now.current = n;
   useEffect(() => (setStuck(false), setStands(null)), [n]);
 
-  // The scene is drawn beside the page and may come after it: the page is opened again with it, when nobody is at it.
-  const drawn = useRef({ n, scene: !!version?.drawn }), ask = useRef(quiet);
+  // The scene is drawn and the look is chosen beside the page, and both may come after it: the page is opened again with
+  // them, when nobody is at it.
+  const late = `${version?.drawn ? "scene" : ""} ${version?.theme ? "look" : ""}`, has = useRef({ n, late }), ask = useRef(quiet);
   ask.current = quiet;
   useEffect(() => {
-    if (drawn.current.n !== n || !version?.drawn) return void (drawn.current = { n, scene: !!version?.drawn });
-    if (drawn.current.scene) return;
+    if (has.current.n !== n) return void (has.current = { n, late });
+    if (has.current.late === late) return;
     let gone = false;
     const look = setInterval(() => void ask.current().then((free) => {
       if (!free || gone) return;
       clearInterval(look);
-      drawn.current = { n, scene: true };
+      has.current = { n, late };
       setRound((r) => r + 1);
     }), SCENE_MS);
     return () => ((gone = true), clearInterval(look));
-  }, [n, version?.drawn]);
+  }, [n, late]);
 
   // What was pressed outside is opened once the page stands and nobody is at it, and never again by itself.
   const [led, setLed] = useState<{ to: string }>();
@@ -274,7 +275,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   const progress = <Progress view={view} onVersions={() => void versions()} filling={fills} onStop={stop} onGo={goOn} onReady={(ready) => how(api.usePageVersion(space, ready))} onUndo={(line) => undo(line)} over={!!version} waits={nearFirst && !!view.near} />;
 
   return (
-    <div ref={box} className="lm-own" data-plain={version ? undefined : ""} data-places={stands?.places ? "" : undefined} onPointerDownCapture={() => void (touched.current = Date.now())} onKeyDownCapture={() => void (touched.current = Date.now())}>
+    <div ref={box} className="lm-own" data-plain={version ? undefined : ""} data-places={stands?.places ? "" : undefined} data-worn={version?.theme ? "" : undefined} onPointerDownCapture={() => void (touched.current = Date.now())} onKeyDownCapture={() => void (touched.current = Date.now())}>
       {version ? null : progress}
       <div className="lm-own__in">
       <div className="lm-own__name">

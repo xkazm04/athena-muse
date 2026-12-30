@@ -316,6 +316,7 @@ FENCES: dict[str, Fence] = {
     "athena.pages.change._Sentence._prompt": A_SENTENCE,
     "athena.pages.carry._prompt": A_SENTENCE,
     "athena.pages.write.scene": A_PAGE,
+    "athena.pages.write.theme": A_PAGE,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
     "athena.lab.think.say": A_SEAT_IN_THE_LAB,

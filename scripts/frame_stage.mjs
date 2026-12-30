@@ -2,7 +2,7 @@
 // (scripts/frame_fixture.py), and a door that brings its tickets to it as the shell does. tests/pages/bridge.test.mjs,
 // tests/pages/checks.test.mjs and scripts/frame.mjs stand on it. Nothing here opens the person's app or data.
 
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -13,7 +13,8 @@ import { ROOT, cleanEnv, freePort, python, sleep, start } from "./stage.mjs";
 export const throwaway = (name = "frame") => mkdtempSync(join(tmpdir(), `athena-${name}-`));
 export const example = () => ({ case: JSON.parse(readFileSync(join(ROOT, "src/athena/pages/example/exam.json"), "utf8")), html: readFileSync(join(ROOT, "src/athena/pages/example/exam.html"), "utf8") });
 
-/** The daemon, and `lay(page)`, which puts another page there: `{ case, html }`, each as the example has it. */
+/** The daemon, and `lay(page)`, which puts another page there: `{ case, html }`, each as the example has it, and with `theme`
+ *  a look of the project's own. */
 export async function startPage({ data = throwaway(), origin, port = 0, ways = false, real = false, sign = "" } = {}) {
   const at = port || (await freePort());
   mkdirSync(join(data, "page"), { recursive: true });
@@ -40,6 +41,9 @@ export async function startPage({ data = throwaway(), origin, port = 0, ways = f
     writeFileSync(join(data, "page", "case.json"), JSON.stringify(page.case));
     writeFileSync(join(data, "page", "page.html"), page.html);
     writeFileSync(join(data, "page", "drawings.json"), JSON.stringify(page.drawings ?? {}));
+    const theme = join(data, "page", "theme.json");
+    if (page.theme) writeFileSync(theme, JSON.stringify(page.theme));
+    else rmSync(theme, { force: true });
   };
   return { url, token, space, data, child, ask, lay, ticket: async (body = {}) => (await ask(`/spaces/${space}/page/show`, { look: "dark", ...body })).ticket };
 }

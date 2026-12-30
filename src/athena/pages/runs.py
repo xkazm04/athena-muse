@@ -38,7 +38,8 @@ class Row:
 def fresh(before: int, promise: Any, *, anew: bool = False) -> dict[str, Any]:
     """`before`: the version in use when it began, 0 for none; `ours`: the versions it made; `n`: the one that
     is tried; `best`: the one that is mended next; `opened`: those that can be shown; `scene`: its code, ""
-    when there is none to be had, None while nobody knows; `ready`, `line`: see `PageRun`; `took`: seconds by
+    when there is none to be had, None while nobody knows; `theme`: the project's own look, the same with {};
+    `ready`, `line`: see `PageRun`; `took`: seconds by
     step, of an engine that is one."""
     return {
         "id": clock.mint("run_"),
@@ -54,6 +55,7 @@ def fresh(before: int, promise: Any, *, anew: bool = False) -> dict[str, Any]:
         "mends": 0,
         "tries": 0,
         "scene": None,
+        "theme": None,
         "ready": None,
         "line": None,
         "failed": None,

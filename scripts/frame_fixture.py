@@ -1,6 +1,7 @@
 """A daemon on a folder of its own with one project and one page, for the scripts that try the closed frame
-(scripts/frame_stage.mjs). Which page: `<data>/page/{case.json,page.html,drawings.json}`, read anew at each
-look, so a script lays another one there; without them it is the kept example. The engine is the scripted one.
+(scripts/frame_stage.mjs). Which page: `<data>/page/{case.json,page.html,drawings.json,theme.json}`, read anew
+at each look, so a script lays another one there; without them it is the kept example, and without a
+`theme.json`, the project's own look, a page wears the window's colours. The engine is the scripted one.
 
     uv run python scripts/frame_fixture.py <data_dir> --port 8960 --origin http://localhost:1550
 
@@ -25,15 +26,22 @@ from typing import Any
 from athena import clock, server
 from athena.app import Daemon
 from athena.buildup import behind
+from athena.contracts import PageTheme, PageVersion
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.errors import ApiError
 from athena.fill import run as fill
 from athena.fill import state as filled
 from athena.fill.rows import Filled
 from athena.own import kinds
-from athena.pages import compose, kept, live, store, versions
+from athena.pages import compose, kept, live, store, theme, versions
 from athena.pages import run as making
 from athena.standing import night
+
+
+def look_of(page: Path) -> PageTheme | None:
+    """The look that lies there, held to its shape: one that cannot be worn stops here and says why."""
+    laid = page / "theme.json"
+    return theme.read(json.loads(laid.read_text(encoding="utf-8"))) if laid.exists() else None
 
 
 def lay(daemon: Daemon, space: str, page: Path) -> None:
@@ -101,6 +109,7 @@ def lay(daemon: Daemon, space: str, page: Path) -> None:
         by="athena",
         asked="",
         look=told.get("look"),
+        theme=look_of(page),
         drawings=beside.get("drawings", {}),
         lines=says,  # type: ignore[arg-type]
     )
@@ -207,7 +216,7 @@ def main() -> None:
     args = parser.parse_args()
     page = args.data_dir / "page"
     page.mkdir(parents=True, exist_ok=True)
-    example, example_html = kept.case, kept.html
+    example, example_html, example_version = kept.case, kept.html, kept.version
 
     def case() -> kept.Kept:
         laid = page / "case.json"
@@ -221,6 +230,10 @@ def main() -> None:
         laid = page / "drawings.json"
         return json.loads(laid.read_text(encoding="utf-8")) if laid.exists() else {}
 
+    def version() -> PageVersion:
+        worn = look_of(page)
+        return {**example_version(), "theme": worn} if worn else example_version()
+
     if args.sign:
         pass  # today, and nothing stands in for anything
     elif args.real:  # the clock stands on the page's own day, and as many days later as `ahead` says
@@ -230,7 +243,7 @@ def main() -> None:
             datetime.now(UTC) + begins + timedelta(days=int(ahead.read_text()) if ahead.exists() else 0)
         )
     else:
-        kept.case, kept.html, kept.drawings = case, html, drawings
+        kept.case, kept.html, kept.drawings, kept.version = case, html, drawings, version
         kept.stand_in(setattr)
     # a page that has every way of the browser still in its hand, as one that got them back would
     composed = compose.page

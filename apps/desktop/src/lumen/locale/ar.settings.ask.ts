@@ -332,6 +332,7 @@ export const settingsAsk = {
   "settings.s.page_read_chars": "الأحرف التي تقرؤها المهمة الدورية من صفحة واحدة",
   "settings.s.page_read": "تجربة الصفحة الجديدة قبل أن تصلك",
   "settings.s.page_says": "ذكر المهم اليوم على الصفحة",
+  "settings.s.page_own_look": "منح صفحة المشروع مظهرًا خاصًا بها",
   "settings.s.page_reread": "إعادة قراءة الصفحة بعد يوم كتبت فيها",
   "settings.s.page_carry": "نقل ما تدخله إلى ما يتأثر به",
   "settings.s.page_carry_quiet_ms": "نقله بعد توقف مدته",

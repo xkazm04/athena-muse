@@ -332,6 +332,7 @@ export const settingsAsk = {
   "settings.s.page_read_chars": "Characters a routine reads of one page",
   "settings.s.page_read": "Try a new page out before you get it",
   "settings.s.page_says": "Say on a page what matters today",
+  "settings.s.page_own_look": "Give a project's page a look of its own",
   "settings.s.page_reread": "Read a page again after a day you wrote on it",
   "settings.s.page_carry": "Carry what you enter on to what it changes",
   "settings.s.page_carry_quiet_ms": "Carry it on after a pause of",

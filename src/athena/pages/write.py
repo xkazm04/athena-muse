@@ -1,10 +1,12 @@
-"""The page written, its scene drawn, and the page mended with small changes. The texts she works by lie
-beside this file and are given to her as they stand: DESIGNING, CALLS, CAN, the look's own (LOOK, its sheet
-and one page in it), DRAWING and MENDING."""
+"""The page written, its scene drawn, its own look chosen, and the page mended with small changes. The texts
+she works by lie beside this file and are given to her as they stand: DESIGNING, CALLS, CAN, the look's own
+(LOOK, its sheet and one page in it), DRAWING, THEME and MENDING."""
 
 from __future__ import annotations
 
 import json
+import logging
+import math
 import re
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
@@ -13,7 +15,7 @@ from importlib import resources
 from typing import Any, cast
 
 from athena.buildup.trade import Missing
-from athena.calls import Call, Part
+from athena.calls import Call, Part, first_object, json_error
 from athena.connectors._fence import shut
 from athena.contracts import (
     PAGE_BYTES_MAX,
@@ -23,14 +25,18 @@ from athena.contracts import (
     PageLine,
     PagePromise,
     PageRecord,
+    PageTheme,
 )
 from athena.engine import EngineError
 from athena.own import figures as own_figures
 from athena.pages import can, kept
+from athena.pages import theme as themes
 from athena.pages.compose import drawing_scripts
 from athena.pages.edits import applied, parsed
 from athena.pages.live import held
 from athena.usage.params import Params
+
+log = logging.getLogger(__name__)
 
 #: The look a page is written in. Others come beside it.
 LOOK = "scene"
@@ -38,6 +44,10 @@ LOOK = "scene"
 SHOWN = 3
 #: Longer words of hers about a card are no name and no line.
 NAME_MAX, LINE_MAX = 120, 300
+#: So far what waits for the person stands from the accent, in OKLab: orange beside red is 0.09.
+APART = 0.1
+#: So many looks of their other projects she is told, the newest first.
+BESIDE = 12
 
 Words = dict[str, Any]
 
@@ -322,6 +332,65 @@ def scene(call: Call, talk: str) -> str:
     # as the frame takes it: what could end its script is not laid in
     fits = re.match(r"(?:\(\s*p\s*\)|p)\s*=>", code) and len(drawing_scripts({"scene": code})) > 1
     return code if fits else ""
+
+
+def worn(given: Any) -> PageTheme:
+    """A look as she chose it, held to its shape (`theme.read`), in which what waits for the person is told
+    from the accent at a glance, as both come out. Raises `theme.Unfit` with the reason."""
+    out = themes.read(given)
+    for name, look in (("day", "light"), ("night", "dark")):
+        names = themes.bind(out, look)
+        if math.dist(themes._lab(names["accent"]), themes._lab(names["you"])) < APART:
+            raise themes.Unfit(
+                f"{name}.waits: too near the accent ({names['you']} beside {names['accent']}, once both can"
+                " be read): another hue, or one of them much lighter"
+            )
+    return out
+
+
+def _worn_beside(call: Call) -> str:
+    """What the pages of the person's other projects wear, so that this one does not look like them: colours
+    and faces alone, for a name would tell one project of another."""
+    rows = call.daemon.store.query(
+        "SELECT theme FROM pages WHERE space_id != ? AND used = 1"
+        " AND COALESCE(theme, '{}') != '{}' ORDER BY made DESC LIMIT ?",
+        (call.space_id, BESIDE),
+    )
+    said = list[str]()
+    for look in (json.loads(r["theme"]) for r in rows):
+        lights = (
+            f"{at} {look[at]['ground']}, accent {look[at]['accent']}, waits {look[at]['waits']}"
+            for at in ("day", "night")
+        )
+        said.append(f"- {'; '.join(lights)}; `say` {look['faces']['say']}")
+    return "Their other projects wear these:\n" + "\n".join(said) + "\n\n" if said else ""
+
+
+def theme(call: Call, talk: str) -> PageTheme | None:
+    """The look this project wears, chosen from the talk: one call (surface `page`), and one more when it
+    cannot be worn. None when it cannot then either: the page wears the window's. The engine that asks nobody
+    chooses none."""
+    if call.engine.simulated:
+        return None
+    prompt = (
+        f"The project, in the person's words and yours:\n<<<THE TALK\n{shut(talk)}\nTHE TALK>>>\n\n"
+        f"{_worn_beside(call)}Choose its look. Answer with the one object and nothing else."
+    )
+    more = ""
+    for tag in ("theme", "theme_again"):
+        answer = call.ask(_part(call, "page_model"), _text("THEME.md"), prompt + more, "page", tag).text
+        try:
+            given = first_object(answer, "faces")
+            if given is None:
+                raise themes.Unfit(json_error(answer) or "there is no object with `faces`, `day` and `night`")
+            return worn(given)
+        except themes.Unfit as e:
+            why = str(e)
+        log.info("a look could not be worn: %s", why)
+        more = (
+            f"\n\nYour last answer cannot be worn: {why}\n{answer.strip()}\nGive the whole object, put right."
+        )
+    return None
 
 
 @dataclass(frozen=True)

@@ -17,11 +17,11 @@ from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.errors import ApiError
 from athena.own import kinds
 from athena.own import words as own_words
-from athena.pages import box, carry, change, run, store, versions
+from athena.pages import box, carry, change, run, runs, show, store, versions, wish, write
 from athena.usage.params import Params
 from fill_kit import TALK, made
 from own_kit import DAY, held, on, put
-from pages_kit import FIRST, PROMISE, Fake, no, opens, project, surfaces, tried, yes
+from pages_kit import FIRST, LABEL, PROMISE, Fake, no, opens, project, surfaces, tried, yes
 
 
 class Says(Fake):
@@ -750,3 +750,178 @@ def test_the_sentence_of_a_figure_that_is_not_there_is_a_wrong_name(daemon: Daem
     space = workshop(daemon)
     out = say(daemon, space, says, [{**PAID, "say": "{in_words:gone}."}, {**PAID, "say": "{in_words:left}."}])
     assert (out["say"], len(says.sent)) == ("{in_words:left}.", 2)
+
+
+# --- how it looks ----------------------------------------------------------------------------------------
+
+
+def dressed(daemon: Daemon, look: Any = LABEL) -> str:
+    """The workshop with a page of hers in use that wears a look of its own, or the window's."""
+    space = workshop(daemon)
+    theme: Any = write.worn(look) if look else None
+    versions.add(daemon, space, FIRST, PROMISE, by="athena", asked="", theme=theme)
+    versions.use(daemon, space, 1)
+    return space
+
+
+def looks(theme: Any, say: str = "It is warmer now.", **more: Any) -> dict[str, Any]:
+    return {"what": "wished", "say": say, "theme": theme, **more}
+
+
+def comes(daemon: Daemon, space: str, out: PageSaid) -> Any:
+    """The changed page tried and shown; the version that is there then."""
+    opens(daemon, space, out["page"])
+    run.use(daemon, space, out["page"])
+    return tried(daemon, space, out["page"])["version"]
+
+
+WARM = {"day": {"ground": "#f4e3cf"}, "night": {"ground": "#2a1f18"}}
+
+
+def test_warmer_changes_what_it_names_and_one_undo_brings_the_look_before(daemon: Daemon, says: Says) -> None:
+    space = dressed(daemon)
+    out = say(daemon, space, says, looks(WARM), "Warmer")
+    assert (out["what"], out["page"], len(says.sent)) == (
+        "wished",
+        2,
+        1,
+    )  # no word about `shows` is asked for
+    assert '"name": "Record label"' in says.sent[0][1] and "# The look of a project" in says.sent[0][1]
+    now = comes(daemon, space, out)
+    before = write.worn(LABEL)
+    assert now["theme"] == {**before, **{k: {**before[k], **WARM[k]} for k in ("day", "night")}}  # type: ignore[literal-required]
+    assert now["asked"] == "Warmer" and html(daemon, space) == FIRST
+    store.undo(daemon, space, store.view(daemon, space)["run"]["line"])
+    used = versions.used(daemon, space)
+    assert used is not None and used["theme"] == before
+
+
+def test_athenas_colours_take_the_look_off_and_the_old_ones_can_be_had_again(
+    daemon: Daemon, says: Says
+) -> None:
+    space = dressed(daemon)
+    now = comes(daemon, space, say(daemon, space, says, looks(None), "Athena's colours"))
+    assert "theme" not in now and html(daemon, space) == FIRST
+    assert say(daemon, space, says, looks(None), "Athena's colours")["what"] == "asked"  # it wears them
+    out = say(daemon, space, says, looks(LABEL), "The old colours again")
+    assert "The page wears the look of the window" in says.sent[-1][1]
+    assert "It wore before, the newest first" in says.sent[-1][1] and "Record label" in says.sent[-1][1]
+    assert comes(daemon, space, out)["theme"] == write.worn(LABEL)
+
+
+def test_athenas_colours_leave_the_letters_as_large_as_they_are(daemon: Daemon, says: Says) -> None:
+    space = dressed(daemon, {**LABEL, "size": 1.2})
+    now = comes(daemon, space, say(daemon, space, says, looks(None), "Athena's colours"))
+    assert "theme" not in now and wish.letters(html(daemon, space)) == 1.2
+    comes(daemon, space, say(daemon, space, says, looks({"size": 1}), "And the usual letters"))
+    assert html(daemon, space) == FIRST
+
+
+def test_larger_letters_need_no_colours(daemon: Daemon, says: Says) -> None:
+    space = dressed(daemon, None)
+    larger = looks({"size": 1.15}, "The letters are larger.")
+    now = comes(daemon, space, say(daemon, space, says, larger, "Larger"))
+    code = html(daemon, space)
+    assert "theme" not in now and code.endswith(FIRST) and "--t-read: 19.55px" in code
+    assert wish.letters(code) == 1.15
+    out = say(daemon, space, says, looks({"size": 1.25}), "Larger still")
+    assert "its letters are 1.15 of the usual size" in says.sent[-1][1]
+    comes(daemon, space, out)
+    assert html(daemon, space).count("data-letters") == 1 and wish.letters(html(daemon, space)) == 1.25
+    whole = {k: v for k, v in LABEL.items() if k != "size"}
+    now = comes(daemon, space, say(daemon, space, says, looks(whole), "Like a record shop"))
+    assert now["theme"]["size"] == 1.25  # what they need to read does not go with new colours
+
+
+def test_larger_on_a_look_of_its_own_is_its_size(daemon: Daemon, says: Says) -> None:
+    space = dressed(daemon)
+    now = comes(daemon, space, say(daemon, space, says, looks({"size": 1.15}), "Larger"))
+    assert now["theme"] == {**write.worn(LABEL), "size": 1.15} and html(daemon, space) == FIRST
+
+
+def test_a_look_that_cannot_be_worn_goes_back_once_and_then_she_says_so(daemon: Daemon, says: Says) -> None:
+    space = dressed(daemon)
+    dark, sorry = {"day": {"ground": "#101010"}}, "It looks as it did: that is too dark for the day."
+    out = say(daemon, space, says, [looks(dark), looks(WARM)], "Warmer")
+    assert "day.ground: too dark for the day" in says.sent[1][1] and "`if_not`" in says.sent[1][1]
+    assert comes(daemon, space, out)["theme"]["day"]["ground"] == "#f4e3cf"
+    answers = [looks(dark, values={"rent": 500}), looks(dark, if_not=sorry, values={"rent": 500})]
+    out = say(daemon, space, says, answers, "Black by day, the rent is 500")
+    assert (out["what"], out["say"]) == ("not_done", sorry) and "page" not in out and "change" not in out
+    assert len(versions.every(daemon, space)) == 2 and "value:rent" not in held(daemon, space)
+    with pytest.raises(ApiError):  # she had no word for it: the box says that nobody could read it
+        say(daemon, space, says, [looks(dark), looks(dark)], "Black by day")
+
+
+def test_a_look_and_other_changes_are_one_version(daemon: Daemon, says: Says) -> None:
+    space = dressed(daemon)
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    out = say(daemon, space, says, wishes(looks(WARM, values={"rent": 500}), code), "Warmer, say two")
+    now = comes(daemon, space, out)
+    assert now["theme"]["day"]["ground"] == "#f4e3cf" and "'Two'" in html(daemon, space)
+    assert held(daemon, space)["value:rent"] == {"value": 500} and now["n"] == 2
+
+
+def test_a_mend_of_a_wished_look_keeps_it(
+    daemon: Daemon, says: Says, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(run, "RUNNER", lambda work: work())
+    space = dressed(daemon)
+    out = say(daemon, space, says, looks(None), "Athena's colours")
+    says.answers = [(WORN % 'athena.el("p", { figure: "left" }, \'Two\')').replace("FIND", "html")]
+    run.checked(daemon, space, out["page"], {"first": [no("throws")], "seconds": 1.0})
+    assert "theme" not in versions.version(daemon, space, 3) and "'Two'" in versions.html(daemon, space, 3)
+
+
+def test_with_ask_first_a_look_is_a_part_with_its_name(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = dressed(daemon)
+    daemon.store.run("INSERT INTO page_boxes(space_id, mode, body) VALUES (?, 'ask', ?)", (space, EMPTY))
+    warm = looks({**WARM, "name": "Red brick"})
+    [part] = (waits := say(daemon, space, says, warm, "Warmer")["proposal"])["parts"]
+    assert (part["does"], part["name"]) == ("page", "Red brick") and len(versions.every(daemon, space)) == 1
+    url = f"/spaces/{space}/page/proposal"
+    client.post(url, json={"id": waits["id"], "take": [], "leave": []})
+    assert "proposal" not in say(daemon, space, says, warm, "Warmer")
+    assert "#f4e3cf" in says.sent[-1][1]  # she is told which one it was, by its colours
+    other = looks({"day": {"ground": "#f6dcc0"}, "name": "Red brick"})  # another one by the same name
+    waits = say(daemon, space, says, other, "Warmer")["proposal"]
+    body = {"id": waits["id"], "take": [p["id"] for p in waits["parts"]], "leave": []}
+    done = client.post(url, json=body).json()
+    assert (done["what"], done["page"]) == ("wished", 2)
+    assert comes(daemon, space, done)["theme"]["day"]["ground"] == "#f6dcc0"
+
+
+def test_a_wish_before_there_is_a_page_or_with_the_switch_off_changes_no_look(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = workshop(daemon)
+    no_page = {"what": "not_done", "say": "The page is still to be written."}
+    assert say(daemon, space, says, [looks(WARM), no_page], "Warmer")["what"] == "not_done"
+    assert "there is no page of yours yet" in says.sent[1][1]
+    space = dressed(daemon)
+
+    def opened() -> bytes:
+        found = show.shown(daemon, show.ticket(daemon, space, {"look": "light"}))
+        assert found is not None
+        return found[0]
+
+    assert b"--ground:#f0f0ec" in opened()
+    Params(daemon.settings).set("page_own_look", False)
+    assert b"--ground:#f0f0ec" not in opened()
+    out = say(daemon, space, says, [looks(WARM), looks({"size": 1.15})], "Warmer, or larger")
+    assert "switched off in Settings" in says.sent[-1][1] and "Record label" not in says.sent[-1][1]
+    now = comes(daemon, space, out)
+    assert wish.letters(html(daemon, space)) == 1.15 and now["theme"]["name"] == "Record label"  # not lost
+    Params(daemon.settings).set("page_own_look", True)
+    assert b"--ground:#f0f0ec" in opened()
+
+
+def test_a_look_that_is_still_being_chosen_is_not_laid_over_a_wished_one(daemon: Daemon, says: Says) -> None:
+    space = dressed(daemon, None)
+    body = {**runs.fresh(0, PROMISE), "ours": [1], "scene": "", "phase": "trying", "n": 1, "opened": [1]}
+    runs.put(daemon.store, space, runs.Row("running", body, DAY))
+    say(daemon, space, says, looks(LABEL), "Like a record shop")
+    now = runs.get(daemon.store, space)
+    assert now is not None and now.body["theme"] == {} and now.body["ours"] == [2]

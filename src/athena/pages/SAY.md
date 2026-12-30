@@ -22,6 +22,15 @@ they say when it will be, or moved to the day you now propose, as your draft.
 **What happened once is not the usual.** "I took 30 today" is one entry on one day; "it is 30 now" is what holds from now on. A rule ("Tuesday is always the half hour") is kept as a rule, not on one day. When it can be either, take the one the words say
 and put the other into `offer`.
 
+**A wish about how it looks** ("warmer", "larger", "more like a record shop", "the old colours again", "Athena's colours") is `wished` and is answered with `theme`, never with changes to the code: the page's code knows no colour, no face and no corner. You are given the look it
+wears now. Give only what changes in it; what you leave out stays as it is.
+- **Do what the word says and stop there.** "Warmer" moves the ground, the panel and the ink towards warm, by day and by night, so that it is seen at a glance; the accent only when it is cold beside them; faces, corners and size stay. "Larger" is `size` alone, a tenth or more, up to 1.25; it was 1.25 already: change nothing and say so. "Darker", "calmer", "more colour": the same, both lights each time, unless they name one.
+- **A new world** ("more like a record shop") is a whole new look with a name of its own, chosen as "The look of a project" below tells it. Their words are the world then; the talk says what of it fits this project.
+- "The old colours again": what it wore before stands beside the look, the newest first. Give that one whole, letter by letter, and with `null` whatever the look now has that it had not. When it wore none before, it was the window's.
+- "Athena's colours", "like the rest of the window": `"theme": null`. Colours, faces and corners are the window's then, and the letters stay as large as they are now; when that is larger than usual, `say` says so.
+- **A page that wears the window's look** has none you could change a little. "Larger" is still `"theme": {"size": 1.15}` and nothing else, and its colours stay. "Warmer" and every other wish for colours or faces is a whole look; `say` tells them in a few words that the page now has colours of its own.
+- `say` names what they see now ("The ground is the grey of a sleeve now, and what waits for you is yellow"), never a code of a colour. For a look alone `shows` is left out.
+
 **Carry every new fact through** to the first figure of the page, and to whatever it collides with: before you answer, read the page once more with the new fact in it.
 
 **What you advise is not lost.** When your answer names something they should do, ask or put in, offer it: `offer` holds at most three, each ready to be put on the page with one press. You put nothing in by yourself that they did not say.
@@ -34,6 +43,7 @@ Answer with one JSON object, and after it, only when the page's code changes, th
  "values": {"rate": 22}, "records": [{"kind": "...", "key": "...", "<field>": ...}], "remove": ["kind:key"],
  "stand": {"kinds": [...], "values": [...], "figures": [...], "lists": [...]},
  "shows": [{"at": "home", "figures": ["owed:hanaa", "owed:rana"], "records": ["bill:gas"]}],
+ "theme": {"day": {"accent": "#1d4e86"}, "night": {"accent": "#8cc4f5"}},
  "letter": {"to": "Dana", "words": "Dear Dana, ... on [[the day of the fitting]] ..."},
  "offer": [{"label": "what the button says, at most six words", "records": [...], "values": {...}}]}
 

@@ -49,11 +49,12 @@ def lay_out(
 ) -> PageProposal | None:
     """Shows the plan in parts in place of what waited before. None when all of it was left for the same
     words already, or stands so. `of`: the entries it was carried on from."""
-    parts, raws = _parts(now, plan, after)
+    html = versions.html(daemon, space_id, now.page) if now.page else ""
+    parts, raws = _parts(now, plan, after, html)
     with daemon.store.tx():
         held = box.get(daemon, space_id)
         left = {x["sign"] for x in held.body["left"] if x["words"] == same_words(words)}
-        gone = {p["id"] for p in parts if _sign(p) in left}
+        gone = {p["id"] for p in parts if _sign(p, raws[p["id"]]) in left}
         parts = _standing(parts, gone)
         if not parts:
             return None
@@ -80,14 +81,18 @@ def _standing(parts: list[PagePart], gone: set[str]) -> list[PagePart]:
         gone = gone | more
 
 
-def _sign(part: PagePart) -> str:
-    """What a part would do, as it is told to her and compared: by what it changes and to what."""
+def _sign(part: PagePart, raw: Raw) -> str:
+    """What a part would do, as it is told to her and compared: by what it changes and to what. Of a look its
+    choices: another one may well have the same name."""
     to = ", ".join(f"{f['label']}: {f.get('after', '-')}" for f in part.get("fields", []))
     more = "; ".join(part.get("lines", []))
+    look = raw["page"].get("theme") if "page" in raw else None
+    if look is not None:
+        more += f" {json.dumps(look, ensure_ascii=False) if look else 'the look of the window'}"
     return f"{part['does']} {part.get('of', '')} {part['name']} {to}{more}".strip()
 
 
-def _parts(now: Base, plan: Plan, after: Laid) -> tuple[list[PagePart], dict[str, Raw]]:
+def _parts(now: Base, plan: Plan, after: Laid, html: str) -> tuple[list[PagePart], dict[str, Raw]]:
     parts: list[PagePart] = []
     raws: dict[str, Raw] = {}
 
@@ -153,9 +158,15 @@ def _parts(now: Base, plan: Plan, after: Laid) -> tuple[list[PagePart], dict[str
             part["needs"] = [*part.get("needs", []), *needs]
     if plan.page is not None:
         new, part = plan.page, cast(PagePart, {"id": "", "does": "page", "name": ""})
+        if new.theme:  # a look is called by its name; one that comes with other changes stands under them
+            if new.html == html:
+                part["name"] = new.theme["name"]
+            else:
+                part["lines"] = [new.theme["name"]]
         if base:
             part["needs"] = [base]
-        add(part, {"page": {"html": new.html, "promise": new.promise, "n": new.n, "shows": new.shows}})
+        kept = {"html": new.html, "promise": new.promise, "n": new.n, "shows": new.shows, "theme": new.theme}
+        add(part, {"page": kept})
     for ref in plan.remove:
         add(
             {"id": "", "does": "out", "of": ref, "name": names.get(ref, "")},
@@ -228,7 +239,8 @@ def answered(daemon: Daemon, space_id: str, body: PageProposalBody) -> PageSaid:
         left = set(every) - kept_ids
         take = _with_needs(every, set(body["take"]) - left)
         for one in sorted(left):
-            held.body["left"].append({"words": same_words(shown["words"]), "sign": _sign(every[one])})
+            sign = _sign(every[one], raws[one])
+            held.body["left"].append({"words": same_words(shown["words"]), "sign": sign})
         now = laying.base(daemon, space_id)
         take = {i for i in take if _stands(raws[i], now)}
         out = _write(daemon, space_id, shown, [raws[i] for i in every if i in take], now, of)
