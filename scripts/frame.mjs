@@ -24,6 +24,9 @@
 //   node scripts/frame.mjs writing    from the signature to a page: the plain view, the first draft, the mend behind it, while
 //                                     somebody types; `--page <folder>` as above, with mend.txt (scripts/frame_fixture.py).
 //                                     `--engine claude_code` asks that model for real, for real money; `--minutes 30`
+//   node scripts/frame.mjs open       a page in its project, in a window to be used by hand, until that window is closed: always a new
+//                                     folder, so nothing done there stays. `--page <folder>` as above; `--engine claude_code`: what is
+//                                     typed under the page is answered by that model, for real
 //   node scripts/frame.mjs print      a sheet a page drew, on paper: alone, on A4, and never on the screen
 //   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
 // `--port 1550` the dev server's port, `--name` part of a way's name. The app must have been built once (`cargo build` in
@@ -46,10 +49,10 @@ const DESKTOP = join(ROOT, "apps", "desktop");
 const PORT = Number(opt.port);
 
 /** The app, with a DevTools door, on a folder of this run. */
-async function startApp({ args = "", ways = false, laid = null, sign = "", port = 0 } = {}) {
+async function startApp({ args = "", ways = false, laid = null, sign = "", port = 0, engine = "", byHand = false } = {}) {
   const data = throwaway("frame");
   if (laid) cpSync(laid, join(data, "page"), { recursive: true });
-  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways, real: !!laid, sign, port });
+  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways, real: !!laid, sign, port, engine });
   start(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { cwd: DESKTOP, env: { ...process.env, VITE_ATHENA_SHOWCASE: "1" }, stdio: "ignore" });
   const cdp = await freePort();
   // What the browser saves goes to a folder of this run, never to the person's own. Through the profile, before the browser
@@ -62,7 +65,7 @@ async function startApp({ args = "", ways = false, laid = null, sign = "", port 
   writeFileSync(conf, JSON.stringify({ identifier: "ai.athena.frame", productName: "Athena, a frame on trial", build: { devUrl: `http://localhost:${PORT}`, beforeDevCommand: "" } }));
   const env = { ...cleanEnv(), ATHENA_DATA_DIR: data, WEBVIEW2_USER_DATA_FOLDER: join(data, "webview"), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${cdp} ${args}` };
   let out = "";
-  const app = start(process.execPath, ["node_modules/@tauri-apps/cli/tauri.js", "dev", "--no-watch", "--config", conf, "--", "--", "--background"], { cwd: DESKTOP, env });
+  const app = start(process.execPath, ["node_modules/@tauri-apps/cli/tauri.js", "dev", "--no-watch", "--config", conf, ...(byHand ? [] : ["--", "--", "--background"])], { cwd: DESKTOP, env, windowsHide: !byHand });
   app.stdout.on("data", (b) => (out += b));
   app.stderr.on("data", (b) => (out += b));
   let page;
@@ -77,7 +80,7 @@ async function startApp({ args = "", ways = false, laid = null, sign = "", port 
   await w.until(`document.readyState === "complete" && window.__TAURI_INTERNALS__`);
   await w.run(`import("/src/lumen/pages/frame/testing/stand.tsx").then((m) => { window.stand = m; })`);
   await w.until("window.stand");
-  return { d, w, data, saved, said: () => out, version: await fetch(`http://127.0.0.1:${cdp}/json/version`).then((r) => r.json()).then((v) => v.Browser) };
+  return { d, w, app, data, saved, said: () => out, version: await fetch(`http://127.0.0.1:${cdp}/json/version`).then((r) => r.json()).then((v) => v.Browser) };
 }
 
 /** The window over the DevTools protocol, and the pages in it as they come and go. */
@@ -1058,11 +1061,23 @@ async function writing() {
   return Object.values(did).every((x) => x.good);
 }
 
-const RUNS = { writing, real, walk, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
+/** To be used by hand: the project's page in a window that stands until the person closes it. */
+async function open() {
+  if (!opt.page) throw new Error("which page? --page <folder>");
+  const { d, w, app } = await startApp({ laid: opt.page, engine: opt.engine, byHand: true });
+  await w.run(`location.hash = "#p/${d.space}/use", 1`);
+  await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 60_000);
+  console.log("The page is open. It ends when its window is closed.");
+  // closed is also put away beside the clock: nobody would find this one there
+  while (app.exitCode === null && (await w.run(`window.__TAURI_INTERNALS__.invoke("plugin:window|is_visible", { label: "main" })`)) !== false) await sleep(1500);
+  return true;
+}
+
+const RUNS = { writing, open, real, walk, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind
-setTimeout(() => (console.error(`this took more than ${opt.minutes} minutes`), endAll(), process.exit(1)), Number(opt.minutes) * 60_000).unref();
+if (word !== "open") setTimeout(() => (console.error(`this took more than ${opt.minutes} minutes`), endAll(), process.exit(1)), Number(opt.minutes) * 60_000).unref();
 try {
   if (!RUNS[word]) throw new Error(`one of: ${Object.keys(RUNS).join(", ")}`);
   good = await RUNS[word]();
