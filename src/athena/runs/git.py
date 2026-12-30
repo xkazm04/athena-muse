@@ -100,9 +100,9 @@ class Git:
         """`feed` goes to its standard input; `index` stands in for the checkout's own."""
         return self._start(args, cwd, copy, feed, index, raw=False)
 
-    def _bytes(self, args: list[str], *, cwd: Path) -> bytes:
-        """What a command prints, as it is."""
-        done = self._start(args, cwd, None, None, None, raw=True)
+    def _bytes(self, args: list[str], *, cwd: Path, feed: bytes | None = None) -> bytes:
+        """What a command prints, as it is; `feed` goes in as it is too, its line ends included."""
+        done = self._start(args, cwd, None, feed, None, raw=True)
         if done.returncode != 0:
             raise GitError(f"git {args[0]}")
         return done.stdout
@@ -125,7 +125,7 @@ class Git:
         args: list[str],
         cwd: Path,
         copy: Copy | None,
-        feed: str | None,
+        feed: bytes | None,
         index: Path | None,
         *,
         raw: Literal[True],
@@ -136,7 +136,7 @@ class Git:
         args: list[str],
         cwd: Path,
         copy: Copy | None,
-        feed: str | None,
+        feed: str | bytes | None,
         index: Path | None,
         *,
         raw: bool,
@@ -457,6 +457,12 @@ class Git:
                 out.append(Lines(parts[2], how.get(parts[2], "M"), added, removed))
         return out
 
+    def patch(self, top: Path, old: str, new: str, around: int = 8) -> str:
+        """What changed between two commits as git writes it, `around` lines beside each change. A rename is
+        one file gone and one come."""
+        how = ["--no-renames", "--no-ext-diff", "--no-textconv", "--no-color", f"--unified={around}"]
+        return self._out(["diff", *how, old, new, "--"], cwd=top)
+
     def places(self, top: Path, old: str, new: str | None, one: Lines) -> Lines:
         """`one` of `differing` with the places it differs in."""
         args = ["diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", old]
@@ -711,6 +717,31 @@ class Git:
         """Moves the copy's branch and its tracked files to `sha`; what git does not track stays."""
         self._unlinked(copy, self._listed(copy, "--cached"))  # before anything is written there
         self._out(["reset", "-q", "--hard", sha], cwd=copy.root, copy=copy)
+
+    def restore(self, copy: Copy, ref: str, paths: list[str]) -> None:
+        """Makes `paths` in the copy what `ref` holds, whatever stands there now."""
+        if not paths:
+            return
+        self._unlinked(copy, paths)
+        for path in paths:
+            at = copy.root / path
+            if _is_link(at) or at.is_dir():
+                delete_tree(at)
+        listed = ["--pathspec-from-file=-", "--pathspec-file-nul"]
+        back = ["--literal-pathspecs", "checkout", "-q", ref, *listed]
+        self._out(back, cwd=copy.root, copy=copy, feed="\0".join(paths))
+
+    def take_over(self, copy: Copy, base: str, head: str, may: Callable[[str], bool]) -> list[str]:
+        """Puts what `head` changed since `base` into the copy: plain files, and only those that `may`."""
+        was, now = self.held(copy.root, base), self.held(copy.root, head)
+        moved = [p for p in sorted({*was, *now}) if was.get(p) != now.get(p) and may(p)]
+        there = [p for p in moved if p in now and now[p][0] in ("100644", "100755")]
+        self.restore(copy, head, there)
+        gone = [p for p in moved if p not in now]
+        self._unlinked(copy, gone)
+        for path in gone:
+            (copy.root / path).unlink(missing_ok=True)
+        return [*there, *gone]
 
     def move_branch(self, top: Path, branch: str, sha: str) -> None:
         """Moves a branch whose copy is gone. Git refuses it for one that is checked out anywhere."""

@@ -1,4 +1,4 @@
-# Lumen's places - home, every project, a project's page, memory and her book
+# Lumen's places - Home, projects, Athena, monitoring and devices
 
 Built 2026-12-22 (the port's wave 2, the places track). Decision: ADR 0099, which also maps every old
 view and hash. The shell around them: [Lumen](lumen.md). Design language: the Lumen prototype
@@ -34,14 +34,24 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   - Coming to Home asks for the day's opening once a visit. It is a short list, each line the way to its
     project. A line she says first during the day, or how a handed task ended, is one line with its
     project's link; with the window not in focus a nudge is a system notification too.
-- **Build-ups not finished.** Every project's page lists the build-ups that stopped before their
+- **Build-ups not finished.** The other ways to begin list the build-ups that stopped before their
   signature and have no project, to resume or discard; Home shows the newest one, to go on with
   ([buildup](buildup.md#decisions)).
-- **Every project** (`#projects`). One panel per project, newest first: its brief, what she keeps,
-  when it changed, what waits, Open (its phase) and Its page; L1 lists its fields. Start a project goes
-  to the build-up (`#start`); a name alone makes an empty project and opens its page. Core memory has
-  its own panel. The bar's "N more" ends with All projects, and a rail with no projects offers Start a
-  project.
+- **Projects** (`#projects`, [ADR 0197](../adr/0197-the-pages-beside-home-show-one-thing-first.md)). A night over a
+  horizon, and in it every project a star:
+  - a kind she judged (Home, Work, Garden, ...) is a constellation in the figure of an everyday thing, in its own place from
+    day to day (kept on this computer);
+  - a star is as bright as its project is alive, has rays when it moved this week, and its road goes round it as far as it
+    is walked; amber with eight rays waits for the person, and only those say their names. She stands on the horizon and
+    says of what is pointed at what one would ask next;
+  - a press on a constellation, the wheel or Enter goes nearer: there every project has its name and where it stands. A
+    press on a star opens the talk about it over the sky, with its road, what waits, and the way to its page;
+  - more than a few projects have a box that finds one by name or brief; typing starts it. Arrows go from star to star,
+    Escape goes back a step;
+  - what an erased project left behind is said once.
+- **Where a project begins** (`#start`). A sentence to her, and one press away **Other ways to begin**: work on a folder,
+  all projects at once, an empty project by its name, and the build-ups that were not finished. At the limit of open
+  projects it says why no more fit.
 - **A project's own page** (`#projects/<id>`, the stepper's fourth item, Its page):
   - its name and brief, saved on leaving the field; Work here makes it the active project;
   - what Athena does on her own: each routine's last run and spend (est.), pause, resume, run now, an
@@ -55,26 +65,33 @@ again. A place's blueprint chip says nothing on it was composed for the person.
     without asking, the config shown once, notes, and revoking;
   - the engine it runs on: what Settings has, or one of its own with its own model;
   - erasing it on a hold, in the daemon's words for what goes; a project she is working in says so.
-- **Memory** (`#projects/core`, `#projects/<id|core>/memory`). Facts (with "Tell Athena something to
-  keep"), exchanges, what was forgotten in the last day (restore), and core's conflicts with paired
-  computers or a project's core-recall switch. What was kept from the talk outside any project says who else
-  finds it: "Between you two" (nobody) or "About" one project. A memory's record shows where it came from and when;
-  its words are edited in place, it is forgotten on a hold, a project's fact is made core, and a core
-  fact is moved back into a project. A select switches to core's or any project's memory.
-- **Her book** (`#athena`, `#athena/<page>`). The conversation in the active project (or core), its
-  pages newest first, each opened whole: what the person asked, what she did step by step, her answer,
-  how long it took and its cost (est.). What waits, what was decided, what it cost month by month (the
-  daemon's ledger), and a select for whose conversation. Asking here asks in that project.
-- **What Athena does on her own, in every project** (on `#projects`, `Everywhere.tsx`). A row for each
-  routine and schedule: its project (it opens that project's page), when it runs next, what one run may
-  spend (est.), its last run, Pause and Run now; any project that could not be read is named.
+- **Athena** (`#athena`). She herself, as large as at Home, with four places that each say one sentence of now:
+  - **her days** (`#athena/days`): a page she writes about a day, one line for each project with what she did there, why,
+    what came of it and how it is taken back, what was said and decided, and what she tidied in her memory. A line of days
+    leads to any other one;
+  - **what she keeps for the projects** (`#athena/projects`, `#projects/<id>/memory`): each project with a mark for each
+    fact; one opened has its facts, exchanges, and whether core's facts reach it;
+  - **what she knows of you** (`#athena/you`, `#projects/core`): what core keeps, and what a paired computer holds otherwise;
+  - **how the two of you work** (`#athena/us`): what always holds, how she writes, what she never does without a signature.
+  A fact shows where it came from and what held before; its words are edited in place, it is forgotten on a hold and
+  restored within a day, made core or moved into a project, and one line says what was done and takes it back.
+- **Monitoring** (`#monitoring`). Every account she thinks with is a lane in time. The monthly subscriptions stand on one
+  side of her (what is left, and when it starts again), the paid API keys on the other (what was spent of what the
+  person allows, est.), and with each the devices at work on it. A lane pressed has the whole of it; what the months cost
+  and where it went is a view of its own. **What can wait** lists everything she does on her own, in all projects: its
+  project, when it runs next, and whether it is held while there is little room ([usage](usage.md)).
+- **Devices** (`#devices`). Everything the person has stands on her line, what is here now large, what was away for long
+  small and together. Adding one starts with her: she looks at what is there, does what she can and says the one step
+  that is the person's; by hand it is only offered beside a step that came to a stop ([devices](devices.md)).
+- **Theming** (`#avatar`): her form, the palette and the light ([Lumen](lumen.md#her-page)).
 - **Old addresses.** Every hash of the older views lands on its home; `#stage...` is rewritten to
   `#start`, and `#chores...` to `#projects` (ADR 0132). The setup's "Start your first project" opens the build-up.
 
 ## How it works
 
-- `apps/desktop/src/lumen/places/`: `register.ts` registers the six stages; `Home.tsx`,
-  `Projects.tsx`, `project/` (the page and its panels), `Memory.tsx`, `Book.tsx`, `Everywhere.tsx`;
+- `apps/desktop/src/lumen/places/`: `register.ts` registers the stages; `Home.tsx`, `projects/` (the sky: `sky.ts` lays
+  it out, `paint.ts` draws it on one canvas, `SkyPage.tsx` has the names and a button for every star, `Talk.tsx`),
+  `project/` (a project's page and its panels), `athena/`, `monitoring/`, `devices/`; `lumen/interview/Others.tsx`;
   `load.ts` (`useRead`: one daemon read with its states, the last answer kept while a refresh reads);
   `parts.tsx`; the word modules (`project/routineWords.ts`, `appWords.ts`,
   `agentWords.ts`); `places.css`.
@@ -95,8 +112,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 
 - `lumen/places/places.test.tsx` (36 tests): every old hash lands on its home with its title;
   home's projects newest first,
-  its waiting title and Start a project; every project's refusal and retry, an empty project made by
-  name and its refusal; the bar's All projects and the empty rail's Start a project; a missing project;
+  its waiting title and Start a project; the bar's All projects and the empty rail's Start a project; a missing project;
   the name kept when emptied and saved on blur; erasing a busy project refused in plain words; a routine run now, and a
   failed run with its refusal; a fact
   kept, opened and made core; memory's refusal and retry; the book's pages newest first and one opened

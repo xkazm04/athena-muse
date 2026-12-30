@@ -3,10 +3,11 @@
 // next one wakes up out of it and says one sentence in this form. The seat of the one on the stage is empty;
 // touching it keeps her.
 //
-// Which forms there are stands in one list (forms.ts). Nothing here, and no line she says, counts them.
+// Who there is, is known in one place (lumen/athenas/known.ts): the eleven, and whoever else is on this computer.
+// Nothing here, and no line she says, counts them.
 
-import { t } from "../../locale/t";
-import { ALL_FORMS, DEFAULT_FORM, FORMS, isForm, type Chimes } from "../forms";
+import { calledBy, everyone, herald, nameOf, toldOf } from "../../athenas/known";
+import { DEFAULT_FORM, isBuiltIn, isForm, type Chimes } from "../forms";
 import type { AthenaForm } from "../types";
 import type { Deck } from "../view";
 import type { LineId, Meet, StepEnd } from "../talk/meet";
@@ -44,7 +45,10 @@ export const form = (m: Meet) => async (): Promise<StepEnd> => {
     chord: sound.chord,
     later: (ms, f) => m.run.later(ms, () => live && f()),
   };
-  const forms = ALL_FORMS.map((id) => ({ id, name: t(FORMS[id].name) }));
+  const all = everyone();
+  const forms = all.map((id) => ({ id, name: nameOf(id) }));
+  /** What she says of herself: a line she knows by heart, or, of somebody of their own, one that is made now. */
+  const hersIs = (id: AthenaForm) => (isBuiltIn(id) ? m.mouth.speak(`form.${id}` as LineId, { once: true }) : m.mouth.tell(toldOf(id), { once: true }));
   const deck = (): Deck => ({ kind: "seats", forms, chosen: stage.form, tried: wish });
   const show_ = () => live && m.asks.change(deck());
   const until = async (done: () => boolean, ms: number) => {
@@ -67,7 +71,7 @@ export const form = (m: Meet) => async (): Promise<StepEnd> => {
           wish = null;
           show_();
           void m.cast.wear(id);
-          if (!turned) await m.mouth.speak(`form.${id}` as LineId, { once: true });
+          if (!turned) await hersIs(id);
           return back(turned ? 0 : 900);
         }
         wish = id;
@@ -102,13 +106,13 @@ export const form = (m: Meet) => async (): Promise<StepEnd> => {
         if (!live) return;
         left = performance.now();
         show_();
-        FORMS[id].herald(chimes);
+        herald(id, chimes);
         m.run.later(400, () => live && line.hit(w / 2, 12, 40));
         await until(() => gone() || stage.awake > 0.8, 7000);
         if (gone()) return;
         wish = null;
         show_();
-        await m.mouth.speak(`form.${id}` as LineId, { once: true });
+        await hersIs(id);
         return back(900);
       })(),
     );
@@ -119,14 +123,14 @@ export const form = (m: Meet) => async (): Promise<StepEnd> => {
       (async () => {
         round += 1;
         const me = round;
-        for (const id of ALL_FORMS.filter((x) => x !== stage.form)) {
+        for (const id of all.filter((x) => x !== stage.form)) {
           await show(id, false);
           await m.run.real(500);
           if (!live || me !== round) return;
         }
       })(),
     );
-  const beside = (by: number, from = stepped ?? wish ?? stage.form ?? DEFAULT_FORM) => ALL_FORMS[(ALL_FORMS.indexOf(from) + by + ALL_FORMS.length) % ALL_FORMS.length]!;
+  const beside = (by: number, from = stepped ?? wish ?? stage.form ?? DEFAULT_FORM) => all[(Math.max(0, all.indexOf(from)) + by + all.length) % all.length]!;
   const over = (id: string | null) => {
     clearTimeout(ready);
     const next = id !== null && isForm(id) ? id : null;
@@ -150,7 +154,7 @@ export const form = (m: Meet) => async (): Promise<StepEnd> => {
     why: "y.form",
     about: "form",
     deck: deck(),
-    choices: forms.map((f) => ({ id: f.id, words: [f.name] })),
+    choices: all.map((id) => ({ id, words: calledBy(id) })),
     suggested: was,
     lead: 200,
     tried: () => wish ?? stage.form,
@@ -203,7 +207,7 @@ export const form = (m: Meet) => async (): Promise<StepEnd> => {
       return "stay";
     }
     live = true;
-    FORMS[id].herald(chimes);
+    herald(id, chimes);
   }
   const hers = a.by === "her";
   m.her.set("form", id, { hers });

@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import * as api from "../lib/api";
 import { inTurn } from "../lib/cards";
+import { SETUP_SPACE } from "../lib/setup";
 import {
   CORE,
   type AppEvent,
@@ -21,10 +22,12 @@ import {
 } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
 import { gathered, joined, resetJoined } from "../lib/joined";
-import { kept } from "../lib/kept";
+import { alike, kept } from "../lib/kept";
 import { refusal } from "../lumen/locale/said";
+import { forgetEchoes, isEcho } from "../lumen/settings/echo";
 import { t } from "../lumen/locale/t";
 import { notifyFinds, notifyNudge, notifyPaper, notifyUsage } from "../lib/notify";
+import { readShelf } from "../lumen/athenas/shelf";
 import { voiceEvent } from "../lumen/voice/status";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
@@ -87,7 +90,7 @@ interface Data {
   memoryRevs: Record<string, number>;
   /** Counts what may have changed the needs, which are no projects: their list is read again. */
   needsRev: number;
-  /** The last finished turn, numbered so a repeat is new: her book reads its pages again. */
+  /** The last finished turn, numbered so a repeat is new: her page reads its days again. */
   turnDone: { space: string; turn?: string; n: number };
   /** Counts the lines added to the conversation outside any project between turns: the thread on Home reads it
    *  again (`lumen/partner/store.ts`). */
@@ -102,6 +105,8 @@ interface Data {
    *  went: the bar at home reads them again (ADR 0118). */
   waysRev: number;
   friendsRev: number;
+  /** Moves when what is known of a newer version may be another. */
+  updatesRev: number;
   /** Counts each project's `space_changed` events, by project id: what its page read is read again. Its
    *  `updated` alone does not say it: it counts whole seconds, and not all that changes moves it. */
   spaceRevs: Record<string, number>;
@@ -190,6 +195,7 @@ const initial = (): Data => ({
   resynced: 0,
   waysRev: 0,
   friendsRev: 0,
+  updatesRev: 0,
   cardsRev: 0,
   spaceRevs: {},
   appsChanged: { space: "", n: 0 },
@@ -244,6 +250,7 @@ export const useMain = create<MainState>()((set, get) => ({
   },
 
   followSpace: (id) => {
+    if (id === SETUP_SPACE) return Promise.resolve(); // setting up a device is a conversation and no project
     if (id === undefined) every = true;
     else named.add(id);
     return gathered("spaces", () => joined("spaces", readSpaces));
@@ -342,10 +349,12 @@ export const useMain = create<MainState>()((set, get) => ({
       case "resync": {
         // Events were missed (the daemon started again, or this window fell behind, ADR 0084): read
         // again what is held, and move each number a page watches.
+        forgetEchoes();
         set({
           resynced: s.resynced + 1,
           cardsRev: s.cardsRev + 1,
           waysRev: s.waysRev + 1,
+          updatesRev: s.updatesRev + 1,
           friendsRev: s.friendsRev + 1,
           spaceRevs: counted(s.spaceRevs, s.spaces.map((p) => p.id)),
           memoryRev: s.memoryRev + 1,
@@ -364,6 +373,7 @@ export const useMain = create<MainState>()((set, get) => ({
         void s.loadCoreCounts();
         void s.loadSettings();
         void s.loadEngine().catch(gone);
+        void readShelf();
         for (const id of Object.keys(s.sites)) void s.loadSites(id).catch(gone);
         const held = Object.keys(s.routines);
         if (held.length > ONE_BY_ONE) void s.loadEveryRoutine().catch(gone);
@@ -415,26 +425,30 @@ export const useMain = create<MainState>()((set, get) => ({
         if (e.space_id) void s.followSpace(e.space_id);
         break;
       case "engine":
-        set({ waysRev: s.waysRev + 1 });
+        set({ waysRev: s.waysRev + 1, updatesRev: s.updatesRev + 1 });
         if (e.status) set({ engine: e.status });
         else void s.loadEngine().catch(() => undefined);
         // A key saved or removed, or an engine chosen: what Settings can offer has changed.
         void s.loadSettings();
         break;
       case "settings":
-        if (!e.look) set({ waysRev: s.waysRev + 1 });
+        if (!e.look) set({ waysRev: s.waysRev + 1, updatesRev: s.updatesRev + 1 });
         // A look chosen in either window: paint it here too.
         if (e.look) {
-          applyLook(e.look);
           const view = get().settings;
-          if (view) set({ settings: { ...view, look: e.look } });
+          if (view) s.putSettings({ ...view, look: e.look });
+          else applyLook(e.look);
         } else void s.loadSettings();
         break;
       case "usage":
         // Told once by the daemon, about a plan, a budget or a change of account; a changed usage setting
         // says so here too, and Settings' view carries the project limit.
+        // A plan's limits are reckoned with these settings, so the ways are read whoever changed one; whoever changed it
+        // here has the rest already.
         set({ waysRev: s.waysRev + 1 });
         void notifyUsage(e);
+        if (isEcho(e)) break;
+        set({ updatesRev: s.updatesRev + 1 });
         void s.loadSettings();
         break;
       case "friends":
@@ -485,6 +499,9 @@ export const useMain = create<MainState>()((set, get) => ({
       case "voice_session":
         // The voice's state and a ChatGPT session's moments (ADR 0069), for Lumen's voice (ADR 0096).
         voiceEvent(e);
+        break;
+      case "athenas_changed":
+        void readShelf();
         break;
       case "app":
         set({ appsChanged: { space: e.space_id ?? "", n: s.appsChanged.n + 1 } });
@@ -595,8 +612,9 @@ export const useMain = create<MainState>()((set, get) => ({
     }),
 
   putSettings: (view) => {
-    applyLook(view.look);
-    set({ settings: view, settingsProblem: "" });
+    const settings = alike(get().settings, view);
+    applyLook(settings.look);
+    set({ settings, settingsProblem: "" });
   },
 
 }));

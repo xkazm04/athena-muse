@@ -36,6 +36,7 @@ from athena import pictures, routes_mcp, routes_planned, routes_state, routes_tu
 from athena.agents import routes as routes_agents
 from athena.app import Daemon
 from athena.apps import routes as routes_apps
+from athena.athenas import routes as routes_athenas
 from athena.browser import routes as routes_browser
 from athena.buildup import routes as routes_buildup
 from athena.connectors import routes as routes_connectors
@@ -50,6 +51,7 @@ from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
 from athena.links import routes as routes_links
+from athena.makings import routes as routes_makings
 from athena.many import routes as routes_many
 from athena.many.checklist import Checklist
 from athena.needs import asks as need_asks
@@ -65,6 +67,8 @@ from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
 from athena.peer.listener import DEFAULT_PEER_PORT as PEER_PORT
 from athena.people import routes as routes_people
+from athena.portfolio import rounds as portfolio
+from athena.portfolio import routes as routes_portfolio
 from athena.records import routes as routes_records
 from athena.replay import routes as routes_replay
 from athena.report import routes as routes_report
@@ -72,6 +76,8 @@ from athena.routines import routes as routes_routines
 from athena.routines.host import TICK_S, Host
 from athena.runs import routes as routes_runs
 from athena.standing import routes as routes_standing
+from athena.swarm import helping as routes_helping
+from athena.swarm import routes as routes_swarms
 from athena.tidy import routes as routes_tidy
 from athena.tidy import run as tidy
 from athena.tidy.quiet import by_a_person
@@ -122,6 +128,8 @@ async def sweep_memory(daemon: Daemon, every_s: float = SWEEP_EVERY_S) -> None:
             await asyncio.to_thread(daemon.memory.sweep)
         with contextlib.suppress(Exception):
             await asyncio.to_thread(needs.sweep, daemon)
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(daemon.helping.sweep)
 
 
 async def health(_: Request) -> Response:
@@ -148,10 +156,13 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_replay.routes(daemon),
         *routes_needs.routes(daemon),
         *routes_standing.routes(daemon),
+        *routes_portfolio.routes(daemon),  # her readings of the projects, her journal, what she did alone
         *routes_partner.routes(daemon),  # the conversation outside any project
         *routes_openwork.routes(daemon),
         *routes_many.routes(many),
         *routes_runs.routes(daemon),
+        *routes_helping.routes(daemon),  # which paired computers this one works for
+        *routes_swarms.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
         *routes_usage.routes(daemon),  # plan limits, key budgets, Claude accounts (ADR 0071)
@@ -159,6 +170,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
         *routes_lab.routes(daemon),  # ADR 0101: Think lab, a large design from one sentence
         *routes_consult.routes(daemon),  # ADR 0135: a question put to other makers' models
+        *routes_athenas.routes(daemon),  # ADR 0192: Athenas beside the eleven, and the catalogue
+        *routes_makings.routes(daemon),  # ADR 0192: an Athena of one's own, by a recipe
         *routes_develop.routes(daemon),  # ADR 0081, ADR 0094: after delivery, and the Reuse playbooks
         # How a page comes together (COMPOSITION.md): each package serves its own, none until it does.
         *need_asks.routes(daemon),  # panel: a question's own thread
@@ -221,17 +234,15 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             watching = asyncio.create_task(daemon.usage.watch(daemon))
             daemon.awake.watch(daemon)  # the screen and the lid, until it is closed below
             night = asyncio.create_task(daemon.runs.watch())  # agent runs overnight
+            reading = asyncio.create_task(portfolio.watch(daemon))  # how each project stands
             tidying = asyncio.create_task(tidy.watch(daemon, engine))  # her memory, once a day
             try:
                 yield
             finally:
-                for task in (tidying, night):
+                for task in (reading, tidying, night, watching):
                     task.cancel()
                     with contextlib.suppress(asyncio.CancelledError):
                         await task
-                watching.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await watching
                 await running.stop()
         finally:
             for task in (reaper, sweeper):
@@ -250,7 +261,15 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(fill.shutdown, daemon)  # what is in stays, and goes on when asked
             with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.swarms.shutdown)  # its agents here end, and are asked after
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.away.shutdown)  # followed again after the next start
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.helping.shutdown)
+            with contextlib.suppress(Exception):
                 await asyncio.to_thread(pages.shutdown, daemon)  # the writing of a page goes on next time
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.athenas.close)  # those taken away go for good
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.awake.close()  # the computer sleeps again as it always did

@@ -18,6 +18,7 @@ export const GRANT_WORD: Readonly<Record<Grant, MessageKey>> = {
   approve: "settings.devices.grant.approve",
   memory: "settings.devices.grant.memory",
   apps: "settings.devices.grant.apps",
+  work: "settings.devices.grant.work",
 };
 
 const JOIN_WORD: Readonly<Record<string, MessageKey>> = {

@@ -9,7 +9,7 @@ import { Prose } from "../../ui/Prose";
 import { said, titleOf } from "../locale/said";
 import { t, wordsDir } from "../locale/t";
 import { Named } from "../many/named";
-import { stepOf } from "../places/Book";
+import { stepOf } from "../places/steps";
 import { day } from "../places/load";
 import { Remembered } from "../places/Remembered";
 import { Go, Hue, openProject, Refusal } from "../places/parts";

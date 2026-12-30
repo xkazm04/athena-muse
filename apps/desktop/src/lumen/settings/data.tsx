@@ -3,16 +3,15 @@
 // kept, and erasing a project with everything she remembers of it. There is no "erase everything" route:
 // the page says how, in words, rather than offer a button the daemon does not have.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { HoldButton } from "../shell/parts";
 import * as api from "../../lib/api";
-import { EPISODE_DAYS_MAX, TIDY_CALLS_A_DAY, type ExportBundle, type SpaceSummary } from "../../lib/contract";
-import { isClosed, useMain } from "../../main/store";
+import { EPISODE_DAYS_MAX, type ExportBundle, type SpaceSummary } from "../../lib/contract";
+import { useMain } from "../../main/store";
 import { ErasedLeft, useFound } from "../places/parts";
 import { t, wordsDir } from "../locale/t";
-import { useLabSettings } from "./lab";
-import { Field, Glance, Options, Refused, Section, Switch, saveFile } from "./parts";
-import { createRead, useWrites } from "./reads";
+import { Field, Options, Refused, Section, saveFile } from "./parts";
+import { useWrites } from "./reads";
 import type { ItemDef } from "./types";
 
 /** The retention choices, in days; "keep" keeps every exchange. */
@@ -22,69 +21,51 @@ export function useDataItem(): ItemDef {
   const view = useMain((s) => s.settings);
   const problem = useMain((s) => s.settingsProblem);
   const loadSettings = useMain((s) => s.loadSettings);
-  const spaces = useMain((s) => s.spaces);
-  const days = view?.memory?.episode_days;
   return {
     id: "data",
     title: t("settings.data.title"),
-    sub: t("settings.data.sub"),
-    question: t("settings.data.question"),
-    span: 4,
     state: !view ? (problem ? "error" : "loading") : problem ? "partial" : "ready",
     problem,
     retry: () => void loadSettings(),
-    glance: view ? (
-      <Glance
-        figure={
-          <>
-            <b>{t("settings.data.projects", { n: spaces.length })}</b>
-            <small>{days ? t("settings.data.keepsDays", { n: days }) : t("settings.data.keepsAll")}</small>
-          </>
-        }
-        line={view.data_dir ? t("settings.data.onDisk") : t("settings.data.inMemory")}
-      />
-    ) : null,
-    detail: () => <DataDetail />,
     about: () => <DataAbout />,
   };
 }
 
-function DataDetail() {
+export function Folder() {
   const view = useMain((s) => s.settings);
-  const spaces = useMain((s) => s.spaces);
-  const { list, box, foot } = useFound(spaces);
   if (!view) return null;
   return (
-    <>
-      <Section title={t("settings.data.where")} hint={t("settings.data.where.hint")}>
-        {view.data_dir ? <code className="lm-st-code">{view.data_dir}</code> : <p className="lm-st-hint">{t("settings.data.noFolder")}</p>}
-      </Section>
-      <Export />
-      <Retention />
-      <Tidying />
-      <ProjectsMax />
-      <Section title={t("settings.data.erase")} hint={t("settings.data.erase.hint")}>
-        <ErasedLeft />
-        {box}
-        {spaces.length ? (
-          <>
-            <ul className="lm-st-list">
-              {list.map((s) => (
-                <EraseRow key={s.id} space={s} />
-              ))}
-            </ul>
-            {foot}
-          </>
-        ) : (
-          <p className="lm-st-hint">{t("settings.data.noProjects")}</p>
-        )}
-        <p className="lm-st-hint">{t("settings.data.eraseAll")}</p>
-      </Section>
-    </>
+    <Section title={t("settings.data.where")} hint={t("settings.data.where.hint")}>
+      {view.data_dir ? <code className="lm-st-code">{view.data_dir}</code> : <p className="lm-st-hint">{t("settings.data.noFolder")}</p>}
+    </Section>
   );
 }
 
-function Export() {
+export function Erase() {
+  const spaces = useMain((s) => s.spaces);
+  const { list, box, foot } = useFound(spaces);
+  return (
+    <Section title={t("settings.data.erase")} hint={t("settings.data.erase.hint")}>
+      <ErasedLeft />
+      {box}
+      {spaces.length ? (
+        <>
+          <ul className="lm-st-list">
+            {list.map((s) => (
+              <EraseRow key={s.id} space={s} />
+            ))}
+          </ul>
+          {foot}
+        </>
+      ) : (
+        <p className="lm-st-hint">{t("settings.data.noProjects")}</p>
+      )}
+      <p className="lm-st-hint">{t("settings.data.eraseAll")}</p>
+    </Section>
+  );
+}
+
+export function Export() {
   const writes = useWrites();
   const [done, setDone] = useState<ExportBundle["manifest"] | null>(null);
   const take = () =>
@@ -125,7 +106,7 @@ function Export() {
   );
 }
 
-function Retention() {
+export function Retention() {
   const view = useMain((s) => s.settings);
   const putSettings = useMain((s) => s.putSettings);
   const writes = useWrites();
@@ -168,67 +149,6 @@ function Retention() {
         </button>
       </form>
       <Refused reason={writes.refused.days} what={t("settings.data.memory")} />
-    </Section>
-  );
-}
-
-/** Whether she goes over what was said once a day and tidies her memory (ADR 0180), and what it costs at most. */
-function Tidying() {
-  const settings = useLabSettings();
-  const { load } = settings;
-  useEffect(() => void load(), [load]);
-  const writes = useWrites();
-  const on = settings.value?.find((s) => s.key === "memory_tidy")?.value;
-  if (on === undefined) return null;
-  const turn = (next: boolean) => void writes.run("tidy", async () => settings.put(await api.setUsageSetting("memory_tidy", next)));
-  return (
-    <Section title={t("settings.data.tidy")} hint={t("settings.data.tidy.hint", { n: TIDY_CALLS_A_DAY })}>
-      <Switch label={t("settings.data.tidy.on")} on={on === true} busy={writes.busy === "tidy"} onChange={turn} />
-      <Refused reason={writes.refused.tidy} what={t("settings.data.tidy")} />
-    </Section>
-  );
-}
-
-/** The range the daemon takes for `projects_max`. */
-const useLimitRange = createRead(async () => (await api.usageSettings()).find((s) => s.key === "projects_max") ?? null);
-
-/** How many projects may be open at once (the usage setting `projects_max`); closed ones do not count. */
-function ProjectsMax() {
-  const view = useMain((s) => s.settings);
-  const putSettings = useMain((s) => s.putSettings);
-  const spaces = useMain((s) => s.spaces);
-  const range = useLimitRange((s) => s.value);
-  const load = useLimitRange((s) => s.load);
-  const writes = useWrites();
-  const [own, setOwn] = useState("");
-  useEffect(() => void load(), [load]);
-  if (!view) return null;
-  const n = Number(own);
-  const ok = Number.isInteger(n) && n >= (range?.min ?? 1) && n <= (range?.max ?? Infinity);
-  const set = () =>
-    void writes.run("limit", async () => {
-      await api.setUsageSetting("projects_max", n);
-      putSettings(await api.settings());
-      setOwn("");
-    });
-  return (
-    <Section title={t("settings.data.limit")} hint={t("settings.data.limit.hint")}>
-      <p className="lm-st-hint">{t("settings.data.limit.now", { n: spaces.filter((s) => !isClosed(s)).length, max: view.projects_max })}</p>
-      <form
-        className="lm-st-acts"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (ok) set();
-        }}
-      >
-        <Field label={range ? t("settings.data.limit.own", { min: range.min ?? 0, max: range.max ?? 0 }) : t("settings.data.limit")}>
-          {(p) => <input {...p} className="lm-st-input" type="number" inputMode="numeric" min={range?.min} max={range?.max} step={1} value={own} onChange={(e) => setOwn(e.target.value)} />}
-        </Field>
-        <button type="submit" className="lm-btn lm-st-mini" disabled={!ok || writes.busy === "limit"}>
-          {t("settings.data.limit.set")}
-        </button>
-      </form>
-      <Refused reason={writes.refused.limit} what={t("settings.data.limit")} />
     </Section>
   );
 }

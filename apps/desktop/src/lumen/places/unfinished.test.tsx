@@ -78,12 +78,19 @@ beforeEach(() => {
   vi.mocked(api.cards).mockResolvedValue([]);
 });
 
+/** Where a project begins, with the other ways to begin open. */
+async function others() {
+  await open("#start");
+  await click(screen.getByRole("button", { name: "Begin another way" }));
+}
+
 tidy();
 
 describe("build-ups not finished", () => {
-  it("lists them on every project's page with how far each got, resumes one, and is silent when there are none", async () => {
-    await open("#projects");
+  it("lists them where a project begins with how far each got, resumes one, and is silent when there are none", async () => {
+    await others();
     expect(screen.queryByText("Not finished")).toBeNull();
+    expect(screen.queryByRole("button", { name: /not finished/ })).toBeNull();
     cleanup();
 
     const b = read();
@@ -92,7 +99,7 @@ describe("build-ups not finished", () => {
     const ready = read(SENTENCES[1]!);
     fake.rest(ready.id);
     read("Grow the channel", "spc_a"); // a growth belongs to its project, not to this list
-    await open("#projects");
+    await others();
 
     expect(row(RELAY).textContent).toMatch(/1 of \d+ answered · /);
     expect(row(waiting.sentence).textContent).toContain("Still being read");
@@ -102,7 +109,8 @@ describe("build-ups not finished", () => {
     await click(within(row(RELAY)).getByRole("button", { name: /answered/ }));
     expect(window.location.hash).toBe(`#build/${b.id}`);
     await click(await screen.findByRole("button", { name: "Decide for me" }));
-    await go({ view: "projects" });
+    await go({ view: "buildup", id: null });
+    await click(screen.getByRole("button", { name: "Begin another way" }));
     expect(row(RELAY).textContent).toMatch(/2 of \d+ answered/);
   });
 
@@ -127,7 +135,7 @@ describe("build-ups not finished", () => {
 
   it("discards one from the list on a hold, asked for first, saying what goes, and the list follows", async () => {
     const b = read();
-    await open("#projects");
+    await others();
     expect(within(row(RELAY)).queryByRole("button", { name: "Hold to discard" })).toBeNull();
     await offer(within(row(RELAY)));
     expect(within(row(RELAY)).getByText(/Removes the sentence, your answers and the plan/)).toBeTruthy();
@@ -142,7 +150,7 @@ describe("build-ups not finished", () => {
 
   it("says why one could not be discarded, and keeps it", async () => {
     read();
-    await open("#projects");
+    await others();
     vi.mocked(api.abandonBuildUp).mockRejectedValueOnce(new DaemonError(409, "space_busy", "Athena is still reading this; try again when she is done"));
     await offer(within(row(RELAY)));
     await hold(within(row(RELAY)).getByRole("button", { name: "Hold to discard" }));

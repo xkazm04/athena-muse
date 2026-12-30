@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render as mount, screen, within } from "@testi
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
+import { useMain } from "../../../main/store";
 import { back, resetShell, useLayers } from "../../shell/state";
 import { useDeviceApps } from "./apps";
 import { DEVICES_NOW, EMPTY_VIEW, PC_WINDOW, PENDING, PHONE_WINDOW, VIEW, armed, model } from "./fixtures";
@@ -24,6 +25,12 @@ afterEach(() => {
   resetShell();
   useDeviceApps.getState().reset();
   vi.resetAllMocks();
+});
+
+it("leads to the page of the devices", () => {
+  mount(<DevicesDetail model={model()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Open Devices" }));
+  expect(useMain.getState().route).toEqual({ view: "devices" });
 });
 
 describe("the item", () => {

@@ -360,14 +360,14 @@
   block-size: 18px;
   overflow: hidden;
   font-size: var(--lm-fs-meta);
-  line-height: 18px;
+  line-height: calc(18px + var(--fs-grow));
   color: var(--lm-ink3);
 }
 
 [data-lumen] .jr-then > span {
   flex: none;
   margin-inline-end: 4px;
-  font: 500 var(--lm-fs-label) / 18px var(--lm-mono);
+  font: 500 var(--lm-fs-label) / calc(18px + var(--fs-grow)) var(--lm-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--lm-ink4);
@@ -1386,7 +1386,7 @@
   padding-block-start: 8px;
   border-block-start: 1px dashed color-mix(in oklab, var(--lm-bp-line) 40%, transparent);
   font-size: var(--lm-fs-label);
-  line-height: 18px;
+  line-height: calc(18px + var(--fs-grow));
   color: var(--lm-bp-key);
 }
 

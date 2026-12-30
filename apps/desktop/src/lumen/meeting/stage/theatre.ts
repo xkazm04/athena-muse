@@ -2,6 +2,9 @@
 // there. A card can be missing, it can drop out after sleep or with a new driver, and a being can break. Then she is
 // not there, `have` says why, and everything else goes on. When the card comes back, so does she.
 
+import { lightFor, placeFor } from "../../athenas/known";
+import { standOf, troubled } from "../../athenas/shelf";
+import { isBuiltIn } from "../forms";
 import type { AthenaForm, Box, Light, Part, PictureOf, Sheet, StageGoals, VoiceNow } from "../types";
 import { type Body, beingsFor } from "./beings";
 import { rowPitch, toWorld, type View } from "./camera";
@@ -10,7 +13,7 @@ import type { Gl } from "./card";
 import { COLOURS } from "./colours";
 import type { Gaze } from "./gaze";
 import { type Layer, type Lying, Painter } from "./painter";
-import { lyingOf, lyingThrough, PLACE_OF } from "./places";
+import { lyingOf, lyingThrough } from "./places";
 import { keyWord } from "./relief-word";
 import { Reliefs, sheetOf } from "./reliefs";
 import type { Moment } from "./signals";
@@ -98,7 +101,7 @@ export class Theatre {
         load: (form, kind) => this.maker?.load(form, kind) ?? Promise.reject(new Error(NO_CARD)),
       },
       light,
-      (form, e) => console.warn(`${form} left the stage:`, e),
+      (form, e) => this.left_(form, e),
     );
     const farewell = farewells.get(canvas);
     clearTimeout(farewell?.timer);
@@ -152,7 +155,12 @@ export class Theatre {
     for (const go of this.waiting.splice(0)) go();
     const who = this.wanted;
     this.wanted = null;
-    if (who) this.cast.wear(who, { show: 0, calm: this.calm });
+    if (!who) return;
+    const back = () => this.wear(who, 0);
+    const { light } = this.cast;
+    if (lightFor(who, light) === light) back();
+    // she has no form for this light: she is asked for in the one she has, and then stands in a window of it
+    else this.have(who).then(back, () => {});
   };
 
   /** There is a graphics card to draw with. */
@@ -164,14 +172,43 @@ export class Theatre {
   }
 
   fetch(form: AthenaForm, light?: Light): Promise<void> {
-    return this.cast.fetch(form, light);
+    return this.cast.fetch(form, lightFor(form, light ?? this.cast.light));
   }
   async have(form: AthenaForm, light?: Light): Promise<void> {
     if (!this.painter && this.gl?.isContextLost()) {
       await Promise.race([new Promise<void>((go) => this.waiting.push(go)), new Promise<void>((go) => setTimeout(go, PATIENCE_MS))]);
     }
     if (!this.painter) throw new Error(NO_CARD);
-    await this.cast.have(form, light);
+    try {
+      await this.cast.have(form, lightFor(form, light ?? this.cast.light));
+      this.instead.delete(form);
+    } catch (e) {
+      const { who } = standOf(form);
+      // whoever stands there stays, and whoever asked hears why
+      if (who === form || this.cast.form !== null) throw e;
+      await this.cast.have(who, light);
+      this.instead.set(form, who);
+    }
+  }
+  /** Nobody stood there, and she who was asked for could not be had: this one comes in her place, so that a stage is
+   *  never empty because of a package (ADR 0192). */
+  private readonly instead = new Map<AthenaForm, AthenaForm>();
+
+  wear(form: AthenaForm, show: number): void {
+    this.cast.wear(this.instead.get(form) ?? form, { show, calm: this.calm });
+  }
+
+  /** She broke while she stood there. One of the eleven leaves the page without her; for a package the other one
+   *  comes. */
+  private left_(form: AthenaForm, e: Error): void {
+    console.warn(`${form} left the stage:`, e);
+    if (isBuiltIn(form) || this.gl?.isContextLost()) return;
+    troubled(form, "broken");
+    if (this.cast.form !== null) return;
+    this.have(form).then(
+      () => this.wear(form, 0),
+      () => {},
+    );
   }
 
   light(light: Light, now: boolean): void {
@@ -210,7 +247,8 @@ export class Theatre {
   lying(form: AthenaForm, view: View, hx: number, breath: number): Lying {
     const body = this.through && this.cast.person?.form === form ? this.cast.person.body : null;
     if (body) return lyingThrough(body.sign, view, breath);
-    return lyingOf(PLACE_OF[form], view, hx, breath, this.string, this.foot || PLACE_OF[form].line?.night || 0, this.near);
+    const place = placeFor(form);
+    return lyingOf(place, view, hx, breath, this.string, this.foot || place.line?.night || 0, this.near);
   }
 
   /** Nobody is there, nothing changes by itself, and the ground lies as it should around the string at this height. */
@@ -278,7 +316,7 @@ export class Theatre {
     if (done) painter.picture(done);
     if (!this.reliefs.busy) this.risen = Math.min(1, this.risen + dt * 2.5);
     const { form, person } = this.cast;
-    const place = form && PLACE_OF[form];
+    const place = form ? placeFor(form) : null;
     const show = Math.min(1, now.s.show);
     const oval = place?.circle && person?.body ? 1 - Math.min(1, person.body.waking.wake * 4) * Math.min(1, show * 2) : 1;
     const near = ease(this.cast.turning ? 5 : 20, dt);
@@ -292,7 +330,7 @@ export class Theatre {
     const { person, body, share, change, quiet } = role;
     const { form, apart } = person;
     const { ratio } = this.size_;
-    const place = PLACE_OF[form];
+    const place = placeFor(form);
     const lying = this.lying(form, now.view, now.s.hx, now.gaze.breath).map((v) => v * ratio) as unknown as Lying;
     const words = now.s.veil > 0.05 ? this.wordsOn(now.words) : null;
     const layer: Layer = {

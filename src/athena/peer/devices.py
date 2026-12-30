@@ -15,7 +15,10 @@ Every refusal is ``{ok: false, error, reason, detail}``: ``error`` is the word a
     ``link`` ``{state, since, evidence}``],
     pending: [{pairing_id, name, kind, requested_grants, expires_at, pair_back, address,
     replaces}], beacon: {on, url}, overlay: {state}, listener: {up, address, port, error},
-    joining: [{join_id, address, name, state, expires_at}]}``. Absent values are ``null``.
+    joining: [{join_id, address, name, state, expires_at}],
+    setup: {phase, why, why_code}}``. Absent values are ``null``. ``setup`` is ``null`` until the setup
+    conversation was opened here; its ``phase`` is the hello's word, or ``failed``, and then ``why`` says
+    in plain words what did not come about.
 ``PUT /devices/self`` ``{name}``
     Rename this device.
 ``POST /devices/pairing`` ``{kind}``
@@ -86,7 +89,7 @@ def devices(host: PeerHost) -> Reply:
         "peers": [_peer(host, row) for row in host.registry.rows()],
         "pending": [host.pending_view(record) for record in host.pairings.pending()],
         "beacon": {"on": host.beacon, "url": f"{base}/m/" if host.beacon and base else None},
-        "overlay": {"state": host.overlay().state},
+        "overlay": {"state": host.overlay(told=True).state},
         "listener": {
             "up": bound is not None,
             "address": bound[0] if bound else None,
@@ -94,6 +97,7 @@ def devices(host: PeerHost) -> Reply:
             "error": host.bind_error,
         },
         "joining": host.join_views(),
+        "setup": host.setup_view(),
     }
 
 

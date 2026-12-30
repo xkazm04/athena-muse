@@ -63,3 +63,32 @@ def test_a_page_before_no_turn_of_this_conversation_is_refused(daemon: Daemon) -
     for turn in ("turn_nothing", daemon.conversation.list(other)[0]["id"]):
         refused = client.get("/conversation", params={"space_id": space, "before": turn})
         assert refused.status_code == 404
+
+
+def test_a_day_is_read_across_every_conversation(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> None:
+    space = daemon.spaces.create({"name": "Taxes"})["id"]
+    client = TestClient(create_app(daemon, TOKEN), headers={"Authorization": f"Bearer {TOKEN}"})
+
+    def talk(where: str, asked: str, given: str, words: str) -> None:
+        q = daemon.conversation.append(where, "person", words)
+        a = daemon.conversation.append(where, "athena", "re " + words, answers=q["id"])
+        for turn, at in ((q, asked), (a, given)):
+            daemon.store.run("UPDATE turns SET created = ? WHERE id = ?", (at, turn["id"]))
+
+    talk(space, "2026-05-01T20:59:59Z", "2026-05-01T21:00:20Z", "late")
+    talk("", "2026-05-01T21:00:00Z", "2026-05-01T21:00:09Z", "first")
+    talk(space, "2026-05-02T20:59:58Z", "2026-05-02T21:03:00Z", "last")
+    talk("", "2026-05-02T21:00:00Z", "2026-05-02T21:00:09Z", "next")
+    day = {"since": "2026-05-01T23:00:00+02:00", "until": "2026-05-02T21:00:00Z"}
+
+    everywhere = client.get("/conversation", params={**day, "everywhere": "1"}).json()
+    assert [t["text"] for t in everywhere["turns"]] == ["first", "re first", "last", "re last"]
+    assert "earlier" not in everywhere
+    inside = client.get("/conversation", params={**day, "space_id": space}).json()["turns"]
+    assert [t["text"] for t in inside] == ["last", "re last"]
+    assert client.get("/conversation", params={**day, "until": "soon"}).status_code == 400
+    assert client.get("/conversation", params={**day, "everywhere": "yes"}).status_code == 400
+
+    monkeypatch.setattr(routes_state, "CONVERSATION_LIMIT", 3)
+    cut = client.get("/conversation", params={**day, "everywhere": "1"}).json()
+    assert [t["text"] for t in cut["turns"]] == ["last", "re last"] and cut["earlier"] == 1

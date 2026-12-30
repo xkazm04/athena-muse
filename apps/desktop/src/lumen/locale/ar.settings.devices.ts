@@ -7,6 +7,9 @@ import type { ArEntry } from "./entry";
 export const settingsDevices = {
   // the item
   "settings.devices.title": "الأجهزة",
+  "settings.devices.page": "كلها على خط واحد",
+  "settings.devices.page.hint": "تُظهر صفحة الأجهزة حال كل جهاز، وفيها تُعدّ Athena الجهاز الجديد معك.",
+  "settings.devices.page.open": "افتح الأجهزة",
   "settings.devices.sub": "هذا الحاسوب والأجهزة المقترنة به",
   "settings.devices.question": "ما الأجهزة التي تتشارك Athena نفسها؟",
   "settings.devices.thisComputer": "هذا الحاسوب",
@@ -61,6 +64,7 @@ export const settingsDevices = {
   "settings.devices.grant.approve": "الرد على طلبات الموافقة",
   "settings.devices.grant.memory": "مشاركة الذاكرة",
   "settings.devices.grant.apps": "استخدام التطبيقات التي يتيحها هذا الحاسوب",
+  "settings.devices.grant.work": "إرسال عمل إلى هذا الحاسوب، للمشاريع التي توافق عليها",
   "settings.devices.join.pending": "بانتظار موافقة الشخص هناك",
   "settings.devices.join.claimed": "قُبل هناك؛ وتلزم موافقتك هنا",
   "settings.devices.join.declined": "رُفض هناك",
@@ -129,6 +133,10 @@ export const settingsDevices = {
   "settings.devices.f.changed": "آخر تغيير {when}",
   "settings.devices.f.lastSeen": "آخر ظهور",
   "settings.devices.f.may": "المسموح به",
+  "settings.devices.f.work": "يرسل عملًا لـ",
+  "settings.devices.work.reading": "تُقرأ المشاريع…",
+  "settings.devices.work.none": "لا مشروع بعد. توافق في المشروع نفسه، في «طريقة عملها».",
+  "settings.devices.work.unread": "تعذّرت قراءتها: {names}",
   "settings.devices.f.nothing": "لا شيء",
   "settings.devices.f.memory": "الذاكرة",
   "settings.devices.f.network": "الشبكة الخاصة",

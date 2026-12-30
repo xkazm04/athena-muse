@@ -34,6 +34,9 @@ from athena.contracts import (
     PartSourceKind,
     Profile,
     ProfileEvidence,
+    ProfileExpertise,
+    ProfileHorizon,
+    ProfileRecurrence,
     Question,
 )
 from athena.engine import Engine, EngineError
@@ -62,6 +65,12 @@ PROJECT_FACTS = 20
 PROJECT_FACT_CHARS = 240
 PROJECT_SCHEDULES = 12
 
+
+def _of(literal: Any) -> str:
+    """The values the door takes, as the schema names them: what it refuses it must have been told."""
+    return " | ".join(typing.get_args(literal))
+
+
 _SCHEMA = f"""{{
   "reading": "one or two plain sentences to the person: what you understood",
   "heard": [{{"what": "a fact they told, by its name", "value": "its day, sum or number, as they said it"}}],
@@ -70,9 +79,9 @@ _SCHEMA = f"""{{
   "request": "the request as you restate it, in the person's terms",
   "domain": "plain words, like Money & tax",
   "profile": {{"stakes": 0-3, "reversibility": 0-2, "unknowns": 0-2, "parties": 0-3, "sensitivity": 0-2,
-    "recurrence": "one_off | recurring | ongoing", "horizon": "hours | weeks | months",
-    "expertise": "novice | practitioner | expert", "evidence": ["the dominant first, of:
-      {" | ".join(typing.get_args(ProfileEvidence))}"]}},
+    "recurrence": "{_of(ProfileRecurrence)}", "horizon": "{_of(ProfileHorizon)}",
+    "expertise": "{_of(ProfileExpertise)}",
+    "evidence": ["one or more of {_of(ProfileEvidence)}: the dominant first, each once"]}},
   "intake": "{" | ".join(rules.INTAKES)}",
   "archetype": "{" | ".join(rules.ARCHETYPES)}",
   "questions": [{{"id": "goal", "module": "{" | ".join(rules.MODULES)}",

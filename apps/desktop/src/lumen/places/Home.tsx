@@ -1,7 +1,7 @@
 // Home as panels (ADR 0099, ADR 0119), kept beside the living homes (home/Home.tsx): where the window lands with no
 // project open. The conversation outside any project stands first, and what is typed or said here goes into it
 // (docs/features/partner.md). Beside it the projects and what waits on the person's signature; below, the needs not
-// kept yet, her book, what she knows everywhere and the other pages. A need starts from the button under
+// kept yet, Athena's days, what she knows of the person and the other pages. A need starts from the button under
 // one of her replies (docs/features/needs.md); "Start a project" still opens the build-up (`#start`).
 
 import { useEffect, useMemo } from "react";
@@ -73,7 +73,6 @@ export function HomePanels() {
 
   const open = useMemo(() => spaces.filter((s) => !isClosed(s)).sort(byUse), [spaces]);
   const recent = open.slice(0, HOME_PROJECTS);
-  const activeName = spaces.find((s) => s.id === active)?.name ?? "";
   const byId = (id: string) => spaces.find((s) => s.id === id)?.name ?? t("places.core");
 
   const projects: PanelDef = {
@@ -156,9 +155,9 @@ export function HomePanels() {
     ) : null,
   };
 
-  const book: PanelDef = {
-    id: "book",
-    title: t("places.book"),
+  const days: PanelDef = {
+    id: "days",
+    title: t("brand.name"),
     span: 4,
     focusable: false,
     state: "ready",
@@ -166,11 +165,11 @@ export function HomePanels() {
       <div className="lm-pl-stack">
         <div className="lm-pl-figrow" data-line="">
           <span className="lm-pl-meta" title={ledger ? costWords(ledger.totals) : undefined}>
-            {ledger ? t("places.home.book.cost", { n: ledger.totals.calls, cost: billedWords(ledger.totals) }) : ""}
+            {ledger ? t("places.home.athena.cost", { n: ledger.totals.calls, cost: billedWords(ledger.totals) }) : ""}
           </span>
-          <Go to={{ view: "athena" }} label={t("places.home.book.open")} />
+          <Go to={{ view: "athena", in: "days" }} label={t("places.home.athena.open")} />
         </div>
-        <ClampLine text={activeName ? t("places.home.book.line", { name: activeName }) : t("places.home.book.none")} />
+        <ClampLine text={t("places.home.athena.line")} />
       </div>
     ),
   };
@@ -185,7 +184,7 @@ export function HomePanels() {
       <div className="lm-pl-stack">
         <div className="lm-pl-figrow">
           <span className="lm-figure">{coreCounts ? coreCounts.facts : ""}</span>
-          <Go to={{ view: "core" }} label={t("places.home.memory.open")} />
+          <Go to={{ view: "athena", in: "you" }} label={t("places.home.memory.open")} />
         </div>
         <ClampLine text={coreCounts ? t("places.home.memory.line", { facts: coreCounts.facts, episodes: coreCounts.episodes }) : t("places.home.memory.unknown")} />
       </div>
@@ -210,13 +209,15 @@ export function HomePanels() {
     ),
   };
 
-  return <PanelGrid panels={[talk, projects, waiting, quiet, book, memory, elsewhere]} label={t("places.home.panels")} />;
+  return <PanelGrid panels={[talk, projects, waiting, quiet, days, memory, elsewhere]} label={t("places.home.panels")} />;
 }
 
 /** What a project holds, in a word: its facts, or, with none (a project kept from a need remembers none),
- *  the records it keeps. A design in Think lab holds areas, which this list does not count: it says what it is. */
+ *  the records it keeps. A design in Think lab holds areas, which this list does not count: it says what it is,
+ *  and so does an Athena who is being made. */
 function heldWord(project: SpaceSummary): string {
   if (project.lab) return t("lab.title");
+  if (project.making) return t("making.held");
   const { facts, records = 0 } = project.counts;
   return !facts && records ? t("places.projects.records", { n: records }) : t("places.projects.facts", { n: facts });
 }

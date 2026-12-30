@@ -3,10 +3,11 @@
 English needs no line, so an English turn's instructions are exactly what they were. Under Arabic, one
 section of her instructions asks for Modern Standard Arabic, with names kept in Latin script and Western
 digits, as the app sets its own words. It is read from Settings each time instructions are built, so a
-change holds from her next call. Three calls carry it, the ones whose words the person reads: a chat turn
-(`turn._frame`), the build-up's plan and its reading of the person's own words (`buildup/reading.py`), and
-the report's arrangement (`report/compose.py`). A JSON answer keeps its keys, ids and option values as its
-schema gives them; only the words the person reads change language.
+change holds from her next call. The calls whose words the person reads carry it, each asking here for itself.
+Eighteen places do: a chat turn, a meeting, a need's answer and a page of her journal answer in words
+(`reply_lines`); the build-up, a need's overview, threads and details, the roadmap, a consult, the report and
+the reading of a project answer in JSON (`json_lines`). A JSON answer keeps its keys, ids and option values as
+its schema gives them; only the words the person reads change language.
 
 A twin is never told: it writes to other people in the person's own voice and language, learned from
 their examples (`twins/voice.py`), whatever language the app is in.

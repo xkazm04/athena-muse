@@ -1,0 +1,1250 @@
+/* Settings (ADR 0197): the question on the line, the answer under it, and everything by name. It has the window for
+ * itself as Home has: the frame carries `data-home`, so Home's ground, bar and sizes hold here too. What can be changed
+ * is the person's and amber; what is said about it is hers and cool. */
+
+[data-lumen] .lm-set {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-in);
+  overflow: hidden;
+  color: var(--lm-mt-ink);
+  --set-edge: max(44px, 5.2vw);
+  --set-dock: 118px;
+  --set-bar: 66px;
+  --set-names: 16.5rem;
+  --set-hair: color-mix(in srgb, var(--lm-mt-cool) 16%, transparent);
+  --lm-fs-set-ask: clamp(var(--fs-2xl), calc(4.9vh + var(--fs-grow)), calc(var(--fs-2xl) + 14px));
+  --lm-fs-set-map: clamp(var(--lm-fs-lead), calc(1.85vh + var(--fs-grow)), calc(var(--lm-fs-lead) + 4px));
+  --lm-fs-set-name: clamp(calc(var(--fs-xl) + 2px), calc(3.8vh + var(--fs-grow)), calc(var(--fs-2xl) + 6px));
+  --set-amber: color-mix(in srgb, var(--lm-mt-you) 58%, transparent);
+
+  font-size: var(--lm-fs-read);
+  line-height: 1.45;
+}
+
+/* The entrance moves it, and what is moved holds its absolute parts: without a size of its own the map would find no room
+ * and come rolled up. */
+[data-lumen] .lm-set-ask {
+  position: absolute;
+  inset: 0;
+}
+
+@media (max-height: 820px) {
+  [data-lumen] .lm-set {
+    --set-dock: 110px;
+    --set-bar: 58px;
+  }
+}
+
+[data-lumen] .lm-set :is(h2, h3, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+[data-lumen] .lm-set button {
+  text-align: start;
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s,
+    opacity 0.2s;
+}
+
+[data-lumen] .lm-set-line {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--ly);
+  block-size: 1.5px;
+  translate: 0 -50%;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14% 86%, transparent);
+  opacity: 0.8;
+  transition:
+    inset-block-start 0.62s var(--lm-home-ease),
+    opacity 0.5s;
+}
+
+[data-lumen] .lm-set[data-there] .lm-set-line {
+  opacity: 0;
+}
+
+/* ---------- a control, changed where it stands ---------- */
+
+[data-lumen] .lm-set-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 2px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.2;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-flag i {
+  position: relative;
+  flex: none;
+  inline-size: 40px;
+  block-size: 22px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-faint);
+}
+
+[data-lumen] .lm-set-flag i::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: 5px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--lm-mt-dim);
+  transition:
+    inset-inline-start 0.24s var(--lm-home-ease),
+    background-color 0.2s;
+}
+
+[data-lumen] .lm-set-flag[aria-checked="true"] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-flag[aria-checked="true"] i {
+  box-shadow: inset 0 0 0 1.5px var(--set-amber);
+}
+
+[data-lumen] .lm-set-flag[aria-checked="true"] i::after {
+  inset-inline-start: 23px;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-flag:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 2px;
+}
+
+[data-lumen] .lm-set-choices [role="radio"] {
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.25;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-choices [role="radio"]:hover:not(:disabled) {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-choices [role="radio"][aria-checked="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--set-amber);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-choices [role="radio"]:disabled {
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-set-choices small {
+  display: block;
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+/* with room for it each choice says what it means */
+[data-lumen] .lm-set-choices[data-wide] > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
+  gap: 6px;
+  margin-inline-start: -16px;
+}
+
+/* only names: they need less */
+[data-lumen] .lm-set-choices[data-wide][data-bare] > div {
+  grid-template-columns: repeat(auto-fit, minmax(6em, 1fr));
+}
+
+[data-lumen] .lm-set-choices[data-wide] {
+  align-self: stretch;
+}
+
+[data-lumen] .lm-set-choices[data-wide] [role="radio"] {
+  padding: 13px 16px;
+  border-radius: 18px;
+  font-size: var(--lm-fs-home-say);
+  letter-spacing: -0.012em;
+}
+
+[data-lumen] .lm-set-choices[data-wide] small {
+  margin-block-start: 3px;
+  font-size: var(--lm-fs-read);
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-set-amount[data-wide] {
+  align-self: stretch;
+}
+
+[data-lumen] .lm-set-amount > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+[data-lumen] .lm-set-amount button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-amount button:hover:not(:disabled) {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-amount button:disabled {
+  opacity: 0.35;
+}
+
+/* a plus out of two strokes, and a minus out of one */
+[data-lumen] .lm-set-amount button i {
+  inline-size: 13px;
+  block-size: 13px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1.75px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.75px 100% no-repeat;
+}
+
+[data-lumen] .lm-set-amount button i[data-less] {
+  background: linear-gradient(currentColor, currentColor) center / 100% 1.75px no-repeat;
+}
+
+[data-lumen] .lm-set-amount input[type="text"] {
+  field-sizing: content;
+  min-inline-size: 3.2em;
+  max-inline-size: 13em;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: 470 var(--lm-fs-lead) / 1.25 var(--lm-sans);
+  text-align: center;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-amount input[type="text"]:hover {
+  background: var(--lm-mt-glass);
+}
+
+[data-lumen] .lm-set-amount input[type="text"]:focus {
+  outline: none;
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-set-amount > small {
+  display: block;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-amount > small[role="alert"] {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-set-amount input[type="range"] {
+  display: block;
+  appearance: none;
+  inline-size: min(27em, 100%);
+  block-size: 30px;
+  margin: 6px 0 0;
+  background: none;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-set-amount input[type="range"]::-webkit-slider-runnable-track {
+  block-size: 2px;
+  background: linear-gradient(90deg, var(--lm-mt-you) var(--at), var(--lm-mt-faint) var(--at));
+}
+
+[data-lumen] .lm-set-amount input[type="range"]:dir(rtl)::-webkit-slider-runnable-track {
+  background: linear-gradient(270deg, var(--lm-mt-you) var(--at), var(--lm-mt-faint) var(--at));
+}
+
+[data-lumen] .lm-set-amount input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 18px;
+  block-size: 18px;
+  margin-block-start: -8px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 0 4px var(--lm-mt-bg);
+}
+
+/* it leads to a view of its own */
+[data-lumen] .lm-set-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: 100%;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.25;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-go:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-set-chev {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-block-start: 1.75px solid currentColor;
+  border-inline-end: 1.75px solid currentColor;
+  rotate: 45deg;
+}
+
+[data-lumen] .lm-set-chev:dir(rtl) {
+  rotate: -45deg;
+}
+
+[data-lumen] .lm-set-chev[data-down],
+[data-lumen] .lm-set-chev[data-down]:dir(rtl) {
+  rotate: 135deg;
+}
+
+[data-lumen] [aria-expanded="true"] > .lm-set-chev[data-down] {
+  rotate: -45deg;
+}
+
+[data-lumen] .lm-set-chev[data-back] {
+  rotate: 225deg;
+}
+
+[data-lumen] .lm-set-chev[data-back]:dir(rtl) {
+  rotate: 135deg;
+}
+
+/* only told: nothing here can be pressed */
+[data-lumen] .lm-set-fact {
+  padding: 7px 13px;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-ink);
+}
+
+/* a light among the choices, as its colours */
+[data-lumen] .lm-set-choices .lm-st-sw {
+  display: inline-block;
+  margin-inline-end: 10px;
+  vertical-align: -0.12em;
+}
+
+[data-lumen] .lm-set-usual {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] :is(.lm-set-usual, .lm-set-now p, .lm-set-unread) button {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-set-usual, .lm-set-now p, .lm-set-unread) button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-set-refusal {
+  max-inline-size: 44em;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-refusal b {
+  font-weight: 540;
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-set-do {
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: var(--lm-mt-you);
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  line-height: 1.2;
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-set-do:hover {
+  background: color-mix(in srgb, var(--lm-mt-you) 88%, var(--lm-mt-hot));
+}
+
+/* ---------- a row, and the rows of one matter ---------- */
+
+[data-lumen] .lm-set-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 28px;
+  min-block-size: 50px;
+  padding-block: 5px;
+}
+
+/* a name stands beside its choices, not beside what is said under them */
+[data-lumen] .lm-set-row[data-way="choice"] {
+  align-items: start;
+}
+
+[data-lumen] .lm-set-row[data-way="choice"] .lm-set-row__what {
+  padding-block-start: 7px;
+}
+
+[data-lumen] .lm-set-row__what {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+[data-lumen] .lm-set-row__what b {
+  font-size: var(--lm-fs-lead);
+  font-weight: 430;
+  line-height: 1.35;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-row__what small {
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-row__what small[data-needs] {
+  color: var(--lm-mt-you);
+}
+
+/* ---------- the whole view over the page ---------- */
+
+[data-lumen] .lm-set-whole {
+  position: absolute;
+  inset-block: var(--set-bar) var(--set-dock);
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  animation: lm-set-comes 0.4s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-set-whole > header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  align-items: baseline;
+  gap: 2px 22px;
+  block-size: calc(var(--ly) - var(--set-bar));
+  padding-block-end: 13px;
+  padding-inline: var(--set-edge) calc(var(--set-edge) + 15vw);
+  text-shadow: var(--lm-home-halo);
+}
+
+[data-lumen] .lm-set-whole h2 {
+  font-size: var(--lm-fs-set-name);
+  font-weight: 430;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-set-whole h2:focus {
+  outline: none;
+}
+
+[data-lumen] .lm-set-whole > header > p {
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-set-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: -14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.2;
+  text-shadow: none;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-back:hover {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-whole__body {
+  flex: 1;
+  min-block-size: 0;
+  padding-inline: var(--set-edge);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(transparent, var(--lm-mask) 18px calc(100% - 34px), transparent);
+}
+
+[data-lumen] .lm-set-one {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  max-inline-size: 64em;
+  padding-block: 30px 44px;
+}
+
+@keyframes lm-set-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- an item's own control, in this page's letters and light ---------- */
+
+[data-lumen] .lm-set-panel {
+  --lm-fs-label: var(--lm-fs-body);
+  --lm-fs-meta: var(--lm-fs-body);
+  --lm-fs-ui: var(--lm-fs-lead);
+  --lm-a1: var(--lm-mt-you);
+  --lm-ink: var(--lm-mt-ink);
+  --lm-ink2: var(--lm-mt-dim);
+  --lm-ink3: var(--lm-mt-dim);
+  --lm-line: var(--set-hair);
+  --lm-wash: transparent;
+  --lm-heading: inherit;
+
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-set-panel .lm-st-sec > h3 {
+  font: 470 var(--lm-fs-lead) / 1.35 var(--lm-sans);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-set-panel .lm-st-opt {
+  border-color: transparent;
+  border-radius: 14px;
+}
+
+[data-lumen] .lm-set-panel .lm-st-item {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+[data-lumen] .lm-set-panel .lm-st-item + .lm-st-item {
+  border-block-start: 1px solid var(--set-hair);
+}
+
+/* which one it is now: its name is the person's */
+[data-lumen] .lm-set-panel .lm-st-item[data-current] .lm-st-item__words b {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen][data-stage="settings"] .lm-set-panel .lm-btn {
+  border-radius: 999px;
+}
+
+[data-lumen][data-stage="settings"] .lm-set-panel .lm-btn[data-primary] {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-set-panel :is(.lm-st-state, .lm-st-tag) {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+/* ---------- what could not be read ---------- */
+
+[data-lumen] .lm-set-unread {
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-ink);
+}
+
+/* ---------- the question ---------- */
+
+[data-lumen] .lm-set-ask > form {
+  position: absolute;
+  inset-block-end: calc(100% - var(--ly));
+  inset-inline: var(--set-edge) 26vw;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+  align-items: end;
+  gap: 0 14px;
+  text-shadow: var(--lm-home-halo);
+}
+
+[data-lumen] .lm-set-ask > form > p {
+  grid-column: 1 / -1;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.4;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-set-ask > form > input {
+  field-sizing: content;
+  min-inline-size: 2em;
+  max-inline-size: 100%;
+  padding: 2px 0 10px;
+  border: 0;
+  background: none;
+  font: 400 var(--lm-fs-set-ask) / 1.25 var(--lm-sans);
+  letter-spacing: -0.024em;
+  color: var(--lm-mt-you);
+  caret-color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-ask > form > input::placeholder {
+  opacity: 1;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-set-ask > form > input:focus {
+  outline: none;
+}
+
+[data-lumen] .lm-set-ask > form > button {
+  margin-block-end: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-ask > form > button:hover {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-ask__under {
+  position: absolute;
+  inset-block: calc(var(--ly) + 12px) var(--set-dock);
+  inset-inline: var(--set-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* with the page it comes in the page's own entrance, once; back from a part nothing else brings it */
+[data-lumen] .lm-set-ask[data-back] > .lm-set-ask__under {
+  animation: lm-set-comes 0.4s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-set-say {
+  margin-inline-start: -9px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-say button {
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-say button:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-set-now {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 40px;
+}
+
+[data-lumen] .lm-set-now li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+[data-lumen] .lm-set-now small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-cool);
+}
+
+/* a bead: full for what waits for the person, a ring for what is only told */
+[data-lumen] .lm-set-now small::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-set-now :is([data-kind="todo"], [data-kind="missing"]) small {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-now :is([data-kind="todo"], [data-kind="missing"]) small::before {
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--lm-mt-you) 50%, transparent);
+}
+
+[data-lumen] .lm-set-now li > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  font-size: var(--lm-fs-home-say);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+[data-lumen] .lm-set-now li > button b {
+  font-weight: 430;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-now li > button span {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-now li > button:hover b {
+  color: var(--lm-mt-hot);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+[data-lumen] .lm-set-now p {
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-dim);
+}
+
+/* everything by name: six threads, and a bead on each for what stands together. The rest is told when it is pointed at */
+[data-lumen] .lm-set-map {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: clamp(2px, 1.1vh, 12px);
+  min-block-size: 0;
+  margin-block: auto;
+  /* the light around a bead is not cut off */
+  margin-inline: -18px;
+  padding-inline: 18px;
+  padding-block: 6px 2.2em;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-set-map section {
+  display: grid;
+  flex: none;
+  grid-template-columns: var(--set-names) minmax(0, 1fr);
+  align-items: start;
+  font-size: var(--lm-fs-set-map);
+}
+
+[data-lumen] .lm-set-map b {
+  font-weight: 480;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-map button {
+  padding-block: 11px 3px;
+  line-height: 1.3;
+}
+
+[data-lumen] .lm-set-map ul {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* the thread runs over the names, from the first bead on, and is lost in the dark after the last */
+[data-lumen] .lm-set-map li {
+  position: relative;
+  padding-inline-end: 30px;
+  background: linear-gradient(var(--set-hair), var(--set-hair)) 0 5px / 100% 1px no-repeat;
+}
+
+[data-lumen] .lm-set-map li:last-child {
+  flex: 1;
+  background-image: linear-gradient(90deg, var(--set-hair), transparent 70%);
+}
+
+[data-lumen] .lm-set-map li:last-child:dir(rtl) {
+  background-image: linear-gradient(270deg, var(--set-hair), transparent 70%);
+}
+
+[data-lumen] .lm-set-map li button {
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-map li button::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 0;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+  box-shadow: 0 0 0 3px var(--lm-mt-bg);
+  transition:
+    scale 0.25s var(--lm-home-ease),
+    background-color 0.2s;
+}
+
+[data-lumen] .lm-set-map li[data-s="own"] button::before {
+  background: var(--lm-mt-bg);
+  box-shadow:
+    inset 0 0 0 1.75px var(--lm-mt-you),
+    0 0 0 3px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-set-map li[data-s="needs"] button {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-map li[data-s="needs"] button::before {
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 14px 3px var(--set-amber);
+}
+
+[data-lumen] .lm-set-map button:is(:hover, :focus-visible),
+[data-lumen] .lm-set-map button:is(:hover, :focus-visible) b {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-set-map li button:is(:hover, :focus-visible)::before {
+  scale: 1.5;
+}
+
+/* what is behind the name that is pointed at */
+[data-lumen] .lm-set-map > p {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: calc(18px + var(--set-names)) 18px;
+  font-size: var(--lm-fs-read);
+  line-height: 1.5;
+  color: var(--lm-mt-cool);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+[data-lumen] .lm-set-map > p[data-told] {
+  opacity: 1;
+}
+
+[data-lumen] .lm-set-map[data-fit="close"] {
+  gap: 0;
+  padding-block-end: 1.7em;
+}
+
+[data-lumen] .lm-set-map[data-fit="close"] button {
+  padding-block: 10px 0;
+  line-height: 1.22;
+}
+
+/* no room for six threads: the names stand in a row, and the one that is pointed at unrolls under them */
+[data-lumen] .lm-set-map:is([data-fit="rolled"], [data-lit]) {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(6, auto);
+  justify-content: space-between;
+  gap: 0 18px;
+  margin-block: auto;
+}
+
+[data-lumen] .lm-set-map[data-fit="rolled"] section {
+  display: contents;
+}
+
+[data-lumen] .lm-set-map[data-fit="rolled"] > p {
+  inset-inline: 18px;
+}
+
+[data-lumen] .lm-set-map[data-fit="rolled"] section > button {
+  grid-row: 1;
+  padding-block: 4px 8px;
+  font-size: var(--lm-fs-lead);
+}
+
+[data-lumen] .lm-set-map[data-fit="rolled"] section:not([data-here]) b {
+  font-weight: 430;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-map[data-fit="rolled"] section > button:hover b {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-set-map[data-fit="rolled"] ul {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-set-map[data-fit="rolled"] section:not([data-here]) ul {
+  display: none;
+}
+
+/* an answer needs the room: only the six names, and how much of what fits is where */
+[data-lumen] .lm-set-map[data-lit] {
+  padding-block: 9px 0;
+  border-block-start: 1px solid var(--set-hair);
+}
+
+[data-lumen] .lm-set-map[data-lit] section {
+  display: block;
+}
+
+[data-lumen] .lm-set-map[data-lit] section > button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  padding-block: 0;
+}
+
+[data-lumen] .lm-set-map[data-lit] section > button span {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-map[data-lit] section:not([data-fits]) b {
+  font-weight: 430;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-map ul[hidden] {
+  display: none;
+}
+
+/* the answer: the best one, ready to be changed, and what else was meant perhaps */
+[data-lumen] .lm-set-found {
+  display: grid;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: start;
+  flex: 1;
+  gap: 0 64px;
+  min-block-size: 0;
+  /* what is around a chosen thing is not cut off where the words begin */
+  margin-inline: -18px;
+  padding-inline: 18px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(var(--lm-mask) calc(100% - 22px), transparent);
+}
+
+/* what stands in the same part: whoever asked nearly right finds the right one here */
+[data-lumen] .lm-set-near {
+  grid-column: 1 / -1;
+  padding-block: 10px 22px;
+  border-block-start: 1px solid var(--set-hair);
+  animation: lm-set-hangs 0.4s 0.06s var(--lm-home-ease) backwards;
+}
+
+/* ---------- the parts of a group, one of them open ---------- */
+
+[data-lumen] .lm-set-parts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 30px;
+  margin-block-start: 8px;
+  padding-inline: var(--set-edge);
+}
+
+[data-lumen] .lm-set-parts button {
+  position: relative;
+  padding-block: 7px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.3;
+}
+
+/* a part's name, in the row and over what is in it: dim, and lit in both places for the one that was pressed */
+[data-lumen] .lm-set-parts button,
+[data-lumen] .lm-set-part > h3 {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-parts button:is(:hover, [aria-selected="true"]),
+[data-lumen] .lm-set-part[data-here] > h3 {
+  color: var(--lm-mt-hot);
+}
+
+/* the open one is underlined by a hair of light */
+[data-lumen] .lm-set-parts button::after,
+[data-lumen] .lm-set-part[data-here] > h3::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline: 0;
+  block-size: 1.5px;
+  background: var(--lm-mt-cool);
+  opacity: 0;
+  scale: 0.2 1;
+  transition:
+    opacity 0.2s,
+    scale 0.3s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-set-parts [aria-selected="true"]::after,
+[data-lumen] .lm-set-part[data-here] > h3::after {
+  opacity: 1;
+  scale: 1 1;
+}
+
+/* a bead before its name, as on the page: full for what waits, a ring for what is not as she comes */
+[data-lumen] .lm-set-parts button[data-s]::before {
+  content: "";
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: 9px;
+  border-radius: 50%;
+  vertical-align: 0.09em;
+  box-shadow: inset 0 0 0 1.75px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-parts button[data-s="needs"]::before {
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-part {
+  container-type: inline-size;
+  padding-block: 16px 18px;
+  animation: lm-set-comes 0.3s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-set-part > h3 {
+  position: relative;
+  inline-size: fit-content;
+  margin-block-end: 6px;
+  padding-block-end: 7px;
+  font-size: var(--lm-fs-lead);
+  font-weight: 470;
+}
+
+[data-lumen] .lm-set-part + .lm-set-part {
+  border-block-start: 1px solid var(--set-hair);
+}
+
+/* what the address asked for */
+[data-lumen] .lm-set-row[data-told] b {
+  animation: lm-set-told 2.4s ease-out backwards;
+}
+
+@keyframes lm-set-told {
+  from {
+    color: var(--lm-mt-you);
+  }
+}
+
+[data-lumen] .lm-set-about {
+  inline-size: 100%;
+  max-inline-size: 46em;
+  margin-block-start: 22px;
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-about > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 6px;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-set-about > button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-set-about > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 8px 12px;
+  animation: lm-set-comes 0.3s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-set-near h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding-block: 2px 2px;
+  font-size: var(--lm-fs-lead);
+  font-weight: 470;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-set-near h3 button {
+  font-size: var(--lm-fs-read);
+  font-weight: 430;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-near h3 button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-set-best {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 12px 18px;
+  animation: lm-set-hangs 0.34s var(--lm-home-ease) backwards;
+}
+
+@keyframes lm-set-hangs {
+  from {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+}
+
+[data-lumen] .lm-set[data-low] .lm-set-best {
+  gap: 9px;
+  padding-block: 8px 12px;
+}
+
+/* nothing fits: she is asked, and the whole map stays under it to look in */
+[data-lumen] .lm-set-none {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 48px;
+}
+
+[data-lumen] .lm-set-best h2 {
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 450;
+  line-height: 1.2;
+  letter-spacing: -0.016em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-set-best > p {
+  margin-block-start: -9px;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-set-also {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-block: 16px 14px;
+}
+
+[data-lumen] .lm-set-also h3 {
+  font-size: var(--lm-fs-read);
+  font-weight: 430;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-set-also li button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  padding-block: 5px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.3;
+}
+
+[data-lumen] .lm-set-also b {
+  font-weight: 430;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-set-also span {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-set-also li button:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+[data-lumen] .lm-set-also > p {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-set-her {
+  margin-block-start: 4px;
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-set-her:hover {
+  color: var(--lm-mt-hot);
+}
+
+/* two columns, read down the first and then down the second; each control right after its words */
+[data-lumen] :is(.lm-set-part, .lm-set-near) .lm-set-rows {
+  display: grid;
+  grid-template: repeat(var(--rows), auto) / repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 0 56px;
+}
+
+[data-lumen] :is(.lm-set-part, .lm-set-near) .lm-set-row {
+  grid-template-columns: minmax(0, 22em) minmax(0, 1fr);
+  gap: 2px 16px;
+}
+
+/* measured in letters, so larger letters come to one column by themselves */
+@container (max-width: 62em) {
+  [data-lumen] :is(.lm-set-part, .lm-set-near) .lm-set-rows {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-set-ask[data-back] > .lm-set-ask__under, .lm-set-whole, .lm-set-best, .lm-set-part, .lm-set-near, .lm-set-row[data-told] b, .lm-set-about > div) {
+    animation: none;
+  }
+
+  [data-lumen] :is(.lm-set button, .lm-set-line, .lm-set-map li button::before, .lm-set-map > p, .lm-set-flag i::after, .lm-set-parts button::after) {
+    transition: none;
+  }
+}

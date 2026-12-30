@@ -6,20 +6,19 @@
 import { useEffect, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { ConnectBody, Connection, ConnectorKind } from "../../lib/contract";
-import { comma } from "../locale/format";
 import { wordsOf } from "../locale/said";
 import { t, type MessageKey } from "../locale/t";
 import { Brand, Glyph } from "../setup/marks";
-import { Field, Glance, Refused, Section, when } from "./parts";
+import { Field, Refused, when } from "./parts";
 import { createRead, panelState, useWrites } from "./reads";
-import type { ItemDef, Standing } from "./types";
+import type { ItemDef } from "./types";
 
 export const useConnections = createRead(async () => {
   const list = await api.connections();
   return Array.isArray(list) ? list : [];
 });
 
-const NAME: Record<ConnectorKind, MessageKey> = {
+export const NAME: Record<ConnectorKind, MessageKey> = {
   gmail: "settings.accounts.gmail",
   notion: "settings.accounts.notion",
   outlook: "settings.accounts.outlook",
@@ -33,7 +32,7 @@ const HOW: Record<ConnectorKind, MessageKey> = {
   slack: "settings.accounts.how.slack",
   whatsapp: "settings.accounts.how.whatsapp",
 };
-const STATUS: Record<Connection["status"], [MessageKey, "good" | "warn" | undefined]> = {
+export const STATUS: Record<Connection["status"], [MessageKey, "good" | "warn" | undefined]> = {
   connected: ["settings.accounts.connected", "good"],
   needs_sign_in: ["settings.accounts.needsSignIn", "warn"],
   disconnected: ["settings.accounts.disconnected", undefined],
@@ -46,85 +45,41 @@ function Mark({ kind }: { kind: ConnectorKind }) {
   return Glyph.layers;
 }
 
-export function accountsStanding(list: readonly Connection[] | null): Standing | undefined {
-  if (!list) return undefined;
-  if (list.some((c) => c.status === "needs_sign_in" || c.problem)) return "missing";
-  return list.some((c) => c.status === "connected") ? "done" : "todo";
-}
-
 export function useAccountsItem(): ItemDef {
   const r = useConnections();
   useEffect(() => {
     if (r.state === "idle") void useConnections.getState().load();
   }, [r.state]);
-  const list = r.value;
-  const on = list?.filter((c) => c.status === "connected").length ?? 0;
-  const lapsed = list?.filter((c) => c.status === "needs_sign_in") ?? [];
   return {
     id: "accounts",
     title: t("settings.accounts.title"),
-    sub: t("settings.accounts.sub"),
-    question: t("settings.accounts.question"),
-    span: 3,
     state: panelState(r),
     problem: r.problem,
     retry: () => void useConnections.getState().load(),
-    standing: accountsStanding(list),
-    glance: list ? (
-      <Glance
-        figure={
-          <span className="lm-st-marks">
-            {list.map((c) => (
-              <span key={c.kind} className="lm-st-mark" data-on={c.status === "connected" ? "" : undefined} data-warn={c.status === "needs_sign_in" ? "" : undefined} title={t(NAME[c.kind])}>
-                <Mark kind={c.kind} />
-              </span>
-            ))}
-          </span>
-        }
-        line={
-          lapsed.length
-            ? t("settings.accounts.lapsed", { names: lapsed.map((c) => t(NAME[c.kind])).join(comma()) })
-            : on
-              ? t("settings.accounts.some", { n: on, of: list.length })
-              : t("settings.accounts.none")
-        }
-      />
-    ) : null,
-    detail: () => <AccountsDetail />,
     about: () => <AccountsAbout />,
   };
 }
 
-function AccountsDetail() {
-  const list = useConnections((r) => r.value);
-  if (!list) return null;
+/** WhatsApp has nothing to connect to, and says why. */
+export function WhatsAppRow() {
   return (
-    <>
-      <Section title={t("settings.accounts.list")} hint={t("settings.accounts.list.hint")}>
-        <ul className="lm-st-list">
-          {list.map((c) => (
-            <AccountRow key={c.kind} c={c} />
-          ))}
-          <li className="lm-st-item" data-blocked="">
-            <span className="lm-st-mark">
-              <Mark kind="whatsapp" />
-            </span>
-            <span className="lm-st-item__words">
-              <b>
-                {t(NAME.whatsapp)}
-                <span className="lm-st-state">{t("settings.accounts.nothing")}</span>
-              </b>
-              <small>{t(HOW.whatsapp)}</small>
-            </span>
-            <span />
-          </li>
-        </ul>
-      </Section>
-    </>
+    <li className="lm-st-item" data-blocked="">
+      <span className="lm-st-mark">
+        <Mark kind="whatsapp" />
+      </span>
+      <span className="lm-st-item__words">
+        <b>
+          {t(NAME.whatsapp)}
+          <span className="lm-st-state">{t("settings.accounts.nothing")}</span>
+        </b>
+        <small>{t(HOW.whatsapp)}</small>
+      </span>
+      <span />
+    </li>
   );
 }
 
-function AccountRow({ c }: { c: Connection }) {
+export function AccountRow({ c }: { c: Connection }) {
   const writes = useWrites();
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);

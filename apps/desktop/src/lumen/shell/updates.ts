@@ -35,7 +35,7 @@ const mirror = createMirror<UpdateView>({
   now: () => Date.now(),
   rereadMinMs: 5000,
   // it moves with `usage` (a look was made, or a setting of it changed) and with `settings` (Local-only)
-  follow: () => (moved) => useMain.subscribe((s, was) => s.waysRev !== was.waysRev && moved()),
+  follow: () => (moved) => useMain.subscribe((s, was) => s.updatesRev !== was.updatesRev && moved()),
 });
 
 /** Holds the reading for as long as something shows it. */

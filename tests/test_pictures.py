@@ -280,7 +280,7 @@ def test_a_generated_picture_may_be_larger_than_a_pages_and_as_large_as_the_pers
     Params(disk.settings).set("pictures_generated_bytes_max", 1)
     assert why_not_drawn(disk, need) == ("pictures.generate.not_kept", False)
     codex.data = SVG
-    assert why_not_drawn(disk, need) == ("pictures.generate.not_kept", False)
+    assert why_not_drawn(disk, need) == ("pictures.generate.nothing", False)
 
 
 def test_why_nothing_was_drawn_is_told_with_what_changes_it(

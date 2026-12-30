@@ -19,6 +19,7 @@ import { useHer } from "../her/store";
 import { LIGHT_OF } from "../meeting/lights";
 import type { Box } from "../meeting/types";
 import { useLumen } from "../shell/api";
+import { useUnfinished } from "../places/unfinished";
 import { say } from "../shell/words";
 import { Talk, type Step, type Turn } from "../talk";
 import { canRead } from "../voice/readout";
@@ -26,6 +27,7 @@ import { Beside } from "./Beside";
 import { useCourse } from "./course";
 import { Ears, putWords } from "./Ears";
 import { useTalkHere } from "./here";
+import { Others } from "./Others";
 import { Paper } from "./Paper";
 import { Room } from "./Room";
 import { turnsOf } from "./steps";
@@ -216,6 +218,8 @@ export function Begin({ grows }: { grows?: { id: string; name: string } }) {
   const [line, setLine] = useState(LINE);
   const [high, onWords] = useWords();
   const [problem, setProblem] = useState<{ reason: string; planned: boolean } | null>(null);
+  const unfinished = useUnfinished(!grows);
+  const [others, setOthers] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const live = useRef(true);
   useEffect(() => {
@@ -264,7 +268,21 @@ export function Begin({ grows }: { grows?: { id: string; name: string } }) {
           </>
         }
         beside={null}
-        ways={null}
+        ways={
+          grows ? null : (
+            <>
+              {unfinished.items.length ? (
+                <button type="button" data-yours="" onClick={() => setOthers(true)}>
+                  {t("interview.others.unfinished", { n: unfinished.items.length })}
+                </button>
+              ) : null}
+              <button type="button" onClick={() => setOthers(true)}>
+                {t("interview.others")}
+              </button>
+            </>
+          )
+        }
+        whole={others ? <Others unfinished={unfinished} onClose={() => setOthers(false)} /> : null}
       />
     </div>
   );

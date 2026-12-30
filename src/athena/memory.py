@@ -22,6 +22,7 @@ who asks for it (`ended`).
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import sqlite3
 from collections.abc import Callable, Collection, Mapping, Sequence
@@ -30,7 +31,16 @@ from datetime import UTC, datetime, timedelta
 from itertools import zip_longest
 from typing import Any, cast
 
-from athena import clock, copies, memory_find, memory_past, memory_scrub, memory_unread, recall_terms
+from athena import (
+    clock,
+    copies,
+    memory_find,
+    memory_past,
+    memory_scrub,
+    memory_told,
+    memory_unread,
+    recall_terms,
+)
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -149,6 +159,19 @@ class Scope:
             return f"{alias}.space_id = ?", (self.space_id,)
         core = f"({shared} AND ({alias}.about = ? OR ({for_all})))"
         return f"({alias}.space_id = ? OR {core})", (self.space_id, self.space_id)
+
+
+@dataclass(frozen=True)
+class Look:
+    """What a page of memory is narrowed to (`Memory.page`): `words`, all of which are in it; kept from
+    `since` until before `until`, as the wire writes a time; before the row `before`; and `everywhere`, in
+    core and every project at once."""
+
+    words: str = ""
+    before: str | None = None
+    since: str | None = None
+    until: str | None = None
+    everywhere: bool = False
 
 
 def line(text: str) -> str:
@@ -701,32 +724,78 @@ class Memory:
         marks = ",".join("?" * len(ids))
         return self._store.query(f"SELECT text FROM memory WHERE id IN ({marks})", tuple(ids)) if ids else []
 
-    def page(self, space_id: str, kind: MemoryKind | None, limit: int) -> MemoryPage:
+    def page(
+        self, space_id: str, kind: MemoryKind | None, limit: int, look: Look | None = None
+    ) -> MemoryPage:
         """Exactly this space's memory (core's when ""), newest first. With its facts: those that hold always
-        here, core's before a project's own, how much room is left for more, and what held before each."""
-        where, params = "space_id = ?", [space_id]
-        if kind is not None:
-            where += " AND kind = ?"
-            params.append(kind)
+        here, core's before a project's own, how much room is left for more, and what held before each. `look`
+        narrows the rows and `total` alike; with `everywhere` nothing that belongs to one space is told."""
+        look = look or Look()
+        where, params = self._looked(space_id, kind, look)
         with self._store.tx() as db:  # one snapshot for the rows and the total
+            after, more = "", []
+            if look.before is not None:
+                after = " AND (m.created, m.rowid) < (SELECT created, rowid FROM memory WHERE id = ?)"
+                more = [look.before]
+                if not self._store.query("SELECT 1 FROM memory WHERE id = ?", (look.before,)):
+                    raise ApiError("unknown_ref", "no such memory")
             rows = self._store.query(
-                f"SELECT * FROM memory WHERE {where} ORDER BY created DESC, rowid DESC LIMIT ?",
-                (*params, limit),
+                f"SELECT m.* FROM memory m WHERE {where}{after}"
+                " ORDER BY m.created DESC, m.rowid DESC LIMIT ?",
+                (*params, *more, limit),
             )
-            total = self._store.query(f"SELECT COUNT(*) AS n FROM memory WHERE {where}", tuple(params))[0][
+            total = self._store.query(f"SELECT COUNT(*) AS n FROM memory m WHERE {where}", tuple(params))[0][
                 "n"
             ]
             out: MemoryPage = {"rows": [_row(r) for r in rows], "showing": len(rows), "total": total}
             if kind != "episode":
-                out["standing"] = self.standing(space_id)
-                out["room"] = self.always_room(space_id)
-                shown = [*out["rows"], *out["standing"]]
+                if not look.everywhere:
+                    out["standing"] = self.standing(space_id)
+                    out["room"] = self.always_room(space_id)
+                shown = [*out["rows"], *out.get("standing", [])]
                 before = memory_past.last(db, {r["id"] for r in shown if r["kind"] == "fact"})
                 for row in shown:
                     if (was := before.get(row["id"])) is not None:
                         since = was["edited"] or was["created"]
                         row["was"] = {"line": line(was["text"]), "since": since, "until": was["ended"]}
         return out
+
+    def _looked(self, space_id: str, kind: MemoryKind | None, look: Look) -> tuple[str, list[Any]]:
+        """The condition of a page on `memory m`, and its parameters. Every word asked for is in a row it
+        finds, whole or as the beginning of a longer one."""
+        where: list[str] = ["1"]
+        params: list[Any] = []
+        if not look.everywhere:
+            where.append("m.space_id = ?")
+            params.append(space_id)
+        if kind is not None:
+            where.append("m.kind = ?")
+            params.append(kind)
+        for bound, sign in ((look.since, ">="), (look.until, "<")):
+            if bound is not None:
+                where.append(f"m.created {sign} ?")
+                params.append(bound)
+        if asked := " ".join(look.words.split()):
+            terms = recall_terms.terms(asked)
+            within, held = " AND ".join(where), tuple(params)
+            if not terms:  # a letter or a word too common for the index: read as it is typed
+                return f"{within} AND instr(lower(m.text), lower(?)) > 0", [*params, asked]
+            if self._store.fts:
+                found, words = (
+                    "m.rowid IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?)",
+                    [recall_terms.match_all(terms)],
+                )
+            else:
+                likes = [recall_terms.likes([t]) for t in terms]
+                found = " AND ".join(f"({' OR '.join('lower(m.text) LIKE ?' for _ in ps)})" for ps in likes)
+                words = [p for ps in likes for p in ps]
+            marked: list[str] = []
+            if any(recall_terms.is_arabic(t.word) for t in terms):
+                rows = self._marked(within, held, terms, set())
+                marked = [r["id"] for r in rows if recall_terms.score(r["text"], terms) == len(terms)]
+            where.append(f"({found} OR m.id IN (SELECT value FROM json_each(?)))")
+            params += [*words, json.dumps(marked)]
+        return " AND ".join(where), params
 
     def get(self, mem_id: str) -> MemoryRow:
         """ApiError("unknown_ref") when absent."""
@@ -929,13 +998,18 @@ class Memory:
         this computer restored) becomes this computer's own. A personal row never left, so it has none."""
         _withdrawn(db, row, why, _stamp(self._now()))
 
-    def _trash(self, db: sqlite3.Connection, mem_id: str, *, mark: bool = True) -> ForgottenRow:
+    def _trash(
+        self, db: sqlite3.Connection, mem_id: str, *, mark: bool = True, cleared: bool = False
+    ) -> ForgottenRow:
         """Moves a row into the trash in the open transaction. The delete trigger drops it from the
         index, so recall stops finding it at once. A core row is marked deleted for paired devices
-        unless `mark` is False (a paired device's marker is being applied)."""
-        if mark:
-            row = db.execute("SELECT * FROM memory WHERE id = ?", (mem_id,)).fetchone()
-            if row is not None:
+        unless `mark` is False (a paired device's marker is being applied). `cleared`: with every other
+        exchange of its project, so what she wrote out of it stays (`memory_told`)."""
+        row = db.execute("SELECT * FROM memory WHERE id = ?", (mem_id,)).fetchone()
+        if row is not None:
+            if not cleared:
+                memory_told.tell(self._store, db, row)
+            if mark:
                 self._mark(db, row, "deleted")
         gone = db.execute("SELECT * FROM memory WHERE id = ? AND kind = 'fact'", (mem_id,)).fetchone()
         if gone is not None:
@@ -943,9 +1017,9 @@ class Memory:
         now = self._now()
         until = now + timedelta(seconds=MEMORY_UNDO_S)
         db.execute(
-            f"INSERT OR REPLACE INTO memory_trash({_COLUMNS}, at, deleted, until) "
-            f"SELECT {_COLUMNS}, rowid, ?, ? FROM memory WHERE id = ?",
-            (_stamp(now), _stamp(until), mem_id),
+            f"INSERT OR REPLACE INTO memory_trash({_COLUMNS}, at, deleted, until, did) "
+            f"SELECT {_COLUMNS}, rowid, ?, ?, ? FROM memory WHERE id = ?",
+            (_stamp(now), _stamp(until), memory_told.CLEARED if cleared else None, mem_id),
         )
         db.execute("DELETE FROM memory WHERE id = ?", (mem_id,))
         return _forgotten(db.execute("SELECT * FROM memory_trash WHERE id = ?", (mem_id,)).fetchone())
@@ -962,6 +1036,8 @@ class Memory:
             if row["text"] == clean:
                 return _row(row)
             self._mark(db, row, "corrected")
+            memory_told.tell(self._store, db, row)
+            memory_told.gone(db, [row], _stamp(self._now()))
             if row["kind"] == "fact":
                 memory_unread.never(db, row, now_iso())
             db.execute("UPDATE memory SET text = ?, edited = ? WHERE id = ?", (clean, now_iso(), mem_id))
@@ -979,6 +1055,16 @@ class Memory:
             if said is not None:
                 out["exchange"] = self._trash(db, said["id"])["id"]
             return out
+
+    def clear_exchanges(self, space_id: str) -> list[str]:
+        """Every exchange of a project goes into the trash together, the newest first, as when it is
+        delivered; their ids. Only her recall of them ends: what she wrote out of them stays."""
+        with self._store.tx() as db:
+            rows = db.execute(
+                "SELECT id FROM memory WHERE space_id = ? AND kind = 'episode' ORDER BY rowid DESC",
+                (space_id,),
+            ).fetchall()
+            return [self._trash(db, r["id"], cleared=True)["id"] for r in rows]
 
     def forgotten(self, space_id: str) -> list[ForgottenRow]:
         """Exactly this space's deleted memories that can still be restored, last deleted first."""
@@ -1009,6 +1095,7 @@ class Memory:
         """The person wants these words here: a marker withdrawing them, this computer's or a peer's, is no
         longer served, and one offered again is not applied (ADR 0052). A marker for words an edit replaced
         stands."""
+        memory_told.tell(self._store, db, row)
         db.execute(
             "UPDATE memory_marks SET restored = ? WHERE id = ? AND sha256 = ?",
             (_stamp(self._now()), row["id"], memory_sha(row["text"])),
@@ -1085,9 +1172,10 @@ class Memory:
         """Ends what the person's rules say has ended: deleted memories past their undo window (their
         ids are kept, no words, so a paired device cannot bring them back) and exchanges older than
         the retention setting. Never a fact. The copies of their words that cards, receipts and the
-        conversation's lines hold go with them (`memory_scrub`). When it ended any, the log is checkpointed
-        and emptied (ADR 0058) and the copy made before an upgrade goes: with secure delete on, the words are
-        then in no byte of the database's files."""
+        conversation's lines hold go with them (`memory_scrub`), and with a deleted one what she wrote out of
+        it (`memory_told`). When it ended any, the log is checkpointed and emptied (ADR 0058) and the copy
+        made before an upgrade goes: with secure delete on, the words are then in no byte of the database's
+        files."""
         now = _stamp(self._now())
         days = self._settings.episode_days()
         with self._store.tx() as db:
@@ -1096,12 +1184,19 @@ class Memory:
                 (now, now),
             )
             went = db.execute(
-                "SELECT id, text, card_id FROM memory_trash WHERE until <= ?", (now,)
+                "SELECT t.id, t.text, t.card_id, t.turn_id, t.did, m.id AS same FROM memory_trash t"
+                " LEFT JOIN memory m ON m.id = t.now_id AND m.text = t.text WHERE t.until <= ?",
+                (now,),
             ).fetchall()
             past = memory_past.drop(db, [r["id"] for r in went])
             db.executemany(
                 "INSERT OR IGNORE INTO memory_gone(id, gone) VALUES (?, ?)", [(r["id"], now) for r in past]
             )
+            for r in went:
+                if r["same"] is not None:
+                    memory_told.renamed(db, r["id"], r["same"])
+            forgotten = [r for r in went if r["same"] is None and r["did"] != memory_told.CLEARED]
+            memory_told.gone(db, [*forgotten, *past], now)
             went += past
             trash = db.execute("DELETE FROM memory_trash WHERE until <= ?", (now,)).rowcount
             episodes = 0

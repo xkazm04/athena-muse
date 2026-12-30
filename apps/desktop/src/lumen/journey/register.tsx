@@ -2,6 +2,7 @@
 // question kinds each intake brings. A project (or a later track) registers its own kinds and archetypes
 // the same way, by name (registry.ts).
 
+import { PAGES } from "../shell/pages";
 import { registerStage } from "../shell/registry";
 import { Canvas } from "./archetypes/Canvas";
 import { Flow } from "./archetypes/Flow";
@@ -20,7 +21,7 @@ import "./journey.css";
 let done = false;
 
 export function registerBuildStage(): void {
-  registerStage({ key: "build", Component: BuildStage, blueprint: "key" });
+  registerStage({ key: "build", ...PAGES.build, Component: BuildStage });
   if (done) return;
   done = true;
   // An interview keeps the center column with wings; the other four need the panel's width for material.

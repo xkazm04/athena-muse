@@ -6,6 +6,9 @@ import type { Entry } from "./entry";
 export const settingsDevices = {
   // the item
   "settings.devices.title": "Devices",
+  "settings.devices.page": "All of them on one line",
+  "settings.devices.page.hint": "The page Devices shows how each one is, and Athena sets up a new one with you there.",
+  "settings.devices.page.open": "Open Devices",
   "settings.devices.sub": "This computer and the ones it pairs with",
   "settings.devices.question": "Which devices share this Athena?",
   "settings.devices.thisComputer": "This computer",
@@ -37,6 +40,7 @@ export const settingsDevices = {
   "settings.devices.grant.approve": "answer approvals",
   "settings.devices.grant.memory": "share memory",
   "settings.devices.grant.apps": "use the apps this computer offers",
+  "settings.devices.grant.work": "send this computer work, for the projects where you agree",
   "settings.devices.join.pending": "waiting for the person there to approve",
   "settings.devices.join.claimed": "let in; approve it back here",
   "settings.devices.join.declined": "declined there",
@@ -84,6 +88,10 @@ export const settingsDevices = {
   "settings.devices.f.changed": "changed {when}",
   "settings.devices.f.lastSeen": "Last seen",
   "settings.devices.f.may": "May",
+  "settings.devices.f.work": "May send work for",
+  "settings.devices.work.reading": "Reading the projects…",
+  "settings.devices.work.none": "No project yet. You agree in the project, in How she works.",
+  "settings.devices.work.unread": "Could not be read: {names}",
   "settings.devices.f.nothing": "nothing",
   "settings.devices.f.memory": "Memory",
   "settings.devices.f.network": "Private network",

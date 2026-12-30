@@ -12,6 +12,7 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from athena import contracts
 from athena.contracts import (
     ASKS_CEILING,
     OPTIONS_CEILING,
@@ -131,6 +132,39 @@ CATALOGUE: tuple[Param, ...] = (
         "hours",
     ),
     Param("run_max_minutes", "One agent run lasts at most", "number", 30.0, 5, 180, "minutes"),
+    # Swarms (docs/concepts/swarms). The defaults are guesses until a real swarm was measured.
+    Param("swarm_workers", "Agents of a swarm at once on this computer", "number", 3.0, 1, 8, "agents"),
+    Param("swarm_tries", "Try one piece of a swarm this often, at most", "number", 3.0, 1, 8, "tries"),
+    Param("swarm_attempts_max", "Agents that may try one piece at once", "number", 3.0, 1, 4, "agents"),
+    Param("swarm_tokens_max", "One swarm may use at most", "number", 20.0, 1, 500, "million tokens"),
+    Param(
+        "swarm_try_tokens",
+        "Set aside for one agent of a swarm before any of them has ended",
+        "number",
+        2.0,
+        0.1,
+        50,
+        "million tokens",
+    ),
+    Param("swarm_minutes_max", "One swarm works at most", "number", 480.0, 15, 2880, "minutes"),
+    Param(
+        "swarm_lost_minutes",
+        "Give a piece to someone else when its computer is silent for",
+        "number",
+        10.0,
+        2,
+        120,
+        "minutes",
+    ),
+    Param(
+        "swarm_bundle_mb",
+        "Take at most this much code from a paired computer",
+        "number",
+        512.0,
+        8,
+        4096,
+        "MB",
+    ),
     Param(
         "run_tail_lines",
         "Keep this many of the last lines a failed check or setup command printed",
@@ -256,6 +290,24 @@ CATALOGUE: tuple[Param, ...] = (
     Param(
         "pictures_generated_max", "Generated pictures for one item, at most", "number", 4.0, 0, 8, "pictures"
     ),
+    # Drawing for a person's own Athena, and on their own OpenAI key (ADR 0192): read by pictures/.
+    Param("pictures_at_once", "Pictures drawn at the same time, at most", "number", 4.0, 1, 6, "pictures"),
+    Param(
+        "pictures_openai_month_max",
+        "Spend on pictures on your OpenAI key in a month, at most; 0 for never",
+        "number",
+        5.0,
+        0,
+        100,
+        "USD",
+    ),
+    Param(
+        "pictures_openai_quality",
+        "How finely a picture is drawn on your OpenAI key; finer costs more",
+        "choice",
+        "high",
+        choices=("low", "medium", "high", "xhigh", "max"),
+    ),
     Param("overview_thread", "Draw the page's overview beside its parts", "flag", True),
     Param("listings_max", "Similar listings an overview shows, at most", "number", 12.0, 1, 30, "listings"),
     # Think lab (ADR 0101, think-lab.md): read by lab/think.py, lab/lookup.py and lab/drawing.py.
@@ -301,6 +353,58 @@ CATALOGUE: tuple[Param, ...] = (
     # A question put to other makers' models (ADR 0135, consult.md): read by consult/seats.py and run.py.
     Param("consult_seats", "Makers asked about one question, at most", "number", 3.0, 1, 5, "makers"),
     Param("consult_wait_s", "Wait for another maker's answer this long", "number", 90.0, 20, 600, "seconds"),
+    # Setting up the person's devices (ADR 0017): read by peer/setup.py.
+    Param(
+        "setup_wait_min",
+        "Say that installing or signing in to the private network failed when it is not done after",
+        "number",
+        10.0,
+        2,
+        60,
+        "minutes",
+    ),
+    # How the projects stand in her reading (ADR 0197): read by athena/portfolio/.
+    Param("portfolio_on", "Read your projects by herself, to say how each one stands", "flag", True),
+    Param(
+        "portfolio_quiet_min",
+        "Read a project once it has been quiet for",
+        "number",
+        30.0,
+        5,
+        1440,
+        "minutes",
+    ),
+    Param("portfolio_per_day", "Read this many projects a day, at most", "number", 40.0, 1, 500, "projects"),
+    Param(
+        "portfolio_categories_max",
+        "Sort the projects into this many kinds, at most",
+        "number",
+        8.0,
+        2,
+        20,
+        "kinds",
+    ),
+    Param("journal_on", "Write a page about each day, out of what was done and said on it", "flag", True),
+    Param("journal_hour", "Write the day's page from this hour", "number", 21.0, 0, 23, "o'clock"),
+    # An Athena of one's own (ADR 0192, athenas.md): read by makings/rounds.py.
+    Param(
+        "making_pictures_round",
+        "Pictures drawn at a time for an Athena of your own",
+        "number",
+        4.0,
+        1,
+        6,
+        "pictures",
+    ),
+    Param(
+        "making_pictures_max",
+        "Pictures drawn for one Athena of your own, at most",
+        "number",
+        24.0,
+        4,
+        100,
+        "pictures",
+    ),
     # The conversation outside any project (ADR 0119, partner.md): read by athena/partner/.
     Param(
         "partner_focus_minutes",
@@ -633,6 +737,8 @@ class Params:
     def list(self) -> list[UsageSetting]:
         out: list[UsageSetting] = []
         for p in CATALOGUE:
+            if p.key.startswith("making_") and not contracts.MAKING_OPEN:
+                continue
             row: UsageSetting = {"key": p.key, "label": p.label, "kind": p.kind}
             value = self.get(p.key)
             if value is not None:

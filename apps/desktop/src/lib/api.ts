@@ -61,6 +61,7 @@ import {
   type ConsultTakeBody,
   type KeyProvider,
   type OfferedList,
+  type LedgerBy,
   type LedgerPage,
   type LookBody,
   type MarkBody,
@@ -173,8 +174,9 @@ import {
   type MemoryText,
   type MemoryUndoBody,
   type MemoryUndone,
-  type TidiedPage,
+  type TidiedDay,
   type TidiedUndone,
+  type Tidying,
   type OfferAcceptBody,
   type OfferImportBody,
   type OfferItem,
@@ -276,6 +278,14 @@ import {
   type ScheduleBody,
   type SeenAnswer,
   type SeenBody,
+  type AloneDays,
+  type AloneList,
+  type CategoryList,
+  type JournalDay,
+  type JournalPages,
+  type JournalRemoved,
+  type ReadingAnswer,
+  type ReadingBody,
   type SinceAnswer,
   type StandingView,
   type AdoptBody,
@@ -288,6 +298,15 @@ import {
   type Roadmap,
   type RoadmapBody,
   type AgentRuns,
+  type Helping,
+  type HelpingBody,
+  type SwarmAnswer,
+  type SwarmAnswerBody,
+  type SwarmBody,
+  type SwarmPlanBody,
+  type Swarms,
+  type SwarmSignBody,
+  type SwarmStopBody,
   type RunStartBody,
   type RunAnswer,
   type TurnStopped,
@@ -342,7 +361,7 @@ export interface SpaceDraft {
 export type { SpacePatch };
 
 /** Fills `{name}` slots in a ROUTES template. A core space is addressed as "core", never "". */
-function path(template: string, params: Record<string, string> = {}): string {
+export function path(template: string, params: Record<string, string> = {}): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(params[k] ?? ""));
 }
 
@@ -376,8 +395,17 @@ export const updateSpace = (id: string, patch: SpacePatch) =>
   request<SpaceSummary>("POST", path(ROUTES.space, { id }), patch);
 export const eraseSpace = (id: string) => request<SpaceErased>("DELETE", path(ROUTES.space, { id }));
 
-export const memory = (spaceIdOrCore: string, kind?: MemoryKind, limit?: number) =>
-  request<MemoryPage>("GET", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }) + query({ kind, limit }));
+/** What a page of memory is narrowed to: words that are all in it, when it was kept (ISO 8601), the row it goes on
+ *  after, and core and every project at once. */
+export interface MemoryLook {
+  words?: string;
+  since?: string;
+  until?: string;
+  before?: string;
+  everywhere?: boolean;
+}
+export const memory = (spaceIdOrCore: string, kind?: MemoryKind, limit?: number, { words, since, until, before, everywhere }: MemoryLook = {}) =>
+  request<MemoryPage>("GET", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }) + query({ kind, limit, q: words || undefined, since, until, before, everywhere: everywhere ? 1 : undefined }));
 export const makeCore = (spaceId: string, memId: string) =>
   request<Pick<MemoryRow, "id" | "kind" | "always">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
 // Memory the person can correct (ADR 0039): a fact in their words, new words, the trash and back.
@@ -401,8 +429,10 @@ export const undoMemory = (spaceIdOrCore: string, memId: string, was?: string) =
   request<MemoryUndone>("POST", path(ROUTES.memory_undo, { id: spaceRef(spaceIdOrCore), mem_id: memId }), (was ? { was } : {}) satisfies MemoryUndoBody);
 /** Somebody is at this window (`present.ts`). */
 export const present = () => request<OkAnswer>("POST", ROUTES.present, {});
-/** What she tidied in this memory by herself, by day; one line of it taken back, or a whole day (ADR 0180). */
-export const tidied = (spaceIdOrCore: string) => request<TidiedPage>("GET", path(ROUTES.tidied, { id: spaceRef(spaceIdOrCore) }));
+/** That she tidies her memory by herself, and what she tidied on a day, in every place; one line of it taken back where it
+ *  stands, or a place's whole day (ADR 0180). */
+export const tidied = () => request<Tidying>("GET", ROUTES.tidied);
+export const tidiedDay = (day: string) => request<TidiedDay>("GET", path(ROUTES.tidied_day, { day }));
 export const undoTidied = (spaceIdOrCore: string, lineId: string) =>
   request<TidiedUndone>("POST", path(ROUTES.tidied_undo, { id: spaceRef(spaceIdOrCore), line_id: lineId }), {});
 export const undoTidiedDay = (spaceIdOrCore: string, day: string) =>
@@ -511,19 +541,23 @@ export const conversation = async (spaceId: string) =>
 /** The last turns, or the last before the turn `before`; `earlier` counts the questions before them. */
 export const conversationPage = (spaceId: string, before?: string) =>
   request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId, before }));
-/** `resolved` = approved or declined, the last decided first, `limit` of them; omitted = every card. */
+/** What was asked in a stretch of time (ISO 8601), in core and every project, each with its answer. */
+export const conversationBetween = (since: string, until: string) => request<TurnList>("GET", ROUTES.conversation + query({ since, until, everywhere: 1 }));
+/** `resolved` = approved or declined, the last decided first, `limit` of them, or all of a stretch of time (ISO 8601);
+ *  omitted = every card. */
 export type CardFilter = "waiting" | "resolved";
-export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number } = {}) =>
-  (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit }))).cards;
+export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number; since?: string; until?: string } = {}) =>
+  (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit, since: of.since, until: of.until }))).cards;
 /** `edited` is the person's words for a twin's draft, sent only when they changed it (ADR 0009). */
 export const decide = (cardId: string, verdict: Verdict, edited?: DecisionEdit) =>
   request<Card>("POST", path(ROUTES.decision, { card_id: cardId }), edited ? { verdict, edited } : { verdict });
 /** Newest first; `spaceId` keeps one project's rows and totals ("core" for core's); `months` adds the
- *  newest that many calendar months' totals (ADR 0083). */
-export const ledger = (limit?: number, spaceId?: string, months?: number) =>
+ *  newest that many calendar months' totals (ADR 0083), and `by` each of them in its parts, over every project; `called`
+ *  tells when calls were in the last so many hours. */
+export const ledger = (limit?: number, spaceId?: string, months?: number, by?: LedgerBy, called?: number) =>
   request<LedgerPage>(
     "GET",
-    ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId), months }),
+    ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId), months, by, called }),
   );
 
 // A project's sites (ADR 0014): listed (stale ones are looked at again, changes arrive as `site`),
@@ -1114,6 +1148,22 @@ export const versionFile = (spaceId: string, version: string, file: string) =>
 export const runWay = (runId: string, way: RunWay) =>
   request<Told>("POST", path(ROUTES.run_way, { id: runId }), { way } satisfies RunWayBody);
 export const stopRun = (runId: string) => request<RunAnswer>("POST", path(ROUTES.run_stop, { id: runId }), {});
+// Swarms (docs/concepts/swarms): several contained agents on one signed plan, and the paired computers this
+// one works for.
+export const swarms = (spaceId: string) => request<Swarms>("GET", path(ROUTES.space_swarms, { id: spaceId }));
+export const draftSwarm = (spaceId: string, body: SwarmBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.space_swarms, { id: spaceId }), body);
+export const changeSwarm = (swarmId: string, body: SwarmPlanBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.swarm, { id: swarmId }), body);
+export const signSwarm = (swarmId: string, body: SwarmSignBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.swarm_sign, { id: swarmId }), body);
+export const stopSwarm = (swarmId: string, body: SwarmStopBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.swarm_stop, { id: swarmId }), body);
+export const answerSwarm = (swarmId: string, body: SwarmAnswerBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.swarm_answer, { id: swarmId }), body);
+export const helping = (spaceId: string) => request<Helping>("GET", path(ROUTES.space_helping, { id: spaceId }));
+export const changeHelping = (spaceId: string, body: HelpingBody) =>
+  request<Helping>("POST", path(ROUTES.space_helping, { id: spaceId }), body);
 /** Stop on a chat turn: a turn whose window left runs to its end and is kept (ADR NEXT-f); this ends it. */
 export const stopTurn = (turnId: string) => request<TurnStopped>("POST", path(ROUTES.turn_stop, { id: turnId }), {});
 
@@ -1198,3 +1248,20 @@ export const answerFill = (id: string, sure: FillSure, take: boolean) =>
 /** A file the person brought, sent as its bytes. */
 export const bringFile = (id: string, name: string, bytes: Blob) =>
   request<FileItem>("POST", path(ROUTES.space_files, { id }) + query({ name }), bytes);
+
+// How each project stands in her reading, her journal, and what she did on her own (ADR 0197).
+export const setReading = (spaceId: string, body: ReadingBody) => request<ReadingAnswer>("POST", path(ROUTES.space_reading, { id: spaceId }), body);
+export const dropReading = (spaceId: string) => request<ReadingAnswer>("DELETE", path(ROUTES.space_reading, { id: spaceId }));
+export const readAgain = (spaceId: string) => request<ReadingAnswer>("POST", path(ROUTES.space_reading_again, { id: spaceId }));
+export const categories = () => request<CategoryList>("GET", ROUTES.categories);
+const page = (before?: string, limit?: number, day?: string) => {
+  const q = new URLSearchParams({ ...(before ? { before } : {}), ...(limit ? { limit: String(limit) } : {}), ...(day ? { day } : {}) }).toString();
+  return q ? `?${q}` : "";
+};
+export const journal = (before?: string, limit?: number) => request<JournalPages>("GET", ROUTES.journal + page(before, limit));
+export const writeJournal = (day: string) => request<JournalDay>("POST", path(ROUTES.journal_day, { day }));
+export const dropJournal = (day: string) => request<JournalRemoved>("DELETE", path(ROUTES.journal_day, { day }));
+/** With `day`, only what the page of that day tells of. */
+export const alone = (before?: string, limit?: number, day?: string) => request<AloneList>("GET", ROUTES.alone + page(before, limit, day));
+/** How much came to what on each day before the day `before`. */
+export const aloneDays = (before?: string, limit?: number) => request<AloneDays>("GET", ROUTES.alone_days + page(before, limit));

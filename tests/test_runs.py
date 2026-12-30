@@ -87,6 +87,7 @@ def test_a_run_works_on_its_own_branch_checks_commits_and_asks_to_merge(kit: Kit
     assert card["label_code"]["code"] == "runs.merge_card"
     row = kit.daemon.ledger.page(5, kit.space)["rows"][0]
     assert (row["surface"], row["engine"], row["ok"]) == ("run", agent, True)
+    assert row.get("account") == ("acc_default" if agent == "claude_code" else None)
 
 
 def test_claude_code_gets_an_allow_list_and_no_key(kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -558,11 +559,15 @@ def test_claude_code_has_no_sandbox_and_codex_gets_one(kit: Kit) -> None:
     run = kit.run()
     assert run["agent"] == "codex" and run["sandboxed"] is True and run["status"] == "review"
     agent, check = kit.fakes.seen("codex")
-    assert agent["argv"][agent["argv"].index("-s") + 1] == "workspace-write"
-    assert "sandbox_workspace_write.network_access=false" in agent["argv"]
     assert check["argv"][0] == "sandbox" and CHECK not in " ".join(check["argv"])
     if sys.platform == "win32":
-        assert CHECK in check["script"] and "windows.sandbox='unelevated'" in check["argv"]
+        assert "-s" not in agent["argv"] and check["command"] == CHECK
+        for argv in (agent["argv"], check["argv"]):
+            assert "windows.sandbox='mxc'" in argv and "default_permissions='worker'" in argv
+            assert next(a for a in argv if a.startswith("permissions.")).endswith("network={enabled=false}}")
+    else:
+        assert agent["argv"][agent["argv"].index("-s") + 1] == "workspace-write"
+        assert "sandbox_workspace_write.network_access=false" in agent["argv"]
     assert kit.fakes.seen() == []
 
 

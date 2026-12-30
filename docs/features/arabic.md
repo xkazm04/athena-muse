@@ -25,7 +25,7 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   | `ar.journey.ts` | 411 |
   | `ar.use.ts` | 353 |
   | `ar.develop.ts` | 183 |
-  | `ar.places.ts` (home, projects, a project's page, memory, her book) | 429 |
+  | `ar.places.ts` (home, a project's page, what is kept) | 429 |
   | `ar.golden.ts` (a built-up project's workspace in Use: its panels waiting for a first reading) | 54 |
   | `ar.settings.ts` | 552 |
   | `ar.settings.devices.ts` | 274 |

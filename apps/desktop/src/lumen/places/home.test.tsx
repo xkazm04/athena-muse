@@ -1,14 +1,11 @@
 // Home, every project and the old addresses as Lumen places (ADR 0099), over a mocked daemon: home's count of
-// what waits with the first cards and the signing sheet, its doors to her book, core memory and
-// the twins, devices and Settings; the newest projects with their life and what waits; every project
-// newest first with its facts, its column one layer up and Work here; the name form closed at the most
-// projects; and the addresses: an empty one lands home, and a stage address is rewritten in place.
+// what waits with the first cards and the signing sheet, its doors to Athena's days, what she knows of the person and
+// the twins, devices and Settings; the newest projects with their life and what waits; and the addresses: an empty one lands home, and a stage address is rewritten in place.
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Card, PendingCounts, SettingsView, SpaceSummary } from "../../lib/contract";
-import { DaemonError } from "../../lib/daemon";
-import { isRedirected, parseHash, toHash } from "../../main/route";
+import type { Card, PendingCounts, SpaceSummary } from "../../lib/contract";
+import { isRedirected, parseHash } from "../../main/route";
 import { resetMain, useMain } from "../../main/store";
 import { homeIs } from "../home/testing/homes";
 import { useLocalPrefs } from "../prefs";
@@ -51,7 +48,7 @@ beforeEach(() => {
   vi.mocked(api.conversationPage).mockResolvedValue({ turns: [] });
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
-  vi.mocked(api.tidied).mockResolvedValue({ on: true, days: [] });
+  vi.mocked(api.tidied).mockResolvedValue({ on: true });
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
   vi.mocked(api.ledger).mockResolvedValue({ rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } });
   vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing Taxes removes its memory and its conversation." });
@@ -143,22 +140,22 @@ describe("home", () => {
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "use" });
   });
 
-  it("says what her book's calls were billed, plan use apart, and whose conversation it holds, and opens her book", async () => {
+  it("says what the calls were billed, plan use apart, and opens Athena's days", async () => {
     await open("#home", { active: "spc_a", ledger: { rows: [], totals: { calls: 3, cost_usd: 0.0123, cost_estimated: true, plan_calls: 2, plan_usd: 1.5 } } });
-    const book = panel("Her book");
-    expect(within(book).getByText("3 calls so far · $0.0123 est. billed on your keys").title).toBe("$0.0123 est. billed on your keys, plan use worth $1.50 at list prices");
-    expect(within(book).getByText("Your conversation in Taxes: what you asked, what she did, and what it cost.")).toBeTruthy();
-    await act(async () => void fireEvent.click(within(book).getByRole("button", { name: "Open her book" })));
-    expect(useMain.getState().route).toEqual({ view: "athena" });
+    const days = panel("Athena");
+    expect(within(days).getByText("3 calls so far · $0.0123 est. billed on your keys").title).toBe("$0.0123 est. billed on your keys, plan use worth $1.50 at list prices");
+    expect(within(days).getByText("What was done each day, as she explains it, and what the two of you said.")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(days).getByRole("button", { name: "Look back on the days" })));
+    expect(useMain.getState().route).toEqual({ view: "athena", in: "days" });
   });
 
-  it("opens core memory with its count, and says when the count is not known yet", async () => {
+  it("opens what she knows of the person with its count, and says when the count is not known yet", async () => {
     await open("#home");
-    expect(within(panel("Core memory")).getByText("What Athena keeps in core.")).toBeTruthy();
+    expect(within(panel("What she knows of you")).getByText("What Athena keeps outside your projects.")).toBeTruthy();
     cleanup();
     await open("#home", { coreCounts: { facts: 4, episodes: 9 } });
-    await act(async () => void fireEvent.click(within(panel("Core memory")).getByRole("button", { name: "Open core memory" })));
-    expect(useMain.getState().route).toEqual({ view: "core" });
+    await act(async () => void fireEvent.click(within(panel("What she knows of you")).getByRole("button", { name: "Open what she knows of you" })));
+    expect(useMain.getState().route).toEqual({ view: "athena", in: "you" });
   });
 
   it("reaches the twins, the devices and Settings, each on a page of its own", async () => {
@@ -175,142 +172,10 @@ describe("home", () => {
   });
 });
 
-describe("every project", () => {
-  it("with none: a start, core memory, and a title that says so", async () => {
-    await open("#projects", { spaces: [], coreCounts: { facts: 7, episodes: 4 } });
-    expect(h1()).toBe("No projects yet");
-    expect(within(panel("Start a project")).getByRole("textbox", { name: "Or name an empty project" })).toBeTruthy();
-    expect(within(panel("Core memory")).getByText("7 facts and 4 exchanges Athena keeps in core.")).toBeTruthy();
-  });
-
-  it("one panel per project, newest first, with its brief's first line, what she keeps and what waits; Open goes to its phase and Its page to its page", async () => {
-    await open("#projects", { spaces: [A, { ...B, pending: pending(1) }] });
-    expect(h1()).toBe("2 projects");
-    const grid = screen.getByRole("region", { name: "Every project" });
-    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "All your projects at once", "Work on a folder", "Garden", "Taxes", "Core memory", "What Athena does on her own, in every project"]);
-    const taxes = panel("Taxes");
-    expect(within(taxes).getByText("File the year's return")).toBeTruthy();
-    expect(taxes.textContent).toContain("3 facts, 2 exchanges");
-    expect(within(panel("Garden")).getByText("No brief yet.")).toBeTruthy();
-    expect(within(panel("Garden")).getByText("1 waits on you")).toBeTruthy();
-    await act(async () => void fireEvent.click(within(taxes).getByRole("button", { name: "Open" })));
-    expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "use" });
-    cleanup();
-    await open("#projects");
-    await act(async () => void fireEvent.click(within(panel("Taxes")).getByRole("button", { name: "Its page" })));
-    expect(useMain.getState().route).toEqual({ view: "project", id: "spc_a" });
-  });
-
-  it("a project one layer up lists its fields and leads to its memory; Work here makes it the active project", async () => {
-    await open("#projects", { spaces: [space({ core_recall: false }), B] });
-    await act(async () => void fireEvent.click(within(panel("Taxes")).getByRole("button", { name: "Open Taxes" })));
-    const column = screen.getByRole("complementary", { name: "About Taxes" });
-    const fields = Object.fromEntries([...column.querySelectorAll(".lm-fields > div")].map((d) => [d.querySelector("dt")!.textContent, d.querySelector("dd")!.textContent]));
-    expect(fields["Where it stands"]).toBe("In use");
-    expect(fields["What she keeps"]).toBe("3 facts, 2 exchanges");
-    expect(fields["Waiting on you"]).toBe("Nothing");
-    expect(fields["Core's facts"]).toBe("Kept out: only this project's own memory");
-    await act(async () => void fireEvent.click(within(column).getByRole("button", { name: "Work here" })));
-    expect(api.setActiveSpace).toHaveBeenCalledWith("spc_a");
-    expect(useMain.getState().active).toBe("spc_a");
-    expect(within(screen.getByRole("complementary", { name: "About Taxes" })).getByText("Athena is working in this project")).toBeTruthy();
-    await act(async () => void fireEvent.click(within(screen.getByRole("complementary", { name: "About Taxes" })).getByRole("button", { name: "Memory" })));
-    expect(useMain.getState().route).toEqual({ view: "memory", id: "spc_a" });
-  });
-
-  it("tags the project Athena works in, and says how each stands", async () => {
-    const garden = { ...B, life: "open" as const, goals: { done: 2, of: 7 } };
-    await open("#projects", { spaces: [space({ empty: true }), garden], active: "spc_b" });
-    expect(panel("Taxes").querySelector(".lm-tag")).toBeNull();
-    expect(panel("Garden").querySelector(".lm-tag")?.textContent).toBe("Athena works here");
-    // in the line under the brief: beside the name there is no room for it next to a tag
-    expect(panel("Taxes").querySelector(".lm-pl-meta")?.textContent).toMatch(/^Empty so far · /);
-    expect(panel("Garden").querySelector(".lm-pl-meta")?.textContent).toMatch(/^2 of 7 goals done · /);
-  });
-
-  it("at as many open projects as the limit allows, the name form is closed and says why; closed ones do not count", async () => {
-    const full = Array.from({ length: 10 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}` }));
-    const shut = space({ id: "spc_c", name: "Shut", phase: "closed" });
-    const settings = { projects_max: 11, look: { theme: "dark", type_scale: "standard", motion: "system", palette: "lumen" } } as SettingsView;
-    await open("#projects", { spaces: [...full, shut], settings });
-    const name = () => within(panel("Start a project")).getByRole("textbox", { name: "Or name an empty project" }) as HTMLInputElement;
-    expect(name().disabled).toBe(false);
-    await act(async () => useMain.setState({ settings: { ...settings, projects_max: 10 } }));
-    expect(name().disabled).toBe(true);
-    expect(within(panel("Start a project")).getByText("10 projects are open, the most the limit allows. Close or erase one, or raise the limit in Settings, under Your data.")).toBeTruthy();
-  });
-});
-
-describe("finding a project", () => {
-  const many = [
-    ...Array.from({ length: 6 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}`, brief: "", used: `2026-12-1${i}T10:00:00Z` })),
-    space({ id: "spc_cafe", name: "Café Rénové", brief: "the terrace", used: "2026-12-01T10:00:00Z" }),
-    space({ id: "spc_ar", name: "مكتبة الأسرة", brief: "", used: "2026-12-02T10:00:00Z", pending: pending(1) }),
-    space({ id: "spc_old", name: "Old café", brief: "", phase: "closed" }),
-  ];
-  const shown = (name: string) => screen.queryByRole("region", { name });
-  const type = (words: string) => act(async () => void fireEvent.change(screen.getByRole("searchbox", { name: "Find a project" }), { target: { value: words } }));
-
-  it("puts what waits first, folds the closed ones into one group, and opens it on asking", async () => {
-    await open("#projects", { spaces: many });
-    expect(shown("Old café")).toBeNull();
-    expect(within(panel("Closed")).getByText("1 closed project")).toBeTruthy();
-    const before = (a: string, b: string) => Boolean(panel(a).compareDocumentPosition(panel(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(before("مكتبة الأسرة", "Project 5")).toBe(true); // it waits on the person
-    expect(before("Project 5", "Project 4")).toBe(true); // then the last used
-    await act(async () => void fireEvent.click(within(panel("Closed")).getByRole("button", { name: "Show them" })));
-    expect(shown("Old café")).toBeTruthy();
-  });
-
-  it("finds by name or brief, ignoring case, accents and Arabic letters' variants, closed ones too", async () => {
-    await open("#projects", { spaces: many });
-    await type("CAFE");
-    expect(shown("Café Rénové")).toBeTruthy();
-    expect(shown("Old café")).toBeTruthy();
-    expect(shown("Project 1")).toBeNull();
-    expect(screen.getByText("2 projects match")).toBeTruthy();
-    await type("terrace reno");
-    expect(screen.getByText("1 project matches")).toBeTruthy();
-    await type("مكتبه الاسرة");
-    expect(shown("مكتبة الأسرة")).toBeTruthy();
-    await type("zebra");
-    expect(screen.getByText("No project matches.")).toBeTruthy();
-  });
-
-  it("draws a list of hundreds part by part, what stood after them before them, and finds in all of it", async () => {
-    const hundreds = Array.from({ length: 200 }, (_, i) => space({ id: `spc_${i}`, name: `Plan ${i}`, brief: "", used: `2026-12-10T10:${String(59 - (i % 60)).padStart(2, "0")}:00Z` }));
-    await open("#projects", { spaces: [...hundreds, space({ id: "spc_old", name: "Old café", brief: "", phase: "closed" })] });
-    const drawn = () => screen.getAllByRole("region").filter((r) => /^Plan /.test(r.getAttribute("aria-label") ?? "")).length;
-    expect(drawn()).toBe(24);
-    expect(Boolean(panel("Closed").compareDocumentPosition(panel("Plan 0")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "and 176 more" })));
-    expect(drawn()).toBe(48);
-    await type("plan 199");
-    expect(shown("Plan 199")).toBeTruthy();
-    expect(screen.getByText("1 project matches")).toBeTruthy();
-  });
-
-  it("shows no box while Home lists every project anyway", async () => {
-    await open("#projects");
-    expect(screen.queryByRole("searchbox", { name: "Find a project" })).toBeNull();
-  });
-
-  it("says beside Work here why it was refused", async () => {
-    vi.mocked(api.setActiveSpace).mockRejectedValue(new DaemonError(409, "space_busy", "Athena is working; try again when she is done"));
-    await open("#projects");
-    await act(async () => void fireEvent.click(within(panel("Taxes")).getByRole("button", { name: "Open Taxes" })));
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Work here" })));
-    expect(screen.getByRole("alert").textContent).toBe("Athena is working; try again when she is done");
-  });
-});
-
 describe("the old addresses", () => {
-  it("an empty address lands on home, and the book's own addresses round-trip", () => {
+  it("an empty address lands on home", () => {
     expect(parseHash("")).toEqual({ view: "home" });
     expect(parseHash("#")).toEqual({ view: "home" });
-    for (const hash of ["#athena/costs", "#athena/waiting", "#athena/report", "#projects/core/memory"]) expect(toHash(parseHash(hash))).toBe(hash);
-    expect(parseHash("#projects/core")).toEqual({ view: "core" });
-    expect(parseHash("#projects/core/memory")).toEqual({ view: "memory", id: "" });
   });
 
   it.each(["#stage", "#stage/drf_00000000c1b0", "#/stage/new"])("%s is rewritten to #start in place, adding no step to the history", async (hash) => {

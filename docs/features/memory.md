@@ -12,7 +12,7 @@ from a turn that read outside words is kept only once signed),
 [ADR 0180](../adr/0180-once-a-day-she-tidies-her-own-memory.md) (what she tidies by herself once a day),
 [ADR 0187](../adr/0187-a-fact-is-found-in-other-words-than-it-was-said-in.md) (how a fact is found in other words, what stands under one that
 changed, what she asks once). Lumen's Memory place draws the
-reading, correcting and forgetting (`places/Memory.tsx`).
+reading, correcting and forgetting (`places/athena/`).
 
 ## What it does
 
@@ -40,7 +40,7 @@ project, and the signed card, check the same scope.
 A fact with `always` is before her, whole, in every turn it reaches, however much was kept since: a project's in that project;
 core's in every project, unless that project keeps core's facts out; one between the two of them only outside projects.
 Outside, a project spoken of (what the talk is about, or up to three named in the message) brings its own along. She sets it with
-`remember` when the person states a standing wish; the person sets it with the pin on the Memory page.
+`remember` when the person states a standing wish; the person sets it with the pin on Athena's page.
 
 - The room is 2,000 characters (`ALWAYS_ROOM`) for core and for each project, beside the room below. With none left `remember`
   tells her so, the page says so in a sentence, and the fact stays a plain one. Moved, made core, edited or restored
@@ -84,8 +84,8 @@ and the new one goes to the trash. Pressed again it does nothing more; changed s
 
 ### What she tidies by herself (ADR 0180)
 
-Once a day at a quiet moment she goes over what was said since the last time, and the memory page lists what she did under
-"What I tidied".
+Once a day at a quiet moment she goes over what was said since the last time, and Athena's page tells on its day what she did, under
+"I tidied my memory".
 
 - **What she may do.** *Keep* a fact that stood in an exchange alone (to hold always, when it was a wish for how things are done
   from now on); *end* one that changed, with the one that takes its place or none; *join* two that say the same, where the person's own words stay.
@@ -108,8 +108,12 @@ Once a day at a quiet moment she goes over what was said since the last time, an
   data folder from before this: it opens with every memory as it was, all of its talk waits, and the newest is read first.
 - **Undo** for a line and for a day. What changed since stays as it is, and the page says so. What was taken back is not done again.
 
-`GET /spaces/{id}/tidied` answers the last 14 days with something in them; `POST .../tidied/{line_id}/undo` and
-`POST .../tidied/days/{day}/undo` take back. The switch is in Settings under Your data (`memory_tidy`). A fact kept this way carries the day it was
+What was kept or said on a day, in every project at once, is read by the index `memory_day` (kind, created): with 50,000 exchanges
+0.2 ms instead of 20. It costs 0.03 ms with each memory written and a tenth of the file (`tests/test_scale_reads.py`).
+
+`GET /tidied/{day}` answers any day, over core and every project in one reading, each line with where it stands (`space_id`);
+`GET /tidied` says that she does it, the last day with something of it left, and how far she is. `POST /spaces/{id}/tidied/{line_id}/undo`
+and `POST .../tidied/days/{day}/undo` take back. The switch is in Settings under Your data (`memory_tidy`). A fact kept this way carries the day it was
 said, and the newest facts are the last said.
 
 Limits: an exchange is read once. A fact that ended with

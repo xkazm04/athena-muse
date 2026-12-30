@@ -482,6 +482,13 @@ def _lab_json(system: str, user: str) -> str | None:
     return answer(system, user)
 
 
+def _making_json(system: str, user: str) -> str | None:
+    """What a person says while an Athena is made, and the look at it before a round (ADR 0192)."""
+    from athena.makings.scripted import answer  # imported here, as the build-up's
+
+    return answer(system, user)
+
+
 def _showcase_json(system: str, user: str) -> str | None:
     """A showcase project's report, arranged as the prototype has it (ADR 0098)."""
     return showcase.report(system, user)
@@ -579,6 +586,7 @@ class ScriptedEngine:
                 _twin_json(system, person)
                 or _buildup_json(system, person)
                 or _lab_json(system, person)
+                or _making_json(system, person)
                 or _showcase_json(system, person)
                 or _fetch_json(system, person)
                 or many_ask.scripted(system, person)
@@ -607,6 +615,8 @@ class ScriptedEngine:
                 reply = ""
             else:
                 reply = showcase.after(system, person, messages) or said["done"].format(first=first)
+        elif "overlay_status" in offered:  # setting up a device: the steps are a model's to take
+            reply = said["setup"]
         elif played is not None:  # a showcase project's question, answered with parts (ADR 0098)
             reply, call = played[0], ToolCall(showcase.CALL_ID, "show_blocks", played[1])
         else:
@@ -680,6 +690,9 @@ SAID: dict[str, str] = {
     "that": "that",
     "echo": "(Simulated reply, no Meta key yet.) You said: {topic}",
     "done": "(Simulated) Done. {first}",
+    "setup": (
+        "(Simulated) No engine here can set up a device. Choose one in Settings, or add the device by hand."
+    ),
     "aloud": "Simulated.",
 }
 #: The same lines when her frame asks for Arabic (ADR 0089): a draft for a native speaker to review, still
@@ -693,6 +706,7 @@ SAID_AR: dict[str, str] = {
     "that": "ذلك",
     "echo": "(رد محاكاة، دون مفتاح Meta بعد.) رسالتك: \u2068{topic}\u2069",
     "done": "(محاكاة) تم. \u2068{first}\u2069",
+    "setup": "(محاكاة) لا محرك هنا يمكنه إعداد جهاز. اختر محركًا في الإعدادات، أو أضف الجهاز يدويًا.",
     "aloud": "محاكاة.",
 }
 

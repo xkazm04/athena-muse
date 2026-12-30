@@ -241,7 +241,7 @@ def seed_devices(daemon: Any, data: Path) -> tuple[Any, list[Any], tuple[str, st
     try:
         opened = peer_devices.open_pairing(a, {"kind": "pc"})[1]
         port = a.bound[1]
-        b.join("127.0.0.1", port, opened["code"], ["chat", "approve", "memory", "apps"])
+        b.join("127.0.0.1", port, opened["code"], ["chat", "approve", "memory", "apps", "work"])
         pending = peer_devices.devices(a)[1]["pending"]
         peer_devices.answer_pending(a, {"choice": "approve"}, pending[0]["pairing_id"])
         b.tick()
@@ -421,7 +421,9 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             pg = page(ctx)
             pg.goto(f"{app_url(page_port)}/{q}#{hash_}")
             pg.wait_for_selector(f'[data-lumen][data-stage="{stage}"]', timeout=30000)
-            if stage != "build":
+            if stage == "athena":
+                pg.wait_for_function("() => !document.querySelector('[aria-busy=\"true\"]')", timeout=30000)
+            elif stage != "build":
                 pg.wait_for_selector("[data-lm-panel]", timeout=30000)
                 settled(pg)
             if before:

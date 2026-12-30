@@ -4,7 +4,9 @@
 // asked for less movement sees every state at once, without the way there.
 
 import type { AthenaForm, Light } from "../types";
+import { beyond, type Crowd, gapInCrowd, glideOf, glideTo, isCrowd, placesInCrowd, reachOf, seatUnder, widthsInCrowd } from "./crowd";
 import type { Doing } from "./play";
+import { spring, move, put } from "../stage/springs";
 import { gapOf, lettersOf, placesOf, type Room, restWidth, widthsFor } from "./row";
 import { Seat } from "./seat";
 import { Unpacker } from "./unpack";
@@ -43,7 +45,17 @@ export interface RowGoal {
   /** She is on her way there, and awake already. */
   called: number;
   calm: boolean;
+  /** So many at the end are nobody's seats: they have words, and no film. */
+  more?: number;
+  /** `near` is where the hand is, and the row has gone there already. */
+  byHand?: boolean;
 }
+
+/** Px over which a row that is wider than its room fades at its end. */
+const FADES = 44;
+/** A gliding row follows the hand in about a third of a second, and is there when less than this is missing. */
+const GLIDES = 11;
+const GLIDED = 0.0005;
 
 export class HungRow {
   private seats: Seat[] = [];
@@ -55,6 +67,8 @@ export class HungRow {
   private frame = 0;
   private last = 0;
   private closed = false;
+  /** How far a row that is wider than its room has gone along (crowd.ts). */
+  private readonly glide = spring(0, GLIDES);
   private readonly unpacker = new Unpacker();
   private readonly watch: ResizeObserver | null;
   private readonly c: CanvasRenderingContext2D | null;
@@ -86,10 +100,26 @@ export class HungRow {
     // out the page for this, after every change anywhere on it
     if (!this.watch) this.measure();
     this.keep(goal.forms);
+    if (!goal.byHand) this.glideThere(goal.near >= 0 ? goal.near : goal.called >= 0 ? goal.called : goal.away, !before);
     this.aim();
     for (const s of this.seats) void this.bring(s);
     if (goal.at !== "gone") this.seats.forEach((s, i) => s.be(this.doingOf(i), before?.at === "down" ? RETURNS : i * ONE_BY_ONE, goal.calm));
     this.go();
+  }
+
+  /** Whose seat a hand at this place of the page means, where they stand too close for their elements to say it; null
+   *  when it means none, and undefined where their elements do say it. The row glides along with the hand. */
+  under(x: number, y: number): AthenaForm | null | undefined {
+    const crowd = this.crowd();
+    if (!crowd) return undefined;
+    const { root, room, mirrored } = this;
+    const { left, top } = root.getBoundingClientRect();
+    const at = seatUnder(x - left, crowd, room, mirrored);
+    const reach = Math.max(...this.seats.map((s) => s.width.goal));
+    if (at < 0 || y < top || y - top > reachOf(reach, room)) return null;
+    this.glide.goal = glideOf(x - left, room, mirrored);
+    this.go();
+    return this.seats[at]?.form ?? null;
   }
 
   dispose(): void {
@@ -115,7 +145,8 @@ export class HungRow {
   }
 
   private seat(form: AthenaForm): Seat {
-    const s = new Seat(form, () => this.go(), this.unpacker);
+    const { forms, more = 0 } = this.goal!;
+    const s = new Seat(form, () => this.go(), this.unpacker, forms.indexOf(form) >= forms.length - more);
     s.width.at = restWidth(this.goal!.forms.length, this.room);
     return s;
   }
@@ -147,14 +178,31 @@ export class HungRow {
     this.root.style.setProperty("--lm-seat-letters", lettersOf(this.room).toFixed(3));
     this.root.style.setProperty("--lm-seats-height", `${height}px`);
     this.aim();
+    this.glideThere(this.goal.near >= 0 ? this.goal.near : this.goal.away, true);
     // another window is not a movement: everybody is where she belongs at once
     for (const s of this.seats) s.land();
     this.go();
   }
 
+  /** More of them than fit side by side with their names. Whoever is on her way is looked at when nobody else is. */
+  private crowd(): Crowd | null {
+    const { goal, room } = this;
+    if (!goal || !isCrowd(goal.forms.length, room)) return null;
+    return { count: goal.forms.length, near: goal.near >= 0 ? goal.near : goal.called, away: goal.away, more: goal.more ?? 0 };
+  }
+
+  private glideThere(i: number, now: boolean): void {
+    const crowd = this.crowd();
+    if (!crowd || i < 0) return;
+    this.glide.goal = glideTo(i, crowd, this.room);
+    if (now) put(this.glide, this.glide.goal);
+  }
+
   private aim(): void {
     const { forms, light, near, away, called } = this.goal!;
-    const widths = widthsFor(forms.length, this.room, this.goal!);
+    const crowd = this.crowd();
+    this.root.toggleAttribute("data-crowd", crowd !== null);
+    const widths = crowd ? widthsInCrowd(crowd, this.room) : widthsFor(forms.length, this.room, this.goal!);
     /** Somebody is looked at closely: not in an empty seat. */
     const looked = near >= 0 && near !== away;
     for (const [i, s] of this.seats.entries()) {
@@ -170,6 +218,7 @@ export class HungRow {
     if (this.closed || !this.goal || !this.room.width) return;
     if (this.goal.calm) {
       for (const s of this.seats) s.land();
+      put(this.glide, this.glide.goal);
       this.place(0);
       this.draw();
     } else if (!this.frame) {
@@ -182,18 +231,42 @@ export class HungRow {
     const dt = Math.min(LONGEST, Math.max(0.001, (now - this.last) / 1000));
     this.last = now;
     this.frame = 0;
-    let moving = false;
+    let moving = this.glides(dt);
     for (const [i, s] of this.seats.entries()) moving = s.step(dt, i === this.goal!.near) || moving;
     this.place(dt);
     this.draw();
     if (moving && !this.closed) this.frame = requestAnimationFrame(this.tick);
   };
 
+  private glides(dt: number): boolean {
+    const { glide } = this;
+    if (glide.at === glide.goal && !glide.v) return false;
+    move(glide, dt);
+    if (Math.abs(glide.goal - glide.at) >= GLIDED || Math.abs(glide.v) >= GLIDED * 10) return true;
+    put(glide, glide.goal);
+    return false;
+  }
+
+  /** What of a gliding row lies beyond either end of its room fades there. */
+  private fade(widths: readonly number[]): void {
+    const { root, room, glide, mirrored } = this;
+    const more = this.crowd() ? beyond(widths, room) : 0;
+    root.toggleAttribute("data-glides", more > 0);
+    if (!more) return;
+    const ends = [glide.at * more, (1 - glide.at) * more].map((px) => `${Math.min(FADES, px).toFixed(1)}px`);
+    const [start, end] = mirrored ? ends.reverse() : ends;
+    root.style.setProperty("--lm-seats-from", start!);
+    root.style.setProperty("--lm-seats-to", end!);
+  }
+
   /** From the widths to the places, and the line above learns what hangs from it. */
   private place(dt: number): void {
-    const gap = gapOf(this.seats.length, this.room);
+    const crowd = this.crowd();
+    const gap = crowd ? gapInCrowd : gapOf(this.seats.length, this.room);
     const letters = lettersOf(this.room);
-    const places = placesOf(this.seats.map((s) => s.width.at), this.room, this.mirrored);
+    const widths = this.seats.map((s) => s.width.at);
+    const places = crowd ? placesInCrowd(widths, this.room, this.glide.at, this.mirrored) : placesOf(widths, this.room, this.mirrored);
+    this.fade(widths);
     for (const [i, s] of this.seats.entries()) {
       s.stand(places[i]!.x, dt);
       const el = this.elementOf(s.form);

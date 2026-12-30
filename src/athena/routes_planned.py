@@ -34,6 +34,7 @@ def _kept(track: str, what: str, *methods: str) -> Planned:
 
 
 PLANNED: dict[str, Planned] = {
+    # swarms (docs/concepts/swarms)
     # a page of her own (wave 1)
     "space_page_says": _kept("W1.3", "what she says on it today"),
 }

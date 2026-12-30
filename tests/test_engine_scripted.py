@@ -4,10 +4,12 @@ from typing import Any
 
 import pytest
 
+from athena import language
 from athena.engine import TextDelta, ToolCall, Usage, status
 from athena.engine.prices import estimate
 from athena.engine.scripted import ScriptedEngine
 from athena.keys import KeyStore
+from athena.peer.setup import SETUP_OPENING, tools
 
 ALL = [
     {"type": "function", "function": {"name": n}} for n in ("recall", "remember", "propose_brief", "add_app")
@@ -35,6 +37,15 @@ def test_brief_and_add_app_and_recall() -> None:
 def test_brief_not_offered_in_core() -> None:
     core = [t for t in ALL if t["function"]["name"] in ("recall", "remember")]
     assert not [c for c in run("brief: x", core) if isinstance(c, ToolCall)]
+
+
+def test_setting_up_a_device_is_answered_and_what_she_was_told_is_not_repeated() -> None:
+    for asked, label in (("", "(Simulated)"), (f"{language.HEADING}\n{language.ARABIC}", "(محاكاة)")):
+        messages = [{"role": "system", "content": asked}, {"role": "user", "content": SETUP_OPENING}]
+        out = list(ScriptedEngine().complete(messages, tools()))
+        reply = "".join(c.text for c in out if isinstance(c, TextDelta))
+        assert reply.startswith(label) and "overlay_status" not in reply and "pressed" not in reply
+        assert not [c for c in out if isinstance(c, ToolCall)]
 
 
 def test_plain_reply_is_labelled_and_chunked() -> None:

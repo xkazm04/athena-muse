@@ -204,7 +204,8 @@ class OpeningAnswer(TypedDict):
 
 class TurnList(TypedDict):
     """`GET /conversation?space_id=&before=<turn id>`: the last 200 turns, oldest first, or the last 200
-    before the one named. With earlier ones left it begins with a question."""
+    before the one named. With earlier ones left it begins with a question. With `since=&until=` it is what
+    was asked in that time, and with `everywhere=1` in every conversation at once."""
 
     turns: list[Turn]
     #: Questions asked before the first of these turns; omitted when these are the first.

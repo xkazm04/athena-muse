@@ -18,11 +18,12 @@ from athena import engine as engine_mod
 from athena import meeting, routes_engines, routes_settings, updates
 from athena.app import Daemon
 from athena.contracts import EngineId, EngineStatus, KeyProvider, TurnStopped
-from athena.engine import EngineError, cli
+from athena.engine import Engine, EngineError, cli
 from athena.errors import ApiError
 from athena.keys import PROVIDERS, KeyStore
 from athena.offloop import body_of
 from athena.turn import execute, run_turn
+from athena.usage.accounts import account_of
 
 # Tests inject a mock transport here; the engine is built per request so it is read each time.
 TRANSPORT: httpx.BaseTransport | None = None
@@ -87,8 +88,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             engine_id = engine_mod.choose(keys, daemon.settings.engine_choice())
         except EngineError:
             engine_id = None
+        tried: Engine | None = None
         try:
-            engine = engine_mod.for_daemon(daemon, keys, transport=TRANSPORT)
+            engine = tried = engine_mod.for_daemon(daemon, keys, transport=TRANSPORT)
             result = engine.probe()  # a CLI engine's probe takes seconds
             model = result.get("model", engine.model)
         except EngineError as e:
@@ -106,6 +108,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         }
         if "error" in result:
             row["error"] = result["error"]
+        if tried is not None:
+            row["account"] = account_of(daemon.store, tried)
         daemon.ledger.record(**row)
         return JSONResponse(result)
 

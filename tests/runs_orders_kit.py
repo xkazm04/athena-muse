@@ -187,6 +187,8 @@ class RunsWorld:
     """See the module. `person` names the person's own git (`commits`, `both`, `strict`, `rebases`,
     `squashes`, `takes back`), `ends` how an agent may end."""
 
+    tables: Sequence[str] = TABLES
+
     def __init__(
         self,
         folder: Path,
@@ -307,6 +309,7 @@ class RunsWorld:
 
     def _open(self) -> Daemon:
         daemon = Daemon.open(self.data)
+        daemon.store._db.execute("PRAGMA synchronous = OFF")  # nothing here outlives this process
         daemon.gate.set_executor(lambda card: execute(daemon, card))
         daemon.runs.agents = {"claude_code": _Agent()}
         return daemon
@@ -773,7 +776,7 @@ class RunsWorld:
 
     def save(self) -> State:
         db = self.daemon.store._db
-        rows = {t: [tuple(r) for r in db.execute(f"SELECT rowid, * FROM {t}")] for t in TABLES}
+        rows = {t: [tuple(r) for r in db.execute(f"SELECT rowid, * FROM {t}")] for t in self.tables}
         held = None
         if self.held is not None:
             _, run, *more = self.held.args

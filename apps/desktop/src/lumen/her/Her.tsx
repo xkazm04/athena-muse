@@ -4,7 +4,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useMain } from "../../main/store";
 import { motionStilled } from "../../ui/look";
+import { useStand } from "../athenas/known";
 import { useKept } from "../avatar/now";
+import { DEFAULT_FORM } from "../meeting/forms";
 import { LIGHT_OF } from "../meeting/lights";
 import type { AthenaForm } from "../meeting/types";
 import type { Palette } from "../theme/palette";
@@ -15,17 +17,19 @@ import { useHer } from "./store";
 /** So long the settings may take until she comes as she is by default. */
 const PATIENCE_MS = 3000;
 
-/** The form the person chose, from the moment they chose it; null while nobody knows it yet. */
+/** Who is to stand here: the form the person chose, from the moment they chose it, or the one who comes when she cannot
+ *  be had (ADR 0192). Null while nobody knows it yet: whoever is there stays. */
 export function useForm(): AthenaForm | null {
   const known = useMain((s) => s.settings !== null);
-  const { form } = useKept();
+  const { who, waits } = useStand(useKept().form);
   const [late, setLate] = useState(false);
   useEffect(() => {
     if (known) return;
     const soon = setTimeout(() => setLate(true), PATIENCE_MS);
     return () => clearTimeout(soon);
   }, [known]);
-  return known || late ? form : null;
+  if (waits) return late && !known ? DEFAULT_FORM : null;
+  return known || late ? who : null;
 }
 
 /** Whether less movement is asked for, in the settings or by the system, as it is right now. */
@@ -48,7 +52,8 @@ export function useCalm(): boolean {
 
 export function Her({ palette }: { palette: Palette }) {
   const light = LIGHT_OF[palette];
-  const form = useForm();
+  const worn = useForm();
+  const form = useHer((s) => s.guest) ?? worn;
   const calm = useCalm();
   const doing = useDoing();
   const her = useHer((s) => s.her);

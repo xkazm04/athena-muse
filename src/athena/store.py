@@ -303,6 +303,10 @@ CREATE TABLE IF NOT EXISTS agent_runs (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, status TEXT NOT NULL, started TEXT NOT NULL,
   night TEXT, body TEXT NOT NULL, place TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS agent_runs_space ON agent_runs (space_id, started);
+CREATE TABLE IF NOT EXISTS project_readings (
+  space_id TEXT PRIMARY KEY, body TEXT NOT NULL, at TEXT NOT NULL, own TEXT);
+CREATE TABLE IF NOT EXISTS journal (
+  day TEXT PRIMARY KEY, page TEXT NOT NULL, projects TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS labs (
   space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL);
@@ -313,6 +317,15 @@ CREATE INDEX IF NOT EXISTS lab_rounds_worked ON lab_rounds (space_id, created)
   WHERE source NOT IN ('draft', 'page');
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
+CREATE TABLE IF NOT EXISTS swarms (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL,
+  body TEXT NOT NULL, place TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS swarms_space ON swarms (space_id, created);
+CREATE TABLE IF NOT EXISTS swarm_jobs (
+  job TEXT NOT NULL, peer_id TEXT NOT NULL, space_id TEXT NOT NULL, status TEXT NOT NULL,
+  created TEXT NOT NULL, body TEXT NOT NULL, place TEXT NOT NULL, PRIMARY KEY (peer_id, job));
+CREATE INDEX IF NOT EXISTS swarm_jobs_space ON swarm_jobs (space_id);
+CREATE TABLE IF NOT EXISTS swarm_helping (space_id TEXT PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS consults (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, surface TEXT NOT NULL, ref TEXT NOT NULL,
   body TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL);
@@ -347,6 +360,13 @@ CREATE TABLE IF NOT EXISTS page_boxes (
 CREATE TABLE IF NOT EXISTS fills (
   space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
   ended TEXT);
+CREATE TABLE IF NOT EXISTS makings (
+  space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
+  updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS making_steps (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, n INTEGER NOT NULL, rev INTEGER NOT NULL,
+  who TEXT NOT NULL, what TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS making_steps_n ON making_steps (space_id, n);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -457,9 +477,12 @@ BUILDUP_TABLES = ("buildups", "workspaces")
 DEVELOP_TABLES = ("develop_state",)
 #: What coding agents did in a project (LIFECYCLE.md, 6): each run's report, and in `place` the folders and
 #: commits on this computer; `night` is the night it was started by itself. Erased with the space.
-RUN_TABLES = ("agent_runs",)
+#: So are its swarms, what this computer did in it for a paired one, and which of them may ask.
+RUN_TABLES = ("agent_runs", "swarms", "swarm_jobs", "swarm_helping")
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
+#: How a project stands in her reading, and the person's word on it (ADR 0197): erased with the space.
+READING_TABLES = ("project_readings",)
 #: The questions the person put to other makers' models, and what they said (ADR 0135): erased with the
 #: space. One asked in a build-up that is not signed yet has no project ("") until it is.
 CONSULT_TABLES = ("consults",)
@@ -493,6 +516,8 @@ COUNTED = (
     " MAX(m.rev) FROM records m WHERE m.space_id = r.space_id AND m.kind = 'own' AND m.key = r.key)"
     " AND json_extract(r.body, '$.gone'))))"
 )
+#: An Athena being made and every step of it (ADR 0192), by `space_id`: erased with the space.
+MAKING_TABLES = ("makings", "making_steps")
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (
@@ -561,6 +586,8 @@ _ADDED = (
     ("spaces", "replay_bar", "INTEGER"),  # ADR 0055: the agreement it asks of a replay; NULL is the default
     ("ledger", "tag", "TEXT"),  # what a call was for within its surface (a report's layout marker); NULL none
     ("ledger", "effort", "TEXT"),  # how hard a program was asked to think (ADR 0135); NULL its default
+    # ADR 0197: the Claude account a call ran on; NULL on another engine and on a call from before this
+    ("ledger", "account", "TEXT"),
     # ADR 0045: a report version's question and bound kinds (the layout catalogue's key), how each part
     # came to be there, why it was saved, whether a pin saved it, and the layout it reused; NULL on a
     # version saved before (a composition, every part composed).
@@ -593,7 +620,7 @@ _ADDED = (
     ("memory", "always", "INTEGER"),
     ("memory_trash", "always", "INTEGER"),
     ("memory_trash", "now_id", "TEXT"),  # the fact that took the place of a wrong one; NULL: it was deleted
-    ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py)
+    ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py), or `memory_told.CLEARED`
     # ADR 0180: 1 on an exchange she has gone over for what it leaves to keep; NULL is not yet
     ("memory", "tidied", "INTEGER"),
     ("memory_trash", "tidied", "INTEGER"),
@@ -606,6 +633,12 @@ _ADDED = (
     ("pages", "dropped", "INTEGER"),  # 1: a try that did not open or a mend that made it worse; never shown
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
+    # ADR 0197 (memory_told.py): the ids of the memories and exchanges she wrote it out of
+    ("journal", "given", "TEXT NOT NULL DEFAULT '[]'"),
+    ("project_readings", "given", "TEXT NOT NULL DEFAULT '[]'"),
+    ("project_readings", "lost", "TEXT"),  # when her half went with one of them; NULL once she read it again
+    ("turns", "untold", "INTEGER"),  # 1: a memory of it was forgotten, so she writes nothing out of it
+    ("spaces", "making", "INTEGER NOT NULL DEFAULT 0"),  # ADR 0192: 1 for an Athena being made
 )
 
 #: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written; and
@@ -627,6 +660,10 @@ _LATE = (
     "CREATE INDEX IF NOT EXISTS memory_always ON memory (space_id) WHERE always = 1",
     # the newest facts of a space, by the day they were said
     "CREATE INDEX IF NOT EXISTS memory_newest ON memory (space_id, kind, created)",
+    # and of every space together: what was kept, or said, on a day
+    "CREATE INDEX IF NOT EXISTS memory_day ON memory (kind, created)",
+    # what she tidied on a day, in every place
+    "CREATE INDEX IF NOT EXISTS tidy_lines_day ON tidy_lines (day)",
     # the exchanges she has not gone over yet
     "CREATE INDEX IF NOT EXISTS memory_unread ON memory (space_id, created)"
     " WHERE kind = 'episode' AND tidied IS NULL",
@@ -791,6 +828,8 @@ class Store:
         self._path = Path(path) if self._logged else None
         self._reads = 0  # snapshots open now
         self._owed = False  # a checkpoint they put off
+        self._news: set[tuple[str, str]] = set()
+        self.heard: Callable[[set[tuple[str, str]]], None] | None = None  # what `tell` names, once written
         if self._logged:
             self._db.execute("PRAGMA journal_mode=WAL")
             self._db.execute(f"PRAGMA cache_size=-{CACHE_KB}")
@@ -826,6 +865,7 @@ class Store:
         found._path = None
         found._reads = 0
         found._owed = False
+        found._news, found.heard = set(), None
         found.read_only = True
         found._db.execute("PRAGMA query_only=ON")
         try:  # whether recall has its index here, as `migrate` would have found it
@@ -843,6 +883,7 @@ class Store:
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:
         """Holds the lock and one transaction; a nested `tx` joins the outer one."""
+        news: set[tuple[str, str]] = set()
         with self._lock:
             outer = self._depth == 0
             if outer:
@@ -852,12 +893,23 @@ class Store:
                 yield self._db
             except BaseException:
                 self._depth -= 1
+                if outer:
+                    self._news = set()
                 if outer and self._db.in_transaction:  # SQLite ends it itself on a full disk
                     self._db.execute("ROLLBACK")
                 raise
             self._depth -= 1
             if outer:
+                news, self._news = self._news, set()
                 self._db.execute("COMMIT")
+        if news and self.heard is not None:
+            self.heard(news)
+
+    def tell(self, *what: tuple[str, str]) -> None:
+        """In a transaction: `heard` is told this once all of it is written, each thing once, and nothing when
+        it is not."""
+        with self.tx():
+            self._news.update(what)
 
     @contextmanager
     def snapshot(self) -> Iterator[sqlite3.Connection]:

@@ -2,6 +2,9 @@
 
 Status: accepted
 Date: 2026-12-28
+Amended 2026-12-29, point 1: her own page (`#avatar`) came only when somebody went there; it is brought in idle time too,
+like the others. It comes no sooner for that, but the page before it stands until hers is whole: the stage was empty for
+21 ms before, and for 86 to 115 ms with a processor four times slower.
 
 ## Context
 

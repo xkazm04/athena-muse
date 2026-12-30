@@ -5,17 +5,22 @@
 //   node scripts/look.mjs use-relay                 one place (any of the names below); several give several
 //   node scripts/look.mjs use-relay --size 1280x800 --theme dark --locale ar
 //   node scripts/look.mjs use-relay --palette pearl --tier light   Lumen's palette, and how much is drawn (full, light, plain)
+//   node scripts/look.mjs use-relay --letters largest              the text size (standard, large, largest)
 //   node scripts/look.mjs her                       her small window
-//   node scripts/look.mjs '#projects/{relay}/memory'  any address; {relay} is that project's id
+//   node scripts/look.mjs '#athena/projects/{relay}'  any address; {relay} is that project's id
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
 //   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
+//   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many) in place of the showcase
+//   node scripts/look.mjs '#projects' --press '.lm-x' --name open   what is clicked
+//                                                   before the picture (--press again for more), and its name
 //   node scripts/look.mjs --keep                    leaves the app up (run it in the background): the next looks
 //                                                   use it and skip the start, and an edit shows at the next look
 //   node scripts/look.mjs --stop                    ends that one
 //
-// Places: home, lab, use-relay, use-forma, use-vinohrady, develop, project, memory, book, projects, twins, settings, avatar, avatar-light, avatar-colour,
+// Places: home, lab, use-relay, use-forma, use-vinohrady, develop, project, athena, athena-days, athena-project, projects, twins, settings, avatar, avatar-light, avatar-colour,
 // her.
-// Exit 1 when the page threw or logged an error. What is started, and that it touches nothing of the person's
+// Exit 1 when the page threw or logged an error, or was still reading something after 30 s: the picture is of an
+// unread page then, and it says which part. What is started, and that it touches nothing of the person's
 // and costs nothing, is `scripts/stage.mjs`.
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -84,7 +89,27 @@ export function heard(said, token) {
   return [...times].map(([line, n]) => (n > 1 ? `${line} (${n} times)` : line));
 }
 
-async function up(base) {
+const READ_MS = 30_000;
+// In the page: what still says that it is being read or loaded, by its tag and class.
+const BUSY = `[...document.querySelectorAll('[aria-busy="true"]')].map((el) => el.tagName.toLowerCase() + [...el.classList].map((c) => "." + c).join(""))`;
+
+/** Until every part of the page was read and moves no more: a part that came may read again. After `ms` it answers with
+ *  what is still busy, as the error it is, else with "". */
+export async function unread(page, ms = READ_MS) {
+  const end = Date.now() + ms;
+  for (;;) {
+    let busy = await page.eval(BUSY);
+    while (busy.length && Date.now() < end) {
+      await sleep(50);
+      busy = await page.eval(BUSY);
+    }
+    if (busy.length) return `still being read after ${ms / 1000} s, so this is no picture of the page: ${[...new Set(busy)].join(", ")}`;
+    await page.settle();
+    if (!(await page.eval(BUSY)).length) return "";
+  }
+}
+
+export async function up(base, life) {
   const window = await freePort();
   const vite = start(process.execPath, [join(ROOT, "apps/desktop/node_modules/vite/bin/vite.js"), "--port", String(window), "--strictPort"], {
     cwd: join(ROOT, "apps/desktop"),
@@ -92,7 +117,7 @@ async function up(base) {
   });
   let said = "";
   for (const stream of [vite.stdout, vite.stderr]) stream.on("data", (b) => (said += b));
-  const d = await startDaemon(join(base, "data"), window);
+  const d = await startDaemon(join(base, "data"), window, { life });
   for (let i = 0; !(await fetch(d.origin).then((r) => r.ok, () => false)); i++) {
     if (vite.exitCode !== null || i > 300) throw new Error(`the window's dev server did not start:\n${said}`);
     await sleep(100);
@@ -101,7 +126,7 @@ async function up(base) {
 }
 
 /** The app an earlier `--keep` left up, if it still answers. */
-async function kept() {
+export async function kept() {
   if (!existsSync(KEPT)) return null;
   const d = JSON.parse(readFileSync(KEPT, "utf8"));
   const there = await Promise.all([d.origin, `${d.url}/health`].map((at) => fetch(at).then((r) => r.ok, () => false)));
@@ -109,15 +134,15 @@ async function kept() {
 }
 
 /** The theme, the palette, how much is drawn and the language are the daemon's settings: each look sets all, so none inherits the last one's. */
-async function dress(d, { theme, locale, palette, tier }) {
+export async function dress(d, { theme, locale, palette, tier, letters }) {
   await drawn(d, tier);
-  for (const [path, body] of [["/settings/look", { theme, palette, light_by: "hand" }], ["/settings/locale", { locale }]]) {
+  for (const [path, body] of [["/settings/look", { theme, palette, type_scale: letters, light_by: "hand" }], ["/settings/locale", { locale }]]) {
     const answer = await fetch(d.url + path, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!answer.ok) throw new Error(`${path} said ${answer.status}: ${await answer.text()}`);
   }
 }
 
-async function look(browser, d, [name, hash], { css, size, theme, locale, out }) {
+async function look(browser, d, [name, hash], { css, size, theme, locale, out, press, named }) {
   const page = await Page.open(browser, { css, size });
   const said = [];
   const off = browser.on((m) => {
@@ -132,11 +157,24 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out })
   const her = name === "her";
   await page.send("Page.navigate", { url: windowUrl(d, hash, her ? HER.file : "") });
   await page.until(her ? HER.shown : SHOWN).catch(async () => said.push(["error", `nothing was drawn in 30 s; the page says: ${(await page.eval("document.body.innerText")).slice(0, 200)}`]));
+  const wait = async () => {
+    const late = await unread(page);
+    if (late) said.push(["error", late]);
+  };
   await page.settle();
+  await wait();
   await page.still().catch(() => said.push(["warning", "motion that should end was still running after 30 s"]));
+  for (const sel of press ?? []) {
+    const there = await page.eval(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); el?.click(); return !!el; })()`);
+    if (!there) said.push(["error", `nothing to press at ${sel}`]);
+    await sleep(400);
+    await page.settle();
+    await wait();
+    await page.still().catch(() => undefined);
+  }
   await page.eval("document.fonts.ready.then(() => new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)))).then(() => true)");
   const { data } = await page.send("Page.captureScreenshot", { format: "png" });
-  const file = out ? resolve(out) : join(OUT, `${name}-${size.join("x")}-${theme}-${locale}.png`);
+  const file = out ? resolve(out) : join(OUT, `${[name, named].filter(Boolean).join("-")}-${size.join("x")}-${theme}-${locale}.png`);
   writeFileSync(file, Buffer.from(data, "base64"));
   const misfits = await page.eval(MISFITS);
   off();
@@ -154,8 +192,9 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out })
 async function main() {
   const { values: v, positionals: places } = parseArgs({
     allowPositionals: true,
-    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, css: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
+    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, letters: { type: "string", default: "standard" }, css: { type: "string" }, life: { type: "string" }, press: { type: "string", multiple: true }, name: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
   });
+  if (!places.length && !v.keep && !v.stop) throw new Error("name a place, such as home, use-relay, settings or her");
   mkdirSync(OUT, { recursive: true });
   const standing = await kept();
   if (v.stop) {
@@ -170,7 +209,6 @@ async function main() {
   }
   if (!THEMES.includes(v.theme)) throw new Error(`--theme takes one of: ${THEMES.join(", ")}`);
   if (v.out && places.length > 1) throw new Error("--out names one picture: ask for one place");
-  if (!places.length && !v.keep) throw new Error("name a place, such as home, use-relay, settings or her");
   if (v.keep && standing) throw new Error("one is up already: look at it, or end it with --stop");
   const size = sizeOf(v.size);
   const css = v.css && !v.css.includes("{") ? readFileSync(v.css, "utf8") : (v.css ?? null);
@@ -181,15 +219,16 @@ async function main() {
     // Edge's launcher hands over to another process and ends, so the browser itself is what is ended.
     if (browser?.pid) endTree(browser.pid);
     endAll();
+    for (let i = 0; browser?.pid && alive(browser.pid) && i < 100; i++) await sleep(100);
     await clear(base);
   };
   try {
-    const d = standing ?? (await up(base));
+    const d = standing ?? (await up(base, v.life));
     const asked = places.map((p) => placeOf(p, d));
     if (asked.length) {
       await dress(d, v);
       browser = await startBrowser(join(base, "profile"));
-      for (const place of asked) failed = (await look(browser, d, place, { css, size, theme: v.theme, locale: v.locale, out: v.out })) || failed;
+      for (const place of asked) failed = (await look(browser, d, place, { css, size, theme: v.theme, locale: v.locale, out: v.out, press: v.press, named: v.name })) || failed;
     }
     if (v.keep) {
       writeFileSync(KEPT, JSON.stringify({ ...d, keeper: process.pid, base }));
@@ -203,12 +242,25 @@ async function main() {
   return failed ? 1 : 0;
 }
 
-async function clear(base) {
-  await sleep(500);
+function alive(pid) {
   try {
-    rmSync(base, { recursive: true, force: true, maxRetries: 12, retryDelay: 500 });
+    process.kill(pid, 0);
+    return true;
   } catch {
-    console.error(`left behind: ${base}`);
+    return false;
+  }
+}
+
+/** Removes the folder this run made, and no other. What was just ended lets go of its files a moment later, and Windows
+ *  refuses until then in more words than rmSync tries again for. */
+export async function clear(base) {
+  for (let i = 0; ; i++) {
+    await sleep(500);
+    try {
+      return rmSync(base, { recursive: true, force: true });
+    } catch (e) {
+      if (i >= 40) return console.error(`left behind: ${base} (${e.code ?? e.message})`);
+    }
   }
 }
 

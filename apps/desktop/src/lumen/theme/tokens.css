@@ -33,7 +33,9 @@
 
   /* the frame: the prototype's measures at its 860 px design height */
   --lm-bar: 64px;
-  --lm-dock: 118px;
+  /* a chip's row and the question box: larger letters take their share from the stage */
+  --lm-dock-grow: calc(var(--fs-grow) * 6);
+  --lm-dock: calc(118px + var(--lm-dock-grow));
   --lm-head: 78px;
   --lm-gutter: 28px;
   --lm-gap: 14px;
@@ -115,6 +117,12 @@
   --lm-z-win: 55; /* the window's own controls, over everything it shows */
 }
 
+/* Home places her and the cards by the dock's standard height (home/poses.ts), and its own dock has no
+ * row of chips to make room for. */
+[data-lumen][data-home] {
+  --lm-dock-grow: 0px;
+}
+
 /* Under Arabic the mono labels set in the sans faces: Arabic has no monospaced face here, and a mono
  * space between Arabic words reads as a gap (ADR 0089). */
 [data-lumen]:lang(ar) {
@@ -125,7 +133,7 @@
 @media (max-height: 820px) {
   [data-lumen] {
     --lm-bar: 58px;
-    --lm-dock: 110px;
+    --lm-dock: calc(110px + var(--lm-dock-grow));
     --lm-head: 74px;
     --lm-fs-title: calc(var(--fs-2xl) - 4px); /* 28: the question keeps its line in a shorter head */
     --lm-gutter: 24px;

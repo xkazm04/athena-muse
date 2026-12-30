@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AR_FILES } from "./ar";
 import { arabicProblems, missingKeys, slotsOf } from "./check";
 import { en } from "./en";
+import { athenas } from "./en.athenas";
 import { avatar } from "./en.avatar";
 import { around } from "./en.around";
 import { character } from "./en.character";
@@ -14,15 +15,19 @@ import { golden } from "./en.golden";
 import { home } from "./en.home";
 import { journey } from "./en.journey";
 import { settings } from "./en.settings";
+import { settingsAsk } from "./en.settings.ask";
 import { settingsDevices } from "./en.settings.devices";
 import { settingsPeople } from "./en.settings.people";
 import { places } from "./en.places";
+import { athena } from "./en.athena";
 import { runs } from "./en.runs";
 import { lab } from "./en.lab";
 import { locale } from "./en.locale";
+import { making } from "./en.making";
 import { meeting } from "./en.meeting";
 import { partner } from "./en.partner";
 import { openwork } from "./en.openwork";
+import { swarm } from "./en.swarm";
 import { setup } from "./en.setup";
 import { shell } from "./en.shell";
 import { standing } from "./en.standing";
@@ -44,11 +49,15 @@ import { pages } from "./en.pages";
 import { say } from "./en.say";
 import { interview } from "./en.interview";
 import { fill } from "./en.fill";
+import { monitoring } from "./en.monitoring";
+import { devices } from "./en.devices";
+import { portfolio } from "./en.portfolio";
 import { translate, type MessageKey } from "./t";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar,
+const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsAsk, settingsDevices, settingsPeople, twins, places, athena, golden, locale, figures, standing, once, runs, openwork, swarm, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
-  frame, bring, pages, say, interview, fill, consult, talk, many };
+  frame, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
+  portfolio };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

@@ -12,7 +12,7 @@ import { t, type MessageKey } from "../locale/t";
 import { openSheet } from "../shell/state";
 import { Glyph } from "../setup/marks";
 import { useFound } from "../places/parts";
-import { CopyButton, Field, Glance, Refused, Section, when } from "./parts";
+import { CopyButton, Field, Refused, Section, when } from "./parts";
 import { createRead, panelState, useWrites } from "./reads";
 import type { ItemDef } from "./types";
 
@@ -47,16 +47,11 @@ export function useLinksItem(): ItemDef {
   return {
     id: "links",
     title: t("settings.links.title"),
-    sub: t("settings.links.sub"),
-    question: t("settings.links.question"),
-    span: 3,
     state: panelState(r, r.value !== null && live.length === 0),
     problem: r.problem,
     retry: () => void useLinks.getState().load(),
-    empty: t("settings.links.empty"),
     standing: !r.value ? undefined : waiting.length ? "missing" : live.length ? "done" : "todo",
     word: waiting.length ? t("settings.links.waitingN", { n: waiting.length }) : undefined,
-    glance: live.length ? <Glance figure={<b>{t("settings.links.count", { n: live.length })}</b>} line={live.map((l) => l.label).join(comma())} /> : null,
     detail: () => <LinksDetail />,
     about: () => <LinksAbout />,
   };

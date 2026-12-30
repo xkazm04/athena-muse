@@ -1,0 +1,195 @@
+// Athena's own page, over a made-up daemon (testing/life.ts): her portrait with its four places, each opened whole and left
+// again, how the two of them work together, the addresses there are and the ones there were, and a first evening. She is
+// there without being drawn (her/testing/quiet.ts).
+
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../../lib/api";
+import { DaemonError } from "../../../lib/daemon";
+import { isRedirected, parseHash, type Route, routeSpace, toHash } from "../../../main/route";
+import { useMain } from "../../../main/store";
+import { tidy } from "../../../testing/tidy";
+import { useHer } from "../../her/store";
+import { aHome, homeIs } from "../../home/testing/homes";
+import { setLocale } from "../../locale/t";
+import { CALM } from "../../setup/tone";
+import { useSheet } from "../../shell/state";
+import { begin, button, click, FLAT, h2, life, open, press, turn } from "./testing/life";
+
+vi.mock("../../../lib/api");
+vi.mock("../../../lib/windows");
+vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
+
+beforeEach(begin);
+tidy();
+
+const place = (name: string) => button(new RegExp(`^${name}`));
+const box = () => document.querySelector<HTMLTextAreaElement>(".lm-dock textarea, .lm-dock input");
+
+describe("the portrait", () => {
+  it("says one sentence of now in each of its four places, and what the person can do", async () => {
+    await open();
+    expect(document.querySelector("h1")!.textContent).toBe("Athena");
+    const days = place("The days").textContent;
+    // her page in one breath: what stands before the first empty line
+    expect(days).toContain("The bank's letter came, and two of seven flats are left.");
+    expect(days).not.toContain("You asked");
+    expect(days).toContain("Something waits for you.");
+    expect(place("What I know of you").textContent).toContain("The deposit worries you.");
+    expect(place("What I keep for your projects").textContent).toContain("It has no lift.");
+    expect(place("What I keep for your projects").textContent).toContain("Flat in Vinohrady");
+    expect(place("The two of us").textContent).toContain("Write to me in short sentences.");
+    expect(document.querySelector(".lm-home__say")!.textContent).toContain("Put me right where I am wrong.");
+  });
+
+  it("takes the first sentence of a page that begins at length", async () => {
+    life.pages[0]!.page = `It snowed. ${"And then this and that happened. ".repeat(12)}`;
+    await open();
+    expect(place("The days").textContent).toMatch(/^The daysIt snowed\.Today/);
+  });
+
+  it("opens each whole, goes from one to another, and back with Escape to where one was", async () => {
+    await open();
+    place("What I know of you").focus();
+    await click(place("What I know of you"));
+    expect(screen.getByRole("region", { name: "What I know of you" })).toBe(document.activeElement);
+    expect(window.location.hash).toBe("#athena/you");
+    await click(button("The two of us"));
+    expect(h2()).toBe("The two of us");
+    await press("Escape");
+    expect(screen.queryByRole("region", { name: "The two of us" })).toBeNull();
+    expect(place("The two of us")).toBe(document.activeElement);
+  });
+
+  it("leads to the days, which have the window for themselves, and is there again with the keyboard on them", async () => {
+    await open();
+    await click(place("The days"));
+    expect(h2()).toBe("Monday, December 28");
+    await press("Escape");
+    await waitFor(() => expect(place("The days")).toBe(document.activeElement));
+  });
+
+  it("has her from Home with it: no corner takes her on the way", async () => {
+    homeIs("day");
+    vi.mocked(api.home).mockResolvedValue(aHome({}));
+    await open();
+    const { her } = useHer.getState();
+    await act(async () => useMain.getState().navigate({ view: "home" }));
+    expect(her!.seat).toBe("home");
+    await act(async () => useMain.getState().navigate({ view: "athena" }));
+    expect(document.querySelectorAll(".lm-her")).toHaveLength(1);
+    expect(her!.seat).toBe("home");
+  });
+
+  it("puts the beginning of a sentence into the question box, for the person to end", async () => {
+    await open();
+    await click(button("From now on…"));
+    await waitFor(() => expect(box()?.value).toBe("From now on, always "));
+  });
+
+  it("invites on a first evening, in each place", async () => {
+    Object.assign(life, { pages: [], did: [], kept: [], gone: [], turns: [], cards: [], spaces: [] });
+    await open();
+    expect(document.querySelector(".lm-home__say")!.textContent).toMatch(/^We have only just begun\./);
+    expect(place("The days").textContent).toContain("I have done nothing yet.");
+    expect(button("Remember that…")).toBeTruthy();
+    await click(place("What I know of you"));
+    expect(await screen.findByText(/^I know nothing of you yet\. Tell me one thing/)).toBeTruthy();
+    await click(button("What I keep for your projects"));
+    expect(screen.getByText(/^I keep nothing for a project yet\./)).toBeTruthy();
+    await click(button("The two of us"));
+    expect(screen.getByText(/^Nothing holds always yet\./)).toBeTruthy();
+  });
+
+  it("says what could not be read where it belongs, and the rest stands", async () => {
+    vi.mocked(api.journal).mockRejectedValue(new DaemonError(500, "bad_request", "The journal is broken."));
+    await open();
+    expect(place("The days").textContent).toContain("The journal is broken.");
+    expect(place("What I know of you").textContent).toContain("The deposit worries you.");
+  });
+
+  it("wears the light the person chose, and speaks their language", async () => {
+    await open();
+    await act(async () => setLocale("ar"));
+    expect(place("ما أعرفه عنك").textContent).toContain("The deposit worries you.");
+  });
+});
+
+describe("the two of us", () => {
+  it("says what holds always with the room that is left, and what is never done without a signature", async () => {
+    life.kept.push({ ...life.kept[2]!, id: "mem_ten", line: "Never before ten.", created: "2026-12-20T10:00:00Z" });
+    await open("#athena/us");
+    const agreed = within(screen.getByRole("list", { name: "What we agreed on" })).getAllByRole("listitem");
+    expect(agreed.map((li) => li.querySelector("button")!.textContent)).toEqual(["Never before ten.", "Write to me in short sentences."]);
+    expect(screen.getByText("room for 1,952 more letters")).toBeTruthy();
+    expect(await screen.findByText("Changing the project's brief")).toBeTruthy();
+  });
+
+  it("changes how she speaks, and what she calls the person, where it stands", async () => {
+    vi.mocked(api.setManner).mockResolvedValue({ ...useMain.getState().settings, person: { name: "" }, tone: { writing: CALM }, manner: { checkins: "often" } } as never);
+    await open("#athena/us");
+    await click(button("often"));
+    expect(api.setManner).toHaveBeenCalledWith({ checkins: "often" });
+    expect(button("often").getAttribute("aria-pressed")).toBe("true");
+    screen.getByRole("slider", { name: /^Warmth/ }).focus();
+    await press("Escape"); // leaves the dial, as everywhere (shell/keys.ts)
+    await press("Escape");
+    expect(window.location.hash).toBe("#athena");
+  });
+});
+
+describe("the addresses", () => {
+  it.each<[string, Route]>([
+    ["#athena", { view: "athena" }],
+    ["#athena/days", { view: "athena", in: "days" }],
+    ["#athena/days/2026-12-24", { view: "athena", in: "days", id: "2026-12-24" }],
+    ["#athena/days/2026-12-24/turn_1", { view: "athena", in: "days", id: "2026-12-24", turn: "turn_1" }],
+    ["#athena/you", { view: "athena", in: "you" }],
+    ["#athena/projects", { view: "athena", in: "projects" }],
+    ["#athena/projects/spc_a", { view: "athena", in: "projects", id: "spc_a" }],
+    ["#athena/us", { view: "athena", in: "us" }],
+  ])("%s is one of the page's own", (hash, route) => {
+    expect(parseHash(hash)).toEqual(route);
+    expect(toHash(route)).toBe(hash);
+    expect(isRedirected(hash)).toBe(false);
+  });
+
+  it.each([
+    ["#projects/core", "#athena/you"],
+    ["#projects/core/memory", "#athena/you"],
+    ["#projects/spc_a/memory", "#athena/projects/spc_a"],
+    ["#athena/costs", "#settings/costs"],
+    ["#athena/report", "#lumen"],
+    ["#athena/waiting", "#athena/days/waiting"],
+    ["#athena/p3", "#athena/days/p3"],
+  ])("%s, kept from before, leads to %s", (hash, now) => {
+    expect(isRedirected(hash)).toBe(true);
+    expect(toHash(parseHash(hash))).toBe(now);
+  });
+
+  it("know a project of the page as a project's, and nothing else of it", () => {
+    expect(routeSpace(parseHash("#athena/projects/spc_a"))).toBe("spc_a");
+    expect(routeSpace(parseHash("#athena/days/2026-12-24"))).toBeUndefined();
+    expect(parseHash("#athena/nowhere")).toEqual({ view: "athena" });
+  });
+
+  it("a page of her book is found among the days, by the number it had there", async () => {
+    vi.mocked(api.conversationPage).mockImplementation(async (_space, before) =>
+      before ? { turns: life.turns.slice(0, 2), earlier: 0 } : { turns: [turn("late", "person", "And in June?")], earlier: 1 },
+    );
+    await open("#athena/p1", { active: FLAT });
+    await waitFor(() => expect(window.location.hash).toBe("#athena/days/2026-12-28/ask"));
+    expect(await screen.findByText("Ten years of income.")).toBeTruthy();
+  });
+
+  it("one that never was leads to the days", async () => {
+    await open("#athena/p99");
+    await waitFor(() => expect(window.location.hash).toBe("#athena/days"));
+    expect(h2()).toBe("Monday, December 28");
+  });
+
+  it("what waited in her book opens the sheet where everything is signed", async () => {
+    await open("#athena/waiting");
+    expect(useSheet.getState().open).toBe(true);
+  });
+});

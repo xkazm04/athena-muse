@@ -10,7 +10,7 @@ import type { TalkDelivery, TalkDetail, TalkMode, VoiceDirection, VoiceEngine, V
 import { useMain } from "../../main/store";
 import { getLocale, t, wordsDir, type MessageKey } from "../locale/t";
 import { Glyph } from "../setup/marks";
-import { Field, Glance, Meter, Options, Refused, Section } from "./parts";
+import { Field, Meter, Options, Refused, Section } from "./parts";
 import { chooseVoice, installSide, loadVoice, removeSide, useVoiceStatus, type VoiceKnown } from "../voice/status";
 import { sampleLine } from "../voice/lines";
 import { panelState, reasonOf, useWrites, type Read } from "./reads";
@@ -52,7 +52,7 @@ const RATE_MIN = 80;
 const RATE_MAX = 120;
 
 /** A side in words: what it is, and where it stands. */
-function sideLine(side: VoiceDirection, s: VoiceSide): string {
+export function sideLine(side: VoiceDirection, s: VoiceSide): string {
   const what = t(ENGINE[side][s.engine][0]);
   if (s.engine === "off") return what;
   return `${what} · ${t(STATE[s.state][0])}`;
@@ -64,58 +64,30 @@ export function useVoiceItem(): ItemDef {
   useEffect(() => {
     if (!known.loaded) void loadVoice();
   }, [known.loaded]);
-  const v = r.value;
-  const broken = v && [v.hear, v.speak].some((s) => s.engine !== "off" && (s.state === "broken" || s.state === "refused" || s.state === "absent"));
-  const on = v && [v.hear, v.speak].some((s) => s.engine !== "off");
   return {
     id: "voice",
     title: t("settings.voice.title"),
-    sub: t("settings.voice.sub"),
-    question: t("settings.voice.question"),
-    span: 3,
     state: panelState(r),
     problem: r.problem,
     retry: () => void loadVoice(),
-    standing: !v ? undefined : broken ? "missing" : on ? "done" : "todo",
-    word: v && !on ? t("settings.voice.allOff") : undefined,
-    glance: v ? (
-      <Glance
-        figure={
-          <>
-            <span className="lm-st-marks" aria-hidden="true">
-              <span className="lm-st-mark" data-on={v.speak.engine !== "off" && v.speak.state === "ready" ? "" : undefined}>
-                {Glyph.wave}
-              </span>
-              <span className="lm-st-mark" data-on={v.hear.engine !== "off" && v.hear.state === "ready" ? "" : undefined}>
-                {Glyph.mic}
-              </span>
-            </span>
-            <small>{t("settings.voice.glance", { speak: sideLine("speak", v.speak), hear: sideLine("hear", v.hear) })}</small>
-          </>
-        }
-      />
-    ) : null,
-    detail: () => <VoiceDetail />,
     about: () => <VoiceAbout />,
   };
 }
 
-function VoiceDetail() {
-  const v = useVoiceStatus((k) => k.status);
-  const installing = !!v && (v.hear.state === "installing" || v.speak.state === "installing");
+/** One side of the voice, with what belongs to it while it is on. */
+export function VoiceSide({ side, status }: { side: VoiceDirection; status: VoiceStatus }) {
+  const installing = status[side].state === "installing";
   // A download moves on its own; its progress also arrives as `voice` events, and this keeps it honest.
   useEffect(() => {
     if (!installing) return;
     const id = setInterval(() => void loadVoice(), 2000);
     return () => clearInterval(id);
   }, [installing]);
-  if (!v) return null;
+  const more = status[side].engine === "off" ? null : side === "speak" ? <Speaking status={status} /> : <Hearing />;
   return (
     <>
-      <SideSection side="speak" status={v} />
-      {v.speak.engine !== "off" ? <Speaking status={v} /> : null}
-      <SideSection side="hear" status={v} />
-      {v.hear.engine !== "off" ? <Hearing /> : null}
+      <SideSection side={side} status={status} />
+      {more}
     </>
   );
 }

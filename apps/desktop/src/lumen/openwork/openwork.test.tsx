@@ -510,6 +510,15 @@ describe("tonight and last night", () => {
     expect(box.textContent!.match(/Started by itself/g)).toHaveLength(2);
   });
 
+  it("tells a swarm's chapters apart by their own names, since they share one goal", async () => {
+    const one = run({ id: "run_1", swarm: "swm_1", title: "Search the shelf", night: undefined });
+    const two = run({ id: "run_2", swarm: "swm_1", title: "Report on it", night: undefined, builds_on: ["run_1"] });
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [two, one] });
+    await open();
+    await waitFor(() => expect([...panel("Runs").querySelectorAll(".ow-goal__t")].map((e) => e.textContent)).toEqual(["Report on it", "Search the shelf"]));
+    expect(panel("Runs").textContent).not.toContain("Keep the basket");
+  });
+
   it("says before bed what would stop tonight, and says the missing consent once", async () => {
     const tonight = { runs: ["goal_1"], proposes: [], problem: "No coding agent is chosen for this project.", problem_code: { code: "runs.no_agent", values: {} } };
     vi.mocked(api.agentRuns).mockResolvedValue({ runs: [], tonight });
@@ -882,8 +891,9 @@ describe("the way in", () => {
   it("opens the onboarding for a folder, and keeps a refusal by the form", async () => {
     vi.mocked(api.adoptFolder).mockRejectedValueOnce(new DaemonError(400, "bad_request", "That folder has no history of versions yet."));
     vi.mocked(api.adoptFolder).mockResolvedValue({ space_id: "spc_new", buildup_id: "bld_new" });
-    await openShell("#projects", { spaces: [project] });
-    const way = panel("Work on a folder");
+    await openShell("#start", { spaces: [project] });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Begin another way" })));
+    const way = screen.getByRole("region", { name: "Work on a folder" });
     fireEvent.change(within(way).getByRole("textbox"), { target: { value: "  C:/code/shop  " } });
     await act(async () => void fireEvent.click(within(way).getByRole("button", { name: "Read it" })));
     expect(within(way).getByRole("alert").textContent).toContain("no history of versions");

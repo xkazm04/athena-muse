@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, NamedTuple, cast
 from urllib.parse import urlsplit
 
-from athena import copies, leftovers
+from athena import copies, leftovers, memory_told
 from athena import engine as engine_mod
 from athena.busy import Busy
 from athena.clock import mint, now_iso
@@ -55,11 +55,13 @@ from athena.store import (
     ERASED_SPACE,
     LAB_TABLES,
     LINK_TABLES,
+    MAKING_TABLES,
     MANY_TABLES,
     OPEN_TABLES,
     PAGE_TABLES,
     PEOPLE_TABLES,
     READ_TABLES,
+    READING_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
     RUN_TABLES,
@@ -254,6 +256,14 @@ _TURNS_ABOUT_IT = (
 )
 
 
+def _its_words(db: sqlite3.Connection, space_id: str, its_turns: str) -> set[str]:
+    """Before its rows go: the ids of every memory that goes with the project, and of `its_turns`."""
+    held = "SELECT id FROM {} WHERE space_id = :id OR (space_id = '' AND about = :id AND personal IS NULL)"
+    tables = ("memory", "memory_trash", "memory_was")
+    found = " UNION ".join([*map(held.format, tables), f"SELECT id FROM turns WHERE {its_turns}"])
+    return {r[0] for r in db.execute(found, {"id": space_id})}
+
+
 def _forget_cards(db: sqlite3.Connection, space_id: str) -> None:
     """In the erase's transaction: core's cards that would do something in the project, waiting or settled,
     with what came of them, and the lines that show them in a talk that was not about it (ADR 0119)."""
@@ -412,6 +422,8 @@ class Spaces:
             summary["built_up"] = True
         if r["id"] in marks.labs:  # omitted for every other project
             summary["lab"] = True
+        if r["making"]:  # ADR 0192: the same
+            summary["making"] = True
         if r["life"] == "open":
             if r["id"] in marks.goals:
                 summary["goals"] = marks.goals[r["id"]]
@@ -419,7 +431,7 @@ class Spaces:
             summary["onboarding"] = True
         elif r["id"] in marks.looked:  # what it is about lies in its folder: it is not empty
             pass
-        elif r["life"] is None and r["kept_turn"] is None and r["id"] not in marks.labs:
+        elif r["life"] is None and r["kept_turn"] is None and r["id"] not in marks.labs and not r["making"]:
             holds = counts.get("records") or summary["apps"] or r["id"] in marks.holds
             words = counts["facts"] or counts["episodes"]  # what a build-up promised is more than words
             if not holds and (r["id"] in marks.built or not words):
@@ -493,15 +505,18 @@ class Spaces:
             raise ApiError("bad_request", why)
 
     def stamp_used(self, summaries: builtins.list[SpaceSummary], space_id: str | None = None) -> None:
-        """Sets `used` on each summary, its last turn, the person's last step in its lab (ADR 0101) or
-        `updated`, the latest of them, in one read: of one project, or of every one (ADR NEXT-ag)."""
+        """Sets `used` on each summary, its last turn, the person's last step in its lab (ADR 0101) or in
+        making an Athena there (ADR 0192), or `updated`, the latest of them, in one read: of one project,
+        or of every one (ADR NEXT-ag)."""
         which, params = ("id = ?", (space_id,)) if space_id is not None else (PROJECT, ())
         last = {  # each looked up at the end of its index, so a long talk costs what a short one does
             r["id"]: r["last"]
             for r in self._store.query(
                 "SELECT s.id, MAX(COALESCE((SELECT MAX(created) FROM turns WHERE space_id = s.id), ''),"
                 " COALESCE((SELECT MAX(created) FROM lab_rounds WHERE space_id = s.id"
-                f" AND source NOT IN ('draft', 'page')), '')) AS last FROM spaces s WHERE {which}",
+                " AND source NOT IN ('draft', 'page')), ''),"
+                " COALESCE((SELECT MAX(created) FROM making_steps WHERE space_id = s.id"
+                f" AND who = 'you'), '')) AS last FROM spaces s WHERE {which}",
                 params,
             )
         }
@@ -710,6 +725,7 @@ class Spaces:
             ]
             leftovers.owe(self._data_dir, space_id, drafts)  # ADR NEXT-ag: before the rows go
             copies.owe(self._data_dir)  # ADR 0174: a copy made before an upgrade holds its words too
+            its_words = _its_words(db, space_id, its_turns)
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
             also = forget_about(db, space_id, now_iso())  # ADR 0119: before the turns that name it go
             db.execute(f"DELETE FROM turns WHERE {its_turns}", {"id": space_id})
@@ -737,17 +753,26 @@ class Spaces:
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
+                *READING_TABLES,  # ADR 0197: how she read it
                 *MANY_TABLES,  # ADR 0189: the folder it stands for, which is not touched
                 *LAB_TABLES,  # ADR 0101: its design and every round of it
                 *CONSULT_TABLES,  # ADR 0135: what others said to its questions
                 *READ_TABLES,  # ADR 0139: what she may read in it
                 *TIDY_TABLES,  # ADR 0180: what she tidied by herself in it
                 *PAGE_TABLES,  # its own page: kinds, versions, changes and what was put in
+                *MAKING_TABLES,  # ADR 0192: the Athena made in it and every step; she stays on the shelf
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
             for table in (*kept, *erased):
                 db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))
             db.execute("DELETE FROM composer_drafts WHERE space_id = ?", (space_id,))  # ADR 0050
+            # ADR 0197: a page of her journal that speaks of it holds its words, so the page goes
+            pages = db.execute(
+                "DELETE FROM journal WHERE EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ?)",
+                (space_id,),
+            ).rowcount
+            if memory_told.drop(db, its_words, now_iso()) or pages:
+                self._store.tell(("journal", ""))
             # ADR 0058: what its model calls cost stays true on the costs page, under no project and
             # without what a row said about the project (its layout tag, an engine's error).
             db.execute(

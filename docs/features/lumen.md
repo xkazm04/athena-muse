@@ -8,8 +8,8 @@ locale layer and logical properties), 0088 (the responsive stage and the 1280 ×
 
 ## What it does
 
-The main window is Lumen after boot. A project opens at `#p/<id>/<phase>`; home, every project, a
-project's own page, memory and her book are its places ([the places](lumen-places.md)).
+The main window is Lumen after boot. A project opens at `#p/<id>/<phase>`; home, the projects, a
+project's own page, Athena, monitoring and devices are its places ([the places](lumen-places.md)).
 The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). It leads home.
@@ -18,8 +18,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
-  (only on the setup) and Pages: every place that is not one project (projects, her book, memory,
-  Think lab, the twins, devices, Settings); beside Setup, [her own page](#her-page). On [Home](home.md) the kinds of Home stand in the middle instead, with
+  (only on the setup) and Pages: every place that is not one project (projects, Athena, monitoring, devices, theming,
+  Think lab, the twins, Settings); beside Setup, [her own page](#her-page). On [Home](home.md) the kinds of Home stand in the middle instead, with
   [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
 - **The window's frame (ADR 0129).** The main window has no title bar of the system's. Minimise, fill the screen and close
   stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
@@ -135,19 +135,34 @@ its turn, and what a hand is on goes first:
 | Chosen | First | Then | Last |
 |---|---|---|---|
 | a form | her seat in the row answers the hand | she comes onto the stage | her words, and her light over the window behind her |
-| a light | the light breaks at the line | the seats and the settings are in it | her words, 0.7 s after it began |
+| a light | its card is marked; the light breaks at the line | the seats and the settings are in it | her words, 0.7 s after it began |
 | a colour | the bead, with every picture | the window, with every second one | |
 | a light in Settings or in the bar | the window fades as one picture, 0.34 s | | |
 
 - A hand that only passes over a colour shows nothing: it has to rest there for 90 ms. One that rests on a form for a
-  quarter of a second has her made ready before she is called.
+  quarter of a second has her made ready before she is called. In most forms she is another body by day than by night:
+  0.7 s after the cards of her light hang there that body is made ready too, and sooner when a hand or the keyboard rests
+  on a card for 110 ms. It is given back when the question is left. In the app's kind of window Eclipse took 1.03 to 1.06 s from
+  the click until the light broke, also where she had been built at an earlier start, and 8 ms since; meanwhile the graphics
+  card holds 35 MB more for Eclipse and 113 MB for Stone (29 December 2026, by turns, Eclipse at three starts each).
+- A light's card is marked in the picture after the click, and the foot of the page names it too, also while that body is
+  still on its way. Both go back when the choice is refused, and the last card that was touched counts, also when the
+  clock's answer comes after it.
+- The page has a ground of its own. It is left out of the picture that is taken of the page when it goes, or it would cover
+  her on the page that comes: she seemed to go out for a tenth of a second.
+- The page's code is read while the window is quiet, like every other stage's, so the page is there with the first picture.
 - The page asks its question once she stands there, or after 0.9 s without her. What she would have said about a form is
   left out when another question is on the page by then.
+- What lies behind her words steps back, so somebody has to know where they stand. That is measured eleven times a second
+  while the page changes or anything on it moves, and not at all from a second and a half after that (`her/written.ts`).
 - Where this computer cannot draw her she says so, once, and that what is chosen here is kept.
 - A colour that is tried on goes past React, straight to the frame (`avatar/tried.ts`). A choice draws the frame and what
   shows it; the page on the stage, the bar and the dock are drawn again only for what is theirs.
 - Her films are unpacked in a worker, three at a time, the one under the hand first (`meeting/seats/unpack.ts`), and what she is
-  painted with goes to the graphics card one piece with each picture. On home she is made once the page is in.
+  painted with goes to the graphics card one piece with each picture. A file is decoded once, for the moment she rests at
+  and for the small film she comes with, and both stay for the next row (`meeting/seats/shelf.ts`): of one light the
+  files and those moments, 7 MB; the small films, 40 MB, until none of them has run for half a minute. On home she is made
+  once the page is in.
 
 Measured on 27 December 2026 in Chromium at 1920 × 1080 on the showcase, the processor slowed to a quarter; the time
 is what the switch lost to late pictures, the median of three runs, taken in turns before and after:
@@ -496,6 +511,12 @@ The way says where the page lies, read from the two addresses:
   fades. Two stages never stand there at once.
 - A page that its address opens a panel on (`#settings/look`) comes in with that panel open; the panel does not grow over
   the page that goes.
+- She is never gone on the way. Large on both pages, she stays and goes to her new place in about a third of a second,
+  on the new page's line from the first frame, and the old words fade over her. Where she is in the corner on the next
+  page, her picture fades with the old one.
+- A page's parts are brought in by one hand (`entrance` in `shell/pages.ts`): the shell's (`"parts"`) or the page's own
+  sheet (`"own"`); its title and stepper come with the shell either way. Nobody waits for the turn of a thing that is
+  not seen: her seat, a heading for a screen reader alone, an empty place for words.
 - On her page the stage is the window itself, and the picture of the old page stays where that page was.
 - A place this was never told about is taken by its address, under home. A stage does nothing for it, but for reading
   its own address with `useShownRoute()`.
@@ -504,7 +525,10 @@ The way says where the page lies, read from the two addresses:
 meanwhile, so nothing behind it moves up. From one open panel to its neighbour (Settings' items) the words slide on or
 back. A panel that waited comes up when it is ready, in its place; one that joins or leaves makes its neighbours glide.
 An answered question goes up as the next one rises, in the setup and in a build-up, and the other way round when an
-answer is opened again. A title that changes fades over into the new one. What goes here is a copy that takes no click,
+answer is opened again. A title that changes fades over into the new one. On her own page one place gives way to
+another where it stands: the old one fades and the new one comes from 80 ms on, all of it on one clock; she, the line
+and the river of days stay, and the lines to her face come last, when she is nearly there
+(`places/athena/Passes.tsx`). What goes here is a copy that takes no click,
 no key and no word of a screen reader.
 
 **With less movement** (`calm` in Settings, or the system's wish) a page is changed in the same moment and nothing
@@ -520,6 +544,7 @@ code, and a test holds the two together. The page's tempo multiplies them.
 | `passage.tsx` | The change of page: the picture, the shown address, the last wish. |
 | `course.ts` | The way between two addresses. |
 | `arrive.ts` | A page's parts and their turn; a panel that joins later. |
+| `turns.ts` | What waits until the page stands (`afterStanding`), the read a page begins with, at once only when nothing of it is there to show (`readBehind`), and the dear pieces of a page that comes, each in a picture of its own after the first (`<Later>`: the drawings of Devices). |
 | `panel.ts`, `Leaves.tsx`, `Glides.tsx`, `CardLeaves.tsx` | A panel to the stage and back, the copy of what goes, the neighbours, one question after the other. |
 | `move.ts` | The one door to the Motion library. |
 
@@ -658,10 +683,12 @@ one costs as much as a seen one. So:
   her eleven forms.
 - `lumen/avatar/avatar.test.tsx`, `door.test.tsx`: the three questions and their addresses, what is sent, a form that
   cannot be had, a refusal, a colour tried and let go, everything given back, and she herself to the window; the page without her; the way to it from the bar. What
-  comes after what: her words once she stands there, the last light that was touched, the question without her.
+  comes after what: her words once she stands there, the last light that was touched, its card at once,
+  the light a hand rests on, the question without her. `lumen/stages.test.tsx`: the page is there when its code was brought.
 - `lumen/avatar/tried.test.tsx`, `motion/shell.test.tsx`: a colour that is tried on draws nothing again, and another light or
-  form leaves the page as it is. `motion/light.test.ts`: one fade for the window. `meeting/seats/unpack.test.ts`: three films at
-  a time. `settings/reads.test.ts`: a read that brings no news tells nobody.
+  form leaves the page as it is. `motion/light.test.ts`: one fade for the window. `meeting/seats/unpack.test.ts`, `reel.test.ts`: three films at
+  a time, each decoded once for two rows, and no more kept than one light's. `her/written.test.ts`: her words are measured
+  while they move, and not at rest. `settings/reads.test.ts`: a read that brings no news tells nobody.
 - `lumen/shell/window.test.tsx`: no controls where the system draws a frame, what each does, what the strip moves.
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties, and no class drawn by two parts of the app; no English typed into Lumen's JSX.

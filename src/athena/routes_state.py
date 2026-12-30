@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from typing import Any, cast
+from typing import Any, cast, get_args
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
@@ -21,6 +21,7 @@ from athena.app import Daemon
 from athena.contracts import (
     CORE,
     CORE_ITEM,
+    LEDGER_CALLED_HOURS_MAX,
     LEDGER_LIMIT_DEFAULT,
     LEDGER_MONTHS_MAX,
     MEMORY_LIMIT_DEFAULT,
@@ -28,13 +29,16 @@ from athena.contracts import (
     RECEIPTS_PAGE_DEFAULT,
     RECEIPTS_PAGE_MAX,
     ROUTES,
+    LedgerBy,
     MemoryKind,
     SpaceSummary,
     Verdict,
 )
 from athena.erase import erase
 from athena.errors import ApiError
+from athena.memory import Look
 from athena.offloop import body_of
+from athena.portfolio import store as readings
 from athena.standing import since
 from athena.twins import missions
 
@@ -71,6 +75,23 @@ def _limit(request: Request, default: int, maximum: int) -> int:
     return n
 
 
+def _when(request: Request, name: str) -> str | None:
+    """A time in the address, as the store keeps one."""
+    raw = request.query_params.get(name)
+    if raw is None:
+        return None
+    if (when := clock.parse_iso(raw)) is None:
+        raise ApiError("bad_request", f"{name} must be a time (ISO 8601)")
+    return clock.iso(when)
+
+
+def _everywhere(request: Request) -> bool:
+    raw = request.query_params.get("everywhere", "0")
+    if raw not in ("0", "1"):
+        raise ApiError("bad_request", "everywhere is 1 or 0")
+    return raw == "1"
+
+
 def _months(request: Request) -> int | None:
     """`?months=N` on the ledger (ADR 0083): None when not asked."""
     raw = request.query_params.get("months")
@@ -81,6 +102,30 @@ def _months(request: Request) -> int | None:
     return int(raw)
 
 
+def _by(request: Request) -> LedgerBy | None:
+    """`?by=` on the ledger: None when not asked."""
+    raw = request.query_params.get("by")
+    if raw is None:
+        return None
+    if raw not in get_args(LedgerBy):
+        raise ApiError("bad_request", "by must be space or surface")
+    if "months" not in request.query_params or "space" in request.query_params:
+        raise ApiError("bad_request", "by tells apart the months of every project: send months, and no space")
+    return cast("LedgerBy", raw)
+
+
+def _called(request: Request) -> int | None:
+    """`?called=N` on the ledger, hours: None when not asked."""
+    raw = request.query_params.get("called")
+    if raw is None:
+        return None
+    if not raw.isdigit() or not 1 <= int(raw) <= LEDGER_CALLED_HOURS_MAX:
+        raise ApiError("bad_request", f"called must be a whole number from 1 to {LEDGER_CALLED_HOURS_MAX}")
+    if "space" in request.query_params:
+        raise ApiError("bad_request", "called tells of every project: send no space")
+    return int(raw)
+
+
 def routes(daemon: Daemon) -> list[BaseRoute]:
     spaces, memory, events = daemon.spaces, daemon.memory, daemon.events
 
@@ -88,6 +133,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         """The project's summary with when it was last used and what waits on the person there (vision
         3.4); the latter omitted when nothing."""
         spaces.stamp_used([summary], summary["id"])
+        readings.stamp(daemon.store, [summary], summary["id"])
         counts = pending.view(daemon, summary["id"], clock.now())["counts"]
         if counts["total"]:
             summary["pending"] = counts
@@ -102,6 +148,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         found = since.new_finds(daemon)
         out = spaces.list()
         spaces.stamp_used(out)
+        readings.stamp(daemon.store, out)
         for summary in out:
             counts = waiting.get(summary["id"])
             if counts is not None:
@@ -157,7 +204,15 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if kind is not None and kind not in ("episode", "fact"):
             raise ApiError("bad_request", "kind must be episode or fact")
         limit = _limit(request, MEMORY_LIMIT_DEFAULT, MEMORY_LIMIT_MAX)
-        return JSONResponse(memory.page(space_id, cast("MemoryKind | None", kind), limit))
+        asked = request.query_params
+        look = Look(
+            words=asked.get("q", ""),
+            before=asked.get("before"),
+            since=_when(request, "since"),
+            until=_when(request, "until"),
+            everywhere=_everywhere(request),
+        )
+        return JSONResponse(memory.page(space_id, cast("MemoryKind | None", kind), limit, look))
 
     def memory_item(request: Request) -> Response:
         """ADR 0039: one memory whole (GET), new words for it (POST), or delete it into the trash
@@ -300,6 +355,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         space_id = _space_arg(request.query_params.get("space_id", CORE))
         if not spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
+        since, until = _when(request, "since"), _when(request, "until")
+        if since is not None and until is not None:
+            within = None if _everywhere(request) else space_id
+            return JSONResponse(daemon.conversation.between(since, until, CONVERSATION_LIMIT, within))
         before = request.query_params.get("before")
         return JSONResponse(daemon.conversation.page(space_id, CONVERSATION_LIMIT, before))
 
@@ -309,6 +368,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("bad_request", "state must be waiting or resolved")
         space = request.query_params.get("space_id")
         space_id = None if space is None else _space_arg(space)
+        since, until = _when(request, "since"), _when(request, "until")
+        if state == "resolved" and since is not None and until is not None:  # a day's, however long ago
+            decided = daemon.gate.decided_between(since, until)
+            return JSONResponse(
+                {"cards": [c for c in reversed(decided) if space_id in (None, c["space_id"])]}
+            )
         if state == "resolved":  # they only ever grow, so an answer holds the last decided
             limit = _limit(request, CARDS_LIMIT, CARDS_LIMIT)
             return JSONResponse({"cards": daemon.gate.decided(limit, space_id)})
@@ -338,7 +403,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         limit = _limit(request, LEDGER_LIMIT_DEFAULT, LEDGER_LIMIT_MAX)
         space = request.query_params.get("space")  # one project's rows and totals; absent = every row
         scope = None if space is None else _space_arg(space)
-        return JSONResponse(daemon.ledger.page(limit, scope, _months(request)))
+        page = daemon.ledger.page(limit, scope, _months(request), _by(request), _called(request))
+        return JSONResponse(page)
 
     def receipts(request: Request) -> Response:
         """One audit (ADR 0041): every project's receipts, newest first, a page at a time."""

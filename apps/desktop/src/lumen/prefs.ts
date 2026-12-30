@@ -123,7 +123,7 @@ export function keepLight(palette: Palette, by: "hand" | "clock"): void {
 }
 
 /** Keeps who she is and the person's colour, for the same picture. */
-export function keepHer(form: AthenaForm, accent: Accent): void {
+export function keepHer(form: string, accent: Accent): void {
   if (isForm(form)) writeLocal("form", form);
   writeLocal("accent", accent);
 }

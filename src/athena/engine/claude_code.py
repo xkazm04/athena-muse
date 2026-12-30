@@ -402,13 +402,13 @@ class ClaudeCodeEngine(OpLineEngine):
     ) -> None:
         super().__init__(program, model=model, runner=runner)
         self.effort = effort
-        self._folder = folder
+        self.folder = folder  # the account's (ADR 0072); None is the computer's own
         self._streamer: Streamer = streamer or stream_cli
         #: A chat turn runs `agent()` against Athena's MCP server instead of op lines (ADR 0015).
         self.tools_on = tools_on()
 
     def _env(self) -> dict[str, str]:
-        return account_env(child_env(), self._folder) | NO_FALLBACK
+        return account_env(child_env(), self.folder) | NO_FALLBACK
 
     def agent(self, messages: list[dict[str, Any]], access: McpAccess) -> Iterator[TextDelta | Usage]:
         """One Claude Code run with Athena's tools on: its words as they are written (partial messages),

@@ -5,11 +5,15 @@
 
 import { Children, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { t } from "../locale/t";
+import { onLetters } from "../theme/letters";
 
 /** The element's size in CSS pixels, kept as it changes; `fallback` where nothing measures (tests). */
 export function useSize<T extends Element>(fallback: { w: number; h: number }): [RefObject<T>, { w: number; h: number }] {
   const ref = useRef<T>(null);
   const [size, setSize] = useState(fallback);
+  // names measured as they are drawn are measured again when the letters change
+  const [, setLetters] = useState(0);
+  useLayoutEffect(() => onLetters(() => setLetters((n) => n + 1)), []);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -42,7 +46,11 @@ export function FitLine({ text, className = "lm-u-line", children }: { text: str
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(box);
-    return () => ro.disconnect();
+    const letters = onLetters(fit);
+    return () => {
+      ro.disconnect();
+      letters();
+    };
   }, [text]);
   return (
     <p ref={ref} className={className} title={text}>
@@ -90,7 +98,11 @@ export function FitList({ children, className = "lm-u-fit", more = true, label, 
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
-    return () => ro.disconnect();
+    const letters = onLetters(fit);
+    return () => {
+      ro.disconnect();
+      letters();
+    };
   }, [key]);
   return (
     <div ref={ref} className={className} role={label ? "list" : undefined} aria-label={label} style={style}>

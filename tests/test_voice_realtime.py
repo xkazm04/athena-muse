@@ -264,7 +264,8 @@ def test_a_line_waits_until_the_one_before_it_was_said(bench: Bench) -> None:
     session = bench.session("speak")
     for text in (FIRST, AMOUNT):
         bench.say(session, text)
-    time.sleep(0.3)
+    assert until(lambda: bench.codex.asked("thread/realtime/appendText"))
+    time.sleep(0.3)  # both were handed over: the second would follow at once
     assert len(bench.codex.asked("thread/realtime/appendText")) == 1 and not bench.of(session)
 
 

@@ -6,8 +6,8 @@
 // brought at the next quiet moment. One thought at a time: a newer question ends the older one.
 
 import { MEETING_ABOUT_MAX, MEETING_TEXT_MAX, type EngineId, type MeetingAnswer, type MeetingKind } from "../../../lib/contract";
+import { seenFor } from "../../athenas/known";
 import { t, type MessageKey } from "../../locale/t";
-import { FORMS } from "../forms";
 import type { LineId, Meet } from "./meet";
 import { enginePickOf } from "./her";
 
@@ -109,7 +109,7 @@ export function createMind(m: Meet): Mind {
       kept.wish ? `First on your list for them: "${some(kept.wish.text)}"` : "They have not named anything for you to work on yet.",
       m.work.about(),
       kept.wish?.asked && `You asked them about it: "${some(kept.wish.asked)}" ${kept.wish.told ? `They answered: "${some(kept.wish.told)}"` : "They have not answered that yet."}`,
-      picks.form && kept.at !== "form" && `They see you as ${FORMS[picks.form].seen}.`,
+      picks.form && kept.at !== "form" && `They see you as ${seenFor(picks.form)}.`,
       picks.manner && `They like it ${["plain", "even", "kind"][Number(picks.manner[0])]} and ${["short", "balanced", "full"][Number(picks.manner[1])]}.`,
       ...said,
     ]

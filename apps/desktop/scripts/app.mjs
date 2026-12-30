@@ -6,8 +6,8 @@
 //   showcase   the five prototype projects on a fresh folder of their own, seeded by
 //              scripts/showcase_fixture.py and played by the scripted engine, labelled simulated (ADR 0098);
 //              no model key reaches it, and the window opens on the projects, not the first run
-//   evening, month, years
-//              a made-up life of that length on a fresh folder of its own, to look at Home with (docs/features/home.md),
+//   evening, month, years, many
+//              a made-up life of that length (many: three years with fifty open projects) on a fresh folder of its own, to look at Home with (docs/features/home.md),
 //              seeded by scripts/home_fixture.py and played like the showcase
 //   browser    with showcase, empty or a life: the daemon and the window's dev server in a browser instead of the app
 //   plan       say what would start, and start nothing
@@ -25,7 +25,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** The made-up lives of scripts/home_fixture.py. */
-export const LIVES = ["evening", "month", "years"];
+export const LIVES = ["evening", "month", "years", "many"];
 export const WORDS = ["inspect", "empty", "keep-keys", "showcase", ...LIVES, "browser", "plan"];
 /** The one flag: a linked working copy may open the person's own data. */
 export const OWN_DATA = "--own-data";

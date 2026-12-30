@@ -1,0 +1,34 @@
+/* Why somebody else stands where one was chosen (WhyNot.tsx). A name in it can be forty letters without a space. */
+
+[data-lumen] .lm-her-why {
+  margin: 0;
+  max-inline-size: 62ch;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+
+/* on her page it stands over the strip at the foot, where nothing hangs */
+[data-lumen].lm-av > .lm-her-why {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--lm-mt-foot) + 6px);
+  inline-size: fit-content;
+  max-inline-size: min(62ch, 80vw);
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* a choice that was refused says so in the same place, and comes first */
+[data-lumen].lm-av > .lm-her-why:has(+ .lm-av-refused) {
+  inset-block-end: calc(var(--lm-mt-foot) + 46px);
+}
+
+/* A sentence moves nothing; the block is here because every Lumen sheet carries one. */
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-her-why {
+    transition: none;
+  }
+}

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from athena import leftovers
 from athena.agents.store import Agents
 from athena.apps.client import AppClients
 from athena.apps.store import Apps
+from athena.athenas.shelf import Shelf
 from athena.browser.files import Files
 from athena.browser.relay import Relay
 from athena.browser.sites import Sites
@@ -40,10 +42,21 @@ from athena.spend import Spend
 from athena.standing import trust as standing_trust
 from athena.standing.awake import Keeper
 from athena.store import Store
+from athena.swarm.away import Away
+from athena.swarm.helping import Help
 from athena.tidy.quiet import Quiet
 from athena.twins.store import Twins
 from athena.usage.part import Usage
 from athena.voice.part import Voice
+
+if TYPE_CHECKING:
+    from athena.swarm.conductor import Conductor
+
+
+def _conductor() -> Conductor:
+    from athena.swarm.conductor import Conductor  # here: it asks models, which is built on this module
+
+    return Conductor()
 
 
 @dataclass
@@ -73,16 +86,22 @@ class Daemon:
     spend: Spend  # a project's spending limits, checked and held before each model call (ADR 0043)
     voice: Voice  # hearing the person and reading her words out (ADR 0069)
     usage: Usage  # plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072)
+    athenas: Shelf  # Athenas beside the eleven, and the catalogue (ADR 0192)
     peers: PeerHost | None = None  # other devices (ADR 0017); None = off (tests, --no-peer, no data dir)
     mcp_url: str | None = None  # set once the server knows its port; None = no MCP (tests, unless set)
     app_clients: AppClients = field(default_factory=AppClients)  # live app connections (ADR 0025)
     runs: Runs = field(default_factory=Runs)  # coding agents on a roadmap's goals (LIFECYCLE.md, 6)
+    swarms: Conductor = field(
+        default_factory=_conductor
+    )  # several of them on one goal (docs/concepts/swarms)
     awake: Keeper = field(default_factory=Keeper)  # the computer kept awake for them (ADR 0103)
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
     intake: ReadingDesk = field(default_factory=ReadingDesk)  # files being read (ADR 0139)
     lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
     quiet: Quiet = field(default_factory=Quiet)  # when the person was last there (ADR 0180)
     friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
+    helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0193)
+    away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
 
     @classmethod
     def open(
@@ -137,16 +156,21 @@ class Daemon:
             spend=Spend(store),
             voice=Voice(settings, events, None if reading else data_dir),
             usage=Usage(store, settings, events, None if reading else data_dir),
+            athenas=Shelf(settings, events, store, None if reading else data_dir),
             peers=_peer_host(data_dir, peer_port) if peers and data_dir is not None and not reading else None,
         )
         if reading:
             return daemon
         from athena.openwork import first  # here: it is built on this module
         from athena.partner import handover  # the same
+        from athena.portfolio import news  # the same
 
+        news.attach(daemon)  # ADR 0197: the windows hear when what she wrote is shown no more, or again
         streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
+        daemon.helping.bind(daemon)
         daemon.runs.bind(daemon)  # before the gate, whose checkers ask whether a merge went
+        daemon.swarms.bind(daemon)  # the runs ask whether one holds a goal
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of
         daemon.links.start(daemon)  # hears its cards decided; one declined as the app closed goes now
         daemon.conversation.close_unanswered()  # ADR NEXT-v: a question the app closed on gets its reply
@@ -155,6 +179,8 @@ class Daemon:
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         leftovers.sweep(data_dir, store)  # ADR NEXT-ag: what an erase could not remove is tried again
         daemon.runs.start()  # a run the app closed on is stopped; a finished one gets its card
+        daemon.helping.start()  # work for a paired computer that the app closed on is ended
+        daemon.swarms.start()  # after the runs: what it handed over has its cards by now
         first.recover(daemon)  # the goals of an onboarding the app closed on are drafted again
         daemon.awake.start(daemon)  # follows the setting from now on; nothing is held before a yes
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges

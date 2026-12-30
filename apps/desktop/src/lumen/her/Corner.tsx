@@ -7,7 +7,8 @@ import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
 import { t } from "../locale/t";
 import { toHer } from "../home/kind";
-import { followHome, loadHome, useHome } from "../home/store";
+import { loadHome, useHome } from "../home/store";
+import { holdHome } from "../shell/home";
 import { usePending } from "../shell/Dock";
 import { useComing } from "../shell/turn";
 import { beginHold, finishHold, useHear } from "../voice/hold";
@@ -52,7 +53,7 @@ export function Corner({ children }: { children?: ReactNode }) {
   // the same number as at home, where a click leads; until it is read, what is known here
   const { count: known } = usePending(null);
   const count = useHome((s) => s.view?.waits_total) ?? known;
-  useEffect(() => followHome(), []);
+  useEffect(() => holdHome(), []);
   const level = useHear((s) => (s.phase === "listening" ? s.level : 0));
   const held = useRef<{ timer: ReturnType<typeof setTimeout>; talks: boolean } | null>(null);
   useEffect(() => () => clearTimeout(held.current?.timer), []);

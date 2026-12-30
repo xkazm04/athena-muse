@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import socket
 import sys
 import threading
 import time
@@ -42,6 +43,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BufferedIOBase
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -66,6 +68,7 @@ __all__ = [
     "REFUSAL_DELAY_S",
     "TICK_S",
     "BinaryReply",
+    "BodyStream",
     "EventStream",
     "Join",
     "PeerHost",
@@ -85,6 +88,8 @@ MAX_PEER_BODY_BYTES = 65_536
 IDLE_TIMEOUT_S = 30.0
 #: A file reply is written in chunks this size: the idle timeout then bounds one chunk, not the file.
 FILE_CHUNK = 1 << 20
+#: How long what is left of a large body is dropped after its answer went out.
+LINGER_S = 5.0
 TICK_S = 2.0
 #: How long an overlay answer is trusted before ``tailscale`` is asked again.
 OVERLAY_TTL_S = 30.0
@@ -135,6 +140,22 @@ class PeerRequest:
     origin: str = ""
     peer: PeerRow | None = None
     client: str = ""
+    stream: BodyStream | None = None  # of a ``streamed`` route
+
+
+class BodyStream:
+    """A body as it arrives. ``left`` is what its length says is still to come."""
+
+    def __init__(self, source: BufferedIOBase, length: int) -> None:
+        self._source = source
+        self.left = length
+
+    def read(self, most: int) -> bytes:
+        """What has arrived, up to ``most`` bytes; none at the end, or when the sender
+        went away (``left`` is not 0 then)."""
+        block = self._source.read1(min(most, self.left)) if self.left > 0 else b""
+        self.left -= len(block)
+        return block
 
 
 @dataclass(frozen=True)
@@ -152,6 +173,9 @@ class PeerRoute:
     max_body: int = MAX_PEER_BODY_BYTES
     #: The answer to a body over ``max_body``; ``None`` answers it as any body that cannot be read.
     too_large: Reply | None = None
+    #: The body is no JSON and is not read here: the route reads ``PeerRequest.stream`` as far as it
+    #: wants (work for a paired computer), and holds it to a bound of its own.
+    streamed: bool = False
 
 
 @dataclass(frozen=True)
@@ -208,6 +232,7 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
         timeout = IDLE_TIMEOUT_S
         body_read = False  # this request's body has been read, or drained
         over_limit = False  # this request's body was larger than its route reads
+        unread = 0  # bytes of a large body that its answer did not wait for
 
         def log_message(self, format: str, *args: Any) -> None:
             return  # a request line could carry anything; nothing here logs one
@@ -230,6 +255,7 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
             body = json.dumps(dict(payload)).encode("utf-8")
             self._head(status, "application/json", len(body))
             self.wfile.write(body)
+            self._linger()
 
         def _binary(self, answer: BinaryReply) -> None:
             self.send_response(answer.status)
@@ -289,8 +315,22 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
             self.body_read = True
             length = self._length()
             if length:
+                self.unread = max(0, length - 2 * MAX_PEER_BODY_BYTES)
                 with suppress(OSError):  # a caller that stops sending gets the refusal at the timeout
                     self._drop(length, MAX_PEER_BODY_BYTES)
+
+        def _linger(self) -> None:
+            """Of a body too large to read for a refusal, the answer goes out first; what still arrives is
+            then dropped for a moment, so a sender that looks up reads the answer and not a reset."""
+            if self.unread <= 0:
+                return
+            ends = time.monotonic() + LINGER_S
+            with suppress(OSError):
+                self.wfile.flush()
+                self.connection.shutdown(socket.SHUT_WR)
+                self.connection.settimeout(LINGER_S)
+                while time.monotonic() < ends and self.connection.recv(65_536):
+                    pass
 
         def _body(self, limit: int) -> dict[str, Any] | None:
             self.body_read = True
@@ -338,6 +378,7 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
         def _dispatch(self, method: str) -> None:
             began = time.monotonic()
             self.body_read = False
+            self.unread = 0
             origin = self.headers.get("Origin") or ""
             if origin and origin not in host.own_origins():
                 # Browsers name their page honestly; a page on any other site is not a peer.
@@ -360,7 +401,11 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
                 if route.grant is not None and route.grant not in row.grants:
                     self._send(*peer_error(403, "grant_missing", f"needs {route.grant}", grant=route.grant))
                     return
-            body = self._body(route.max_body)
+            stream: BodyStream | None = None
+            if route.streamed:
+                self.body_read = True
+                stream = BodyStream(self.rfile, max(0, self._length() or 0))
+            body = {} if stream is not None else self._body(route.max_body)
             if body is None:
                 if self.over_limit and route.too_large is not None:
                     self._send(*route.too_large)
@@ -377,13 +422,15 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
                 origin=origin,
                 peer=row,
                 client=str(self.client_address[0]),
+                stream=stream,
             )
             try:
                 answer = route.fn(request)
             except Exception as exc:  # a route's bug is a 500, never a dropped connection
                 log(f"{method} {url.path} raised {type(exc).__name__}")
-                self._send(*peer_error(500, "unknown", type(exc).__name__))
-                return
+                answer = peer_error(500, "unknown", type(exc).__name__)
+            if stream is not None:
+                self.unread = stream.left
             if isinstance(answer, EventStream):
                 self._stream(answer)
                 return
@@ -460,6 +507,10 @@ class PeerHost:
         #: whether that conversation was opened recently enough to keep the listener up.
         self.setup_phase: Callable[[], str | None] = lambda: None
         self.listen_for_setup: Callable[[], bool] = lambda: False
+        #: Set there too: the `setup` of ``GET /devices``.
+        self.setup_view: Callable[[], dict[str, Any] | None] = lambda: None
+        #: Looked at on every tick, for what changes by itself: each publishes what it saw change.
+        self.on_tick: list[Callable[[], None]] = []
         #: Set by :mod:`athena.people.delivery` (ADR 0066): whether this daemon waits on envelopes from
         #: people it shares a project with over the overlay (an invitation out, a yes waiting for its
         #: welcome, or a member in a shared project who has an address).
@@ -471,6 +522,9 @@ class PeerHost:
         #: What parts add to the hello another computer of the person's reads (ADR 0118); a phone never
         #: gets it.
         self.hello_to_pc: list[Callable[[], Mapping[str, Any]]] = []
+        #: Called after a device was let in, let in anew or removed: what was running for one that may no
+        #: longer ask ends at once (``athena.swarm.helping``).
+        self.on_trust: list[Callable[[], None]] = []
         #: Threads a feature runs beside the host: called by :meth:`start`, and by :meth:`close`.
         self.on_start: list[Callable[[], None]] = []
         self.on_close: list[Callable[[], None]] = []
@@ -482,7 +536,9 @@ class PeerHost:
         self._tick_thread: threading.Thread | None = None
         self._outbound_thread: threading.Thread | None = None
         self._stop = threading.Event()
+        #: When the overlay client was asked, and what it said; and whether it is being asked behind that.
         self._overlay: tuple[float, Overlay] | None = None
+        self._asking = False
         #: Is each paired PC there right now (``presence`` on ``GET /devices``).
         self.presence = PresenceProbe(self)
         for route in peer_routes(self):
@@ -522,15 +578,50 @@ class PeerHost:
 
     # -- the overlay and the socket ------------------------------------------------------------
 
-    def overlay(self, *, fresh: bool = False) -> Overlay:
+    def overlay(self, *, fresh: bool = False, told: bool = False) -> Overlay:
+        """What the overlay client said within :data:`OVERLAY_TTL_S`, or, ``fresh``, what it says now.
+
+        The client is a program and takes its time. Who is ``told`` when the answer is another (by a
+        ``peer.changed``, or on the next tick) has the last one at once, and the client is asked behind it.
+        Who writes the answer down, an address in an invitation say, waits."""
         with self._lock:
-            cached = self._overlay
-            if not fresh and cached is not None and time.monotonic() - cached[0] < OVERLAY_TTL_S:
-                return cached[1]
+            kept = self._overlay
+            if kept is not None and not fresh:
+                if time.monotonic() - kept[0] < OVERLAY_TTL_S:
+                    return kept[1]
+                if told:
+                    if not self._asking:
+                        self._asking = True
+                        threading.Thread(target=self._ask_behind, name="peer-overlay", daemon=True).start()
+                    return kept[1]
+        return self._ask()
+
+    def _ask(self) -> Overlay:
+        asked = time.monotonic()
         answer = self.probe()
         with self._lock:
-            self._overlay = (time.monotonic(), answer)
+            # one asked later may have answered sooner, and it knows more
+            if self._overlay is None or self._overlay[0] <= asked:
+                self._overlay = (asked, answer)
         return answer
+
+    def _ask_behind(self) -> None:
+        """Ask while nobody waits; the listener follows a new answer first, then the windows are told."""
+        try:
+            with self._lock:
+                before = self._overlay
+            self._ask()
+            with self._lock:
+                now = self._overlay
+            if self._stop.is_set() or before is None or now is None or before[1] == now[1]:
+                return
+            self.reconcile()
+            self.publish("peer.changed", peer_id=None)
+        except Exception as exc:
+            log(f"the overlay's ask raised {type(exc).__name__}")
+        finally:
+            with self._lock:
+                self._asking = False
 
     @property
     def bound(self) -> tuple[str, int] | None:
@@ -556,13 +647,17 @@ class PeerHost:
         held = self.pairings.active() or self.beacon or self.listen_for_setup() or self.listen_for_people()
         return self.registry.live_count() > 0 or held
 
-    def reconcile(self) -> None:
-        """Bind the listener if it is wanted and the overlay is up; close it if not wanted."""
+    def reconcile(self, *, told: bool = False) -> None:
+        """Bind the listener if it is wanted and the overlay is up; close it if not wanted. ``told``: as in
+        :meth:`overlay`, for the tick, which looks again in a moment."""
+        # before the lock: a program is asked, and nobody waits for it on the lock
+        if self.wanted():
+            self.overlay(told=told)
         with self._lock:
-            if not self.wanted():
+            if self._stop.is_set() or self._overlay is None or not self.wanted():
                 self._close_server()
                 return
-            overlay = self.overlay()
+            overlay = self._overlay[1]
             address = overlay.address if overlay.state == "up" else None
             bound = self.bound
             if bound is not None and (address is None or bound[0] != address):
@@ -662,12 +757,16 @@ class PeerHost:
         for peer_id in self.registry.reap():
             self.audit.record("lapse", cause="expired", peer_id=peer_id)
             changed = True
+        if changed:
+            self._trust_moved()
         return changed
 
     def _settle(self, changed: bool) -> None:
         if changed:
             self.publish("peer.changed", peer_id=None)
-        self.reconcile()
+        self.reconcile(told=True)
+        for look in self.on_tick:
+            look()
 
     def close(self) -> None:
         self._stop.set()
@@ -686,7 +785,7 @@ class PeerHost:
     def admit(self, record: PairingRecord) -> PeerRow:
         """File an approved record's peer under its id, with the token the approval minted."""
         assert record.peer_id is not None
-        return self.registry.admit(
+        row = self.registry.admit(
             record.peer_id,
             name=record.name,
             kind=record.kind,
@@ -694,12 +793,22 @@ class PeerHost:
             token=record.token,
             expires_days=record.expires_days,
         )
+        self._trust_moved()  # the same device let in anew may have been given less
+        return row
+
+    def _trust_moved(self) -> None:
+        for told in self.on_trust:
+            try:
+                told()
+            except Exception as exc:  # one part's trouble never keeps a device in
+                log(f"a part told of the devices raised {type(exc).__name__}")
 
     def revoke(self, peer_id: str) -> bool:
         gone = self.registry.revoke(peer_id)
         self.keys.forget(peer_id)
         if gone:
             self.audit.record("revoke", peer_id=peer_id)
+            self._trust_moved()
             self.publish("peer.changed", peer_id=peer_id)
         self.reconcile()
         return gone

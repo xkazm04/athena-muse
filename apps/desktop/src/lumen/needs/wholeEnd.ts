@@ -7,6 +7,7 @@
 // fits, no edge fades (`data-fits`).
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 import { CUE } from "../theme/layout";
+import { inLetters, onLetters } from "../theme/letters";
 
 /** The room left under the last whole part: less than the gap before the next, so none peeks in. */
 const AIR = 4;
@@ -52,7 +53,7 @@ export function wholeEnd(el: HTMLElement, parts: string, cue?: string, give?: (e
     // what it holds fits: no edge fades, so no line stands faded at the foot of a box that has no more
     // (UI night: "Add what you have" faded at the centred panel's foot)
     el.toggleAttribute("data-fits", el.scrollHeight <= el.clientHeight + 1);
-    room = el.clientHeight - AIR - (cue ? CUE : 0);
+    room = el.clientHeight - AIR - (cue ? inLetters(CUE) : 0);
     if (!el.hasAttribute("data-fits")) cut();
     more();
   };
@@ -95,7 +96,9 @@ export function wholeEnd(el: HTMLElement, parts: string, cue?: string, give?: (e
   while (box && getComputedStyle(box).display === "contents") box = box.parentElement;
   ro?.observe(box ?? el);
   if (card && card !== box) ro?.observe(card);
+  const letters = onLetters(fit);
   return () => {
+    letters();
     ro?.disconnect();
     el.removeEventListener("scroll", scrolled);
     el.style.maxBlockSize = "";

@@ -249,6 +249,17 @@ A_LOOKUP = Fence(
     "draft points alone, told by name to a call that may search until the person keeps them",
 )
 
+A_READING = Fence(
+    None,
+    "a reading of a project: its call offers no tools; its answer is checked part by part, shown to the "
+    "person, and read by no turn",
+)
+A_PAGE = Fence(
+    None,
+    "the page of a day in her journal: its call offers no tools; the page is shown to the person, and read "
+    "by no turn",
+)
+
 A_SEAT = Fence(
     None,
     "another model's words in an answer to a build-up's question: the call that reads it offers no tools; "
@@ -258,6 +269,18 @@ A_SEAT_IN_THE_LAB = Fence(
     None,
     "another model's words the person sent as their answer to a lab's question: the call offers no tools; "
     "its answer is changes checked one by one, all undoable, and at most one query, cleaned like any other",
+)
+
+AN_ORDER = Fence(
+    None,
+    "a paired computer's words for a contained coding agent (ADR 0193): no turn reads them, only "
+    "the agent they are handed to",
+)
+
+A_SWARM = Fence(
+    None,
+    "a swarm's own calls (ADR 0195): they offer no tools; a plan comes back checked and waits for the "
+    "signature, a review is one of three verdicts, and what an agent changed or claimed is only read",
 )
 
 #: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
@@ -303,6 +326,8 @@ FENCES: dict[str, Fence] = {
     "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found
     "athena.needs.overview._rows": AN_OVERVIEW,  # COMPOSITION.md 7: similar listings, read
     "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended
+    "athena.portfolio.journal._told": A_PAGE,  # ADR 0197
+    "athena.portfolio.reader._by_engine": A_READING,  # ADR 0197
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,
     "athena.records.actions._tell": THE_RECORDS,
@@ -314,6 +339,16 @@ FENCES: dict[str, Fence] = {
     "athena.routines.pages.fenced": A_ROUTINE,
     "athena.routines.stats.run": A_ROUTINE,
     "athena.routines.watch.run": A_ROUTINE,
+    "athena.swarm.helping.fenced": AN_ORDER,
+    "athena.swarm.helping.Help._order": AN_ORDER,
+    "athena.swarm.claims.review": A_SWARM,
+    "athena.swarm.claims.tell": A_SWARM,
+    "athena.swarm.judge.asked": A_SWARM,
+    "athena.swarm.judge.rank": A_SWARM,
+    "athena.swarm.judge.review": A_SWARM,
+    "athena.swarm.plan.by_engine": A_SWARM,
+    "athena.swarm.questions.by_engine": A_SWARM,
+    "athena.swarm.replan.ask": A_SWARM,
     "athena.told.cards": THE_CARDS,
     "athena.turn._asked_by_app": AN_APPS_ASK,
     "athena.twins.missions._answer": A_TWIN,

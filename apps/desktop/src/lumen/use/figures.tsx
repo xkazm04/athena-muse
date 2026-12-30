@@ -18,6 +18,7 @@ import { drill } from "../shell/state";
 import type { BlockRenderer } from "../shell/types";
 import { Line, type Box } from "./charts";
 import { usePart } from "./context";
+import { inLetters } from "../theme/letters";
 import { FitLine, FitList, useSize } from "./fit";
 import { bindingWords, compact, day, figure, leftOut, num, wordOf } from "./format";
 import { Column, Figure, FROM, Glance, LeftOut, useFocused } from "./pieces";
@@ -50,8 +51,9 @@ function Row({ name, meta, value, id, dataRef }: { name: string; meta?: string; 
 }
 
 let pen: CanvasRenderingContext2D | null | undefined;
+let face = "sans-serif";
 
-/** How wide a name is drawn at the graph's label (12 px, weight 500), measured; null where nothing can
+/** How wide a name is drawn at the graph's label (--fs-xs, weight 500), measured; null where nothing can
  *  measure (a test's document), so the caller estimates by characters. */
 function widthOf(text: string): number | null {
   if (pen === undefined) {
@@ -59,10 +61,13 @@ function widthOf(text: string): number | null {
     if (typeof navigator !== "undefined" && !/jsdom/i.test(navigator.userAgent)) {
       pen = document.createElement("canvas").getContext("2d");
       const at = document.querySelector("[data-lumen]") ?? document.documentElement;
-      if (pen) pen.font = `500 12px ${getComputedStyle(at).getPropertyValue("--lm-sans").trim() || "sans-serif"}`;
+      face = getComputedStyle(at).getPropertyValue("--lm-sans").trim() || face;
     }
   }
-  return pen ? pen.measureText(text).width : null;
+  if (!pen) return null;
+  // the size is read each time: the person may change the text size while the window stands
+  pen.font = `500 ${getComputedStyle(document.documentElement).getPropertyValue("--fs-xs").trim()} ${face}`;
+  return pen.measureText(text).width;
 }
 
 /** A name that fits `room` pixels: whole, or cut at a word's end with an ellipsis; "" when not even its
@@ -201,12 +206,12 @@ export function Web({ graph, size, name, detail = false }: { graph: GraphValue; 
               <path className="lm-f-tick" d={`M${-r * 0.4},0 L${-r * 0.1},${r * 0.3} L${r * 0.45},${-r * 0.35}`} />
             ) : null}
             {label ? (
-              <text className="lm-f-name" y={r + 15} textAnchor="middle">
+              <text className="lm-f-name" y={r + inLetters(15)} textAnchor="middle">
                 {label}
               </text>
             ) : null}
             {showDue && label && n.due && n.state !== "done" && n.state !== "dropped" ? (
-              <text className="lm-f-when" y={r + 30} textAnchor="middle">
+              <text className="lm-f-when" y={r + inLetters(30)} textAnchor="middle">
                 {t("figures.graph.about", { day: day(n.due) })}
               </text>
             ) : null}
@@ -481,7 +486,7 @@ export function Places({ map, unit, word, size, name, pills }: { map: { places: 
   const kx = Math.cos(mid);
   const spanX = (Math.max(...lons) - Math.min(...lons)) * kx || 0.01;
   const spanY = Math.max(...lats) - Math.min(...lats) || 0.01;
-  const pad = 26;
+  const pad = inLetters(26);
   const scale = Math.min((w - pad * 2) / spanX, (h - pad * 2 - 18) / spanY);
   const x0 = (w - spanX * scale) / 2;
   const y0 = (h - 18 - spanY * scale) / 2;
@@ -500,8 +505,8 @@ export function Places({ map, unit, word, size, name, pills }: { map: { places: 
   if (roomy)
     for (const p of pts) {
       const [x, y] = xy(p);
-      const half = (compact(p.value).length * 7.6 + 14) / 2;
-      if (drawn.every(([ox, oy, oh]) => Math.abs(ox - x) > half + oh + 2 || Math.abs(oy - y) > 24)) {
+      const half = inLetters(compact(p.value).length * 7.6 + 14) / 2;
+      if (drawn.every(([ox, oy, oh]) => Math.abs(ox - x) > half + oh + 2 || Math.abs(oy - y) > inLetters(24))) {
         drawn.push([x, y, half]);
         pill.add(p.record_id);
       }
@@ -513,14 +518,14 @@ export function Places({ map, unit, word, size, name, pills }: { map: { places: 
         const [x, y] = xy(p);
         const k = hi > lo ? (p.value - lo) / (hi - lo) : 0.5;
         const text = compact(p.value);
-        const pw = text.length * 7.6 + 14;
+        const pw = inLetters(text.length * 7.6 + 14);
         return (
           <g key={p.record_id} className="lm-f-place" transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`} role="button" tabIndex={0} data-ref={say(p)} style={{ ["--k" as string]: k.toFixed(2) }} onClick={() => drill(p.label ?? say(p), <RecordOf id={p.record_id} />, panelId)}>
             <title>{say(p)}</title>
             {pill.has(p.record_id) ? (
               <>
-                <rect className="lm-f-pill" x={-pw / 2} y={-11} width={pw} height={22} rx={11} />
-                <text className="lm-f-pilltext" y={5} textAnchor="middle">
+                <rect className="lm-f-pill" x={-pw / 2} y={-inLetters(11)} width={pw} height={inLetters(22)} rx={inLetters(11)} />
+                <text className="lm-f-pilltext" y={inLetters(5)} textAnchor="middle">
                   {text}
                 </text>
               </>

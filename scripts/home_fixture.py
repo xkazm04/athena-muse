@@ -3,6 +3,7 @@
     uv run python scripts/home_fixture.py <data_dir> evening  # the first evening: one need, one open question
     uv run python scripts/home_fixture.py <data_dir> month    # a month: six projects
     uv run python scripts/home_fixture.py <data_dir> years    # three years: forty projects, 100,000 turns
+    uv run python scripts/home_fixture.py <data_dir> many     # the same three years with fifty open projects of seventy
         --serve 8790 --origin http://localhost:1435           # then serves the folder on loopback
 
 What is few is made by the daemon's own code (the needs by her scripted engine, the cards, the roadmap).
@@ -16,7 +17,8 @@ every project's engine is the scripted one; its twin has no account to write fro
 the night's work only looks like a repository: git refuses it before an agent is started. `--serve` also
 keeps the routines, the twin and the night from running at all (`ATHENA_TWIN_POLL=0`), or the first of them
 would change what is on the page. Set it too when the folder is opened another way. What stands in the bar
-(plans, computers, friends) is made up in the served process (`home_around.py`).
+(plans, computers, friends) is made up in the served process (`home_around.py`), and what the calls came to
+agrees with it (`home_ledger.py`).
 """
 
 from __future__ import annotations
@@ -52,10 +54,10 @@ from athena.settings import ENGINE_KEY
 from athena.spaces import NAME_MAX
 from athena.turn import run_turn
 
-LIVES = ("evening", "month", "years")
+LIVES = ("evening", "month", "years", "many")
 MARK = "(simulated)"
 SEED = 20261227
-EXCHANGES = {"month": 420, "years": 50_000}  # a question and its answer each
+EXCHANGES = {"month": 420, "years": 50_000, "many": 50_000}  # a question and its answer each
 KEPT: list[RecordKind] = ["item", "note", "request", "commitment", "event"]
 #: When people talk to her: the hours of a day, each as often as it comes up, and the days from Monday on.
 HOURS = (8, 8, 9, 10, 11, 12, 12, 13, 14, 15, 16, 17, 17, 18, 18, 18, 19, 19, 19, 20, 20, 20, 20, 21, 21, 22)
@@ -207,6 +209,38 @@ The broken boiler | the plumber, the landlord, the cold | the plumber | 1030 100
 Conference in Ghent | the talk, the hotel, the slides | Ondřej | 480 420 0.5 closed
 Podcast | the microphone, the first episode, the name | Ondřej | 670 560 0.4 closed
 Baby shower | the cake, the guest list, the balloons | Eva | 250 190 0.2 closed
+"""
+#: What `many` has besides: everything somebody has open at once, most of it lying.
+MANY = """
+Bathroom tiles | the grey ones, the tiler, the grout | the tiler, Petr | 95 1 0.4
+A desk by the window | the oak board, the legs, the lamp | Martin | 48 6 0.2
+The cellar | the shelves, the damp corner, the old bicycle | Petr | 610 54 0.3
+Balcony railing | the rust, the paint, the permit | the caretaker | 130 41 0.2
+Winter curtains | the lining, the rail, the length | Grandma | 36 9 0.2
+The old armchair | the springs, the green cloth, the upholsterer | the upholsterer | 270 88 0.2
+Fewer things | the wardrobe, the charity shop, the box in the hall | Jana | 410 19 0.3
+A quieter fridge | the hum, the guarantee, the delivery | the shop | 22 3 0.2
+House meeting | the lift, the reserve fund, the minutes | the caretaker, Ms. Dvořáková | 300 2 0.3
+Moths | the pantry, the cedar wood, the wool | Grandma | 160 73 0.1
+Hens, perhaps | the coop, the neighbours, the winter | Lucie | 58 31 0.2
+Two days in Trieste | the night train, the café, the sea wall | Jana | 40 4 0.3
+A hut in the Tatras | the ridge, the hut, the forecast | Tomáš, Ondřej | 210 64 0.3
+Night trains of Europe | Vienna, the couchette, the timetable | Tomáš | 380 112 0.2
+Reading Arabic | the alphabet, the short vowels, the first story | سامي | 175 12 0.3
+A course in bookbinding | the thread, the press, the evening class | Klára | 66 36 0.2
+A poster for the library | the lettering, the red, the printer | Klára | 27 1 0.4
+Invoices that write themselves | the numbering, the reminder, the template | Martin, Lenka | 145 5 0.4
+A talk in Leipzig | the outline, the pictures, the train | Ondřej | 52 15 0.3
+Learning the accordion | the left hand, the waltz, the neighbours | Lenka | 330 49 0.2
+A bench by the river | the petition, the place, the wood | Ms. Králová | 190 23 0.2
+Dad's eightieth | the hall, the speech, the old friends | Eva, Grandma | 74 2 0.5
+Letters from the attic | the ribbon, the handwriting, 1943 | Grandma | 240 95 0.3
+Closing the old account | the standing orders, the form, the card | the bank | 45 8 0.2
+Sleeping better | the hour, the window, the notebook | the doctor | 84 34 0.2
+One poem a week | the anthology, Sunday, the notebook | Eva | 290 6 0.2
+Books to give back | the library, Petr's atlas, the late fee | Petr | 120 27 0.1
+A lamp out of a bottle | the hole, the cable, the shade | Martin | 105 58 0.1
+A sweater for Eva | the wool, the pattern, the left sleeve | Grandma, Eva | 78 11 0.2
 """
 
 #: A schedule a line: its project; its name; its site, an address that nothing answers; what it looks for and
@@ -573,7 +607,7 @@ class Life:
             origin=origin,
             label=page.name,
             probe_url=page.url,
-            access="open",
+            access="unknown",
             blocks="[]",
             created=clock.iso(set_at),
         )
@@ -902,9 +936,10 @@ def month(life: Life) -> dict[str, str]:
     return ids
 
 
-def years(life: Life) -> dict[str, str]:
-    """Three years: everything a month has, and more of each than the page lists."""
-    ids = _made(life, _projects(MONTH + YEARS, MONTH_PAGES + YEARS_PAGES), EXCHANGES["years"])
+def years(life: Life, more: str = "", exchanges: int | None = None) -> dict[str, str]:
+    """Three years: everything a month has, and more of each than the page lists. `more`: projects besides."""
+    projects = _projects(MONTH + YEARS + more, MONTH_PAGES + YEARS_PAGES)
+    ids = _made(life, projects, exchanges or EXCHANGES["years"])
     _choir(life, ids[CHOIR])
     _more_waits(life, ids)
     _troubles(life, ids)
@@ -915,6 +950,23 @@ def years(life: Life) -> dict[str, str]:
     for name in (FLAT, JAPAN, THESIS, "Dinners", "Allotment"):
         _unseen(life, ids[name], life.ago(days=4))
     return ids | {"Papers for the mortgage": papers}
+
+
+def many(life: Life) -> dict[str, str]:
+    """The same three years of somebody who begins more than they end: fifty open projects, and four of the
+    new ones wait too."""
+    ids = years(life, MANY, EXCHANGES["many"])
+    for name, who, what, days in (
+        ("House meeting", "The caretaker", "your vote on the lift", 1),
+        ("Bathroom tiles", "The tiler", "which grey it is", 3),
+        ("Dad's eightieth", "Eva", "how many chairs the hall needs", 2),
+        ("Invoices that write themselves", "Lenka", "the wording of the first reminder", 6),
+    ):
+        asked = {"asked_by": who, "what": what, "received_at": clock.iso(life.ago(days=days + 5))}
+        due = clock.iso(life.ago(days=days, hours=4))
+        life.keep(ids[name], "request", {**asked, "status": "open", "due": due}, life.ago(days=days + 5))
+    life.write()
+    return ids
 
 
 def _choir(life: Life, space_id: str) -> None:
@@ -1059,7 +1111,21 @@ def fill(daemon: Daemon, life: str, now: datetime | None = None) -> dict[str, st
     made = Life(daemon, (now or clock.now()).replace(microsecond=0))
     daemon.settings.set(ENGINE_KEY, "scripted")
     daemon.records.on_change = None  # no report recomposes while the records come
-    return {"evening": evening, "month": month, "years": years}[life](made)
+    ids = {"evening": evening, "month": month, "years": years, "many": many}[life](made)
+    sys.path.insert(
+        0, str(Path(__file__).parent)
+    )  # it stands beside this file, which a test loads by its path
+    import home_ledger
+    import home_portfolio
+
+    names = {name.removesuffix(f" {MARK}"): space_id for name, space_id in ids.items()}
+    home_portfolio.put(daemon, names, made.now)
+    home_ledger.put(daemon, life, made.now)
+    if life != "evening":
+        import home_known
+
+        home_known.put(daemon, made.now)
+    return ids
 
 
 def open_new(folder: Path) -> Daemon:
@@ -1077,6 +1143,7 @@ def _serve(folder: Path, port: int, origin: str, life: str, ids: dict[str, str])
     """The folder served on loopback, with what stands around a life (`home_around.py`); the address names the
     daemon and its token."""
     import home_around
+    import home_setup
 
     from athena import server
     from athena.routines.store import TWIN_POLL_ENV
@@ -1091,6 +1158,7 @@ def _serve(folder: Path, port: int, origin: str, life: str, ids: dict[str, str])
     print(f"Home: open {origin}/?daemon=http://127.0.0.1:{port}&token={token}", flush=True)
     daemon = Daemon.open(folder)
     home_around.put(daemon, life, ids, folder)
+    home_setup.serve(daemon)
     server.serve(daemon, folder, port)
 
 

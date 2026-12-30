@@ -8,6 +8,7 @@ from athena.contracts.base import EngineId, ExportLeftOut, NeedLife, Phrase, Rec
 from athena.contracts.character import Character
 from athena.contracts.many import SpaceLooked
 from athena.contracts.partner import SightClosed
+from athena.contracts.portfolio import ProjectReading
 from athena.contracts.routines import SkipReason
 from athena.contracts.settings import Look, Manner, MemorySettings, Person
 
@@ -82,6 +83,8 @@ class SpaceSummary(TypedDict):
     built_up: NotRequired[bool]
     #: A design worked on in Think lab (GET /labs/{id}, ADR 0101); omitted for every other project.
     lab: NotRequired[bool]
+    #: An Athena is made in it (GET /makings/{id}, ADR 0192); omitted for every other project.
+    making: NotRequired[bool]
     #: Nothing is in it yet (ADR 0106): no record, file, site, app or twin, and, where no build-up made it, no
     #: word said or kept. Omitted otherwise, for an open-ended project, whose `goals` say how it stands, and
     #: beside `onboarding`.
@@ -90,6 +93,8 @@ class SpaceSummary(TypedDict):
     onboarding: NotRequired[bool]
     #: How many of an open-ended project's goals are done; omitted when it has none.
     goals: NotRequired[SpaceGoals]
+    #: How it stands in her reading (GET /spaces and GET /spaces/{id} only); omitted until she has read it.
+    reading: NotRequired[ProjectReading]
     #: She looks after it and works nothing in it (ADR 0189); omitted for every other project.
     looked: NotRequired[SpaceLooked]
     #: How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
@@ -458,6 +463,13 @@ class AgentRun(TypedDict):
     #: The runs that waited then and whose work it started without: it did not go together with the rest,
     #: or the checks had not passed on it since something under it was declined.
     left_out: NotRequired[list[str]]
+    swarm: NotRequired[str]  # the swarm whose chapter it is; no single agent made it
+    #: What the reviewer still holds against pieces of the chapter, each after the piece's name; its card
+    #: says it before the signature. Omitted when there is nothing.
+    objections: NotRequired[list[str]]
+    title: NotRequired[
+        str
+    ]  # the chapter's own name, since a swarm's chapters share one goal; with `swarm` alone
     #: The declined runs whose work it was taken off, since it had been built on them; the checks have not
     #: seen the result, so its signature runs them.
     taken_off: NotRequired[list[str]]

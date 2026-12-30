@@ -28,8 +28,6 @@ export const shell = {
   "update.away": "Put the notice of version {version} away",
   "chip.setup": "Setup",
   "chip.setup.title": "Setting up Athena: engine, tone and twin",
-  "chip.her": "Avatar",
-  "chip.her.title": "Her form, her light and your colour",
   "chip.blueprint": "Blueprint",
   "chip.blueprint.title": "Show how each panel was put together",
   "chip.blueprint.key": "Show the whole blueprint (B)",
@@ -67,6 +65,8 @@ export const shell = {
   "pages.sub": "The pages beside your projects: what Athena keeps, what she can do, and how she is set.",
   "pages.twins": "Twins",
   "pages.devices": "Devices",
+  "pages.monitoring": "Monitoring",
+  "pages.theming": "Theming",
   "pages.settings": "Settings",
 
   // the stage and its head

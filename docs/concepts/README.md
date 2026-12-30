@@ -7,6 +7,7 @@ Build from a feature page or from something alive, never from history.
 
 | Folder | What it is | State |
 |---|---|---|
+| [swarms](swarms/README.md) | Many contained agents on one goal, here and on paired computers, with Athena deciding | **built** ([swarms.md](../features/swarms.md)); open: its final look, two real computers |
 | [portable](portable/README.md) | What an Athena without an installer would take, and three things it could promise | **alive**: findings, nothing built |
 | [project-pages](project-pages/README.md) | How a project's own page should look and what it is good for: what is settled, two rounds that were turned down, the accepted direction, the questions | **alive**: accepted in a study, not yet in the app |
 | [athenas](athenas/README.md) | The contract, the viewer and the notes for her forms as living beings | **alive**: the forms themselves are in the app (`apps/desktop/public/athenas/`), the contract they keep is here ([ADR 0109](../adr/0109-who-she-is-on-the-screen-is-a-setting-and-her-light-may-follow-the-clock.md)) |

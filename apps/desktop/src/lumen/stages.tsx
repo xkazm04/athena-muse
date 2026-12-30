@@ -1,37 +1,41 @@
 // Who draws each stage: each stage's owner registers it here (setup, build-up, use with its block
-// renderers, develop, settings, the twins, and the places: home, projects, a project's page, memory, her
-// book, and the page where she is chosen). See shell/README.md. A stage comes when it is first shown, and the others while
+// renderers, develop, settings, the twins, and the places: home, projects, a project's page,
+// Athena's, the page where she is chosen, and the one where an
+// Athena of one's own is made). See shell/README.md. A stage comes when it is first shown, and the others while
 // the window has nothing else to do; how a card reads on the sheet comes with the window, since a card can be opened
 // anywhere.
 
 import "./sheets"; // first: before anything here brings a sheet of its own
 import { useLayoutEffect, useState } from "react";
 import { create } from "zustand";
-import { registerAvatar } from "./avatar/register";
+import { bringAvatar, registerAvatar } from "./avatar/register";
+import { registerMaking } from "./making/register";
+import { PAGES } from "./shell/pages";
 import { registerCard, registerStage, useRegistry } from "./shell/registry";
-import type { StageKey, StageOwner } from "./shell/types";
+import type { StageKey } from "./shell/types";
 import { registerRuns } from "./runs/register";
 import { registerStanding } from "./standing/register";
 import { describeTwinCard } from "./twins/card";
 
 interface Later {
-  /** The stages that come together, with what the Blueprint chip does on each. */
-  stages: Partial<Record<StageKey, StageOwner["blueprint"]>>;
+  /** The stages that come together. What the window knows of them before they are there: shell/pages.ts. */
+  stages: readonly StageKey[];
   /** Brings them, and registers each in the place of its stand-in. */
   bring: () => Promise<unknown>;
 }
 
 const LATER: readonly Later[] = [
   {
-    stages: { home: "none", projects: "none", many: "none", project: "none", memory: "none", book: "none", lab: "none" },
+    stages: ["home", "projects", "many", "project", "athena", "lab", "devices", "monitoring"],
     bring: () => import("./places/register").then((m) => m.registerPlaces()),
   },
-  { stages: { use: "panels" }, bring: () => import("./use/register").then((m) => m.registerUse()) },
-  { stages: { settings: "none" }, bring: () => import("./settings/SettingsStage").then((m) => registerStage({ key: "settings", Component: m.SettingsStage, blueprint: "none" })) },
-  { stages: { build: "key" }, bring: () => import("./journey/register").then((m) => m.registerBuildStage()) },
-  { stages: { develop: "none" }, bring: () => import("./develop/DevelopStage").then((m) => registerStage({ key: "develop", Component: m.DevelopStage, blueprint: "none" })) },
-  { stages: { twins: "none" }, bring: () => import("./twins/register").then((m) => m.registerTwins()) },
-  { stages: { setup: "key" }, bring: () => import("./setup/SetupStage").then((m) => registerStage({ key: "setup", Component: m.SetupStage, steps: m.setupSteps, blueprint: "key" })) },
+  { stages: ["use"], bring: () => import("./use/register").then((m) => m.registerUse()) },
+  { stages: ["settings"], bring: () => import("./settings/ask/Ask").then((m) => registerStage({ key: "settings", ...PAGES.settings, Component: m.Ask })) },
+  { stages: ["avatar"], bring: bringAvatar },
+  { stages: ["build"], bring: () => import("./journey/register").then((m) => m.registerBuildStage()) },
+  { stages: ["develop"], bring: () => import("./develop/DevelopStage").then((m) => registerStage({ key: "develop", ...PAGES.develop, Component: m.DevelopStage })) },
+  { stages: ["twins"], bring: () => import("./twins/register").then((m) => m.registerTwins()) },
+  { stages: ["setup"], bring: () => import("./setup/SetupStage").then((m) => registerStage({ key: "setup", ...PAGES.setup, Component: m.SetupStage, steps: m.setupSteps })) },
 ];
 
 const brought = new Map<Later, Promise<unknown>>();
@@ -48,7 +52,7 @@ function bring(later: Later): Promise<unknown> {
 
 /** Brings the stage that is about to be shown. */
 export function bringStage(key: StageKey): Promise<unknown> {
-  const later = LATER.find((l) => key in l.stages);
+  const later = LATER.find((l) => l.stages.includes(key));
   return later ? bring(later) : Promise.resolve();
 }
 
@@ -86,15 +90,15 @@ function OnItsWay({ of }: { of: Later }) {
 }
 
 export function registerShellStages(): void {
-  registerAvatar(); // it brings its own page, and only when somebody goes there
+  registerAvatar(); // it holds its place itself: it has the whole window before its page is there
+  registerMaking(); // it brings its own page, and only when somebody goes there
   registerRuns();
   registerStanding();
   registerCard("twin_send", describeTwinCard);
   registerCard("twin_send_web", describeTwinCard);
   for (const later of LATER) {
     const Component = () => <OnItsWay of={later} />;
-    for (const [key, blueprint] of Object.entries(later.stages) as [StageKey, StageOwner["blueprint"]][])
-      if (!useRegistry.getState().stages[key]) registerStage({ key, Component, blueprint });
+    for (const key of later.stages) if (!useRegistry.getState().stages[key]) registerStage({ key, ...PAGES[key], Component });
   }
 }
 

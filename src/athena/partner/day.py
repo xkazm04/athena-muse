@@ -62,6 +62,10 @@ class Hours:
     def began(self, day: str) -> datetime:
         return _instant(date.fromisoformat(day), self.starts)
 
+    def at(self, day: str, hour: int) -> datetime:
+        """When the clock shows `hour` within that day, which may be after midnight."""
+        return _instant(date.fromisoformat(day) + timedelta(days=int(hour < self.starts)), hour)
+
     def quiet(self, now: datetime) -> bool:
         return night.night_of(now, self.quiet_from, self.quiet_to) is not None
 

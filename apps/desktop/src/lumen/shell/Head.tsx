@@ -2,9 +2,10 @@
 // answers with its tools and sources on the second (the prototype's `.head`). Where the kicker cannot
 // hold all its items, whole items step aside from the end and the full line stays as its tooltip.
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { comma, dateFormat } from "../locale/format";
+import { inLetters, onLetters } from "../theme/letters";
 import { t, type MessageKey } from "../locale/t";
 import { wordsWait } from "../motion/arrive";
 import { WordsLeave } from "../motion/CardLeaves";
@@ -144,8 +145,19 @@ export function defaultPhase(project: SpaceSummary | null): Phase {
   return project?.phase === "delivered" || project?.phase === "closed" ? "develop" : "use";
 }
 
-/** Sources beside the question; the rest are counted, so the question keeps its line. */
+/** Sources beside the question at standard letters; the rest are counted, so the question keeps its line. */
 const SOURCES_SHOWN = 3;
+
+/** Fewer as the letters grow: each chip is wider, and the question's own letters are too. */
+function useSourcesShown(): number {
+  const now = () => Math.max(1, Math.floor(SOURCES_SHOWN / inLetters(1)));
+  const [shown, setShown] = useState(now);
+  useLayoutEffect(() => {
+    setShown(now());
+    return onLetters(() => setShown(now()));
+  }, []);
+  return shown;
+}
 
 /** The head; `look` is the Look chip a need's or a project's own stages carry beside their tools (ADR NEXT-a). */
 export function Head({ stepper, fallback, look }: { stepper: StepperProps | null; fallback: { kicker: string[]; title: string }; look?: ReactNode }) {
@@ -155,6 +167,7 @@ export function Head({ stepper, fallback, look }: { stepper: StepperProps | null
   const titleText = spec?.titleText ?? (typeof title === "string" ? title : undefined);
   // On a page that stays, words that change come up in their place; with a page that comes they are its first part.
   const head = useRef<HTMLDivElement>(null);
+  const sourcesShown = useSourcesShown();
   const said = useRef<Record<string, string | undefined>>({});
   const words: Record<string, string | undefined> = { ".lm-kicker": kicker.join("·"), ".lm-title": titleText, ".lm-tools": spec?.tools ? "there" : "", ".lm-sources": spec?.sources?.length ? "there" : "" };
   const key = JSON.stringify(words);
@@ -189,15 +202,15 @@ export function Head({ stepper, fallback, look }: { stepper: StepperProps | null
       ) : null}
       {spec?.sources?.length ? (
         <div className="lm-sources">
-          {spec.sources.slice(0, SOURCES_SHOWN).map((s) => (
+          {spec.sources.slice(0, sourcesShown).map((s) => (
             <span key={s.id} className="lm-src" data-s={s.state} title={s.meta}>
               <i aria-hidden="true" />
               <bdi>{s.label}</bdi>
             </span>
           ))}
-          {spec.sources.length > SOURCES_SHOWN ? (
-            <span className="lm-src lm-src--more" title={spec.sources.slice(SOURCES_SHOWN).map((s) => s.label).join(comma())}>
-              {t("head.sources.more", { n: spec.sources.length - SOURCES_SHOWN })}
+          {spec.sources.length > sourcesShown ? (
+            <span className="lm-src lm-src--more" title={spec.sources.slice(sourcesShown).map((s) => s.label).join(comma())}>
+              {t("head.sources.more", { n: spec.sources.length - sourcesShown })}
             </span>
           ) : null}
         </div>

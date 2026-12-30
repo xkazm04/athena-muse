@@ -51,6 +51,7 @@ export function describeRunCard(card: Card, waiting: readonly Card[] = []): Card
     const found = words(names).map(isolated).join(comma());
     if (found) checks.push({ text: say === "runs.card.yoursGone" ? t(say, { lines: found }) : t(say, { names: found }), warn: true });
   }
+  for (const still of words(a.objections)) checks.push({ text: t("runs.card.objection", { words: isolated(still) }), warn: true });
   const yours = words(a.yours);
   if (yours.length) checks.push({ text: t("runs.card.yours", { files: yours.map(isolated).join(comma()) }) });
   const off = namedRuns(card, "taken_off");
@@ -60,7 +61,7 @@ export function describeRunCard(card: Card, waiting: readonly Card[] = []): Card
   checks.push({ text: t("runs.card.unread") }, { text: t("runs.card.clean") });
   if (run.length) checks.push({ text: off.length ? t("runs.card.checked.before") : t("runs.card.moved") });
   // the checks' own entries and anything else the card carries stay in the exact details
-  const shown = ["goal", "where", "branch", "agent", "files", "added", "removed", "paths", "summary", "sandboxed", "restored", "tests_gone", "yours", "yours_gone", "committed"];
+  const shown = ["goal", "where", "branch", "agent", "files", "added", "removed", "paths", "summary", "sandboxed", "restored", "tests_gone", "yours", "yours_gone", "committed", "objections"];
   const id = str(a.run);
   return {
     fields,

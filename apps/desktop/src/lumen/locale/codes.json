@@ -119,6 +119,465 @@
     "en": "Handing her browser to you",
     "slots": []
   },
+  "alone.act.failed": {
+    "en": "{what}. It did not go: {why}",
+    "slots": [
+      "what",
+      "why"
+    ]
+  },
+  "alone.act.to": {
+    "en": "{what}, to {target}",
+    "slots": [
+      "target",
+      "what"
+    ]
+  },
+  "alone.act.unknown": {
+    "en": "{what}. Whether it went is not known",
+    "slots": [
+      "what"
+    ]
+  },
+  "alone.look.again": {
+    "en": {
+      "one": "{what}",
+      "other": "{what} ({n} times in a row)"
+    },
+    "slots": [
+      "n",
+      "what"
+    ]
+  },
+  "alone.look.budget_reached": {
+    "en": "Did not look: the monthly budget was reached",
+    "slots": []
+  },
+  "alone.look.cards": {
+    "en": {
+      "one": "Put one thing before you to sign",
+      "other": "Put {n} things before you to sign"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "alone.look.count": {
+    "en": {
+      "one": "Found one thing that is new or changed",
+      "other": "Found {n} things that are new or changed"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "alone.look.failed": {
+    "en": "Looked, and it did not work",
+    "slots": []
+  },
+  "alone.look.found": {
+    "en": "New or changed: {newest}",
+    "slots": [
+      "newest"
+    ]
+  },
+  "alone.look.found_more": {
+    "en": {
+      "one": "New or changed: {newest}, and one more",
+      "other": "New or changed: {newest}, and {n} more"
+    },
+    "slots": [
+      "n",
+      "newest"
+    ]
+  },
+  "alone.look.moved": {
+    "en": "The page had moved to another address",
+    "slots": []
+  },
+  "alone.look.no_browser": {
+    "en": "Could not look: her browser was closed",
+    "slots": []
+  },
+  "alone.look.no_engine": {
+    "en": "Could not look: she had no engine to work with",
+    "slots": []
+  },
+  "alone.look.nothing": {
+    "en": {
+      "one": "Looked, and there was nothing new",
+      "other": "Looked {n} times in a row, nothing new"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "alone.look.partial": {
+    "en": "Stopped part way, with nothing new until then",
+    "slots": []
+  },
+  "alone.look.signed_out": {
+    "en": "Could not look: the site asked to sign in again",
+    "slots": []
+  },
+  "alone.look.start": {
+    "en": {
+      "one": "Looked for the first time: one thing was there already",
+      "other": "Looked for the first time: {n} things were there already"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "alone.look.unread": {
+    "en": "The page could not be read",
+    "slots": []
+  },
+  "alone.memory.ended": {
+    "en": "Let go of what was no longer so: {fact}",
+    "slots": [
+      "fact"
+    ]
+  },
+  "alone.memory.kept": {
+    "en": "Kept: {fact}",
+    "slots": [
+      "fact"
+    ]
+  },
+  "alone.memory.replaced": {
+    "en": "Kept: {fact} (until then: {was})",
+    "slots": [
+      "fact",
+      "was"
+    ]
+  },
+  "alone.memory.reworded": {
+    "en": "Kept a fact that you have put in your own words since: {fact}",
+    "slots": [
+      "fact"
+    ]
+  },
+  "alone.page.read": {
+    "en": "Read \"{title}\" on {site}",
+    "slots": [
+      "site",
+      "title"
+    ]
+  },
+  "alone.page.unread": {
+    "en": "Could not read a page on {site}",
+    "slots": [
+      "site"
+    ]
+  },
+  "alone.run.declined": {
+    "en": "Built a piece, and you left it out",
+    "slots": []
+  },
+  "alone.run.done": {
+    "en": "Built a piece, and you put it in",
+    "slots": []
+  },
+  "alone.run.failed": {
+    "en": "Did not get it done. {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "alone.run.nothing": {
+    "en": "Worked on it and changed nothing",
+    "slots": []
+  },
+  "alone.run.review": {
+    "en": "Built a piece, which waits for your signature",
+    "slots": []
+  },
+  "alone.run.running": {
+    "en": "Is working on it",
+    "slots": []
+  },
+  "alone.run.stopped": {
+    "en": "Stopped before it was done. {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "alone.run.unsaid": {
+    "en": "Did not get it done",
+    "slots": []
+  },
+  "athenas.broken.changed": {
+    "en": "The files on this computer are not as they came. Get new ones.",
+    "slots": []
+  },
+  "athenas.broken.signer": {
+    "en": "The signature is no longer one the app trusts.",
+    "slots": []
+  },
+  "athenas.broken.unread": {
+    "en": "The files cannot be read just now.",
+    "slots": []
+  },
+  "athenas.broken.withdrawn": {
+    "en": "The program no longer runs: this was taken out of the catalogue.",
+    "slots": []
+  },
+  "athenas.built_in": {
+    "en": "This Athena comes with the app and stays with it.",
+    "slots": []
+  },
+  "athenas.catalogue.damaged": {
+    "en": "What the catalogue sent cannot be trusted, so it was not used.",
+    "slots": []
+  },
+  "athenas.catalogue.differs": {
+    "en": "What came is not the one the catalogue promises, so it was not taken.",
+    "slots": []
+  },
+  "athenas.catalogue.fetch": {
+    "en": "Fetching did not work. Check the connection, then try again.",
+    "slots": []
+  },
+  "athenas.catalogue.none": {
+    "en": "It is not in the catalogue.",
+    "slots": []
+  },
+  "athenas.catalogue.older": {
+    "en": "The catalogue sent an older list than the one here, so it was not used.",
+    "slots": []
+  },
+  "athenas.catalogue.unreachable": {
+    "en": "The catalogue cannot be reached just now.",
+    "slots": []
+  },
+  "athenas.film.big": {
+    "en": "The moving picture is larger than {most} MB.",
+    "slots": [
+      "most"
+    ]
+  },
+  "athenas.film.light": {
+    "en": "The light is night, dusk or day.",
+    "slots": []
+  },
+  "athenas.film.picture": {
+    "en": "This is not a moving picture as the row needs it.",
+    "slots": []
+  },
+  "athenas.no_file": {
+    "en": "Nothing here has that name.",
+    "slots": []
+  },
+  "athenas.none": {
+    "en": "This Athena is not on this computer.",
+    "slots": []
+  },
+  "athenas.not_back": {
+    "en": "This could not be brought back now. Try again.",
+    "slots": []
+  },
+  "athenas.not_kept": {
+    "en": "Saving did not work. Look whether the disk is full, then try again.",
+    "slots": []
+  },
+  "athenas.not_removed": {
+    "en": "This could not be taken away now. Try again.",
+    "slots": []
+  },
+  "athenas.not_restored": {
+    "en": "This can no longer be brought back.",
+    "slots": []
+  },
+  "athenas.nowhere": {
+    "en": "Athena keeps nothing on this computer right now, so there is no place for another.",
+    "slots": []
+  },
+  "athenas.offer_gone": {
+    "en": "This was too long ago. Open it again.",
+    "slots": []
+  },
+  "athenas.refused.big": {
+    "en": "This file is larger than the {most} MB an Athena may have.",
+    "slots": [
+      "most"
+    ]
+  },
+  "athenas.refused.code": {
+    "en": "This file brings a program, and nobody who may do that has signed it.",
+    "slots": []
+  },
+  "athenas.refused.code_name": {
+    "en": "The parts of the program are not named as the app needs them.",
+    "slots": []
+  },
+  "athenas.refused.code_parts": {
+    "en": "The parts of the program are not the ones this file names.",
+    "slots": []
+  },
+  "athenas.refused.damaged": {
+    "en": "This file is damaged or cut short. Ask for it again.",
+    "slots": []
+  },
+  "athenas.refused.face": {
+    "en": "The eyes, the mouth and the chin are not where a face has them.",
+    "slots": []
+  },
+  "athenas.refused.folder": {
+    "en": "This file holds folders, and an Athena somebody shares has none.",
+    "slots": []
+  },
+  "athenas.refused.hidden": {
+    "en": "Something is hidden in this file beside the Athena, so it was not opened.",
+    "slots": []
+  },
+  "athenas.refused.hues": {
+    "en": "The colours of the light are not three colours.",
+    "slots": []
+  },
+  "athenas.refused.id": {
+    "en": "The number that tells one from another is not one an Athena has.",
+    "slots": []
+  },
+  "athenas.refused.licence": {
+    "en": "What is allowed to others is not said in a way the app can read.",
+    "slots": []
+  },
+  "athenas.refused.link": {
+    "en": "This file points to something outside itself, so it was not opened.",
+    "slots": []
+  },
+  "athenas.refused.locked": {
+    "en": "This file is locked with a password. Ask for one without.",
+    "slots": []
+  },
+  "athenas.refused.made": {
+    "en": "How this was made is not something the app knows yet.",
+    "slots": []
+  },
+  "athenas.refused.many": {
+    "en": "This file holds more parts than an Athena can have.",
+    "slots": []
+  },
+  "athenas.refused.matter": {
+    "en": "This is made of something the app does not have yet.",
+    "slots": []
+  },
+  "athenas.refused.missing": {
+    "en": "This file leaves out something that has to be said.",
+    "slots": []
+  },
+  "athenas.refused.nameless": {
+    "en": "No name is set.",
+    "slots": []
+  },
+  "athenas.refused.newer": {
+    "en": "This was made for another version of the app. Update it and try again.",
+    "slots": []
+  },
+  "athenas.refused.no_card": {
+    "en": "This file does not say who it is.",
+    "slots": []
+  },
+  "athenas.refused.no_picture": {
+    "en": "There is no picture in this file.",
+    "slots": []
+  },
+  "athenas.refused.nothing": {
+    "en": "This file is not an Athena.",
+    "slots": []
+  },
+  "athenas.refused.number": {
+    "en": "One of the numbers is not a number.",
+    "slots": []
+  },
+  "athenas.refused.outside": {
+    "en": "Something of the face or the heart lies outside the picture.",
+    "slots": []
+  },
+  "athenas.refused.packing": {
+    "en": "This file is packed in a way Athena does not open. Ask for the file as Athena saves it.",
+    "slots": []
+  },
+  "athenas.refused.picture": {
+    "en": "The picture is not one the app can show.",
+    "slots": []
+  },
+  "athenas.refused.picture_more": {
+    "en": "The picture carries more than a picture, so it was not taken.",
+    "slots": []
+  },
+  "athenas.refused.picture_moves": {
+    "en": "The picture moves, and it has to be still.",
+    "slots": []
+  },
+  "athenas.refused.picture_other": {
+    "en": "The picture is not as large as this file says.",
+    "slots": []
+  },
+  "athenas.refused.picture_size": {
+    "en": "The picture has to be {least} to {most} points on each side.",
+    "slots": [
+      "least",
+      "most"
+    ]
+  },
+  "athenas.refused.picture_wide": {
+    "en": "The picture is wider than it is high.",
+    "slots": []
+  },
+  "athenas.refused.signature": {
+    "en": "The signature does not fit what is in this file, so it was not taken.",
+    "slots": []
+  },
+  "athenas.refused.signer": {
+    "en": "This is signed, but not by the app's makers.",
+    "slots": []
+  },
+  "athenas.refused.stranger": {
+    "en": "This file holds something that does not belong to an Athena.",
+    "slots": []
+  },
+  "athenas.refused.swells": {
+    "en": "This file would grow far too large when it is opened, so it was left closed.",
+    "slots": []
+  },
+  "athenas.refused.text": {
+    "en": "The name and the words have to be text, and here they are not.",
+    "slots": []
+  },
+  "athenas.refused.twice": {
+    "en": "This file holds the same thing twice.",
+    "slots": []
+  },
+  "athenas.refused.two_matters": {
+    "en": "This file says two different things about the material.",
+    "slots": []
+  },
+  "athenas.refused.two_tales": {
+    "en": "This file says two different things about what is in it.",
+    "slots": []
+  },
+  "athenas.refused.unknown": {
+    "en": "This file says something that this app does not know yet.",
+    "slots": []
+  },
+  "athenas.refused.unread": {
+    "en": "What this file says cannot be read.",
+    "slots": []
+  },
+  "athenas.signed_here": {
+    "en": "The one here is signed and this one is not, so nothing changes.",
+    "slots": []
+  },
+  "athenas.withdrawn": {
+    "en": "This was taken out of the catalogue and can no longer be added.",
+    "slots": []
+  },
+  "athenas.yours": {
+    "en": "You made this Athena here, and this file holds another version. Take yours away first if you want this one.",
+    "slots": []
+  },
   "cards.agent.left": {
     "en": "That agent is no longer connected, so nothing was allowed.",
     "slots": []
@@ -227,7 +686,7 @@
     "slots": []
   },
   "cards.forget.done": {
-    "en": "Forgotten. You can restore it for a day, under Memory.",
+    "en": "Forgotten. You can restore it for a day, on Athena's page.",
     "slots": []
   },
   "cards.forget.filed": {
@@ -1851,6 +2310,24 @@
       "n"
     ]
   },
+  "devices.setup.not_installed": {
+    "en": {
+      "one": "Tailscale was to be installed, and after {n} minute it is not here. Windows may have asked something nobody answered, or the download did not come through. Try that step again.",
+      "other": "Tailscale was to be installed, and after {n} minutes it is not here. Windows may have asked something nobody answered, or the download did not come through. Try that step again."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "devices.setup.not_signed_in": {
+    "en": {
+      "one": "The sign-in to Tailscale was started, and after {n} minute this computer is not signed in. Its page in the browser may still wait for you. If it is gone, try that step again.",
+      "other": "The sign-in to Tailscale was started, and after {n} minutes this computer is not signed in. Its page in the browser may still wait for you. If it is gone, try that step again."
+    },
+    "slots": [
+      "n"
+    ]
+  },
   "engines.answer.cut_off": {
     "en": "{who}'s answer was cut off before it finished",
     "slots": [
@@ -2400,6 +2877,187 @@
     "en": "Something went wrong on the way. What is in stays.",
     "slots": []
   },
+  "helping.asker_stopped": {
+    "en": "The computer that asked for it stopped it.",
+    "slots": []
+  },
+  "helping.bad_order": {
+    "en": "That order could not be read, so nothing was started.",
+    "slots": []
+  },
+  "helping.broke": {
+    "en": "Something went wrong in Athena on the computer that worked on it.",
+    "slots": []
+  },
+  "helping.busy": {
+    "en": "All the agents this computer lends are working.",
+    "slots": []
+  },
+  "helping.carries_more": {
+    "en": "That order carries something no order may, such as a command. Nothing was started.",
+    "slots": []
+  },
+  "helping.closed": {
+    "en": "Athena was closed on the computer that worked on it.",
+    "slots": []
+  },
+  "helping.cut_short": {
+    "en": "The code did not arrive whole, so nothing was started.",
+    "slots": []
+  },
+  "helping.damaged": {
+    "en": "The code that came is damaged, so none of it was taken.",
+    "slots": []
+  },
+  "helping.gone_there": {
+    "en": "{device} no longer has this piece.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.more_came": {
+    "en": "More came than was asked for, so none of it was taken.",
+    "slots": []
+  },
+  "helping.no_device": {
+    "en": "That computer is not paired with this one.",
+    "slots": []
+  },
+  "helping.no_job": {
+    "en": "That piece is not known here.",
+    "slots": []
+  },
+  "helping.no_key": {
+    "en": "{device} is not paired with this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.no_test_way": {
+    "en": "None of this project's checks can run a single test file, so nobody could tell whether a piece is done.",
+    "slots": []
+  },
+  "helping.no_test_way_for": {
+    "en": "None of this project's checks can run these test files: {files}",
+    "slots": [
+      "files"
+    ]
+  },
+  "helping.not_adopted": {
+    "en": "This project was not made from a folder, so there is no code to work on.",
+    "slots": []
+  },
+  "helping.not_agreed": {
+    "en": "That computer has not agreed to work on this repository for this one.",
+    "slots": []
+  },
+  "helping.not_agreed_there": {
+    "en": "{device} has not agreed to work on this repository.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_allowed_there": {
+    "en": "{device} does not let this computer work there. Pair the two computers again and allow it on {device}.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_fetched": {
+    "en": "Nobody fetched the result within a day, so it was let go.",
+    "slots": []
+  },
+  "helping.not_fetched_here": {
+    "en": "The result could not be brought here from {device}.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_known_there": {
+    "en": "{device} no longer knows this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_packed": {
+    "en": "The code could not be made ready to travel.",
+    "slots": []
+  },
+  "helping.not_reached": {
+    "en": "{device} cannot be reached now.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_there": {
+    "en": "The code is built on a version this computer does not have.",
+    "slots": []
+  },
+  "helping.off": {
+    "en": "This computer is not set up to work with other devices.",
+    "slots": []
+  },
+  "helping.old_pairing": {
+    "en": "{device} is paired without being allowed to work on your projects. Pair the two computers again and allow it there.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.other_order": {
+    "en": "Another order was given under the same name, so this one was not started.",
+    "slots": []
+  },
+  "helping.other_parent": {
+    "en": "What came was not built on the version it was given, so none of it was taken.",
+    "slots": []
+  },
+  "helping.phone": {
+    "en": "Only a computer can give work to another one.",
+    "slots": []
+  },
+  "helping.piece": {
+    "en": "A piece for {device}",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.refused_there": {
+    "en": "{device} did not take it: {why}",
+    "slots": [
+      "device",
+      "why"
+    ]
+  },
+  "helping.silent": {
+    "en": {
+      "one": "{device} was not heard from for {n} minute.",
+      "other": "{device} was not heard from for {n} minutes."
+    },
+    "slots": [
+      "device",
+      "n"
+    ]
+  },
+  "helping.stopped": {
+    "en": "It was stopped here.",
+    "slots": []
+  },
+  "helping.too_large": {
+    "en": "The code is larger than the {mb} MB a paired computer may send.",
+    "slots": [
+      "mb"
+    ]
+  },
+  "helping.unclear_there": {
+    "en": "{device} answered something Athena could not read.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.withdrawn": {
+    "en": "The computer that worked on it no longer agrees to.",
+    "slots": []
+  },
   "lab.about_gone": {
     "en": "What you pointed at is not in the design any more.",
     "slots": []
@@ -2527,6 +3185,453 @@
     "en": "Athena could not turn this into changes, so nothing changed. Say it another way.",
     "slots": []
   },
+  "makings.alive_first": {
+    "en": "Your Athena has to come alive first.",
+    "slots": []
+  },
+  "makings.ask.alive": {
+    "en": "I have both pictures. Now your Athena comes alive.",
+    "slots": []
+  },
+  "makings.ask.alive.again": {
+    "en": "The second picture is still missing. I can try again, or you bring it.",
+    "slots": []
+  },
+  "makings.ask.alive.again.usd": {
+    "en": "The second picture is still missing. I can try again, for at most {usd}, or you bring it.",
+    "slots": [
+      "usd"
+    ]
+  },
+  "makings.ask.alive.bring": {
+    "en": "I need a second picture: the same one with the mouth open and the eyes closed, or open if they are closed now. Bring it to me. The words for a drawing program are ready.",
+    "slots": []
+  },
+  "makings.ask.alive.drawing": {
+    "en": "I draw this picture once more, with the mouth open and the eyes closed, or open if they are closed now. It shows me where they are.",
+    "slots": []
+  },
+  "makings.ask.any": {
+    "en": "You decide",
+    "slots": []
+  },
+  "makings.ask.any.says": {
+    "en": "Every picture shows something else.",
+    "slots": []
+  },
+  "makings.ask.colour": {
+    "en": "Which colour shall the glow have?",
+    "slots": []
+  },
+  "makings.ask.colour.blue": {
+    "en": "Blue",
+    "slots": []
+  },
+  "makings.ask.colour.cyan": {
+    "en": "Ice blue",
+    "slots": []
+  },
+  "makings.ask.colour.ember": {
+    "en": "Ember",
+    "slots": []
+  },
+  "makings.ask.colour.gold": {
+    "en": "Gold",
+    "slots": []
+  },
+  "makings.ask.colour.green": {
+    "en": "Green",
+    "slots": []
+  },
+  "makings.ask.colour.red": {
+    "en": "Red",
+    "slots": []
+  },
+  "makings.ask.colour.rose": {
+    "en": "Rose",
+    "slots": []
+  },
+  "makings.ask.colour.silver": {
+    "en": "Silver",
+    "slots": []
+  },
+  "makings.ask.colour.violet": {
+    "en": "Violet",
+    "slots": []
+  },
+  "makings.ask.colour.white": {
+    "en": "White",
+    "slots": []
+  },
+  "makings.ask.crop": {
+    "en": "How much is in the picture?",
+    "slots": []
+  },
+  "makings.ask.crop.bust": {
+    "en": "Head and shoulders",
+    "slots": []
+  },
+  "makings.ask.crop.face": {
+    "en": "Only the head",
+    "slots": []
+  },
+  "makings.ask.crop.half": {
+    "en": "Down to the waist",
+    "slots": []
+  },
+  "makings.ask.day": {
+    "en": "Shall there be a form for the daylight too?",
+    "slots": []
+  },
+  "makings.ask.draw": {
+    "en": "I can begin. Shall I draw?",
+    "slots": []
+  },
+  "makings.ask.draw.none": {
+    "en": "I cannot draw here now. Copy the words into a drawing program and bring me the picture.",
+    "slots": []
+  },
+  "makings.ask.draw.usd": {
+    "en": "I can begin. A round costs at most {usd}. Shall I draw?",
+    "slots": [
+      "usd"
+    ]
+  },
+  "makings.ask.eyes": {
+    "en": "What are the eyes like?",
+    "slots": []
+  },
+  "makings.ask.eyes.glow": {
+    "en": "Open, only light",
+    "slots": []
+  },
+  "makings.ask.eyes.glow.says": {
+    "en": "Soft light, without an iris.",
+    "slots": []
+  },
+  "makings.ask.eyes.iris": {
+    "en": "Open",
+    "slots": []
+  },
+  "makings.ask.eyes.iris.says": {
+    "en": "They look at you.",
+    "slots": []
+  },
+  "makings.ask.eyes.lids": {
+    "en": "Closed",
+    "slots": []
+  },
+  "makings.ask.eyes.lids.says": {
+    "en": "As in calm thought.",
+    "slots": []
+  },
+  "makings.ask.eyes.slit": {
+    "en": "Nearly shut",
+    "slots": []
+  },
+  "makings.ask.eyes.slit.says": {
+    "en": "Two thin lines of light.",
+    "slots": []
+  },
+  "makings.ask.face": {
+    "en": "How much of the face is seen?",
+    "slots": []
+  },
+  "makings.ask.face.lines": {
+    "en": "Almost nothing",
+    "slots": []
+  },
+  "makings.ask.face.lines.says": {
+    "en": "Only brows, nose and lips.",
+    "slots": []
+  },
+  "makings.ask.face.matter": {
+    "en": "All of it",
+    "slots": []
+  },
+  "makings.ask.face.matter.says": {
+    "en": "The whole face is made of sparks.",
+    "slots": []
+  },
+  "makings.ask.face.plane": {
+    "en": "A little",
+    "slots": []
+  },
+  "makings.ask.face.plane.says": {
+    "en": "Brows, nose, lips and cheeks.",
+    "slots": []
+  },
+  "makings.ask.heart": {
+    "en": "Shall a small warm light glow inside?",
+    "slots": []
+  },
+  "makings.ask.heart.chest": {
+    "en": "In the chest",
+    "slots": []
+  },
+  "makings.ask.heart.none": {
+    "en": "No",
+    "slots": []
+  },
+  "makings.ask.heart.throat": {
+    "en": "In the throat",
+    "slots": []
+  },
+  "makings.ask.name": {
+    "en": "Which name do you choose?",
+    "slots": []
+  },
+  "makings.ask.pose": {
+    "en": "How is the head held?",
+    "slots": []
+  },
+  "makings.ask.pose.front": {
+    "en": "Straight",
+    "slots": []
+  },
+  "makings.ask.pose.looking_down": {
+    "en": "Bowed",
+    "slots": []
+  },
+  "makings.ask.pose.looking_up": {
+    "en": "Lifted",
+    "slots": []
+  },
+  "makings.ask.pose.turned_left": {
+    "en": "Turned to the left",
+    "slots": []
+  },
+  "makings.ask.pose.turned_right": {
+    "en": "Turned to the right",
+    "slots": []
+  },
+  "makings.ask.round": {
+    "en": "Which one is it? Keep one, or point at the closest and say what should be different.",
+    "slots": []
+  },
+  "makings.ask.round.usd": {
+    "en": "Which one is it? Keep one, or point at the closest and say what should be different. Keeping one draws one more picture, for at most {usd}.",
+    "slots": [
+      "usd"
+    ]
+  },
+  "makings.ask.who": {
+    "en": "Who shall I make for you out of sparks? A woman, a wolf, an old man, a tree with a face: say it in a few words.",
+    "slots": []
+  },
+  "makings.busy.pictures": {
+    "en": "Athena is still drawing. Wait a little, or press stop first.",
+    "slots": []
+  },
+  "makings.busy.talk": {
+    "en": "Athena is still reading what you said before.",
+    "slots": []
+  },
+  "makings.doing": {
+    "en": "nothing in it changes any more",
+    "slots": []
+  },
+  "makings.full": {
+    "en": {
+      "one": "This Athena has had the one picture you allow. The limit is in Settings.",
+      "other": "This Athena has had the {n} pictures you allow. The limit is in Settings."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "makings.lids_first": {
+    "en": "Nothing comes alive without the second picture: the same one with the mouth open and the eyes closed, or open if they are closed in the first.",
+    "slots": []
+  },
+  "makings.like_gone": {
+    "en": "How that Athena was made is not known, so none can begin the same way.",
+    "slots": []
+  },
+  "makings.name": {
+    "en": "Your Athena",
+    "slots": []
+  },
+  "makings.nameless": {
+    "en": "Give a name of at most {most} characters.",
+    "slots": [
+      "most"
+    ]
+  },
+  "makings.none": {
+    "en": "No Athena is being made here.",
+    "slots": []
+  },
+  "makings.nothing_back": {
+    "en": "There is nothing to take back.",
+    "slots": []
+  },
+  "makings.option_gone": {
+    "en": "That is not one of the answers.",
+    "slots": []
+  },
+  "makings.overtaken": {
+    "en": "Your next step made this unnecessary.",
+    "slots": []
+  },
+  "makings.picture.big": {
+    "en": "A picture may have at most {most} MB.",
+    "slots": [
+      "most"
+    ]
+  },
+  "makings.picture.first": {
+    "en": "Keep a picture first.",
+    "slots": []
+  },
+  "makings.picture.gone": {
+    "en": "That picture does not belong to this Athena.",
+    "slots": []
+  },
+  "makings.picture.same": {
+    "en": "This is the first picture again. In the second one the mouth is open.",
+    "slots": []
+  },
+  "makings.picture.unfit": {
+    "en": "This picture cannot come alive, so it cannot be kept.",
+    "slots": []
+  },
+  "makings.picture.unread": {
+    "en": "Bring a picture as a JPEG, a PNG or a WebP.",
+    "slots": []
+  },
+  "makings.recipe.ask": {
+    "en": "This recipe asks something Athena does not know how to ask.",
+    "slots": []
+  },
+  "makings.recipe.design": {
+    "en": "Recipes for a project's own page do not exist yet.",
+    "slots": []
+  },
+  "makings.recipe.gone": {
+    "en": "There is no such recipe here.",
+    "slots": []
+  },
+  "makings.recipe.kind": {
+    "en": "This recipe is for something Athena does not make.",
+    "slots": []
+  },
+  "makings.recipe.newer": {
+    "en": "A newer Athena made this recipe. Update the app and try again.",
+    "slots": []
+  },
+  "makings.recipe.step": {
+    "en": "The steps of this recipe do not fit together.",
+    "slots": []
+  },
+  "makings.recipe.unknown": {
+    "en": "This recipe says something this Athena does not know.",
+    "slots": []
+  },
+  "makings.recipe.unread": {
+    "en": "This recipe cannot be read.",
+    "slots": []
+  },
+  "makings.says.bright": {
+    "en": "None of these can come alive: they are too bright. Next time I leave more black in the picture.",
+    "slots": []
+  },
+  "makings.says.edge": {
+    "en": "None of these can come alive: they run over the edge. Next time I draw smaller.",
+    "slots": []
+  },
+  "makings.says.face": {
+    "en": "None of these can come alive: I do not find the eyes and the mouth. Next time I draw them clearer.",
+    "slots": []
+  },
+  "makings.says.gives_way.crop": {
+    "en": "A light in the chest needs a chest, so I show more than the head.",
+    "slots": []
+  },
+  "makings.says.gives_way.heart": {
+    "en": "A head alone has no chest, so I leave out the light there.",
+    "slots": []
+  },
+  "makings.says.leaves": {
+    "en": "This picture is yours and has stayed on this computer. To draw from it, I have to send it to {who}. Ask me once more if I may.",
+    "slots": [
+      "who"
+    ]
+  },
+  "makings.says.lids_unfit": {
+    "en": "With this second picture I do not find the eyes and the mouth. We need another one.",
+    "slots": []
+  },
+  "makings.says.like": {
+    "en": "I begin with how the other one was made. You can change any of it.",
+    "slots": []
+  },
+  "makings.says.no_person": {
+    "en": "I draw nobody who is real or known from somewhere. Tell me about somebody of your own.",
+    "slots": []
+  },
+  "makings.says.not_sexual": {
+    "en": "I draw nobody in a sexual way. Everything else stays, and we can go on with that.",
+    "slots": []
+  },
+  "makings.says.only_sparks": {
+    "en": "I draw with sparks and nothing else, so I go on with those.",
+    "slots": []
+  },
+  "makings.says.sparse": {
+    "en": "None of these can come alive: there are too few sparks. Next time I draw many more.",
+    "slots": []
+  },
+  "makings.says.surface": {
+    "en": "None of these can come alive: each is one lit surface. Next time I draw every spark on its own.",
+    "slots": []
+  },
+  "makings.says.unfit": {
+    "en": "This picture cannot come alive after all. Let us take another one.",
+    "slots": []
+  },
+  "makings.trouble.closed.lids": {
+    "en": "The app closed before the second picture was there. Keep the picture once more.",
+    "slots": []
+  },
+  "makings.trouble.closed.pictures": {
+    "en": "The app closed while Athena was drawing. What was there is still here. Ask again for more.",
+    "slots": []
+  },
+  "makings.trouble.closed.talk": {
+    "en": "The app closed before Athena had answered. Say it again.",
+    "slots": []
+  },
+  "makings.trouble.unchecked": {
+    "en": "Athena could not check the words before drawing, so nothing was drawn. Ask again.",
+    "slots": []
+  },
+  "makings.trouble.unread": {
+    "en": "Athena did not understand this. Say it another way.",
+    "slots": []
+  },
+  "makings.waits.alive": {
+    "en": "Your Athena can come alive now. Shall we go on?",
+    "slots": []
+  },
+  "makings.waits.draw": {
+    "en": "No picture came. Shall I try again?",
+    "slots": []
+  },
+  "makings.waits.lids": {
+    "en": "The second picture is still missing. Shall we go on?",
+    "slots": []
+  },
+  "makings.waits.round": {
+    "en": "The pictures are there. Which one is it?",
+    "slots": []
+  },
+  "makings.words": {
+    "en": "Say it in at most {most} characters.",
+    "slots": [
+      "most"
+    ]
+  },
   "many.away": {
     "en": "The folder is not there any more. It was moved, renamed or its disk is not connected.",
     "slots": []
@@ -2614,7 +3719,7 @@
     ]
   },
   "memory.undo.changed": {
-    "en": "This changed since she kept it, so nothing was taken back. You can change it under Memory.",
+    "en": "This changed since she kept it, so nothing was taken back. You can change it on Athena's page.",
     "slots": []
   },
   "needs.not_one": {
@@ -2959,6 +4064,46 @@
       "what"
     ]
   },
+  "pages.answered": {
+    "en": "the site answered {status}",
+    "slots": [
+      "status"
+    ]
+  },
+  "pages.enough": {
+    "en": "{most} pages were read already",
+    "slots": [
+      "most"
+    ]
+  },
+  "pages.large": {
+    "en": "it is larger than {most} bytes",
+    "slots": [
+      "most"
+    ]
+  },
+  "pages.no_address": {
+    "en": "there is no address",
+    "slots": []
+  },
+  "pages.no_page": {
+    "en": "it is not a page ({kind})",
+    "slots": [
+      "kind"
+    ]
+  },
+  "pages.not_public": {
+    "en": "its host is not a public address",
+    "slots": []
+  },
+  "pages.redirects": {
+    "en": "it redirected too many times",
+    "slots": []
+  },
+  "pages.robots": {
+    "en": "its robots.txt does not let this app read it",
+    "slots": []
+  },
   "pages.run.broken": {
     "en": "The page Athena wrote did not open as it should, so it is not shown.",
     "slots": []
@@ -2984,6 +4129,20 @@
   "pages.run.wish_kept": {
     "en": "The changed page did not open as it should, so it stays as it was. What you told is in it.",
     "slots": []
+  },
+  "pages.scheme": {
+    "en": "only http and https addresses are read",
+    "slots": []
+  },
+  "pages.signs_in": {
+    "en": "an address that signs in is not read",
+    "slots": []
+  },
+  "pages.unreached": {
+    "en": "it could not be reached ({why})",
+    "slots": [
+      "why"
+    ]
   },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
@@ -3141,6 +4300,10 @@
       "engine"
     ]
   },
+  "pictures.generate.no_key": {
+    "en": "Pictures would be drawn on your OpenAI key, but there is none here. Add one in Settings, or choose there who draws.",
+    "slots": []
+  },
   "pictures.generate.none": {
     "en": "No picture tool is connected. Choose one in Settings.",
     "slots": []
@@ -3152,21 +4315,115 @@
     ]
   },
   "pictures.generate.not_kept": {
-    "en": "The picture was larger than {most} MB, or no picture at all, so it was not kept. The limit is in Settings.",
+    "en": "The picture was larger than {most} MB, so it was not kept. The limit is in Settings.",
     "slots": [
       "most"
     ]
   },
+  "pictures.generate.nothing": {
+    "en": "No picture came back. It may work when you try again.",
+    "slots": []
+  },
   "pictures.generate.off": {
     "en": "Generated pictures are off in Settings.",
+    "slots": []
+  },
+  "pictures.generate.stopped": {
+    "en": "You stopped it, so this picture was not drawn.",
     "slots": []
   },
   "pictures.nowhere": {
     "en": "Athena has no folder here to keep pictures in.",
     "slots": []
   },
+  "pictures.openai.broke": {
+    "en": "The connection to OpenAI broke before the picture came. It may have been paid for all the same.",
+    "slots": []
+  },
+  "pictures.openai.busy": {
+    "en": "OpenAI is too busy to draw now. Try again in a minute.",
+    "slots": []
+  },
+  "pictures.openai.key_refused": {
+    "en": "OpenAI did not accept your key. Put in another one in Settings.",
+    "slots": []
+  },
+  "pictures.openai.limit": {
+    "en": "This could cost up to {up_to_usd} (est.) and pass the {limit_usd} a month you allow for pictures on your OpenAI key; {spent_usd} of it is used (est.). Nothing was drawn. The limit is in Settings.",
+    "slots": [
+      "limit_usd",
+      "spent_usd",
+      "up_to_usd"
+    ]
+  },
+  "pictures.openai.never": {
+    "en": "Pictures on your OpenAI key may cost nothing this month, so none is drawn. The limit is in Settings.",
+    "slots": []
+  },
+  "pictures.openai.no_credit": {
+    "en": "The OpenAI account behind your key has no credit left, or has reached a limit set there.",
+    "slots": []
+  },
+  "pictures.openai.not_allowed": {
+    "en": "OpenAI does not let this key draw. Whoever owns the account may first have to confirm with OpenAI who they are.",
+    "slots": []
+  },
+  "pictures.openai.not_taken": {
+    "en": "OpenAI did not take what it was asked ({kind}).",
+    "slots": [
+      "kind"
+    ]
+  },
+  "pictures.openai.nothing": {
+    "en": "OpenAI answered without a picture.",
+    "slots": []
+  },
+  "pictures.openai.turned_down": {
+    "en": "OpenAI would not draw this. Say it in other words and try again.",
+    "slots": []
+  },
+  "pictures.openai.unreachable": {
+    "en": "OpenAI could not be reached. Look at your internet connection.",
+    "slots": []
+  },
   "pictures.unknown": {
     "en": "That picture is not kept here.",
+    "slots": []
+  },
+  "portfolio.journal.ahead": {
+    "en": "That day has not come yet",
+    "slots": []
+  },
+  "portfolio.journal.busy": {
+    "en": "She is writing a page just now",
+    "slots": []
+  },
+  "portfolio.journal.erased": {
+    "en": "Something of that day was erased or forgotten while she wrote. Try again.",
+    "slots": []
+  },
+  "portfolio.journal.nothing": {
+    "en": "Nothing happened on that day that she could write about",
+    "slots": []
+  },
+  "portfolio.journal.unreadable": {
+    "en": "What she wrote could not be used, so the page is as it was. Try again.",
+    "slots": []
+  },
+  "portfolio.reading.busy": {
+    "en": "She is reading it just now",
+    "slots": []
+  },
+  "portfolio.reading.need": {
+    "en": "Only a project is read, not a need",
+    "slots": []
+  },
+  "portfolio.reading.nothing": {
+    "en": "There is nothing in this project to read yet",
+    "slots": []
+  },
+  "portfolio.reading.unreadable": {
+    "en": "Her answer could not be used, so nothing here has changed. Try again.",
     "slots": []
   },
   "reads.done": {
@@ -3757,6 +5014,14 @@
     "en": "steps of that design",
     "slots": []
   },
+  "retention.what.making": {
+    "en": "Athena being made, with what was decided",
+    "slots": []
+  },
+  "retention.what.making_steps": {
+    "en": "steps of that making",
+    "slots": []
+  },
   "retention.what.notes": {
     "en": "notes left by agents",
     "slots": []
@@ -4193,6 +5458,10 @@
     "en": "Athena stopped while it ran.",
     "slots": []
   },
+  "runs.swarm_works": {
+    "en": "A swarm works on this computer now. Wait for it, or stop it.",
+    "slots": []
+  },
   "runs.tests_gone": {
     "en": "It deleted tests, and no test ran in the end, so nothing tested what it built.",
     "slots": []
@@ -4212,12 +5481,104 @@
       "files"
     ]
   },
+  "runs.way_chapter": {
+    "en": "Several agents built this together, so none can build it again alone. Leave it out.",
+    "slots": []
+  },
   "runs.way_checking": {
     "en": "It is being tried with your version now. Stop that first, or wait for it.",
     "slots": []
   },
   "runs.way_clear": {
     "en": "Nothing of yours is in its way any more. Sign again.",
+    "slots": []
+  },
+  "sandbox.file_name": {
+    "en": "A test file's name cannot be used in a command: {path}",
+    "slots": [
+      "path"
+    ]
+  },
+  "sandbox.full": {
+    "en": "Every place for contained work is in use. Sign or decline some of the work that waits.",
+    "slots": []
+  },
+  "sandbox.no_commit": {
+    "en": "The version it was to start from is not in the project's folder.",
+    "slots": []
+  },
+  "sandbox.no_program": {
+    "en": "The sandbox is a part of Codex, and Codex is not on this computer.",
+    "slots": []
+  },
+  "sandbox.no_questions": {
+    "en": "A question is looked up in an empty folder, never in a project's.",
+    "slots": []
+  },
+  "sandbox.no_room": {
+    "en": "This computer is busy: there is no room for another agent now.",
+    "slots": []
+  },
+  "sandbox.no_test_ran": {
+    "en": "No test ran: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "sandbox.no_tests_written": {
+    "en": "It wrote no test file.",
+    "slots": []
+  },
+  "sandbox.not_started": {
+    "en": "Codex's sandbox did not start on this computer, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.offline_setup": {
+    "en": "Setup did not pass without the network: {command}. A new package has to be in your version first.",
+    "slots": [
+      "command"
+    ]
+  },
+  "sandbox.only_windows": {
+    "en": "The sandbox was tried on Windows alone, so no agent works contained here yet.",
+    "slots": []
+  },
+  "sandbox.open_computer": {
+    "en": "The sandbox let a program reach the others here, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_copy": {
+    "en": "The sandbox did not let a program work in its own copy.",
+    "slots": []
+  },
+  "sandbox.open_git": {
+    "en": "The sandbox let a program change your repository, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_internet": {
+    "en": "The sandbox let a program reach the internet, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_private": {
+    "en": "The sandbox let a program read your files, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_temp": {
+    "en": "The sandbox let a program write outside its working copy, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.passes_already": {
+    "en": "Its tests pass before anything is built, so they test nothing: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "sandbox.too_long": {
+    "en": "There is more to close on this computer than one command can say.",
+    "slots": []
+  },
+  "sandbox.workers": {
+    "en": "As many agents work here as you allow at once.",
     "slots": []
   },
   "search.cannot": {
@@ -4470,6 +5831,518 @@
     },
     "slots": [
       "n"
+    ]
+  },
+  "swarms.answer.again": {
+    "en": "Try it again",
+    "slots": []
+  },
+  "swarms.answer.drop": {
+    "en": "Leave it out, with what needs it",
+    "slots": []
+  },
+  "swarms.answer.over": {
+    "en": "Stop here and hand over what is in",
+    "slots": []
+  },
+  "swarms.ask": {
+    "en": "\"{piece}\" does not work out. {why}",
+    "slots": [
+      "piece",
+      "why"
+    ]
+  },
+  "swarms.bench_broke": {
+    "en": "The checks could not be run on this computer. They are tried again.",
+    "slots": []
+  },
+  "swarms.busy": {
+    "en": "Another swarm works on this computer. One at a time.",
+    "slots": []
+  },
+  "swarms.changed": {
+    "en": "The plan changed since you read it. Look at it again before you sign.",
+    "slots": []
+  },
+  "swarms.claim.long": {
+    "en": "Not kept, because it is longer than {high} characters: \"{claim}\"",
+    "slots": [
+      "claim",
+      "high"
+    ]
+  },
+  "swarms.claim.more": {
+    "en": {
+      "one": "One more is not kept.",
+      "other": "{n} more are not kept."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "swarms.claim.no_page": {
+    "en": "Not kept, because {url} could not be read ({why}): \"{claim}\"",
+    "slots": [
+      "claim",
+      "url",
+      "why"
+    ]
+  },
+  "swarms.claim.none": {
+    "en": "It found nothing it could show.",
+    "slots": []
+  },
+  "swarms.claim.not_carried": {
+    "en": "Not kept, because the quoted words do not say it: \"{claim}\"",
+    "slots": [
+      "claim"
+    ]
+  },
+  "swarms.claim.not_kept": {
+    "en": "Not kept: \"{claim}\" {why}",
+    "slots": [
+      "claim",
+      "why"
+    ]
+  },
+  "swarms.claim.not_public": {
+    "en": "Not kept, because {url} is not a public address: \"{claim}\"",
+    "slots": [
+      "claim",
+      "url"
+    ]
+  },
+  "swarms.claim.not_there": {
+    "en": "Not kept, because the words it quotes are not on {url}: \"{claim}\"",
+    "slots": [
+      "claim",
+      "url"
+    ]
+  },
+  "swarms.claim.quote": {
+    "en": "Not kept, because the words it quotes are not {low} to {high} characters long: \"{claim}\"",
+    "slots": [
+      "claim",
+      "high",
+      "low"
+    ]
+  },
+  "swarms.closed": {
+    "en": "This project is closed.",
+    "slots": []
+  },
+  "swarms.device_silent": {
+    "en": "It does not answer now.",
+    "slots": []
+  },
+  "swarms.draft_broke": {
+    "en": "Something went wrong while she drafted the plan.",
+    "slots": []
+  },
+  "swarms.draft_failed": {
+    "en": "She could not draft the plan: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "swarms.git": {
+    "en": "The project's folder did not take the work: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "swarms.limit.minutes_max": {
+    "en": "The minutes go from {low} to {high}.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.limit.tokens_max": {
+    "en": "The tokens go from {low} to {high}.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.limit.tries_max": {
+    "en": "The tries go from {low} to {high} for this plan.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.limit.workers": {
+    "en": "Between {low} and {high} agents can work at once.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.mend.done": {
+    "en": "These commands pass: {commands}",
+    "slots": [
+      "commands"
+    ]
+  },
+  "swarms.mend.title": {
+    "en": "Make the checks pass: {chapter}",
+    "slots": [
+      "chapter"
+    ]
+  },
+  "swarms.no_question": {
+    "en": "That question is settled already.",
+    "slots": []
+  },
+  "swarms.no_reader": {
+    "en": "Nobody can read what the agents made: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "swarms.no_research": {
+    "en": "With a folder, a swarm works on a goal of the roadmap, never a question.",
+    "slots": []
+  },
+  "swarms.no_room": {
+    "en": "No computer has room for an agent now.",
+    "slots": []
+  },
+  "swarms.no_test_with": {
+    "en": "Say how one test file is run. Write {slot} where the names of the files go.",
+    "slots": [
+      "slot"
+    ]
+  },
+  "swarms.not_open": {
+    "en": "This plan is signed, over, or changed since you saw it. Look again.",
+    "slots": []
+  },
+  "swarms.not_signed": {
+    "en": "Nothing was made yet that could be handed over. Drop the plan instead.",
+    "slots": []
+  },
+  "swarms.over.answer": {
+    "en": "You ended it here.",
+    "slots": []
+  },
+  "swarms.over.broken": {
+    "en": "What was built does not pass the project's checks, so nothing is handed over.",
+    "slots": []
+  },
+  "swarms.over.minutes_max": {
+    "en": "The {n} minutes you allowed are used.",
+    "slots": [
+      "n"
+    ]
+  },
+  "swarms.over.no_answer": {
+    "en": "Nothing was found that stands on a public page, so there is nothing to keep.",
+    "slots": []
+  },
+  "swarms.over.none": {
+    "en": "No piece was finished, so there is nothing to hand over.",
+    "slots": []
+  },
+  "swarms.over.part": {
+    "en": "Not handed over, because the checks do not pass with it: {names}.",
+    "slots": [
+      "names"
+    ]
+  },
+  "swarms.over.tokens_max": {
+    "en": "The {n} million tokens you allowed are used.",
+    "slots": [
+      "n"
+    ]
+  },
+  "swarms.over.tries_max": {
+    "en": "The {n} tries you allowed are used.",
+    "slots": [
+      "n"
+    ]
+  },
+  "swarms.over.unanswered": {
+    "en": "Without an answer: {names}.",
+    "slots": [
+      "names"
+    ]
+  },
+  "swarms.piece.left_out": {
+    "en": "You left it out.",
+    "slots": []
+  },
+  "swarms.piece.narrower": {
+    "en": "Narrower questions took its place.",
+    "slots": []
+  },
+  "swarms.piece.not_reached": {
+    "en": "It was not finished before the end.",
+    "slots": []
+  },
+  "swarms.piece.with_it": {
+    "en": "It needed a piece that was dropped.",
+    "slots": []
+  },
+  "swarms.plan.after": {
+    "en": "\"{piece}\" waits for a piece that is not in the plan.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.after_later": {
+    "en": "\"{piece}\" waits for \"{other}\", which is in a later chapter.",
+    "slots": [
+      "other",
+      "piece"
+    ]
+  },
+  "swarms.plan.area": {
+    "en": "\"{piece}\" names a place that is not inside the project: {path}",
+    "slots": [
+      "path",
+      "piece"
+    ]
+  },
+  "swarms.plan.area_none": {
+    "en": "\"{piece}\" has to name what it may change: 1 to {high} files or folders.",
+    "slots": [
+      "high",
+      "piece"
+    ]
+  },
+  "swarms.plan.attempts": {
+    "en": "For \"{piece}\", 1 to {high} agents can try at once.",
+    "slots": [
+      "high",
+      "piece"
+    ]
+  },
+  "swarms.plan.chapter": {
+    "en": "\"{piece}\" is in no chapter of the plan.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.chapter_empty": {
+    "en": "Nothing is built in the chapter \"{chapter}\".",
+    "slots": [
+      "chapter"
+    ]
+  },
+  "swarms.plan.chapter_title": {
+    "en": "Each chapter needs a title.",
+    "slots": []
+  },
+  "swarms.plan.chapter_unasked": {
+    "en": "Nothing is asked in the chapter \"{chapter}\".",
+    "slots": [
+      "chapter"
+    ]
+  },
+  "swarms.plan.chapters": {
+    "en": "A plan has {low} to {high} chapters.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.plan.files": {
+    "en": "The way to run a test file needs {slot} where the names of the files go.",
+    "slots": [
+      "slot"
+    ]
+  },
+  "swarms.plan.kind": {
+    "en": "A piece either writes tests or builds.",
+    "slots": []
+  },
+  "swarms.plan.no_tests": {
+    "en": "Nobody writes tests for \"{piece}\" before it is built.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.pieces": {
+    "en": "A plan has at least one piece and at most {high}.",
+    "slots": [
+      "high"
+    ]
+  },
+  "swarms.plan.question_long": {
+    "en": "\"{piece}\" is too long. A question has at most {high} characters, and when it is answered {done}.",
+    "slots": [
+      "done",
+      "high",
+      "piece"
+    ]
+  },
+  "swarms.plan.question_only": {
+    "en": "\"{piece}\" has to be a question that names no files and waits for nothing.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.round": {
+    "en": "Some pieces wait for each other, so none of them could start.",
+    "slots": []
+  },
+  "swarms.plan.whose_tests": {
+    "en": "The tests \"{piece}\" have to be for exactly one piece that is built.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.words": {
+    "en": "Each piece needs a title, and words for when it is done.",
+    "slots": []
+  },
+  "swarms.plan_full": {
+    "en": "{pct}% of the plan the agents work on is used. No new one starts past {line}% (Settings).",
+    "slots": [
+      "line",
+      "pct"
+    ]
+  },
+  "swarms.question_words": {
+    "en": "Write your question in at most {high} characters.",
+    "slots": [
+      "high"
+    ]
+  },
+  "swarms.run_works": {
+    "en": "An agent works on this computer now. Wait for it, or stop it.",
+    "slots": []
+  },
+  "swarms.simulated": {
+    "en": "Athena is simulated now, so nobody could read what agents make. Choose an engine in Settings first.",
+    "slots": []
+  },
+  "swarms.stopped": {
+    "en": "You stopped it.",
+    "slots": []
+  },
+  "swarms.there": {
+    "en": "This project has a swarm already. Finish it, stop it or drop its plan first.",
+    "slots": []
+  },
+  "swarms.try.conflict": {
+    "en": "It does not go together with what came in meanwhile.",
+    "slots": []
+  },
+  "swarms.try.late": {
+    "en": "It came after the piece was settled.",
+    "slots": []
+  },
+  "swarms.try.link": {
+    "en": "It made a link to somewhere else: {path}",
+    "slots": [
+      "path"
+    ]
+  },
+  "swarms.try.name": {
+    "en": "A test file's name cannot be used in a command: {path}",
+    "slots": [
+      "path"
+    ]
+  },
+  "swarms.try.no_commit": {
+    "en": "Its work does not fit what it started from.",
+    "slots": []
+  },
+  "swarms.try.no_start": {
+    "en": "The agent could not be started.",
+    "slots": []
+  },
+  "swarms.try.no_test": {
+    "en": "No test ran: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.not_loaded": {
+    "en": "Its tests stop before the first one runs: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.nothing": {
+    "en": "It changed nothing.",
+    "slots": []
+  },
+  "swarms.try.other_tests": {
+    "en": "None of the ways to run tests in the plan runs the files it wrote.",
+    "slots": []
+  },
+  "swarms.try.outside": {
+    "en": "It changed files that are not its own: {files}",
+    "slots": [
+      "files"
+    ]
+  },
+  "swarms.try.passes_already": {
+    "en": "Its tests pass before anything is built, so they test nothing: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.restart": {
+    "en": "Athena closed while it worked.",
+    "slots": []
+  },
+  "swarms.try.sent_back": {
+    "en": "The reviewer sent it back.",
+    "slots": []
+  },
+  "swarms.try.setup": {
+    "en": "The copy with its work could not be set up: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.silent": {
+    "en": "Nothing was heard of it any more.",
+    "slots": []
+  },
+  "swarms.try.tests_fail": {
+    "en": "Its tests do not pass: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.together": {
+    "en": "With what came in meanwhile it does not hold. {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "swarms.try.too_large": {
+    "en": "The change is too large to be read in one go. It has to be smaller.",
+    "slots": []
+  },
+  "swarms.try.unsure": {
+    "en": "The reviewer could not tell whether it is right.",
+    "slots": []
+  },
+  "swarms.try.wrote_none": {
+    "en": "It wrote no test file.",
+    "slots": []
+  },
+  "swarms.why.mend": {
+    "en": "The chapter's checks did not pass: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.why.unsaid": {
+    "en": "She gave no reason.",
+    "slots": []
+  },
+  "swarms.why.widen": {
+    "en": "It needed {files} too, which no other piece holds.",
+    "slots": [
+      "files"
     ]
   },
   "twins.beat.file": {

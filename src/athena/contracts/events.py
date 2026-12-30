@@ -49,6 +49,10 @@ AppEventType = Literal[
     "page_changed",
     "fill_changed",
     "consult_changed",
+    "journal_changed",  # ADR 0197
+    # ADR 0192
+    "athenas_changed",
+    "making_changed",
 ]
 
 
@@ -93,6 +97,8 @@ class AppEvent(TypedDict):
     `waits` when its paper is written and waits for the signature.
     standing_changed: nothing more (the computer is kept awake or let go, went on or off mains, or the person
     answered whether it may be: read `/standing` again).
+    athenas_changed: nothing more (one came, went, or has her films now: read `/athenas` again).
+    making_changed: `space_id`, `making_rev` (read that making again unless the revision drawn is newer).
     partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
     something first, or a task handed over to a project ended.
     page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
@@ -100,6 +106,8 @@ class AppEvent(TypedDict):
     fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
     consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
     person took or left what it offered: read it again).
+    journal_changed: nothing more (a page of her journal was written or taken away, or is shown no more or
+    again because something it was made of was forgotten or put back: read `/journal` again).
     """
 
     type: AppEventType
@@ -131,6 +139,7 @@ class AppEvent(TypedDict):
     live: NotRequired[LiveStatus]  # ADR 0112: on `voice`
     session: NotRequired[VoiceNote]  # voice_session: one session's moment
     lab_rev: NotRequired[int]  # lab_changed
+    making_rev: NotRequired[int]  # making_changed
     buildup_id: NotRequired[str]  # buildup_changed
     waits: NotRequired[bool]  # buildup_changed
     page_state: NotRequired[PageState]  # page_changed

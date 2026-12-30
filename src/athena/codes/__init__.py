@@ -33,6 +33,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 from athena.codes import (
+    alone,
+    athenas,
     cards,
     character,
     common,
@@ -40,10 +42,13 @@ from athena.codes import (
     data,
     detail,
     develop,
+    devices,
     engines,
     files,
     fill,
+    helping,
     lab,
+    makings,
     many,
     needs,
     openwork,
@@ -51,13 +56,16 @@ from athena.codes import (
     pages,
     partner,
     people,
+    portfolio,
     reads,
     refusals,
     report,
     retention,
     routines,
     runs,
+    sandbox,
     standing,
+    swarms,
     tools,
     twins,
 )
@@ -85,6 +93,9 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "openwork": openwork.CODES,
     "many": many.CODES,
     "runs": runs.CODES,
+    "sandbox": sandbox.CODES,  # whether agents can be contained here
+    "swarms": swarms.CODES,
+    "helping": helping.CODES,  # work this computer does for a paired one, and the other way round
     "standing": standing.CODES,
     "lab": lab.CODES,
     "data": data.CODES,  # a data folder this Athena does not open
@@ -95,6 +106,11 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "pages": pages.CODES,  # how the writing of a page went
     "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
+    "alone": alone.CODES,  # what she did on her own
+    "portfolio": portfolio.CODES,  # why a project was not read or a day not written
+    "devices": devices.CODES,  # why setting up the devices came to a stop
+    "athenas": athenas.CODES,  # those beside the eleven, and the catalogue
+    "makings": makings.CODES,  # one of the person's own, being made
 }
 
 

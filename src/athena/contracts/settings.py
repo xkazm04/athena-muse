@@ -9,7 +9,7 @@ from athena.contracts.engines import EngineOption, EngineSource, KeySources
 
 # Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
 ThemeChoice = Literal["auto", "dark", "light"]  # auto follows the system
-TypeScale = Literal["standard", "large"]  # large adds 2 px to every size under the headings
+TypeScale = Literal["standard", "large", "largest"]  # each step is larger letters, headings too
 MotionChoice = Literal["system", "calm"]  # calm stills every animation, whatever the system asks
 #: ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup.
 Palette = Literal["lumen", "pearl", "dune"]
@@ -19,10 +19,10 @@ LightBy = Literal["hand", "clock"]
 #: ADR 0120: how much the main window draws. `auto`: each window measures how fast its own computer draws
 #: and goes by that. `full`, `light`: that much, whatever the computer.
 Effects = Literal["auto", "full", "light"]
-#: ADR 0109: who Athena is on the screen. Each id is a folder of `apps/desktop/public/athenas/beings/` and
-#: a row of the window's `meeting/forms.ts`. Taking one away in these three places is all it needs: a stored
-#: form that is gone reads as the default.
-AthenaForm = Literal[
+#: ADR 0109: the Athenas that come with the app. Each id is a folder of
+#: `apps/desktop/public/athenas/beings/` and a row of the window's `meeting/forms.ts`. Taking one away in
+#: these three places is all it needs: a stored form that is gone reads as the default.
+BuiltInForm = Literal[
     "flock",
     "breath",
     "narrator",
@@ -35,6 +35,9 @@ AthenaForm = Literal[
     "battoulah",
     "first",
 ]
+#: ADR 0192: who Athena is on the screen: a BuiltInForm, or the id of a package on this computer, `x-` and
+#: twelve hex digits. One that is not here any more stays chosen, and a window shows the default meanwhile.
+AthenaForm = BuiltInForm | str
 #: ADR 0082: the language of the app's own words; the direction follows from it.
 Locale = Literal["en", "ar"]
 TextDirection = Literal["ltr", "rtl"]

@@ -41,6 +41,8 @@ class Run:
         seen = {k: v for k, v in self.body.items() if k not in _OURS}
         if self.night:
             seen["night"] = self.night
+        if "swarm" in self.body:  # its chapters share one goal: each is told apart by its own name
+            seen["title"] = self.body["title"]
         return cast("AgentRun", {"id": self.id, "status": self.status, "started": self.started, **seen})
 
 

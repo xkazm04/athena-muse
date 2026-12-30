@@ -74,6 +74,8 @@ class Held:
     lab: int = 0
     lab_rounds: int = 0
     consults: int = 0
+    making: int = 0
+    making_steps: int = 0
     episode_days: int | None = None
     withdraws: int = 0  # waiting cards a close would withdraw; 0 once closed
 
@@ -84,6 +86,8 @@ def close(daemon: Daemon, space_id: str) -> Stopped:
     more (ADR 0060)."""
     agents = daemon.agents.close_space(space_id)
     daemon.runs.close_space(space_id)  # a run there ends at once
+    daemon.helping.close_space(space_id)  # and what runs there for a paired computer
+    daemon.swarms.close_space(space_id)  # and so do several
     routines = 0
     for routine in daemon.routines.of_space(space_id):
         if routine["state"] == "on":
@@ -182,6 +186,8 @@ def gather(daemon: Daemon, space_id: str) -> Held:
         lab=rows("labs"),
         lab_rounds=rows("lab_rounds"),
         consults=rows("consults"),
+        making=rows("makings"),
+        making_steps=rows("making_steps"),
         episode_days=daemon.settings.episode_days(),
         withdraws=0 if daemon.spaces.phase(space_id) == "closed" else len(_withdrawable(daemon, space_id)),
     )
@@ -226,6 +232,8 @@ def build(space_id: str, held: Held, stopped: list[Said]) -> Retention:
         _line("lab", held.lab, erased),
         _line("lab_rounds", held.lab_rounds, erased),
         _line("consults", held.consults, erased),
+        _line("making", held.making, erased),
+        _line("making_steps", held.making_steps, erased),
     ]
     return {
         "space_id": space_id,

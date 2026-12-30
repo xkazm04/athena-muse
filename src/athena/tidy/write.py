@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections.abc import Iterator
 from typing import TYPE_CHECKING, cast
 
 from athena.clock import mint, now_iso
 from athena.codes import said
-from athena.contracts import TIDY_DAYS_SHOWN, TidiedDay, TidiedLine, TidiedPage, TidiedUndone, TidiedWhat
+from athena.contracts import TidiedDay, TidiedLine, TidiedUndone, TidiedWhat, Tidying
 from athena.errors import ApiError
 from athena.memory import Source, line
 from athena.memory_unread import persons_words, refused
@@ -256,6 +257,7 @@ def _shown(db: sqlite3.Connection, row: sqlite3.Row) -> TidiedLine | None:
         return None
     out: TidiedLine = {
         "id": row["id"],
+        "space_id": row["space_id"],
         "what": cast("TidiedWhat", row["what"]),
         "line": line(now["text"]),
     }
@@ -275,32 +277,35 @@ def _shown(db: sqlite3.Connection, row: sqlite3.Row) -> TidiedLine | None:
     return out
 
 
-def page(daemon: Daemon, space_id: str) -> TidiedPage:
-    """What she tidied in exactly this space, by day, the last first; and how far she is with what was said
-    before she began."""
-    out: TidiedPage = {"on": Params(daemon.settings).on("memory_tidy"), "days": []}
+def day_of(daemon: Daemon, day: str) -> TidiedDay:
+    """What she tidied on a day, in every place."""
     with daemon.store.tx() as db:
-        days = db.execute(
-            "SELECT DISTINCT day FROM tidy_lines WHERE space_id = ? ORDER BY day DESC LIMIT ?",
-            (space_id, TIDY_DAYS_SHOWN),
-        ).fetchall()
-        for (day,) in days:
-            rows = db.execute(
-                "SELECT * FROM tidy_lines WHERE space_id = ? AND day = ? ORDER BY rowid", (space_id, day)
-            )
-            lines = [shown for r in rows.fetchall() if (shown := _shown(db, r)) is not None]
-            if lines:
-                one: TidiedDay = {"day": day, "lines": lines}
-                out["days"].append(one)
-        since = daemon.settings.get(FROM)
-        if since:
-            older = "m.kind = 'episode' AND m.space_id = ? AND m.created < ?"
-            (of,) = db.execute(f"SELECT COUNT(*) FROM memory m WHERE {older}", (space_id, since)).fetchone()
-            (left,) = db.execute(
-                f"SELECT COUNT(*) FROM memory m WHERE {UNREAD} AND m.space_id = ? AND m.created < ?",
-                (space_id, since),
-            ).fetchone()
+        return {"day": day, "lines": list(_lines(db, day))}
+
+
+def _lines(db: sqlite3.Connection, day: str) -> Iterator[TidiedLine]:
+    rows = db.execute("SELECT * FROM tidy_lines WHERE day = ? ORDER BY space_id, rowid", (day,)).fetchall()
+    return (shown for r in rows if (shown := _shown(db, r)) is not None)
+
+
+def tidying(daemon: Daemon) -> Tidying:
+    """Whether she does it, the last day with something of it left, and how far she is with what was said
+    before she began."""
+    out: Tidying = {"on": Params(daemon.settings).on("memory_tidy")}
+    with daemon.store.tx() as db:
+        for (day,) in db.execute("SELECT DISTINCT day FROM tidy_lines ORDER BY day DESC"):
+            if any(_lines(db, day)):
+                out["last"] = day
+                break
+        if since := daemon.settings.get(FROM):
+            waits = f"FROM memory m WHERE {UNREAD} AND m.created < ?"
+            (left,) = db.execute(f"SELECT COUNT(*) {waits}", (since,)).fetchone()
             if left:
+                (of,) = db.execute(
+                    "SELECT COUNT(*) FROM memory WHERE kind = 'episode' AND created < ?"
+                    f" AND space_id IN (SELECT m.space_id {waits})",
+                    (since, since),
+                ).fetchone()
                 out["older"] = {"read": of - left, "of": of}
     return out
 

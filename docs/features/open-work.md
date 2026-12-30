@@ -6,7 +6,7 @@ how she may work on it, and from then on she keeps its roadmap. A project adopte
 
 ## Adopting a folder
 
-The projects page has **Work on a folder**: a path field (the shell has no folder picker). `POST /adopt
+The other ways to begin (`#start`) have **Work on a folder**: a path field (the shell has no folder picker). `POST /adopt
 {path}` makes a project and its onboarding. A path is refused, with a code the window words
 (`openwork.adopt.*`), when it is not an absolute path of a folder, is a drive root or the home folder,
 holds Athena's data folder or lies inside it, is not the top of a git repository with a commit, git is not
@@ -38,7 +38,7 @@ reads and signs.
 
 [ADR 0189](../adr/0189-all-the-persons-projects-come-in-through-one-list-they-check.md), `athena.many`, `lumen/many`.
 
-**All your projects at once** on the projects page asks where they lie: the folder is chosen in the system's dialog, let
+**All your projects at once** among the other ways to begin asks where they lie: the folder is chosen in the system's dialog, let
 go of over the window (Windows), typed, or, with one press, the one their other projects lie in (`POST /many {path}`).
 Then the list opens (`#projects/all`). She looks one level down, and one further where a folder only holds others, with
 code and no model. The reader above reads the documents, under the same never-read rules; of all other files only name,
@@ -478,10 +478,11 @@ Athena's.
     own run in those minutes meets what was written.
   - Git goes through a Windows junction as through a folder. Before it restores or takes anything in a copy,
     a run whose folder became a link fails: what lies behind it is not the copy's.
-- `sandbox` runs Codex in its workspace-write sandbox without network, the setup and the checks too, so a
-  setup that has to download fails the run. Claude Code on
-  Windows has no command sandbox and is refused with that reason. **This path has never been run**: its
-  first run may set up Windows accounts and firewall rules.
+- `sandbox` runs Codex on Windows in the sandbox that swarms use ([Swarms](swarms.md#the-sandbox-and-one-contained-try),
+  ADR 0194): it writes in its copy only, and Athena's data, the person's documents and sign-ins, their other
+  projects, other programs of this computer and the internet are closed. The setup has the network, the agent and
+  the checks do not. What is still readable stands there too. Before a run a probe asks for what must be refused, and
+  nothing starts when one answer is wrong. Claude Code has no command sandbox on Windows and is refused with that reason.
 - Every run says whether it was sandboxed, on its report and on the merge card.
 
 ## Settings
@@ -523,7 +524,8 @@ included (git keeps only those it does not ignore); the card names every file it
 declined one's does.
 
 **ADR NEXT-d: unsandboxed first, labelled, and behind a consent.** Development starts without a sandbox
-(the owner's call, until the sandbox path is measured). No run starts while `containment` is `none` and
+(the owner's call, until the sandbox path is measured; it was on 28 December 2026, and whether contained becomes the
+default is the owner's to say). No run starts while `containment` is `none` and
 `unsandboxed_agreed` is false. Claude Code runs headless with `--permission-mode acceptEdits`,
 `--permission-prompts none`, its own settings file and no `--setting-sources`, so the person's hooks, MCP
 servers, plugins and auto memory have no part. Codex runs `exec --json` with `--ignore-user-config`, its

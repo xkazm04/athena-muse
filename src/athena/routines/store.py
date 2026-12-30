@@ -159,8 +159,8 @@ class Marked:
 #: listed; `moved`, the address the schedule had when its page was found to have moved; `changed`, the
 #: finds whose figure it saw change; `new`, the finds it kept that are news; `newest`, the name of the
 #: first of these, one that is new before one that changed; `start`, it was the schedule's first look, so
-#: what it kept was there already.
-KEPT = ("unread", "again", "looked", "moved", "changed", "new", "newest", "start")
+#: what it kept was there already; `asked`, somebody asked for it at that moment (Run now), no cadence.
+KEPT = ("unread", "again", "looked", "moved", "changed", "new", "newest", "start", "asked")
 
 
 def forget_kept(run: RoutineRun) -> None:

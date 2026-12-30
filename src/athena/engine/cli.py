@@ -18,7 +18,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterable, Iterator
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, nullcontext, suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any
@@ -238,12 +238,19 @@ def check_stopped() -> None:
         raise end
 
 
+#: CreateProcess: the program is there, and its first step waits for `let_run`.
+CREATE_SUSPENDED = 0x00000004
+
+
 class _Job:
     """A Windows job holding one process and everything it starts from then on, so the whole tree ends in
     one step. `taskkill /T` lists the tree first and kills it after, and misses a child started between
-    the two: 14 to 31 of 80 calls stopped while starting a child (measured 2026-12-21, 20 at once)."""
+    the two: 14 to 31 of 80 calls stopped while starting a child (measured 2026-12-21, 20 at once).
 
-    def __init__(self, proc: subprocess.Popen[str]) -> None:
+    What the process started before it was put in here is outside, and `end` does not reach it: `start` makes
+    the job while the program is still suspended, so there is no such child."""
+
+    def __init__(self, proc: subprocess.Popen[Any]) -> None:
         self._handle: int | None = None
         if sys.platform != "win32":
             return
@@ -272,7 +279,51 @@ class _Job:
             self._handle = None
 
 
-def kill_tree(proc: subprocess.Popen[str], job: _Job) -> None:
+class NotLetRun(OSError):
+    """The program was made, but Windows did not let it take its first step. It is ended."""
+
+
+def let_run(proc: subprocess.Popen[Any]) -> bool:
+    """Lets a program started with CREATE_SUSPENDED run; False when Windows refuses.
+
+    ResumeThread needs the main thread's handle, which Popen has closed, and finding the thread again takes a
+    list of every thread on the computer. This one call works on the process handle Popen keeps. Microsoft
+    does not document it, so a Windows without it counts as a refusal."""
+    if sys.platform != "win32":
+        return True
+    resume = getattr(ctypes.WinDLL("ntdll"), "NtResumeProcess", None)
+    if resume is None:
+        return False
+    resume.argtypes = [ctypes.c_void_p]
+    return bool(resume(int(proc._handle)) == 0)  # type: ignore[attr-defined]
+
+
+def start(argv: list[str], *, creationflags: int = 0, **how: Any) -> tuple[subprocess.Popen[Any], _Job]:
+    """Starts a program and the job that ends it with all it starts; `how` is Popen's. On Windows it is put
+    in the job before its first step. One that cannot be put there runs all the same, and `kill_tree` falls
+    back on taskkill. Raises what Popen raises, and NotLetRun."""
+    if sys.platform == "win32":
+        creationflags |= CREATE_SUSPENDED
+    proc: subprocess.Popen[Any] = subprocess.Popen(argv, creationflags=creationflags, **how)
+    job: _Job | None = None
+    try:
+        job = _Job(proc)
+        if not let_run(proc):
+            raise NotLetRun("the program could not be let run")
+    except BaseException:  # whatever it was: a suspended program would stay for ever
+        with suppress(OSError, subprocess.TimeoutExpired):
+            proc.kill()
+            proc.wait(timeout=10)
+        for pipe in (proc.stdin, proc.stdout, proc.stderr):
+            if pipe is not None:
+                pipe.close()
+        if job is not None:
+            job.close()
+        raise
+    return proc, job
+
+
+def kill_tree(proc: subprocess.Popen[Any], job: _Job) -> None:
     """Ends the process and everything it started (a CLI wrapper runs the model in a child)."""
     if job.end():
         return
@@ -291,11 +342,11 @@ def kill_tree(proc: subprocess.Popen[str], job: _Job) -> None:
 class _Watch:
     """Watches one running process against its limits; kills its tree at the wall clock or on Stop."""
 
-    def __init__(self, proc: subprocess.Popen[str], limits: CallLimits) -> None:
+    def __init__(self, proc: subprocess.Popen[str], job: _Job, limits: CallLimits) -> None:
         self._proc = proc
         self._limits = limits
         self._done = threading.Event()
-        self._job = _Job(proc)
+        self._job = job
         self.why: Ended | None = None
         self._thread = threading.Thread(target=self._watch, name="cli-watch", daemon=True)
 
@@ -345,16 +396,15 @@ class CliResult:
 Runner = Callable[[CliCall], CliResult]
 
 
-def run_cli(call: CliCall) -> CliResult:
-    """The real runner. Plain-words errors for a missing program, a run past its limit and a Stop."""
-    limits = current_limits()
-    check_stopped()
+def _start(call: CliCall, stderr: int | IO[bytes]) -> tuple[subprocess.Popen[str], _Job]:
+    """The call's program, started with pipes for its words, or the plain reason it could not be."""
+    name = Path(call.argv[0]).name
     try:
-        proc = subprocess.Popen(
+        return start(
             call.argv,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=stderr,
             env=call.env,
             cwd=call.cwd,
             text=True,
@@ -362,8 +412,17 @@ def run_cli(call: CliCall) -> CliResult:
             errors="replace",
         )
     except FileNotFoundError as e:
-        raise EngineError(f"Could not start {Path(call.argv[0]).name}; is it installed?") from e
-    with _Watch(proc, limits) as watch:
+        raise EngineError(f"Could not start {name}; is it installed?") from e
+    except NotLetRun as e:
+        raise EngineError(f"Windows did not let {name} run, so it was ended. Try again.") from e
+
+
+def run_cli(call: CliCall) -> CliResult:
+    """The real runner. Plain-words errors for a missing program, a run past its limit and a Stop."""
+    limits = current_limits()
+    check_stopped()
+    proc, job = _start(call, subprocess.PIPE)
+    with _Watch(proc, job, limits) as watch:
         stdout, stderr = proc.communicate(call.stdin)
     watch.raise_if_stopped()
     return CliResult(stdout.splitlines(), stderr or "", proc.returncode)
@@ -384,21 +443,8 @@ def stream_cli(call: CliCall) -> Iterator[str]:
 
 
 def _stream(call: CliCall, limits: CallLimits, errors: IO[bytes] | None) -> Iterator[str]:
-    try:
-        proc = subprocess.Popen(
-            call.argv,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=errors if errors is not None else subprocess.DEVNULL,
-            env=call.env,
-            cwd=call.cwd,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-    except FileNotFoundError as e:
-        raise EngineError(f"Could not start {Path(call.argv[0]).name}; is it installed?") from e
-    with _Watch(proc, limits) as watch:
+    proc, job = _start(call, errors if errors is not None else subprocess.DEVNULL)
+    with _Watch(proc, job, limits) as watch:
         try:
             assert proc.stdin is not None and proc.stdout is not None
             proc.stdin.write(call.stdin or "")

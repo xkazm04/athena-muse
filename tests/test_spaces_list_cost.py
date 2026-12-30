@@ -16,9 +16,9 @@ from athena.clock import iso, mint, now_iso
 from athena.contracts import ReceiptOutcome
 from store_kit import selects
 
-#: The most SELECTs `GET /spaces` may cost, whatever the number of projects: the plan's bound of 12, and one
-#: for what the projects' own pages call for (ADR 0188).
-LIST_SELECTS = 13
+#: The most SELECTs `GET /spaces` may cost, whatever the number of projects: the plan's bound of 12, one for
+#: what the projects' own pages call for (ADR 0188), and one for how she read each project (ADR 0197).
+LIST_SELECTS = 14
 KINDS = ["request", "commitment", "thread"]
 LATE = iso(datetime.now(UTC) - timedelta(days=20))  # due three weeks ago, whatever today is
 
