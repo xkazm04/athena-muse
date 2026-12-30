@@ -16,7 +16,6 @@ from typing import Any
 
 import pytest
 
-from athena import clock
 from sample_kit import POISON, SCRIPTS, World, made, opened, shell
 
 NOW = datetime.now(UTC).replace(microsecond=0)
@@ -117,8 +116,6 @@ def test_every_page_finds_something_there(world: World, page: str) -> None:
         if "{" in path:
             begins = path[path.index("{") + 1 : path.index("}")]
             at = path.replace("{" + begins + "}", world.space(begins))
-        if path == "/home":  # by itself it goes back to midnight, and just after that little was done yet
-            at = f"/home?since={clock.iso(clock.now() - timedelta(hours=12))}"
         assert _rows(world.get(at), way) >= least, (path, way)
 
 
