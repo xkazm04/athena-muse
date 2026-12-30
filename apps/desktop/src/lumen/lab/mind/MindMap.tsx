@@ -1,7 +1,7 @@
 // The design as a map that grows outwards as one presses: the middle, its areas on two sides, and on each branch what rests
 // on it. Pressing a name reads it where it stands, a number unfolds, a drag moves a branch with all that hangs on it.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { LAB_LOOSE, type Lab, type LabAsk, type LabOfferPart, type LabOption } from "../../../lib/contract";
 import { Canvas, type CanvasApi, type Grab } from "../../canvas/Canvas";
 import { OVER, boxToScreen, bring, fit, panBy } from "../../canvas/camera";
@@ -24,7 +24,7 @@ import type { ListOf } from "../views/names";
 import type { Would } from "../views/would";
 import { arrange, badgeOf, besideThem, boundsOf, type Laid, type Placed } from "./arrange";
 import { barred, below, clearOf, inWindow, isLow, seenFrom, wholeOf } from "./clear";
-import { Bars, Finder, Said, Small, TAKEN, type Steps } from "./Bars";
+import { Bars, Finder, Said, Small, TAKEN, smallAt, type Steps } from "./Bars";
 import { atDepth, canFold, hidden, openTo, press, sameFolds, shown, withOpen, worn, type Depth, type Folds } from "./folds";
 import { standsFor, withHers } from "./hers";
 import { useLeading } from "./leading";
@@ -156,6 +156,8 @@ export interface MindMapProps {
   under: boolean;
   /** Her panel stands beside it. */
   docked: boolean;
+  /** A picture of the whole design in place of the one of what stands here. */
+  small?: (at: CSSProperties) => ReactNode;
   /** What is read now. */
   onRead?: (id: string | null) => void;
   api?: (api: MapApi | null) => void;
@@ -209,7 +211,7 @@ const restOf = (twig: { id: string; text: string }, lab: Lab): string => {
 /** The rows over the map as they stand: what is said there goes and comes. */
 const barsOf = (el: HTMLElement): Box[] => {
   const r = el.getBoundingClientRect();
-  return [...el.querySelectorAll(".lm-mind-bar:not([data-idle])")].flatMap((e) => {
+  return [...el.querySelectorAll(".lm-mind-bar:not([data-idle]), .lm-above-mini")].flatMap((e) => {
     const b = e.getBoundingClientRect();
     return b.width ? [{ x: b.x - r.x, y: b.y - r.y, w: b.width, h: b.height }] : [];
   });
@@ -1791,7 +1793,7 @@ export function MindMap(props: MindMapProps) {
       >
         {ready && (
           <>
-            <Small root={root} canvas={canvas} insets={insets} tree={tree} standing={map.standing} watch={map.watch} flip={flip} />
+            {props.small ? props.small(smallAt(insets, flip)) : <Small root={root} canvas={canvas} insets={insets} tree={tree} standing={map.standing} watch={map.watch} flip={flip} />}
             <Lit root={root} canvas={canvas} tree={tree} ids={spoken} standing={map.standing} watch={map.watch} />
             <Bars
               canvas={canvas}

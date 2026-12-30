@@ -8,6 +8,8 @@ import type { Lab, LabAsk, LabChange, LabOption, LabRound } from "../../lib/cont
 import { t, useLocale } from "../locale/t";
 import { useBackHandler } from "../shell/api";
 import { focusPanel, unfocus, useLayers } from "../shell/state";
+import { AboveView } from "./above/AboveView";
+import type { Shown } from "./above/shown";
 import { AreaPage } from "./AreaPage";
 import { Canvas } from "./Canvas";
 import type { Room } from "./fit";
@@ -149,6 +151,12 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
   // Before anything is drawn there is no such branch, and she asks in her panel
   const view = useView((s) => s.view);
   const cards = view === "cards";
+  const above = view === "above" && lab.areas.length > 0;
+  // what is lit from above goes out with that view
+  const [shown, setShown] = useState<Shown | null>(null);
+  useEffect(() => {
+    if (!above) setShown(null);
+  }, [above]);
   const docked = !!panel && (open ?? (lab.areas.length && !talks ? cards && (besideFits || stays) : true));
   const roomOf = (width: number): Room | null => (size.width && size.height > 0 && width > 0 ? { width, height: size.height } : null);
   const beside = roomOf(size.width - DOCK - size.gap);
@@ -393,7 +401,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
   const paged = about && free ? { width: pageWide, height: free.height } : room;
   const place = docked ? size.width - DOCK - size.gap : size.width;
   return (
-    <div ref={root} className="lm-lab" data-docked={docked ? "" : undefined} data-canvas={cards ? undefined : ""} data-empty={empty ? "" : undefined} data-page={about ? side : undefined} style={{ "--lm-lab-dock": `${DOCK}px`, "--lm-lab-page": `${pageWide}px`, "--lm-lab-free": `${free?.width ?? 0}px`, "--lm-lab-high": `${size.height}px` } as CSSProperties} onWheel={onWheel}>
+    <div ref={root} className="lm-lab" data-docked={docked ? "" : undefined} data-canvas={cards ? undefined : ""} data-above={above ? "" : undefined} data-empty={empty ? "" : undefined} data-page={about ? side : undefined} style={{ "--lm-lab-dock": `${DOCK}px`, "--lm-lab-page": `${pageWide}px`, "--lm-lab-free": `${free?.width ?? 0}px`, "--lm-lab-high": `${size.height}px` } as CSSProperties} onWheel={onWheel}>
       <i ref={em} className="lm-lab-em" aria-hidden="true" />
       <i ref={face} className="lm-lab-face" aria-hidden="true">
         0123456789
@@ -428,7 +436,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
                 floor={size.floor}
                 turn={turn}
                 docked={docked}
-                under={under}
+                under={under || above}
                 page={about}
                 pageWide={pageWide}
                 onSide={setSide}
@@ -451,6 +459,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
                 onList={list}
               />
             </Suspense>
+            {above ? <AboveView lab={lab} again={again} shown={shown} onShown={setShown} onAbout={onAbout ?? NOBODY} free={size.height} dock={docked ? DOCK + size.gap : 0} under={under} /> : null}
           </Guard>
         ) : (
           <Canvas
@@ -506,7 +515,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
           held={held}
           again={again.size}
           loose={reach.alone.size}
-          onList={cards ? undefined : (of) => (under || walk(of) === false) && list(of)}
+          onList={cards ? undefined : (of) => (above && typeof of === "string" ? setShown((had) => ({ of, nth: had?.of === "open" && of === "open" ? had.nth + 1 : 0 }) as Shown) : (under || walk(of) === false) && list(of))}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
             if (held) setDrafts(false);

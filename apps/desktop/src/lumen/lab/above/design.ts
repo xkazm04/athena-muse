@@ -2,7 +2,15 @@
 // touch. Pure data, made from a lab; a view gets nothing else.
 
 import type { Lab } from "../../../lib/contract";
+import type { Insets } from "../../canvas/types";
 import { HEART, treeOf } from "../mind/tree";
+
+/** Something said of a place: what waits for the person, what does not go together, what helps; `soft` is only pointed out. */
+export type Tone = "you" | "bad" | "cool" | "soft";
+export interface Lit {
+  id: string;
+  tone?: Tone;
+}
 
 /** kept: decided. draft: proposed, nobody confirmed it. open: only the person can decide it. empty: its neighbours
  *  have one of these and it has not, nobody wrote it. */
@@ -55,32 +63,60 @@ export interface Impact {
 
 export interface AboveProps {
   design: AboveDesign;
-  /** Where the person stands on the map: they came from there and go back there. */
+  /** Where the person stands on the map: they came from there. */
   at: string;
   /** What she found, or null while nothing new is on the table. */
   impact: Impact | null;
-  /** Places she speaks of right now, in the order she names them; they change while she speaks. */
-  spoken: readonly string[];
+  /** Lit without an impact: what she speaks of, or a decision with all that waits for it. */
+  lit: readonly Lit[];
+  /** Px at each side of the window where something else lies: the lab's line, the field one talks in, her panel. */
+  insets: Insets;
   /** Opens the map at this place and leaves the view. */
   onGo: (id: string) => void;
-  /** The person says something, about these places when any are given. Her answer comes as `impact` or `spoken`. */
-  onSay: (words: string, about: readonly string[]) => void;
+  /** Puts these places into the app's own field, to say something about them. */
+  onAbout: (ids: readonly string[]) => void;
+  /** Her question is answered in the app's own field. */
+  onAnswer: () => void;
   /** Takes the new thing in, whole or without some of its hits and new places; or leaves it. */
   onTake: (without: readonly string[]) => void;
   onLeave: () => void;
-  /** Back to the map. */
-  onClose: () => void;
 }
 
-/** A lab as the view from above sees it. */
+/** The design as it would be with the new places, each under the one it would hang on. */
+export function withAdded(design: AboveDesign, added: readonly AbovePlace[]): AboveDesign {
+  if (!added.length) return design;
+  const under = new Map<string, AbovePlace[]>();
+  for (const p of added) under.set(p.up!, [...(under.get(p.up!) ?? []), p]);
+  const ends = new Map<string, number>();
+  // after the last of all that hangs on the same place
+  const open: string[] = [];
+  const up = new Map(design.places.map((p) => [p.id, p.up]));
+  design.places.forEach((p, i) => {
+    while (open.length && open[open.length - 1] !== p.up) open.pop();
+    open.push(p.id);
+    for (const id of open) ends.set(id, i);
+  });
+  const after = new Map<number, AbovePlace[]>();
+  const row = (id: string): AbovePlace[] => (under.get(id) ?? []).flatMap((p) => [p, ...row(p.id)]);
+  for (const id of [...under.keys()].filter((id) => up.has(id)).sort((a, b) => ends.get(b)! - ends.get(a)!)) after.set(ends.get(id)!, [...(after.get(ends.get(id)!) ?? []), ...row(id)]);
+  return { ...design, places: design.places.flatMap((p, i) => [p, ...(after.get(i) ?? [])]) };
+}
+
+/** A lab as the view from above sees it. Each row stands in the order it was written, so that a tie more moves nothing;
+ *  things made alike keep the order of their parts, and what nobody wrote stands where it belongs. */
 export function aboveOf(lab: Lab): AboveDesign {
   const tree = treeOf(lab);
+  const nth = new Map(lab.points.map((p, i) => [p.id, i]));
+  const each = new Set([...lab.areas, ...lab.points].filter((x) => x.each?.length).map((x) => x.id));
   const places: AbovePlace[] = [];
   const put = (id: string, up: string | null) => {
-    const t = tree.twigs.get(id);
-    if (!t) return;
-    places.push({ id, up, name: t.name, text: t.text, state: t.draft ? "draft" : "kept" });
-    for (const k of t.kids) put(k, id);
+    const twig = tree.twigs.get(id);
+    // an idea is no part of the design until somebody takes it
+    if (!twig || twig.kind === "idea" || twig.kind === "ask") return;
+    places.push({ id, up, name: twig.name, text: twig.text, state: twig.empty ? "empty" : twig.open ? "open" : twig.draft ? "draft" : "kept" });
+    const alike = up !== null && each.has(up);
+    const kids = alike || twig.kind === "heart" ? twig.kids : [...twig.kids].sort((a, b) => (nth.get(a) ?? Infinity) - (nth.get(b) ?? Infinity) || 0);
+    for (const k of kids) put(k, id);
   };
   put(HEART, null);
   return { id: lab.space_id, places, ties: tree.ties.map(({ from, to, why }) => ({ from, to, why })), hues: Object.fromEntries(tree.areas.map((id) => [id, tree.twigs.get(id)!.hue])) };

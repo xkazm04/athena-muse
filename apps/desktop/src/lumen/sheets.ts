@@ -37,6 +37,7 @@ import "./lab/lab.css";
 import "./lab/beside.css";
 import "./needs/decision.css";
 import "./lab/mind/mind.css";
+import "./lab/above/above.css";
 import "./lab/views/canvasView.css";
 import "./standing/standing.css";
 import "./settings/settings.css";

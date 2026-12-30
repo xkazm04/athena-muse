@@ -11,7 +11,8 @@ import type { ListOf } from "./names";
 import type { Reach } from "./reach";
 import type { Would } from "./would";
 
-export type ViewName = "canvas" | "cards";
+/** `above`: all of it at once, over the canvas, which waits under it. */
+export type ViewName = "canvas" | "above" | "cards";
 
 export interface ViewProps {
   lab: Lab;

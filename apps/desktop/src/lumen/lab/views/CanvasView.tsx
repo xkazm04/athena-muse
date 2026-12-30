@@ -7,6 +7,9 @@ import type { Insets } from "../../canvas/types";
 import { canAhead, fold, home, keepSides, move as moved, settle, tidyUp, useGround, type Offs, type Sides } from "../ground";
 import { t } from "../../locale/t";
 import { DOCK } from "../LabStage";
+import { aboveOf } from "../above/design";
+import { MiniRing } from "../above/Ring";
+import { useStanding } from "../above/standing";
 import { atDepth, type Folds } from "../mind/folds";
 import { insideOf, inward, seatOf, standsAt, type Inside } from "../mind/inside";
 import { MindMap, type Seek } from "../mind/MindMap";
@@ -14,6 +17,7 @@ import type { Tied } from "../mind/Note";
 import { HEART, emptyOf } from "../mind/tree";
 import { useWalking, walk } from "../mind/walk";
 import { useAttention } from "./attention";
+import { show } from "./Switch";
 import { AREA_NAME, addArea, addPoint, kept, move, reword, rewordArea, takeOut, tie } from "./hand";
 import { reachOf } from "./reach";
 import type { ViewProps } from "./types";
@@ -51,6 +55,12 @@ export function CanvasView(props: ViewProps) {
   const inside = useMemo(() => (stands.id ? insideOf(lab, stands.id) : null), [lab, stands.id]);
   const middle = inside?.id ?? null;
   const stepTo = useCallback((id: string | null) => setStands({ id, seek: null }), []);
+  useEffect(() => useStanding.setState({ middle }), [middle]);
+  useEffect(() => {
+    useStanding.setState({ step: stepTo });
+    return () => useStanding.setState({ middle: null, step: null });
+  }, [stepTo]);
+  const seen = useMemo(() => aboveOf(lab), [lab]);
   const seek = (ids: readonly string[], as: Seek["as"]): boolean => {
     const id = seatOf(lab, ids, middle);
     if (id === middle) return false;
@@ -217,6 +227,7 @@ export function CanvasView(props: ViewProps) {
           drafts={props.drafts}
           under={props.under}
           docked={docked}
+          small={seen.places.length > SMALL_FROM ? (at) => <MiniRing className="lm-mind-small" style={at} design={seen} at={middle ?? HEART} onOpen={() => show("above")} /> : undefined}
         />
       ) : null}
       {inside && <Way all={lab.name} inside={inside} insets={insets} onGo={stepTo} />}
@@ -225,6 +236,8 @@ export function CanvasView(props: ViewProps) {
 }
 
 const NOBODY = () => undefined;
+/** From so many places on the small picture beside the map is all of the design from above, and leads there. */
+const SMALL_FROM = 40;
 /** Names of a place that fit the window at a size that can be read. */
 const AT_ONCE = 26;
 /** Px of the line that says where one stands. */

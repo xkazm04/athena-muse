@@ -1,0 +1,255 @@
+/* The view from above: the design as a round tree over the whole of the window, on the map's own ground. Words stand on that
+ * ground with a rim of its colour, never in boxes; amber is only what waits for the person. */
+
+[data-lumen] .lm-above {
+  position: absolute;
+  inset: -6px calc(-1 * var(--lm-gutter)) calc(-1 * var(--lm-gap));
+  background: radial-gradient(ellipse 60% 62% at 50% 48%, color-mix(in srgb, var(--lm-mt-her-2) 55%, transparent), transparent), var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+}
+[data-lumen] .lm-above-ring {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+}
+[data-lumen] .lm-above-ring:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid color-mix(in srgb, var(--lm-mt-cool) 45%, transparent);
+  border-radius: 14px;
+  pointer-events: none;
+}
+[data-lumen] .lm-above-ring > canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+[data-lumen] .lm-above-ring > canvas[data-over] {
+  cursor: pointer;
+}
+[data-lumen] .lm-above-letters {
+  position: absolute;
+  visibility: hidden;
+  font-size: calc(var(--lm-fs-read) + 0.5px);
+}
+[data-lumen] .lm-above-leads {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+[data-lumen] .lm-above-leads line {
+  stroke: var(--lm-mt-you);
+  stroke-width: 1px;
+  opacity: 0.5;
+}
+[data-lumen] .lm-above-leads line[data-tone="bad"] {
+  stroke: var(--lm-mt-bad);
+}
+[data-lumen] .lm-above-leads line:is([data-tone="cool"], [data-tone="soft"]) {
+  stroke: var(--lm-mt-cool);
+}
+[data-lumen] .lm-above-name {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  padding: 2px 4px;
+  margin-inline: -4px;
+  transform: translateY(-50%);
+  overflow: hidden;
+  color: var(--lm-mt-ink);
+  font-size: calc(var(--lm-fs-read) + 0.5px);
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 4px var(--lm-mt-bg), 0 0 4px var(--lm-mt-bg), 0 0 8px var(--lm-mt-bg);
+  white-space: nowrap;
+}
+[data-lumen] .lm-above-name[data-area] {
+  color: var(--lm-mt-area-name);
+  font-size: var(--lm-fs-brand);
+}
+[data-lumen] .lm-above-name:hover {
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .lm-above-tip {
+  position: absolute;
+  z-index: var(--lm-z-pop);
+  max-inline-size: 300px;
+  padding: 10px 14px 11px;
+  border: 1px solid color-mix(in srgb, var(--lm-mt-cool) 22%, transparent);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--lm-mt-cool) 9%, var(--lm-mt-bg));
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--lm-mt-bg) 70%, transparent);
+  font-size: var(--lm-fs-read);
+  line-height: 1.4;
+  pointer-events: none;
+}
+[data-lumen] .lm-above-tip[hidden] {
+  display: none;
+}
+[data-lumen] .lm-above-tip :is(small, b, em) {
+  display: block;
+}
+[data-lumen] .lm-above-tip small {
+  color: var(--lm-mt-dim);
+  font-size: var(--lm-fs-ui);
+}
+[data-lumen] .lm-above-tip b {
+  font-size: var(--lm-fs-lead);
+  font-weight: 550;
+}
+[data-lumen] .lm-above-tip p {
+  display: -webkit-box;
+  margin: 3px 0 0;
+  overflow: hidden;
+  color: var(--lm-mt-dim);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+[data-lumen] .lm-above-tip em {
+  margin-block-start: 4px;
+  color: var(--lm-mt-dim);
+  font-size: var(--lm-fs-ui);
+  font-style: normal;
+}
+[data-lumen] .lm-above-tip em[data-state="open"] {
+  color: var(--lm-mt-you);
+}
+
+/* what is lit and why, at the window's own corner: the ring stays free of it */
+[data-lumen] .lm-above-said {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inset-inline-start: var(--lm-gutter);
+  inline-size: min(330px, 24vw);
+  animation: lm-above-in 0.3s ease-out;
+}
+[data-lumen] .lm-above-said h2 {
+  margin: 0;
+  font-size: calc(var(--lm-fs-brand) + 2px);
+  font-weight: 550;
+  letter-spacing: -0.012em;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+[data-lumen] .lm-above-said p {
+  margin: 8px 0 0;
+  color: var(--lm-mt-dim);
+  font-size: var(--lm-fs-read);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+[data-lumen] .lm-above-said p[data-you] {
+  margin-block-start: 5px;
+  color: var(--lm-mt-you);
+}
+[data-lumen] .lm-above-said > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-block-start: 13px;
+}
+[data-lumen] .lm-above-said button {
+  padding: 6px 0;
+  color: var(--lm-mt-cool);
+  font-size: var(--lm-fs-read);
+  font-weight: 500;
+}
+[data-lumen] .lm-above-said button:first-child {
+  color: var(--lm-mt-hot);
+  box-shadow: inset 0 -1px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+[data-lumen] .lm-above-said button:hover {
+  color: var(--lm-mt-hot);
+}
+
+/* what is one thing and what another */
+[data-lumen] .lm-above-key {
+  position: absolute;
+  inset-inline-start: var(--lm-gutter);
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  color: var(--lm-mt-dim);
+  font-size: var(--lm-fs-ui);
+  pointer-events: none;
+}
+[data-lumen] .lm-above-key i {
+  display: inline-block;
+  inline-size: 20px;
+  margin-inline-end: 8px;
+  text-align: center;
+  vertical-align: 0.22em;
+}
+[data-lumen] .lm-above-key i::before {
+  content: "";
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+}
+[data-lumen] .lm-above-key [data-state="kept"]::before {
+  inline-size: 100%;
+  block-size: 2px;
+  border-radius: 0;
+  background: var(--lm-mt-cool);
+  vertical-align: 0.1em;
+}
+[data-lumen] .lm-above-key [data-state="draft"]::before {
+  inline-size: 100%;
+  block-size: 1px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+  vertical-align: 0.1em;
+}
+[data-lumen] .lm-above-key [data-state="open"]::before {
+  background: var(--lm-mt-you);
+}
+[data-lumen] .lm-above-key [data-state="empty"]::before {
+  box-shadow: inset 0 0 0 1px var(--lm-mt-dim);
+}
+
+/* the map's own line says how the map stands, and here is no map */
+[data-lumen] .lm-lab[data-above] .lm-lab-foot__mind {
+  display: none;
+}
+[data-lumen] .lm-lab[data-above] .lm-lab-cv {
+  visibility: hidden;
+}
+
+[data-lumen] .lm-above-mini {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inline-size: 132px;
+  block-size: 132px;
+  border-radius: 50%;
+  background: var(--lm-mt-bg);
+  box-shadow: 0 0 14px 8px var(--lm-mt-bg);
+  cursor: pointer;
+}
+[data-lumen] .lm-above-mini > canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+@keyframes lm-above-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-above-said {
+    animation: none;
+  }
+}
+[data-lumen][data-motion="calm"] .lm-above-said {
+  animation: none;
+}
