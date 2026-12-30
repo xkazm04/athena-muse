@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { AppEvent, ChangeWay, KeyProvider, Lab, LabAsk, LabChange, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
+import type { AppEvent, ChangeWay, KeyProvider, Lab, LabAsk, LabBesideBody, LabChange, LabFact, LabGames, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { joined } from "../../lib/joined";
 import { lumenRoute } from "../../main/route";
@@ -79,6 +79,8 @@ interface LabState {
   tell: string;
   /** The page they asked for is on its way: `was` is when the one they have was written, `seen` whether she was on it. */
   paging: { was: string; seen: boolean; since: number } | null;
+  /** A tool a design can stand beside answers on this computer. */
+  near: boolean;
   saying: Saying | null;
   /** The offer they are answering, part by part, until their next step of another kind. */
   offered: Offered | null;
@@ -101,7 +103,7 @@ export const panels = new Map<string, boolean>();
 /** The questions whose pictures have stood large once by themselves. */
 export const looked = new Set<string>();
 
-const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, since: 0, aside: {}, move: null, refused: "", told: null, found: null, put: null, talks: false, turn: null, over: 0, spoke: null, tell: "", paging: null, saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
+const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, since: 0, aside: {}, move: null, refused: "", told: null, found: null, put: null, talks: false, turn: null, over: 0, spoke: null, tell: "", paging: null, near: false, saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
 
 export const useLab = create<LabState>()(() => ({ ...NONE }));
 
@@ -243,6 +245,7 @@ export async function openLab(id: string): Promise<void> {
   await read();
   if (turn === opened) useLab.setState((s) => ({ entered: s.lab?.last?.n ?? 0, swapped: false }));
   if (turn === opened && useLab.getState().lab) await think();
+  if (turn === opened) void lookBeside();
 }
 
 export function closeLab(): void {
@@ -403,7 +406,10 @@ export function stepAhead(): void {
 
 /** The person's own words, read by a model while they wait. Answers whether they were taken; words that were
  *  not stay theirs, with the reason. `first`: what they would change is offered this time, whatever the way is. */
-export async function say(text: string, about: readonly string[] = [], ask?: string, first = false, tells = false): Promise<boolean> {
+export const say = (text: string, about: readonly string[] = [], ask?: string, first = false, tells = false): Promise<boolean> =>
+  told(text, about, (id) => api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}), ...(first ? { first } : {}) }), ask, tells);
+
+async function told(text: string, about: readonly string[], send: (id: string) => Promise<LabMoved>, ask?: string, tells = false): Promise<boolean> {
   const { id, lab: before, saying: busy } = useLab.getState();
   if (!id || !before) return false;
   const saying: Saying = { text, about, since: Date.now(), ...(ask ? { ask } : {}), ...(tells ? { tells } : {}) };
@@ -414,7 +420,7 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
   const turn = opened;
   useLab.setState({ saying, unsaid: null, refused: "" });
   try {
-    const { lab, round } = await api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}), ...(first ? { first } : {}) });
+    const { lab, round } = await send(id);
     if (turn !== opened) return true;
     placed(round, before, lab);
     // words may leave the question they were said to open: then it stays, with an empty box
@@ -454,6 +460,51 @@ export async function writePage(): Promise<void> {
     if (turn === opened) useLab.setState({ paging: null, refused: reasonOf(e, t("lab.refused")) });
   }
 }
+
+/** What the tool beside the design says now. Where none is, whether there is one to stand beside: nobody who builds
+ *  something else hears of it. Nothing it does not answer is a refusal of anything the person did. */
+export async function lookBeside(): Promise<void> {
+  const { id, lab: now } = useLab.getState();
+  if (!id || !now) return;
+  const turn = opened;
+  try {
+    if (now.beside) {
+      const lab = await api.besideLab(id, { do: "look" });
+      if (turn === opened) useLab.setState((s) => drawn(s, lab, ++asked, false));
+    } else {
+      const { games } = await api.gamesOfLab(id);
+      if (turn === opened) useLab.setState({ near: games.length > 0 });
+    }
+  } catch {
+    // the page says it, where it is read
+  }
+}
+/** Something the person does about it; whether it was taken. */
+export async function besides(body: LabBesideBody): Promise<boolean> {
+  const { id } = useLab.getState();
+  if (!id) return false;
+  const turn = opened;
+  useLab.setState({ refused: "" });
+  try {
+    const lab = await api.besideLab(id, body);
+    if (turn === opened) useLab.setState((s) => ({ ...drawn(s, lab, ++asked, false), resting: false }));
+    return true;
+  } catch (e) {
+    if (turn === opened) useLab.setState({ refused: reasonOf(e, t("lab.refused")) });
+    return false;
+  }
+}
+/** The games of the tool at an address, or why there are none. */
+export async function gamesBeside(address?: string): Promise<LabGames | string> {
+  const { id } = useLab.getState();
+  try {
+    return await api.gamesOfLab(id ?? "", address);
+  } catch (e) {
+    return reasonOf(e, t("lab.refused"));
+  }
+}
+/** What one of its decisions says is brought to her, and she shows what it changes here. */
+export const bringFrom = (fact: LabFact, text: string): Promise<boolean> => told(text, fact.points, (id) => api.bringToLab(id, fact.key));
 
 /** The person writes their own answer to a question, or opens the box for it. */
 export const write = (ask: string, text?: string): void =>

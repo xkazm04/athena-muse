@@ -55,11 +55,11 @@ const lettersOf = (type: Type, text: string, letters: number, spaced: boolean): 
 
 export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidden, forks, rises, level, stop, dim, open, moved, fresh, spoken, hand, may, deep, note }: TwigProps) {
   const { id, kind, name, text, draft, side, sign } = twig;
-  const word = wordOf(twig, { draft: t("lab.is.draft"), idea: t("lab.is.idea"), open: t("lab.is.open"), empty: t("lab.is.empty") });
+  const word = wordOf(twig, { draft: t("lab.is.draft"), idea: t("lab.is.idea"), open: t("lab.is.open"), empty: t("lab.is.empty"), apart: (tool) => t("lab.is.apart", { tool }) });
   // an idea is a thought of hers and waits for nobody
-  const waits = !!sign || draft || !!twig.open;
+  const waits = !!sign || draft || !!twig.open || !!twig.apart;
   // said where one points at it, and not at every name
-  const none = (kind === "one" || kind === "sub") && !twig.carries && !twig.kids.length && !twig.empty && !twig.open && sign?.how !== "comes";
+  const none = (kind === "one" || kind === "sub") && !twig.carries && !twig.kids.length && !twig.empty && !twig.open && !twig.apart && sign?.how !== "comes";
   const out = side > 0 !== flip ? "right" : "left";
   const at = { [out === "right" ? "left" : "right"]: size.w + MORE.from } as CSSProperties;
   return (

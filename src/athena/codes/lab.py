@@ -24,6 +24,14 @@ CODES: dict[str, Entry] = {
     "lab.words.overtaken": "You took a step back while Athena read this, so nothing changed. Say it again.",
     "lab.words.unread": "Athena could not turn this into changes, so nothing changed. Say it another way.",
     "lab.about_gone": "What you pointed at is not in the design any more.",
+    # The tool the thing is built with, beside the design.
+    "lab.beside.address": "That tool has to be on this computer: http://127.0.0.1 and its port.",
+    "lab.beside.none": "Nothing answers at {at}. Is it open?",
+    "lab.beside.other": "What answers at {at} is not the tool Athena knows.",
+    "lab.beside.refused": "It did not take this. It says: {why}",
+    "lab.beside.game": "Choose the game this design is for.",
+    "lab.beside.unset": "This design stands beside no tool.",
+    "lab.beside.gone": "That decision is not there any more.",
     # A call she ended herself, on the ledger: nobody pressed Stop.
     "lab.overtaken": "Your next step made this unnecessary.",
     # What she could not prepare, and why.
@@ -31,6 +39,7 @@ CODES: dict[str, Entry] = {
     "lab.trouble.drafts": "Athena could not draft ahead.",
     "lab.trouble.map": "Athena could not put what you said on the map yet. Nothing you said is lost.",
     "lab.trouble.sheet": "Athena could not write the page.",
+    "lab.trouble.beside": "Athena could not compare the two.",
     "lab.trouble.lookup": "Athena could not use what she looked up.",
     "lab.trouble.query": "Athena could not put this into a search. Say another way what to look up.",
     "lab.trouble.nothing": "Athena looked up “{query}” and found no page she could read.",

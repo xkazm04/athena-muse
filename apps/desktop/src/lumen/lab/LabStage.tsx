@@ -15,9 +15,10 @@ import { Foot } from "./Foot";
 import { useWalking, walk } from "./mind/walk";
 import { PageButton } from "./HerTurn";
 import { LooksPage } from "./LooksPage";
-import { ALL, OUT, SHEET, areaOf, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level } from "./model";
+import { ALL, OUT, SHEET, areaOf, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level, BESIDE } from "./model";
 import type { PictureLoader } from "./Picture";
 import { IdeaPage, OutPage, PointPage } from "./PointPage";
+import { BesidePage } from "./BesidePage";
 import { SheetPage } from "./SheetPage";
 import { useAgain } from "./views/again";
 import { Beginning } from "./views/Beginning";
@@ -484,6 +485,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
           <OutPage key={levelKey(at)} lab={lab} room={room} turn={turn} onOut={out} onBack={onBack} />
         ) : at.at === "sheet" ? (
           <SheetPage lab={lab} room={room} turn={turn} floor={size.floor} onOut={out} outWords={outWords} />
+        ) : at.at === "beside" ? (
+          <BesidePage lab={lab} room={room} turn={turn} onInto={opened} onOut={out} outWords={outWords} />
         ) : at.at === "looks" && picture ? (
           <LooksPage key={levelKey(at)} lab={lab} ask={ask!} room={room} turn={turn} asks={!docked} calm={from.current === null} over={over} onOver={onOver ?? NOBODY} onPick={onPick} picked={picked} waits={waits} onOut={out} picture={picture} />
         ) : null}
@@ -510,6 +513,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
             setHeld(!held);
           }}
           onOut={at.at === "out" ? undefined : () => go(OUT)}
+          onBeside={at.at === "beside" ? undefined : () => go(BESIDE)}
           said={brief?.(docked)}
           pill={
             panel && !docked ? (

@@ -14,7 +14,7 @@ from athena import admission
 from athena.app import Daemon
 from athena.contracts import ROUTES, LabMoved
 from athena.errors import ApiError
-from athena.lab import places, session, think
+from athena.lab import beside, places, session, think
 from athena.offloop import body_of
 
 
@@ -140,6 +140,30 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         think.sheet(daemon, space_id)
         return JSONResponse(session.view(daemon, space_id))
 
+    def besides(request: Request) -> Response:
+        """The tool the thing is built with. `bring` waits for a model, `propose` writes there."""
+        body, space_id = body_of(_body, request), request.path_params["id"]
+        do, at, keys = body.get("do"), body.get("address"), _ids(body.get("keys", []))
+        if do == "games":
+            return JSONResponse(beside.games(daemon, space_id, at))
+        if do == "connect":
+            return JSONResponse(beside.connect(daemon, space_id, at, body.get("game")))
+        if do == "leave":
+            return JSONResponse(beside.leave(daemon, space_id))
+        if do == "look":
+            return JSONResponse(beside.look(daemon, space_id))
+        if do == "compare":
+            beside.compare(daemon, space_id)
+            think.think(daemon, space_id)
+            return JSONResponse(session.view(daemon, space_id))
+        if do == "fits" and keys:
+            return JSONResponse(beside.fits(daemon, space_id, keys))
+        if do == "bring" and keys and len(keys) == 1:
+            return JSONResponse(beside.bring(daemon, space_id, keys[0]))
+        if do == "propose" and keys and len(keys) == 1:
+            return JSONResponse(beside.propose(daemon, space_id, keys[0], body.get("words")))
+        raise ApiError("bad_request", "send do, and the keys it is about")
+
     def stop(request: Request) -> Response:
         """Ends what runs. Never refused for a closed project: nothing starts."""
         space_id = request.path_params["id"]
@@ -175,6 +199,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["lab_think"], thinking, methods=["POST"]),
         Route(ROUTES["lab_stop"], stop, methods=["POST"]),
         Route(ROUTES["lab_sheet"], sheet, methods=["POST"]),
+        Route(ROUTES["lab_beside"], besides, methods=["POST"]),
         Route(ROUTES["lab_rounds"], rounds, methods=["GET"]),
         Route(ROUTES["lab_way"], way, methods=["POST"]),
         Route(ROUTES["lab_offer"], offer, methods=["POST"]),

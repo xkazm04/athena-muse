@@ -42,6 +42,8 @@ import {
   type Lab,
   type LabAnswerBody,
   type LabIdeaBody,
+  type LabBesideBody,
+  type LabGames,
   type LabHandBody,
   type LabKeepBody,
   type LabList,
@@ -999,6 +1001,10 @@ export const wayInLab = (id: string, body: LabWayBody) => request<Lab>("POST", p
 export const offerInLab = (id: string, body: LabOfferBody) => request<LabMoved>("POST", path(ROUTES.lab_offer, { id }), body);
 /** Has her write the design on one page: it comes with the lab, as `sheet`, once everything said is on the map. */
 export const sheetInLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_sheet, { id }));
+/** The tool the thing is built with, beside the design: what it says is read, compared, brought here or proposed there. */
+export const besideLab = (id: string, body: LabBesideBody) => request<Lab>("POST", path(ROUTES.lab_beside, { id }), body);
+export const bringToLab = (id: string, key: string) => request<LabMoved>("POST", path(ROUTES.lab_beside, { id }), { do: "bring", keys: [key] } satisfies LabBesideBody);
+export const gamesOfLab = (id: string, address?: string) => request<LabGames>("POST", path(ROUTES.lab_beside, { id }), { do: "games", ...(address ? { address } : {}) } satisfies LabBesideBody);
 export const stopLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_stop, { id }));
 export const labRounds = async (id: string) =>
   (await request<LabRounds>("GET", path(ROUTES.lab_rounds, { id }))).rounds;

@@ -29,7 +29,7 @@ import { Wished } from "./mind/Wished";
 import { areaOf, asksOf, calledOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
-import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, take, useLab, useLabs, write } from "./store";
+import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, lookBeside, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, take, useLab, useLabs, write } from "./store";
 import { WayPair } from "./Way";
 import { canRead } from "../voice/readout";
 import { dropHalf, halfOf, keepHalf } from "./views/half";
@@ -43,6 +43,8 @@ export function LabPlace({ project }: StageProps) {
 // ---------- a design ----------
 
 const NO_PROMPTS: Prompt[] = [];
+/** Ms between two looks at the tool beside a design. */
+const LOOKS = 60_000;
 const WAY = <WayPair />;
 
 /** What was pointed at, as the daemon reads it: points and areas by id; an idea, or anything else, by name. */
@@ -83,6 +85,16 @@ function Design({ space }: { space: SpaceSummary }) {
     return closeLab;
   }, [id]);
   useAppEvents(onLabEvent);
+  // the tool beside it is worked in meanwhile: what moved there is known when the person is back here, and while they stay
+  useEffect(() => {
+    const look = () => document.visibilityState === "visible" && void lookBeside();
+    const every = setInterval(look, LOOKS);
+    window.addEventListener("focus", look);
+    return () => {
+      clearInterval(every);
+      window.removeEventListener("focus", look);
+    };
+  }, [id]);
   usePrompts(NO_PROMPTS);
   useAskBeside(WAY);
   useAskHandler(async (text, refs) => {

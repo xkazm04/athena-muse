@@ -267,6 +267,28 @@ Code: `lab/reading.py` (a step for each sentence), `lab/session.py` (`_shown`: o
 engine leads for "tell me about" and "walk me through". `scripts/lab_steps.py` asks 24 questions and prints each sentence with what
 the map would show, for a person to judge.
 
+## Parts, and stepping in
+
+A point may be a part of another ([ADR 0198](../adr/0198-a-map-as-deep-as-the-thing-and-beside-the-tool-it-is-built-with.md)).
+"Step in" puts a place in the middle with its parts around it, and "Step out" goes back up (`mind/inside.ts`). Whoever leads the
+map, Athena or a wish in words, gets the middle in which the place can be read with what is around it (`seatOf`).
+
+**What next**, under the map, goes through what only the person can decide, what most waits for first (`waitsFor` in
+`views/names.ts`), each with why it is there. "What do I still have to decide?" begins it in words. "What next?" itself goes to
+her: she answers with a reason.
+
+## Beside the tool it is built with
+
+A game built with PoF has its decisions there too. "Where it is built" under the map lists the games of a PoF that runs on this
+computer; one is chosen, and "Have Athena compare" reads both sides (`lab/beside.py`, `lab/pof.py`). After that the count beside
+"PoF" says how many decisions are to go over, the map marks the points that say something else, and the page lists three groups:
+what does not say the same, what is not on the map, and what is not compared yet. For each: PoF is right (Athena brings it in, one
+Undo), the map is right (a proposal in PoF, in words the person reads first), or both are fine.
+
+A changed decision is found by code, from hashes of both sides, when the design is opened, when the window comes to the front and
+each minute while it is in sight. Only those that changed are read again by the model, at most 16 in a call. Nothing is confirmed in
+PoF from here.
+
 ## What all of it counts on
 
 In each answer she names one thing the design counts on and nobody has looked at, what follows when it is otherwise, and how
@@ -509,6 +531,9 @@ them are each a change of its own, and "without" with a point's name takes that 
 
 ## How it was verified
 
+- **Beside a tool** (2026-12-30): one real design of 627 places against 64 decisions, over a stand-in serving a copy of the tool's
+  store: 127 s on Claude Code, 38 the same, 16 missing, 9 different, 1 open. The nine were read by one reviewer and looked true; no
+  count was made of what it missed. The running tool itself was not tried.
 - The map: `apps/desktop/src/lumen/lab/mind/*.test.ts` (random designs in random states of folding: no two words on each other),
   `views/canvasView.test.tsx`, `lab/ground.test.ts`, `gates/worn.test.ts` (her light). `node scripts/lab_walk.mjs` goes through it
   with a real mouse and keys on the scripted engine, from opening over a drag, the keyboard, the drafts and a question answered on

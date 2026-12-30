@@ -173,10 +173,11 @@ export function belongs(lab: Lab, id: string): Set<string> {
 
 /** Where the person stands: the whole canvas, one card, one page, the page she writes, the names behind a number, or the
  *  pictures of a question. */
-export type Level = { at: "all" | "out" | "sheet" } | { at: "area" | "point" | "idea" | "looks"; id: string } | { at: "list"; of: ListOf };
+export type Level = { at: "all" | "out" | "sheet" | "beside" } | { at: "area" | "point" | "idea" | "looks"; id: string } | { at: "list"; of: ListOf };
 export const ALL: Level = { at: "all" };
 export const OUT: Level = { at: "out" };
 export const SHEET: Level = { at: "sheet" };
+export const BESIDE: Level = { at: "beside" };
 export const levelKey = (l: Level): string => ("id" in l ? `${l.at}:${l.id}` : l.at === "list" ? `list:${listKey(l.of)}` : l.at);
 
 /** The level the lab can still show: one whose thing is gone steps out by itself. */

@@ -34,6 +34,7 @@ import "./lab/views/names.css";
 import "./canvas/canvas.css";
 import "./lab/views/views.css";
 import "./lab/lab.css";
+import "./lab/beside.css";
 import "./needs/decision.css";
 import "./lab/mind/mind.css";
 import "./lab/views/canvasView.css";

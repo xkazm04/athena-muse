@@ -158,6 +158,11 @@ def view(daemon: Daemon, space_id: str) -> Lab:
         shown["way"] = "ask"
     if offer := kept.get("offer"):
         shown["offer"] = cast("LabOffer", offers.shown(design, offer))
+    if "beside" in kept:
+        from athena.lab import beside  # it works through this module
+
+        if now := beside.shown(kept):
+            shown["beside"] = now
     if sheet := kept.get("sheet"):
         written = {k: v for k, v in sheet.items() if k != "of"}
         shown["sheet"] = cast("LabSheet", {**written, "behind": sheet["of"] != lab.mark_of(design)})

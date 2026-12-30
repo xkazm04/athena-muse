@@ -100,6 +100,8 @@ class Read:
     ideas_asked: int = 0
     #: The page she wrote: `first` and `parts`, its numbers filled in.
     sheet: dict[str, Any] | None = None
+    #: Of the tool beside the design: how each decision stands to the map, by its key.
+    beside: dict[str, dict[str, Any]] = field(default_factory=dict)
     #: Of the person's words: not all they asked for is in it, so it is asked for once more.
     short: bool = False
 
@@ -451,6 +453,44 @@ def scenes(text: str, design: Design) -> Read:
     if raw is not None:
         out.usable = True
         out.scenes = _scenes(raw["draw"], design)
+    return out
+
+
+BESIDE_POINTS = 4
+BESIDE_SAYS = 300
+BESIDE_WORDS = 1200
+
+
+def beside(text: str, design: Design, keys: Collection[str]) -> Read:
+    """How each decision of `keys` stands to the map. One that reads ill is asked for again, and is left
+    unread after that: nothing is guessed."""
+    out = Read()
+    raw = _object(text, "decisions", out)
+    if raw is None:
+        return out
+    for row in _listed(raw["decisions"]):
+        key = row.get("key") if isinstance(row, dict) else None
+        if not isinstance(key, str) or key not in keys:
+            continue
+        points = [k for k in _listed(row.get("points")) if isinstance(k, str)]
+        here = [k for k in dict.fromkeys(points) if alive(design["points"].get(k))][:BESIDE_POINTS]
+        is_ = row.get("is")
+        if is_ not in ("same", "differs", "missing"):
+            out.problems.append(f'{key}: "is" must be same, differs or missing')
+        elif is_ != "missing" and not here:
+            out.problems.append(f"{key}: no point of the design is named, so it is missing or another point")
+        else:
+            kept: dict[str, Any] = {"is": is_, "points": [] if is_ == "missing" else here}
+            if is_ == "differs":
+                kept["says"] = cut(plain(str(row.get("says") or "")), BESIDE_SAYS)
+                kept["words_here"] = _maybe(row.get("words"), BESIDE_WORDS)
+                if not kept["says"]:
+                    out.problems.append(f'{key}: "says" is missing')
+                    continue
+            out.beside[key] = kept
+    if left := [k for k in keys if k not in out.beside]:
+        out.problems.append(f"no usable answer for: {', '.join(left)}")
+    out.usable, out.held, out.left_out = bool(out.beside), len(keys), len(left)
     return out
 
 

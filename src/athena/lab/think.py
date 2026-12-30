@@ -37,7 +37,7 @@ from athena.consult.packet import lab_ref
 from athena.contracts import LAB_LOOSE, LAB_WORDS_MAX, LabDoingWhat, LabMoved, LabRound
 from athena.engine import EngineError
 from athena.errors import ApiError
-from athena.lab import calls, drawing, lookup, pictured, prompts, reading, session, tools
+from athena.lab import beside, calls, drawing, lookup, pictured, prompts, reading, session, tools
 from athena.lab import changes as lab
 from athena.lab.changes import alive
 from athena.lab.desk import Call
@@ -101,10 +101,11 @@ def stop(daemon: Daemon, space_id: str) -> None:
     nothing starts until they do something."""
     daemon.lab.rest(space_id)
     kept = session.stand(daemon, space_id).kept
-    if kept.get("lookups") or kept.get("wishes") or kept.get("sheet_due"):
+    if kept.get("lookups") or kept.get("wishes") or kept.get("sheet_due") or beside.due(kept):
         with session.noting(daemon, space_id) as kept:
             kept["lookups"], kept["wishes"] = [], []
             kept.pop("sheet_due", None)
+            beside.rest(kept)
     session.tell(daemon, space_id)
 
 
@@ -133,11 +134,12 @@ def say(
     option_id: str | None = None,
     *,
     first: bool = False,
+    there: str = "",
 ) -> LabMoved:
     """The person's own words, read by one model call as changes and answered, while they wait. With
     `option_id` they picked that one and said something beside it: the pick is made first, and stands also
     when the words could not be read. `first`: what they would change is offered this time, whatever
-    the way is."""
+    the way is. `there`: what the tool beside the design says of it; told fenced, since it is not theirs."""
     admission.admit(daemon, space_id, session.DOING)
     words = text.strip() if isinstance(text, str) else ""
     if not 1 <= len(words) <= LAB_WORDS_MAX:
@@ -176,7 +178,7 @@ def say(
         )
         talks = _talks(daemon)
         write, read = (prompts.talk, reading.talk) if talks else (prompts.words, reading.words)
-        messages = write(now.kept, now.rounds, told, about, ask, have=have, wished=wished)
+        messages = write(now.kept, now.rounds, told, about, ask, have=have, wished=wished, there=there)
         got = calls.read(
             daemon, space_id, call, "words", messages,
             lambda answer: read(answer, design, now.basis.rev), tag="lab-talk" if talks else "",
@@ -190,7 +192,7 @@ def say(
         stay = {a["id"] for n, a in enumerate(now.kept["asks"], 1) if n not in got.over}
         settled = [w["id"] for n, w in enumerate(wishes, len(now.kept["asks"]) + 1) if n in got.over]
         wanted = [q for raw, _ in got.look_up if (q := lookup.clean(raw, now.name))] if have.lookups else []
-        later = _later(got, about) if talks else None
+        later = _later(got, about, there) if talks else None
         moves = bool(got.changes or got.took or later)
         moved = session.words(
             daemon, space_id, words, got.reply, got.changes, now.basis, answers,
@@ -217,9 +219,11 @@ def say(
     return {**moved, "lab": session.view(daemon, space_id)}
 
 
-def _later(got: reading.Read, about: Iterable[str] = ()) -> dict[str, Any] | None:
+def _later(got: reading.Read, about: Iterable[str] = (), there: str = "") -> dict[str, Any] | None:
     """What the call that puts their words on the map is told beside them; None when nothing goes there."""
-    return None if got.nothing else {"about": list(about), "ideas": got.ideas_asked}
+    if got.nothing:
+        return None
+    return {"about": list(about), "ideas": got.ideas_asked, **({"there": there} if there else {})}
 
 
 def _ended(daemon: Daemon, space_id: str, basis: session.Basis) -> ApiError:
@@ -236,7 +240,7 @@ def _ended(daemon: Daemon, space_id: str, basis: session.Basis) -> ApiError:
 #: what failed, since it began; it starts empty each time the lab moved.
 Step = Callable[["Daemon", str, Call, set[Any]], bool]
 #: What she prepares, in the order it is begun.
-KINDS: tuple[LabDoingWhat, ...] = ("map", "asks", "drafts", "sheet", "lookup", "picture")
+KINDS: tuple[LabDoingWhat, ...] = ("map", "asks", "beside", "drafts", "sheet", "lookup", "picture")
 
 
 def _prepare(daemon: Daemon, space_id: str, kinds: tuple[LabDoingWhat, ...] = KINDS) -> None:
@@ -268,6 +272,8 @@ def _needs(daemon: Daemon, space_id: str, what: LabDoingWhat) -> Any:
     if what == "sheet":  # not while a call that may still move the design is under way
         moves = any(d["what"] in ("map", "drafts") for d in daemon.lab.doing(space_id))
         return kept.get("sheet_due") and not session.unput(kept) and not moves
+    if what == "beside":
+        return beside.due(kept)
     if what == "asks":
         return (
             _short(daemon, kept, set())[0] or _turn_due(daemon, session.stand(daemon, space_id)) is not None
@@ -291,7 +297,7 @@ def _waits(daemon: Daemon, space_id: str, what: LabDoingWhat, needed: Any) -> bo
     the person asked for. A picture is drawn on a plan of its own; saying what one shows is a call of hers."""
     if what == "lookup":
         return lookup.waits(daemon, space_id, needed)
-    if what in ("map", "sheet"):
+    if what in ("map", "sheet", "beside"):
         return False
     if what == "asks" and any(not w.get("hers") for w in _wishes(session.stand(daemon, space_id).kept)):
         return False
@@ -338,6 +344,8 @@ def _could_not(what: LabDoingWhat) -> Said:
         return said("lab.trouble.map")
     if what == "sheet":
         return said("lab.trouble.sheet")
+    if what == "beside":
+        return said("lab.trouble.beside")
     return said("lab.trouble.drafts") if what == "drafts" else said("lab.trouble.asks")
 
 
@@ -654,6 +662,7 @@ def _drafts(daemon: Daemon, space_id: str, call: Call, _told: set[Any]) -> bool:
 _STEPS: dict[LabDoingWhat, Step] = {
     "map": _map,
     "sheet": _sheet,
+    "beside": beside.step,
     "asks": _asks,
     "drafts": _drafts,
     "lookup": lookup.step,

@@ -6,6 +6,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode
 import { createPortal } from "react-dom";
 import { LAB_LOOSE, type Lab } from "../../lib/contract";
 import { t } from "../locale/t";
+import { apartIn } from "./beside";
+import { useLab } from "./store";
 import { CutText } from "../shell/parts";
 import { useWalking } from "./mind/walk";
 import type { Marks } from "./model";
@@ -58,6 +60,8 @@ export interface FootProps {
   onList?: (which: "drafts" | "again" | "clash" | "loose" | "ideas" | "open") => void;
   /** Shows what was taken out. */
   onOut?: () => void;
+  /** Opens what the tool the thing is built with says. */
+  onBeside?: () => void;
   /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
   said?: ReactNode;
   /** The question's panel, made small. */
@@ -71,10 +75,12 @@ export interface FootProps {
 /** Px between the parts of the line under the map. */
 const PARTS = 18;
 
-export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, loose = 0, onList, onOut, said, pill, view, plain }: FootProps) {
+export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, loose = 0, onList, onOut, onBeside, said, pill, view, plain }: FootProps) {
   const drafts = marks.drafts.size;
   const sorts = lab.points.filter((p) => p.area === LAB_LOOSE).length;
   const open = lab.points.filter((p) => p.open).length;
+  const differ = lab.beside ? apartIn(lab.beside) : 0;
+  const near = useLab((s) => s.near);
   const ideas = lab.ideas.filter((i) => i.state === "open").length;
   const above = useAttention((s) => s.news);
   const news = said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null;
@@ -108,7 +114,7 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
     for (const e of [foot, ...foot.children]) ro?.observe(e);
     return () => ro?.disconnect();
-  }, [plain, open, drafts, again, loose, sorts, ideas, lab.clashes.length, lab.out.length, pill, onList]);
+  }, [plain, open, differ, near, drafts, again, loose, sorts, ideas, lab.clashes.length, lab.out.length, pill, onList]);
   return (
     <div ref={el} data-two={two || undefined} className={`lm-lab-foot${plain ? " lm-mind-words" : ""}`} data-plain={plain || undefined}>
       <div className="lm-lab-foot__now">
@@ -133,6 +139,15 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
         {onList && lab.clashes.length ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("clash")}>
             <Waits plain={plain} full={t("lab.line.clash", { n: lab.clashes.length })} short={t("lab.wait.clash", { n: lab.clashes.length })} />
+          </button>
+        ) : null}
+        {onBeside && lab.beside && differ ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={onBeside}>
+            <Waits plain={plain} full={t("lab.beside.wait", { n: differ, tool: lab.beside.tool })} short={`${lab.beside.tool}: ${differ}`} />
+          </button>
+        ) : onBeside && (lab.beside || near) ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={onBeside}>
+            {lab.beside ? t("lab.beside.with", { tool: lab.beside.tool }) : t("lab.beside")}
           </button>
         ) : null}
         {onList && loose ? (

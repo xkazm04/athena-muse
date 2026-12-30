@@ -29,7 +29,8 @@ from athena.store import Store
 #: `way` (`ask`: she shows what she would change before it is changed), `offer` (that, as `lab/offers.py`
 #: keeps it), `left` (what they did not want of it: `id`, `would`, `rev`), `spoken` (the person's step after
 #: which she last took a turn by herself), `unput` (what they said and is not on the map yet: `round`, `rev`,
-#: `said`, `reply`, `about`, `way`, `ideas`, `ask`, the question it answered, and `failed`), `sheet` (the
+#: `said`, `reply`, `about`, `way`, `ideas`, `ask`, the question it answered, `there`, what the
+#: tool beside it says, and `failed`), `sheet` (the
 #: design on one page, with `of`, the mark of the design it was written from) and `sheet_due` (they asked for
 #: it),
 #: `counts_on` (what she named as counted on and looked at by nobody: `what`, `round`).

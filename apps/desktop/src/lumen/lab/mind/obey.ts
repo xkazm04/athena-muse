@@ -8,6 +8,7 @@ import { stepBack, useLab } from "../store";
 import { namesOf } from "../words";
 import { useLead } from "./lead";
 import { stopLeading } from "./leading";
+import { walk } from "./walk";
 import { wishOf, type Around, type Wish } from "./wish";
 
 interface Line {
@@ -60,6 +61,9 @@ export function obey(text: string): boolean {
   const named = (ids: readonly string[], most?: number) => namesOf(ids.flatMap((id) => (id.startsWith("ask:") ? t("lab.wish.asked") : (nameOf(lab, id) ?? []))), most);
   const go = (w: Exclude<Wish, { as: "undo" }>): void => {
     switch (w.as) {
+      case "decide":
+        walk(w.which);
+        return line(t(`lab.wish.decide.${w.which}`));
       case "zoom":
         lead.begin("theirs");
         lead.zoom(w.by);

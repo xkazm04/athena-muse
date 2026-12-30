@@ -265,6 +265,11 @@ A_SEAT = Fence(
     "another model's words in an answer to a build-up's question: the call that reads it offers no tools; "
     "its answer is one of the question's own options",
 )
+A_TOOL_BESIDE = Fence(
+    None,
+    "the decisions kept in the tool a design is built with (ADR 0198): the calls offer no tools; an answer "
+    "is which points say the same, or changes checked one by one, all undoable",
+)
 A_SEAT_IN_THE_LAB = Fence(
     None,
     "another model's words the person sent as their answer to a lab's question: the call offers no tools; "
@@ -318,6 +323,8 @@ FENCES: dict[str, Fence] = {
     "athena.pages.write.scene": A_PAGE,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
+    "athena.lab.prompts.beside": A_TOOL_BESIDE,
+    "athena.lab.prompts._there": A_TOOL_BESIDE,
     "athena.lab.think.say": A_SEAT_IN_THE_LAB,
     "athena.many.ask.material": A_FOLDER_LOOKED_AT,  # ADR 0189
     "athena.partner.looks._all": THE_FOLDERS,

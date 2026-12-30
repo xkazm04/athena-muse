@@ -8,6 +8,7 @@ import type { Ground } from "../../consult/store";
 import { PickedBy } from "../../consult/Voices";
 import { isolated, t, type MessageKey } from "../../locale/t";
 import { Facts } from "../Account";
+import { factsAt } from "../beside";
 import type { Piece, Side } from "../views/before";
 import { useSettled } from "./settled";
 import { NO_WHY } from "../views/hand";
@@ -121,6 +122,25 @@ function TiedList({ word, of, go, warns }: { word: string; of: readonly Tied[]; 
   );
 }
 
+/** What the tool its thing is built with says here. */
+function There({ lab, id }: { lab: Lab; id: string }) {
+  const facts = factsAt(lab, id);
+  if (!facts.length) return null;
+  return (
+    <>
+      <h4>{t("lab.beside.with", { tool: lab.beside!.tool })}</h4>
+      <ul>
+        {facts.map((f) => (
+          <li key={f.key}>
+            <b dir="auto">{f.name}</b> <small>{t(f.fails?.length ? "lab.beside.fails" : `lab.beside.is.${f.state}`)}</small>
+            {f.says ? <p dir="auto">{f.says}</p> : f.stands === "same" ? null : <p>{t(f.stands === "ours" ? "lab.beside.ours" : f.stands === "theirs" ? "lab.beside.theirs" : "lab.beside.both", { tool: lab.beside!.tool })}</p>}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function Note({ name, text, point, lab, carries, on, by, against = [], away = [], acts, onGo, stop }: NoteProps) {
   const [list, setList] = useState<Act | null>(null);
   // what slid under a hand that lay still takes no press of it
@@ -154,6 +174,7 @@ export function Note({ name, text, point, lab, carries, on, by, against = [], aw
         {text && <p dir="auto">{text}</p>}
         {point && <Facts lab={lab} point={point} />}
         {point?.fact && <p className="lm-mind-carries">{t("lab.fact.is")}</p>}
+        {point && <There lab={lab} id={point.id} />}
         {carries && <p className="lm-mind-carries">{t(!carries.all ? "lab.mind.carries.none" : carries.all > carries.near ? "lab.mind.carries.far" : "lab.mind.carries.all", { n: carries.all, near: carries.near })}</p>}
         <TiedList word={t("lab.mind.on")} of={on} go={onGo} />
         <TiedList word={t("lab.mind.by")} of={by} go={onGo} />

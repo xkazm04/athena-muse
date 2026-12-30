@@ -258,7 +258,7 @@ export function MindMap(props: MindMapProps) {
     if (own.areas.some((id) => sides.get(id) !== own.twigs.get(id)!.side)) onSides(sidesIn(own));
   }, [own, sides, onSides]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the letters under the page change
-  const words = useMemo(() => sizesOf(tree, measureIn(face), { draft: t("lab.is.draft"), idea: t("lab.is.idea"), open: t("lab.is.open"), empty: t("lab.is.empty"), more: (n) => t("lab.mind.more", { n }), carries: (n) => t("lab.mind.carries", { n }) }, letters, !flip), [tree, face, turn, letters, flip]);
+  const words = useMemo(() => sizesOf(tree, measureIn(face), { draft: t("lab.is.draft"), idea: t("lab.is.idea"), open: t("lab.is.open"), empty: t("lab.is.empty"), apart: (tool) => t("lab.is.apart", { tool }), more: (n) => t("lab.mind.more", { n }), carries: (n) => t("lab.mind.carries", { n }) }, letters, !flip), [tree, face, turn, letters, flip]);
   const [opened, setOpen] = useState<Open | null>(null);
   const open = opened && tree.twigs.has(opened.id) ? opened : null;
   // a question that was answered is closed for good: taken back, it stands there again and does not open by itself
@@ -1246,6 +1246,9 @@ export function MindMap(props: MindMapProps) {
     },
     show: (ids, near) => {
       if (writing()) return;
+      // what is too deep for this map is shown on one where its surroundings can be read
+      if (ids.length && seeks.current?.(ids, near)) return;
+      if (!ids.length && near === "whole" && props.middle) return props.onInto_?.(null);
       const { tree, folds, laid } = now.current;
       const here = ids.filter((id) => tree.twigs.has(id));
       if (!ids.length) {
@@ -1286,6 +1289,7 @@ export function MindMap(props: MindMapProps) {
     read: (id) => {
       if (writing()) return;
       if (id === null) return void (open && turnTo(null));
+      if (seeks.current?.([id], "read")) return;
       const { tree, folds } = now.current;
       if (!tree.twigs.has(id) || tree.twigs.get(id)!.sign?.how === "comes") return;
       leaves(LEAD + leadOf.current);

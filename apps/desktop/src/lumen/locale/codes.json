@@ -3066,6 +3066,40 @@
     "en": "That question is not waiting any more.",
     "slots": []
   },
+  "lab.beside.address": {
+    "en": "That tool has to be on this computer: http://127.0.0.1 and its port.",
+    "slots": []
+  },
+  "lab.beside.game": {
+    "en": "Choose the game this design is for.",
+    "slots": []
+  },
+  "lab.beside.gone": {
+    "en": "That decision is not there any more.",
+    "slots": []
+  },
+  "lab.beside.none": {
+    "en": "Nothing answers at {at}. Is it open?",
+    "slots": [
+      "at"
+    ]
+  },
+  "lab.beside.other": {
+    "en": "What answers at {at} is not the tool Athena knows.",
+    "slots": [
+      "at"
+    ]
+  },
+  "lab.beside.refused": {
+    "en": "It did not take this. It says: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "lab.beside.unset": {
+    "en": "This design stands beside no tool.",
+    "slots": []
+  },
   "lab.draft_gone": {
     "en": "There is no draft of hers there any more.",
     "slots": []
@@ -3135,6 +3169,10 @@
   },
   "lab.trouble.asks": {
     "en": "Athena could not prepare the next question.",
+    "slots": []
+  },
+  "lab.trouble.beside": {
+    "en": "Athena could not compare the two.",
     "slots": []
   },
   "lab.trouble.drafts": {

@@ -40,6 +40,11 @@
   min-block-size: 0;
 }
 
+/* the map may run on under her panel: its names are not read through her words */
+[data-lumen] .lm-lab-dock > .lm-lab-panel {
+  background: var(--lm-panel-fill), color-mix(in oklab, var(--lm-bg) 92%, transparent);
+}
+
 /* :where keeps this under every rule below */
 [data-lumen] :where(.lm-lab) :where(h2, h3, p, ul, hr) {
   margin: 0;

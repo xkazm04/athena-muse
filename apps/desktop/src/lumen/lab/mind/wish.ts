@@ -24,6 +24,8 @@ export type Wish =
   | { as: "read"; id: string | null }
   | { as: "close" }
   | { as: "waits"; ids: readonly string[]; near: Near }
+  /** One after the other: what only they can decide, or her drafts where nothing is open. */
+  | { as: "decide"; which: "open" | "drafts" }
   | { as: "undo" };
 
 type Design = Pick<Lab, "areas" | "points" | "ideas" | "clashes" | "links" | "name" | "sentence">;
@@ -249,6 +251,9 @@ export function nearOf(lab: Design, ids: readonly string[]): Near {
   return ids.length === 1 && !lab.areas.some((a) => a.id === ids[0]) ? "near" : "area";
 }
 
+/** So many that wait are still told apart on the whole map; more are gone through one by one. */
+const AT_A_GLANCE = 40;
+
 /** What waits for the person: her question, what does not fit together, and what is a draft still. */
 export function waitingIn(lab: Design, ask: string | null | undefined): string[] {
   const drafts = [...lab.areas, ...lab.points].filter((x) => x.state === "draft").map((x) => x.id);
@@ -298,6 +303,9 @@ export function wishOf(text: string, lab: Design, around: Around = {}): Wish | n
   for (const [depth, list] of DEPTH) if (is(list)) return { as: "depth", depth };
   if (is(WAITS)) {
     const ids = waitingIn(lab, around.ask);
+    const open = lab.points.some((p) => p.open);
+    // all at once so many are only dots on a map seen from afar
+    if ((open && !around.ask) || ids.length > AT_A_GLANCE) return { as: "decide", which: open ? "open" : "drafts" };
     return { as: "waits", ids, near: ids.length === 1 ? "near" : "whole" };
   }
 

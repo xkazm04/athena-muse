@@ -99,6 +99,16 @@ describe("how near, and what waits", () => {
     expect(waitingIn(aLab(), null)).toEqual([]);
     expect(told(wishOf("show me your question", lab, {}))).toBe("-");
   });
+  it("what only they can decide is gone through one after the other, her question first", () => {
+    const open = aLab({ points: [aPoint("p", "a", { open: true })] });
+    for (const words of ["What do I still have to decide?", "ماذا علي ان اقرر"]) expect(wishOf(words, open)).toEqual({ as: "decide", which: "open" });
+    expect(wishOf("what do I have to decide", open, { ask: "k" })).toMatchObject({ as: "waits" });
+    // where they are too many for one look they are gone through all the same
+    const many = aLab({ points: Array.from({ length: 41 }, (_, i) => aPoint(`d${i}`, "a", { state: "draft" })) });
+    expect(wishOf("what do I have to decide", many, { ask: "k" })).toEqual({ as: "decide", which: "drafts" });
+    // that one is for her: she says why
+    expect(wishOf("what next?", open)).toBeNull();
+  });
 });
 
 describe("the words on the map's own buttons are wishes too", () => {

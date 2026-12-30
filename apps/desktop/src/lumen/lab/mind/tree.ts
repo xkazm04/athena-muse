@@ -5,6 +5,7 @@
 import { LAB_LOOSE, type Lab, type LabArea, type LabAsk } from "../../../lib/contract";
 import { homeOf } from "../model";
 import { nameOnMap, said } from "../views/hand";
+import { pointsApart } from "../beside";
 import { reachOf } from "../views/reach";
 
 /** one: right under its area; sub: further out. */
@@ -45,6 +46,8 @@ export interface Twig {
   open?: boolean;
   /** Those beside it have one of these and it has not: nobody wrote it. It is no part of the design. */
   empty?: boolean;
+  /** The tool its thing is built with says something else: that tool's name. */
+  apart?: string;
   sign?: Sign;
 }
 export interface Tree {
@@ -107,6 +110,7 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   const heavy = (id: string) => weight.get(id) ?? 0;
   const carries = reachOf({ points: [...points.values()], links }).weight;
 
+  const apart = pointsApart(lab);
   const up = new Map<string, string>();
   const parted = new Set<string>();
   for (const p of points.values()) {
@@ -179,7 +183,7 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   }
   for (const p of points.values()) {
     const on = up.get(p.id);
-    twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: nameOnMap(p), text: p.text === nameOnMap(p) ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)!, carries: carries.get(p.id)!, near: heavy(p.id), most: most.has(p.id), ...(p.open ? { open: true } : {}) });
+    twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: nameOnMap(p), text: p.text === nameOnMap(p) ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)!, carries: carries.get(p.id)!, near: heavy(p.id), most: most.has(p.id), ...(p.open ? { open: true } : {}), ...(apart.has(p.id) ? { apart: lab.beside!.tool } : {}) });
   }
   for (const [id, { name, up }] of none) {
     const home = twigs.get(up)!;

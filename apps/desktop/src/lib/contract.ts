@@ -9586,14 +9586,34 @@ export type LabSourceOf =
 export type LabNear = "near" | "area" | "whole";
 /** `shaken`: kept, and it rested on something that was taken out. */
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
-/** `map`: she puts on the map what they said; `sheet`: she writes the design on one page. */
-export type LabDoingWhat = "asks" | "drafts" | "words" | "map" | "sheet" | "lookup" | "picture";
+/**
+ * `map`: she puts on the map what they said; `sheet`: she writes the design on one page; `beside`: she reads
+ * where the decisions of the tool beside it stand on the map.
+ */
+export type LabDoingWhat = "asks" | "drafts" | "words" | "map" | "sheet" | "beside" | "lookup" | "picture";
 /**
  * What a part of the page holds: what holds now and why, the sums that decide, what nobody has looked at yet,
  * what comes next with its day, what would show that this way is wrong, what is not decided, anything else.
  */
 export type LabSheetKind = "decided" | "sums" | "checks" | "steps" | "wrong" | "open" | "more";
 export type LabToolName = "pictures" | "search";
+/** How a decision stands in the tool the thing is built with. `proven`: the thing itself shows it. */
+export type LabFactState = "open" | "proposed" | "decided" | "locked" | "proven" | "blocked";
+/**
+ * How it and its places on the map stand to each other. Known by itself: `theirs`, `ours`, `both` moved since
+ * they were last compared; `new`: never compared; `open`: nothing is said there yet. Read by her: `same`,
+ * `differs`, `missing` on the map. Said by the person: `apart`, it needs no place.
+ */
+export type LabFactIs =
+  | "same"
+  | "theirs"
+  | "ours"
+  | "both"
+  | "new"
+  | "open"
+  | "differs"
+  | "missing"
+  | "apart";
 
 /** A page a point was read from. */
 export interface LabSource {
@@ -10087,6 +10107,66 @@ export interface LabHeld {
   reason_code?: Phrase;
 }
 
+/** One decision of the tool beside the design. Its words are as they stand there. */
+export interface LabFact {
+  key: string;
+  name: string;
+  area: string;
+  asks: string;
+  /** empty while it is open */
+  words: string;
+  state: LabFactState;
+  /** checks of the thing itself that do not pass */
+  fails?: string[];
+  /** where it stands on the map */
+  points: string[];
+  stands: LabFactIs;
+  /** what it said when they were last compared, when it says something else now */
+  was?: string;
+  /** what differs, in her words */
+  says?: string;
+  /** what it would say, were the map right */
+  words_here?: string;
+}
+
+/**
+ * The tool the thing is built with, kept in step with the design. Nothing is written over on either side:
+ * what moved there is brought here by Athena, what moved here goes there as a proposal.
+ */
+export interface LabBeside {
+  tool: string;
+  address: string;
+  game: string;
+  title: string;
+  /** when it was last read */
+  at: string;
+  /** it did not answer when it was asked last; `facts` are of `at` */
+  trouble?: string;
+  trouble_code?: Phrase;
+  facts: LabFact[];
+}
+
+export interface LabGame {
+  id: string;
+  title: string;
+}
+
+export interface LabGames {
+  address: string;
+  games: LabGame[];
+}
+
+/** `games`: what stands at `address`, answers LabGames; `bring` answers LabMoved, all others the lab. */
+export interface LabBesideBody {
+  do: "games" | "connect" | "leave" | "look" | "compare" | "fits" | "bring" | "propose";
+  address?: string;
+  game?: string;
+  /** of `fits`; one of `bring` and `propose` */
+  keys?: string[];
+  /** of `propose` */
+  words?: string;
+}
+
 /** One design as it stands, without what was taken out. `rev` grows with everything here. */
 export interface Lab {
   space_id: string;
@@ -10122,6 +10202,7 @@ export interface Lab {
   way?: ChangeWay;
   offer?: LabOffer;
   sheet?: LabSheet;
+  beside?: LabBeside;
 }
 
 export interface LabSummary {
@@ -11007,6 +11088,7 @@ export const ROUTES = {
   lab_offer: "/labs/{id}/offer",
   lab_places: "/labs/{id}/places",
   lab_sheet: "/labs/{id}/sheet",
+  lab_beside: "/labs/{id}/beside",
   // a question put to other makers' models (ADR 0135)
   consults: "/consults",
   consult: "/consults/{id}",

@@ -102,6 +102,7 @@ KINDS = {
     prompts.TALK_HEADING: "talk",
     prompts.ONTO_HEADING: "onto",
     prompts.SHEET_HEADING: "sheet",
+    prompts.BESIDE_HEADING: "beside",
     prompts.PAGES_HEADING: "pages",
     prompts.SCENES_HEADING: "scenes",
 }

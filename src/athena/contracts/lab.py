@@ -51,12 +51,19 @@ LabSourceOf = Literal[
 LabNear = Literal["near", "area", "whole"]
 #: `shaken`: kept, and it rested on something that was taken out.
 LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
-#: `map`: she puts on the map what they said; `sheet`: she writes the design on one page.
-LabDoingWhat = Literal["asks", "drafts", "words", "map", "sheet", "lookup", "picture"]
+#: `map`: she puts on the map what they said; `sheet`: she writes the design on one page; `beside`: she reads
+#: where the decisions of the tool beside it stand on the map.
+LabDoingWhat = Literal["asks", "drafts", "words", "map", "sheet", "beside", "lookup", "picture"]
 #: What a part of the page holds: what holds now and why, the sums that decide, what nobody has looked at yet,
 #: what comes next with its day, what would show that this way is wrong, what is not decided, anything else.
 LabSheetKind = Literal["decided", "sums", "checks", "steps", "wrong", "open", "more"]
 LabToolName = Literal["pictures", "search"]
+#: How a decision stands in the tool the thing is built with. `proven`: the thing itself shows it.
+LabFactState = Literal["open", "proposed", "decided", "locked", "proven", "blocked"]
+#: How it and its places on the map stand to each other. Known by itself: `theirs`, `ours`, `both` moved since
+#: they were last compared; `new`: never compared; `open`: nothing is said there yet. Read by her: `same`,
+#: `differs`, `missing` on the map. Said by the person: `apart`, it needs no place.
+LabFactIs = Literal["same", "theirs", "ours", "both", "new", "open", "differs", "missing", "apart"]
 
 
 class LabSource(TypedDict):
@@ -506,6 +513,57 @@ class LabHeld(TypedDict):
     reason_code: NotRequired[Phrase]
 
 
+class LabFact(TypedDict):
+    """One decision of the tool beside the design. Its words are as they stand there."""
+
+    key: str
+    name: str
+    area: str
+    asks: str
+    words: str  # empty while it is open
+    state: LabFactState
+    fails: NotRequired[list[str]]  # checks of the thing itself that do not pass
+    points: list[str]  # where it stands on the map
+    stands: LabFactIs
+    was: NotRequired[str]  # what it said when they were last compared, when it says something else now
+    says: NotRequired[str]  # what differs, in her words
+    words_here: NotRequired[str]  # what it would say, were the map right
+
+
+class LabBeside(TypedDict):
+    """The tool the thing is built with, kept in step with the design. Nothing is written over on either side:
+    what moved there is brought here by Athena, what moved here goes there as a proposal."""
+
+    tool: str
+    address: str
+    game: str
+    title: str
+    at: str  # when it was last read
+    trouble: NotRequired[str]  # it did not answer when it was asked last; `facts` are of `at`
+    trouble_code: NotRequired[Phrase]
+    facts: list[LabFact]
+
+
+class LabGame(TypedDict):
+    id: str
+    title: str
+
+
+class LabGames(TypedDict):
+    address: str
+    games: list[LabGame]
+
+
+class LabBesideBody(TypedDict):
+    """`games`: what stands at `address`, answers LabGames; `bring` answers LabMoved, all others the lab."""
+
+    do: Literal["games", "connect", "leave", "look", "compare", "fits", "bring", "propose"]
+    address: NotRequired[str]
+    game: NotRequired[str]
+    keys: NotRequired[list[str]]  # of `fits`; one of `bring` and `propose`
+    words: NotRequired[str]  # of `propose`
+
+
 class Lab(TypedDict):
     """One design as it stands, without what was taken out. `rev` grows with everything here."""
 
@@ -534,6 +592,7 @@ class Lab(TypedDict):
     way: NotRequired[ChangeWay]  # left out: `do`
     offer: NotRequired[LabOffer]
     sheet: NotRequired[LabSheet]
+    beside: NotRequired[LabBeside]
 
 
 class LabSummary(TypedDict):

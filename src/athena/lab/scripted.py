@@ -13,6 +13,7 @@ from athena.lab.plain import shortened
 from athena.lab.prompts import (
     ASK_FIRST,
     ASKS_HEADING,
+    BESIDE_HEADING,
     DRAFTS_HEADING,
     NAME_IT,
     ONTO_HEADING,
@@ -27,6 +28,7 @@ MARK = "(Simulated)"
 _AREA = re.compile(r'^AREA (?!a_loose )(\S+) "(.*?)"', re.M)
 _LOOSE = re.compile(r"^AREA a_loose .*\n((?:  .*\n?)*)", re.M)
 _POINT = re.compile(r"^  (p_\S+) \[(kept|draft)(?:, told)?\] (.+?)(?: \(found on a page\)|: .*)?$", re.M)
+_FACT = re.compile(r"^(\S+) \([^,]*, (.+?): .*?\) \[\w+\]: (.*)$", re.M)
 _CLASH = re.compile(r"^(c_\d+): (p_\S+) against (p_\S+): ", re.M)
 _WANTED = re.compile(r"^Write (?:the )?(\d) question", re.M)
 _ABOUT = re.compile(r"is about the clash (c_\d+)")
@@ -121,6 +123,28 @@ def _idea(user: str, areas: list[str], points: list[str]) -> dict[str, Any]:
     ]
     text = f"{MARK} Others do it one way. This one does it another way."
     return {"name": f"An idea by rule {n}", "text": text, "changes": changes}
+
+
+def beside(user: str) -> dict[str, Any]:
+    """By rule: a decision stands at the point that shares its name; every third such one differs."""
+    design, _, listed = user.partition("DECISIONS IN ")
+    points = {name.casefold(): key for key, _, name in _POINT.findall(design)}
+    rows: list[dict[str, Any]] = []
+    for key, name, words in _FACT.findall(listed):
+        here = points.get(name.casefold())
+        row: dict[str, Any] = {
+            "key": key,
+            "points": [here] if here else [],
+            "is": "same" if here else "missing",
+        }
+        if here and len(rows) % 3 == 0:
+            row |= {
+                "is": "differs",
+                "says": f"{MARK} One side says it otherwise.",
+                "words": f"{MARK} {words}",
+            }
+        rows.append(row)
+    return {"decisions": rows}
 
 
 def asks(user: str) -> dict[str, Any]:
@@ -357,6 +381,7 @@ def answer(system: str, user: str) -> str | None:
         ONTO_HEADING: onto,
         SHEET_HEADING: sheet,
         PAGES_HEADING: pages,
+        BESIDE_HEADING: beside,
         SCENES_HEADING: scenes,
     }
     for heading, made in made_by.items():
