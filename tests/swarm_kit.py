@@ -16,9 +16,10 @@ import contextlib
 import json
 import re
 import threading
-from collections.abc import Callable, Hashable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Collection, Hashable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import partial
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +32,7 @@ from athena.runs.git import Git
 from athena.runs.output import found_none, ran_tests, tail
 from athena.runs.service import PlanUse
 from athena.runs.store import Run
-from athena.swarm import areas, conductor, judge, plan, replan
+from athena.swarm import ahead, areas, conductor, judge, plan, replan
 from athena.swarm.conductor import Conductor, Tools
 from athena.swarm.hands import Heard, Order, Outcome, Room
 from athena.swarm.store import ACTIVE, LIVE, Kept, SwarmTable
@@ -352,6 +353,25 @@ RESTARTED = "a restart while an agent worked"
 CORRECTED = "tests written anew"
 WAITS = "a run refused while a swarm works"
 LOOK = "a look at work"
+TOGETHER = "several went in together"
+
+
+class AtOnce(ahead.Ahead):
+    """Looks as the app takes them, made when the desk asks what is done, so an order of events is one."""
+
+    def __init__(self) -> None:
+        super().__init__(lambda: 1)
+
+    def _go(self) -> None:
+        """No thread of its own."""
+
+    def done(self, names: Collection[str]) -> bool:
+        while self._waiting:
+            seen, look, context = self._waiting.pop(0)
+            if seen.set_running_or_notify_cancel():
+                self._at_work += 1
+                self._work(seen, partial(context.run, look))
+        return super().done(names)
 
 
 @dataclass(frozen=True)
@@ -362,11 +382,13 @@ class Whole:
     agents: tuple[tuple[dict[str, Any], ...], ...]
     known: frozenset[str]
     tried: frozenset[str]
+    together: dict[str, int]
 
 
 class SwarmWorld(RunsWorld):
     """See the module. `ends`: how an agent may end; `away`: one place more on a paired computer, whose agents
-    live through a restart; `looks`: each other event in the middle of a look at work too."""
+    live through a restart; `looks`: each other event in the middle of a look at work too; `beside`: looks go
+    on beside the desk, so what is ready goes in together."""
 
     tables = (*TABLES, "swarms")
     engine: type[Model] = Model
@@ -397,7 +419,9 @@ class SwarmWorld(RunsWorld):
         closes: bool = True,
         deaths: bool = False,
         tidies: bool = False,
+        beside: bool = False,
     ) -> None:
+        self.beside = beside
         self.away_too, self.looks, self.answers, self.late = away, looks, answers, late
         self.chapters = chapters
         self.time = 0.0
@@ -448,7 +472,9 @@ class SwarmWorld(RunsWorld):
         devices = [{"id": PEER, "name": "Laptop", "ready": True, "workers": 1, "chosen": True}]
 
         def alone() -> Conductor:
-            return Conductor(tools, lambda space, again: PlanUse(self.used, 90.0), alone=True)
+            made = Conductor(tools, lambda space, again: PlanUse(self.used, 90.0), alone=True)
+            made._ahead = AtOnce() if self.beside else None
+            return made
 
         patch.setattr(conductor, "Conductor", alone)
         patch.setattr(conductor, "engine_for", lambda *_: self.model)
@@ -757,6 +783,7 @@ class SwarmWorld(RunsWorld):
         handed = [c for c in kept.body["chapters"] if "run" in c or "findings" in c]
         situations = {
             SIDE_BY_SIDE: len(kept.running()) > 1,
+            TOGETHER: self.beside and self._chained(kept),
             SENT_BACK: any(t["status"] == "failed" for _, t in tries),
             THOUGHT: any(kept.about(p["id"]).get("thought") for p in kept.pieces),
             ASKED: "question" in kept.body,
@@ -767,6 +794,12 @@ class SwarmWorld(RunsWorld):
             CORRECTED: any(d["what"] == "yardstick" for d in kept.body["decisions"]),
         }  # fmt: skip
         return met | {name for name, there in situations.items() if there}
+
+    def _chained(self, kept: Kept) -> bool:
+        """Whether two joins came of one look: nothing was asked of the instrument about the first."""
+        asked = {commit for commit, _ in self.bench.asked}
+        joins = [j["commit"] for j in kept.place["joins"]]
+        return any(b in asked and a not in asked for a, b in pairwise(joins))
 
     # --- one state and another -----------------------------------------------------------------------
 
@@ -786,7 +819,8 @@ class SwarmWorld(RunsWorld):
             for one in (self.here, self.there)
         ]
         known = kept.id in self.daemon.swarms._known
-        return (super().shape(), text, agents, known)
+        together = self.daemon.swarms._most_together.get(kept.id)
+        return (super().shape(), text, agents, known, together)
 
     def _tree(self, sha: str) -> str:
         found = self.git.commits.get(sha)
@@ -797,7 +831,10 @@ class SwarmWorld(RunsWorld):
             tuple(dict(held) for held in (one.live, one.gone, one.said, one.unheard, one.heard))
             for one in (self.here, self.there)
         )
-        return Whole(super().save(), agents, frozenset(self.daemon.swarms._known), self.tried)
+        swarms = self.daemon.swarms
+        return Whole(
+            super().save(), agents, frozenset(swarms._known), self.tried, dict(swarms._most_together)
+        )
 
     def _back_to(self, saved: Whole) -> None:  # type: ignore[override]
         super()._back_to(saved.runs)
@@ -806,6 +843,9 @@ class SwarmWorld(RunsWorld):
         swarms = self.daemon.swarms
         swarms._known, swarms._closing, swarms._not_before = set(saved.known), False, 0.0
         swarms._cuts.clear()
+        swarms._most_together = dict(saved.together)
+        if swarms._ahead is not None:
+            swarms._ahead.only(())
         self.tried = saved.tried
         self.bench.asked.clear()
         self.model.seen.clear()

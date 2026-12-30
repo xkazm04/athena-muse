@@ -108,6 +108,27 @@ def test_lost_agents_that_are_heard_of_again(made: World) -> None:
     held(walk(world, 6), kit.LOST, kit.CAME_BACK, kit.TOO_LATE, kit.TWICE)
 
 
+#: Three builds that write their tests themselves and wait for nobody.
+FREE = planned(*(piece(f"b{n}", min(n, 2), area=[f"tests/test_b{n}.py"]) for n in (1, 2, 3)))
+SIDES: dict[str, Any] = {"plan": FREE, "beside": True, "workers": 3, "late": False, "chapters": False}
+
+
+def test_every_order_of_builds_that_go_in_together(made: World) -> None:
+    more = {"ends": ("well", "wrong"), "answers": False, "rounds": 1}
+    world = made(GIVE, GIVE, GIVE, stops=False, closes=False, **more, **SIDES)
+    held(whole(world), kit.TOGETHER, kit.SENT_BACK, kit.THOUGHT, kit.HANDED)
+
+
+def test_a_stop_and_a_restart_while_several_go_in_together(made: World) -> None:
+    ends = [f"b{n} 1 ends: well" for n in (1, 2, 3)]
+    held(walk(made(GIVE, GIVE, GIVE, *ends, looks=True, rounds=1, **SIDES), 4), kit.TOGETHER, kit.CUT_SHORT)
+
+
+def test_the_app_dies_while_several_go_in_together(made: World) -> None:
+    ends = [f"b{n} 1 ends: well" for n in (1, 2, 3)]
+    held(walk(made(GIVE, GIVE, GIVE, *ends, deaths=True, rounds=1, **SIDES), 4), kit.TOGETHER)
+
+
 def test_a_paired_computer_works_on_through_a_restart(made: World) -> None:
     world = made(
         *FIRST, away=True, workers=1, ends=("well",), stops=False, late=False, chapters=False, **SMALL
