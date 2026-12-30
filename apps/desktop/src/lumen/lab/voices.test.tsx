@@ -18,7 +18,7 @@ import { resetVoice } from "../shell/words";
 import { onAPage } from "./mind/testing/page";
 import { useWished } from "./mind/obey";
 import { askTwig } from "./mind/tree";
-import { resetLab, useLab } from "./store";
+import { panels, resetLab, useLab } from "./store";
 import { askFor, FakeLab } from "./testing/fake";
 import { LABS } from "./testing/variants";
 import { show } from "./views/Switch";
@@ -80,8 +80,8 @@ const onTheMap = async () => {
   await click(twig().querySelector('[role="treeitem"]')!);
   await waitFor(() => expect(useConsult.getState().view).toBeTruthy());
 };
-const inTheList = async () => {
-  show("cards");
+const inThePanel = async () => {
+  panels.set(space.id, true);
   await openShell(`#p/${space.id}/use`, { spaces: [space] });
   await waitFor(() => expect(useConsult.getState().view).toBeTruthy());
 };
@@ -201,9 +201,9 @@ describe("on the map", () => {
   });
 });
 
-describe("in the list", () => {
+describe("in her panel", () => {
   it("stands after the answers in her panel, also while the person writes their own", async () => {
-    await inTheList();
+    await inThePanel();
     await click(button(panel()!));
     expect(api.askConsult).toHaveBeenCalledWith("lab", ABOUT);
     expect(panel()!.querySelector(".lm-cs-line")!.textContent).toContain("They differ");
@@ -213,7 +213,7 @@ describe("in the list", () => {
   });
 
   it("what the person had written stays before what they take", async () => {
-    await inTheList();
+    await inThePanel();
     await click(button(panel()!));
     await click(within(panel()!).getByRole("button", { name: t("decision.say.open") }));
     fireEvent.change(panel()!.querySelector(".lm-lab-own textarea")!, { target: { value: "My own" } });
@@ -224,7 +224,7 @@ describe("in the list", () => {
   });
 
   it("Escape closes what they said before it makes the panel small", async () => {
-    await inTheList();
+    await inThePanel();
     await click(button(panel()!));
     await click(button(panel()!));
     expect(reasons()).not.toBeNull();
@@ -234,7 +234,7 @@ describe("in the list", () => {
   });
 
   it("reads in Arabic", async () => {
-    await inTheList();
+    await inThePanel();
     act(() => setLocale("ar"));
     await waitFor(() => expect(panel()).not.toBeNull());
     expect(button(panel()!).getAttribute("aria-label")).toContain("اسأل");

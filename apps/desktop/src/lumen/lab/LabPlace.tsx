@@ -52,7 +52,7 @@ export function aboutOf(lab: Lab, refs: readonly PointedRef[]): { ids: string[];
   const ids: string[] = [];
   const names: string[] = [];
   for (const { id, el, label } of refs) {
-    const on = id ?? el?.closest<HTMLElement>("[data-rove]")?.dataset.rove ?? el?.closest<HTMLElement>("[data-card]")?.dataset.card;
+    const on = id ?? el?.closest<HTMLElement>("[data-rove]")?.dataset.rove;
     if (on && (pointOf(lab, on) || areaOf(lab, on))) ids.push(on);
     else names.push(label);
   }
@@ -70,7 +70,6 @@ function Design({ space }: { space: SpaceSummary }) {
   const put = useLab((s) => s.put);
   const move = useLab((s) => s.move);
   const saying = useLab((s) => s.saying);
-  const offered = useLab((s) => s.offered);
   const [over, setOver] = useState<string | null>(null);
   const [part, setPart] = useState<string[] | null>(null);
   // an answer of the next question that came to lie under a resting hand is not pointed at: the map keeps showing what the last one brought
@@ -178,7 +177,6 @@ function Design({ space }: { space: SpaceSummary }) {
         last={put?.round ?? told?.round ?? null}
         before={put?.before ?? told?.before}
         offer={part ?? ask?.options.find((o) => o.id === over)?.touches ?? null}
-        stays={!!(lab.offer || offered)}
         talks={talks}
         over={over}
         onOver={point}

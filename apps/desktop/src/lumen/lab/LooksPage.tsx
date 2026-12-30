@@ -5,7 +5,7 @@
 import { useLayoutEffect, useRef, type MouseEvent } from "react";
 import type { Lab, LabAsk, LabOption } from "../../lib/contract";
 import { t } from "../locale/t";
-import type { Room } from "./fit";
+import type { Room } from "./room";
 import { drawing, pictured } from "./model";
 import { Page, type PageStep } from "./Page";
 import { usePicture, type PictureLoader } from "./Picture";

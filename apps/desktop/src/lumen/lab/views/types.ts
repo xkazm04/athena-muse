@@ -4,7 +4,7 @@
 
 import type { MouseEvent, RefObject } from "react";
 import type { Lab, LabAsk, LabChange, LabChanged, LabOption, LabRound } from "../../../lib/contract";
-import type { Room } from "../fit";
+import type { Room } from "../room";
 import type { Marks } from "../model";
 import type { Again, Was } from "./again";
 import type { ListOf } from "./names";
@@ -12,13 +12,13 @@ import type { Reach } from "./reach";
 import type { Would } from "./would";
 
 /** `above`: all of it at once, over the canvas, which waits under it. */
-export type ViewName = "canvas" | "above" | "cards";
+export type ViewName = "canvas" | "above";
 
 export interface ViewProps {
   lab: Lab;
   /** Its links followed all the way (reach.ts). */
   reach: Reach;
-  /** What is marked and why, the same marks as on the cards: clash, lit (the last round), asked, drafts. */
+  /** What is marked and why, clash, lit (the last round), asked, drafts. */
   marks: Marks;
   /** The question on show, whether its panel is open or small; null for none. */
   ask: LabAsk | null;

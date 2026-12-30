@@ -1,5 +1,4 @@
-// The page scripts/lab_fit.mjs opens never reaches a person: no build entry names it, and nothing of the app
-// imports what stands in this folder.
+// What stands in this folder never reaches a person: no build entry names it, and nothing of the app imports it.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

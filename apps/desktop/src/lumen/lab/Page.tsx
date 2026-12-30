@@ -3,7 +3,7 @@
 // measures itself, richest first, as the canvas does; only a page that says more than any size can hold scrolls.
 
 import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import type { Room } from "./fit";
+import type { Room } from "./room";
 import { memberOf } from "./roving";
 
 /** One way to set a page: letters, and how much each point on it says. */

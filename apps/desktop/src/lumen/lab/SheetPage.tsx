@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Lab, LabSheet, LabSheetPart } from "../../lib/contract";
 import { heldTogether, stampOf } from "../locale/format";
 import { t } from "../locale/t";
-import type { Room } from "./fit";
+import type { Room } from "./room";
 import { Page, readingIn } from "./Page";
 import { figuresIn, markdownOf, stepOf } from "./sheet";
 import { useLab, writePage } from "./store";

@@ -167,27 +167,16 @@ no store and calls no daemon. It holds only where the person stands and what is 
 
 | File | What it holds |
 | --- | --- |
-| `LabStage.tsx` | The stage: the canvas, the open page (a shell layer named `lab`, so Escape steps back through it), the wheel, the question's panel or its pill. |
-| `model.ts`, `words.ts` | What the canvas reads from a lab, and every sentence it says. Pure. |
-| `Canvas.tsx`, `AreaPage.tsx`, `PointPage.tsx`, `Page.tsx`, `Foot.tsx`, `Picture.tsx` | The cards, the page of one card, of a point or an idea, and the line under the canvas. |
-| `LooksPage.tsx` | The answers to a question about looks as large pictures over the canvas, each an answer. It opens by itself once for a question, never over a page the person opened. |
-| `text.ts`, `plan.ts`, `fit.ts` | How it fits: words are measured once, each way to set the page is arithmetic, the richest that fits is set and then held to what stands there. |
-| `flight.ts`, `roving.ts` | A card moves to its new place; one Tab stop and the arrows. |
-| `testing/` | Simulated labs and the page for `scripts/lab_fit.mjs`. In no build. |
+| `LabStage.tsx` | The stage: the map, the open page (a shell layer named `lab`, so Escape steps back through it), the wheel over a page, the question's panel or its pill. |
+| `views/`, `mind/`, `above/` | The map and all of it at once ("From above"): [think-lab.md](../../../../../docs/features/think-lab.md). |
+| `model.ts`, `words.ts` | What the stage reads from a lab, and every sentence it says. Pure. |
+| `AreaPage.tsx`, `PointPage.tsx`, `Page.tsx`, `Foot.tsx`, `Picture.tsx` | The page of an area, of a point or an idea, and the line under the map. |
+| `LooksPage.tsx` | The answers to a question about looks as large pictures over the map, each an answer. It opens by itself once for a question, never over a page the person opened. |
+| `text.ts`, `roving.ts` | Words measured once; one Tab stop and the arrows on a page. |
+| `testing/` | Simulated labs, a stand-in for the map (`plain.tsx`) and the page of `above/`. In no build. |
 
-- **Richest first.** Letters stand at 30 px with air between them while there is little to say, and shrink to
-  the app's smallest as there is more; then the air between points goes, a pixel at a time; then ideas are counted;
-  then drafts give way, the oldest first: "and 6 drafts". Only when what the person decided does not fit without
-  them does the panel fold to its pill, unless the person opened it; then groups lose their names; then a card
-  shows what fits "and 5 more". What clashes, what just changed and what the question is about stays named, and
-  ideas that just came stay named while drafts can go for them. Pointing at the line that counts the drafts, or
-  pressing it, shows them all: what the person decided gives way for them, for as long as that lasts. Within the
-  way it chose, the width goes where names would else break over three lines, and a short column spreads its points.
-- **Nothing is measured under way**: a name that glides is scaled, so `land` ends the glide before the canvas is read.
-- A length that fit.ts counts with is a variable it writes (`--lm-lab-*`): change it in `plan.ts`, never in
-  `lab.css`, or the count and the page part. `node scripts/lab_fit.mjs` finds that and everything cut, on top
-  of something else or too small, room left empty beside tight lines and a kept point that gave way before a
-  draft, in both languages, at six windows; run it after any change to the canvas.
+- **A page gives up air before words** (`Page.tsx`): every point with its words, then only their first sentence, then the
+  same closer together, and last the names alone. It scrolls only when the names have no room.
 - Position, letter size and opacity move, nothing else, and not at all when motion is stilled.
 
 Around the canvas, the conversation. These know the daemon:

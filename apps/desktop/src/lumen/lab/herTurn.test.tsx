@@ -11,12 +11,13 @@ import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
-import { resetLab, useLab } from "./store";
+import { panels, resetLab, useLab } from "./store";
 import { askFor, FakeLab } from "./testing/fake";
 import { LABS } from "./testing/variants";
 import { show } from "./views/Switch";
 
 vi.mock("../../lib/api");
+vi.mock("./views/CanvasView", () => import("./testing/plain"));
 vi.mock("../../lib/windows");
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
@@ -52,7 +53,7 @@ const does = (what: () => void) => act(async () => what());
 const times = (words: string) => panel().textContent!.split(words).length - 1;
 
 beforeEach(() => {
-  show("cards");
+  show("canvas");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   localStorage.clear();
   useLocalPrefs.getState().reread();
@@ -60,6 +61,7 @@ beforeEach(() => {
   resetVoice();
   resetTurn();
   resetLab();
+  panels.set(space.id, true); // the question stands open
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.labs).mockResolvedValue([]);

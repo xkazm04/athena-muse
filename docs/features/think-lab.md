@@ -106,8 +106,8 @@ every change, and still reads.
 
 ## The map
 
-A design opens as a mind map (`lab/views/CanvasView.tsx` over `lab/mind` and `canvas`, ADR 0175); "List" under it shows the
-cards one after another. The middle is the design, its areas stand on two sides, and on each branch hangs what rests on it. A
+A design opens as a mind map (`lab/views/CanvasView.tsx` over `lab/mind` and `canvas`, ADR 0175); "From above" under it
+shows all of it at once. The middle is the design, its areas stand on two sides, and on each branch hangs what rests on it. A
 decision hangs on the one of its own area that most others rest on (of two alike on the older one); what else it rests on is
 drawn as a dashed line while it is read. The map reaches from side to side of the window, on one ground with the bar and the dock.
 
@@ -217,8 +217,8 @@ so sides and distances are the same in every language, and words are turned back
 - **What happened** is said over the map in whole words, one thing at a time, with its own Undo. The line under the map only counts
   what waits, short and never cut; a screen reader is told the whole sentence.
 - **One card for a decision, however one came to it**: pressed on the map, out of a list, from a count or a name in a sentence. Where
-  something under it changed the card says why with the old and new words, and has "It still holds" first; the page the list view opens
-  says and does the same. That nothing rests on a decision stands on its card, and at a name for as long as one points at it. The ideas
+  something under it changed the card says why with the old and new words, and has "It still holds" first; its page says
+  and does the same. That nothing rests on a decision stands on its card, and at a name for as long as one points at it. The ideas
   are counted under the map with the rest and gone through in the same way.
 - **"Take out"** says beforehand how many rest on it, right on it and in the end.
 - **Before one answers: the new words.** While an answer is meant, what each decision says now stands beside what it would say, with
@@ -531,9 +531,6 @@ now, and which tool failed), `calls.py` (one model call: held, asked again, note
 sentence), `scripted.py` (the scripted engine's answers). Athena's side
 comes in through `session.ready` (questions), `session.add` (drafts, finds, ideas) and `session.words`. The searching
 and drawing themselves are `src/athena/web/`, `src/athena/pictures/` and `src/athena/engine/codex.py`.
-
-Pointing draws again only the cards the light comes to or leaves (`lab/Canvas.tsx`): the words that say why a point is
-marked are read once for each round.
 
 ## Simulated
 

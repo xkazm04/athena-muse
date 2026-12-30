@@ -8,7 +8,7 @@ import { stampOf } from "../locale/format";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { sidesOf, unread } from "./beside";
-import type { Room } from "./fit";
+import type { Room } from "./room";
 import { calledOf } from "./model";
 import { LIST_STEPS, Page } from "./Page";
 import { besides, bringFrom, gamesBeside, useLab } from "./store";

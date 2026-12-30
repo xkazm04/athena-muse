@@ -5,14 +5,10 @@ import type { Entry } from "./entry";
 
 export const lab = {
   // the canvas, as it is heard
-  "lab.canvas": "{name}: {areas}, {points}",
   "lab.areas": { one: "{n} area", other: "{n} areas" },
   "lab.points": { one: "{n} point", other: "{n} points" },
   "lab.ideas": "Ideas",
   "lab.ideas.n": { one: "{n} idea", other: "{n} ideas" },
-  "lab.more.drafts": { one: "and {n} draft", other: "and {n} drafts" },
-  "lab.drafts.n": { one: "{n} draft", other: "{n} drafts" },
-  "lab.more": { one: "and {n} more", other: "and {n} more" },
 
   // a beginning
   "lab.empty": "Each answer adds to this canvas.",
@@ -40,24 +36,8 @@ export const lab = {
   "lab.is.offered": "this would change it",
 
   // the line under the canvas: what is marked, each in its own mark
-  "lab.line.asked": "Underlined: this question can change it",
-  "lab.line.asked.short": "Underlined: open now",
-  "lab.line.offered": "Underlined: this answer would change it",
-  "lab.line.offered.short": "Underlined: would change",
-  "lab.line.lit": "Lit: just changed",
-  "lab.line.lit.short": "Lit: new",
   "lab.line.clash": { one: "Two points clash", other: "{n} clashes" },
-  "lab.line.clash.short": "Clash",
-  "lab.line.draft": "Faint: a draft",
-  "lab.line.draft.short": "Faint: draft",
-  "lab.line.idea": "Hollow dot: an idea",
-  "lab.line.idea.short": "Idea",
   // and what belongs to the point pointed at
-  "lab.ties.on": "It rests on {names}.",
-  "lab.ties.by": { one: "{names} rests on it.", other: "{names} rest on it." },
-  "lab.ties.clash": "It clashes with {names}.",
-  "lab.ties.changes": "It would change {names}.",
-  "lab.ties.adds": "It would add {names}.",
   "lab.ties.others": { one: "{n} other", other: "{n} others" },
 
   // what she is on
@@ -73,8 +53,6 @@ export const lab = {
   "lab.doing.lookup.about": "Athena is looking up {about}",
   "lab.doing.picture": "Athena is drawing a picture",
   "lab.doing.picture.about": "Athena is drawing {about}",
-  "lab.drafts.all": "Show every draft on the canvas",
-  "lab.drafts.less": "Show as many drafts as there is room for",
   "lab.drafts": { one: "{n} draft waits for you", other: "{n} drafts wait for you" },
 
   // a card and a page
@@ -476,7 +454,7 @@ export const lab = {
   "lab.map.views": "Ways to see the design",
   "lab.map.view.canvas": "Canvas",
   "lab.map.view.above": "From above",
-  "lab.map.view.list": "List",
+  "lab.map.broken": "The map could not be drawn. Your design is safe.",
   "lab.above.ring": { one: "{name} from above: {n} place", other: "{name} from above: {n} places" },
   "lab.above.mini": "See all of it from above",
   "lab.above.of": "{whose}: {name}",

@@ -879,7 +879,6 @@
       ],
       "file_paths": [
         "apps/desktop/src/lumen/lab/AreaPage.tsx",
-        "apps/desktop/src/lumen/lab/Canvas.tsx",
         "apps/desktop/src/lumen/lab/Foot.tsx",
         "apps/desktop/src/lumen/lab/LabPlace.tsx",
         "apps/desktop/src/lumen/lab/LabStage.tsx",
@@ -890,8 +889,6 @@
         "apps/desktop/src/lumen/lab/Picture.tsx",
         "apps/desktop/src/lumen/lab/PointPage.tsx",
         "apps/desktop/src/lumen/lab/Way.tsx",
-        "apps/desktop/src/lumen/lab/fit.ts",
-        "apps/desktop/src/lumen/lab/flight.ts",
         "apps/desktop/src/lumen/lab/gives.ts",
         "apps/desktop/src/lumen/lab/lab.css",
         "apps/desktop/src/lumen/lab/lab.test.tsx",
@@ -902,17 +899,13 @@
         "apps/desktop/src/lumen/lab/pictures.test.ts",
         "apps/desktop/src/lumen/lab/pictures.ts",
         "apps/desktop/src/lumen/lab/place.test.tsx",
-        "apps/desktop/src/lumen/lab/plan.test.ts",
-        "apps/desktop/src/lumen/lab/plan.ts",
         "apps/desktop/src/lumen/lab/roving.test.ts",
         "apps/desktop/src/lumen/lab/roving.ts",
         "apps/desktop/src/lumen/lab/store.test.ts",
         "apps/desktop/src/lumen/lab/store.ts",
         "apps/desktop/src/lumen/lab/testing/fake.ts",
-        "apps/desktop/src/lumen/lab/testing/lab.html",
         "apps/desktop/src/lumen/lab/testing/labs.json",
         "apps/desktop/src/lumen/lab/testing/page.test.ts",
-        "apps/desktop/src/lumen/lab/testing/page.tsx",
         "apps/desktop/src/lumen/lab/testing/variants.ts",
         "apps/desktop/src/lumen/lab/text.ts",
         "apps/desktop/src/lumen/lab/voices.test.tsx",
@@ -920,8 +913,7 @@
         "apps/desktop/src/lumen/locale/ar.lab.ts",
         "apps/desktop/src/lumen/locale/en.lab.ts",
         "apps/desktop/src/lumen/needs/decision.css",
-        "apps/desktop/src/lumen/settings/lab.tsx",
-        "scripts/lab_fit.mjs"
+        "apps/desktop/src/lumen/settings/lab.tsx"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/lab/testing/labs.json"

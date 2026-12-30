@@ -14,7 +14,7 @@ import { GOES_MS } from "../../voice/goes";
 import { useHear } from "../../voice/hold";
 import { useVoiceStatus } from "../../voice/status";
 import { move, useGround } from "../ground";
-import { keep, resetLab, useLab } from "../store";
+import { keep, panels, resetLab, useLab } from "../store";
 import { askFor, FakeLab } from "../testing/fake";
 import { show } from "../views/Switch";
 import { useLead } from "./lead";
@@ -22,6 +22,8 @@ import { DESIGNS } from "./testing/designs";
 import { standIn, type StandIn } from "./testing/standin";
 
 vi.mock("../../../lib/api");
+// the map stands in for itself by its lead alone (`standIn`)
+vi.mock("../views/CanvasView", () => ({ CanvasView: () => null }));
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
@@ -32,13 +34,14 @@ const speaking = () =>
   useVoiceStatus.setState({ loaded: true, status: { hear: { engine: "on_device", state: "ready" }, speak: { engine: "on_device", state: "ready" }, voices: [] } as unknown as VoiceStatus });
 
 beforeEach(async () => {
-  show("cards");
+  show("canvas");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   localStorage.clear();
   resetShell();
   resetVoice();
   resetTurn();
   resetLab();
+  panels.set(space.id, true); // the question stands open
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   const d = new FakeLab(lab);
   vi.mocked(daemon.subscribe).mockImplementation((fn: (e: AppEvent) => void) => d.subscribe(fn));

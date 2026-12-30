@@ -5,7 +5,7 @@ import type { Lab, LabChange, LabDoing, LabHeld, LabRound, LabTool, LabToolName,
 import { andList } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t, type MessageKey } from "../locale/t";
-import { areaOf, ideaOf, nameOf, pointOf, tiesOf, type Marks } from "./model";
+import { areaOf, nameOf, pointOf, type Marks } from "./model";
 import { HAND, quoted } from "./views/names.words";
 
 /** Names past this many are counted: a line is read in one look. */
@@ -60,26 +60,6 @@ export function stateWords(lab: Lab, id: string, marks: Marks, offered: boolean)
   if (against) out.push(t("lab.is.clash", { names: namesOf(named(lab, against)) }));
   if (marks.lit.has(id)) out.push(t("lab.is.lit"));
   if (marks.asked.has(id)) out.push(t(offered ? "lab.is.offered" : "lab.is.asked"));
-  return out;
-}
-
-/** What belongs to the point or idea pointed at, in sentences about "it" (it is the one lit under the
- *  pointer), each with at most `most` names; empty when nothing does. */
-export function tiesWords(lab: Lab, id: string, most = NAMED): string[] {
-  const idea = ideaOf(lab, id);
-  if (idea) {
-    const changed = named(lab, idea.touches);
-    if (changed.length) return [t("lab.ties.changes", { names: namesOf(changed, most) })];
-    const added = idea.changes.flatMap((c) => (c.do === "point_add" || c.do === "area_add" ? [c.name] : []));
-    return added.length ? [t("lab.ties.adds", { names: namesOf(added, most) })] : [];
-  }
-  if (!pointOf(lab, id)) return [];
-  const { on, by } = tiesOf(lab, id);
-  const against = lab.clashes.flatMap((c) => (c.a === id ? [c.b] : c.b === id ? [c.a] : []));
-  const out: string[] = [];
-  if (against.length) out.push(t("lab.ties.clash", { names: namesOf(named(lab, against), most) }));
-  if (on.length) out.push(t("lab.ties.on", { names: namesOf(named(lab, on.map((l) => l.on)), most) }));
-  if (by.length) out.push(t("lab.ties.by", { n: by.length, names: namesOf(named(lab, by.map((l) => l.point)), most) }));
   return out;
 }
 

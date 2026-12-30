@@ -5,14 +5,10 @@ import type { lab as en } from "./en.lab";
 import type { ArEntry } from "./entry";
 
 export const lab = {
-  "lab.canvas": "{name}: {areas}، {points}",
   "lab.areas": { zero: "لا مجالات", one: "مجال واحد", two: "مجالان", few: "{n} مجالات", many: "{n} مجالًا", other: "{n} مجال" },
   "lab.points": { zero: "لا نقاط", one: "نقطة واحدة", two: "نقطتان", few: "{n} نقاط", many: "{n} نقطة", other: "{n} نقطة" },
   "lab.ideas": "أفكار",
   "lab.ideas.n": { zero: "لا أفكار", one: "فكرة واحدة", two: "فكرتان", few: "{n} أفكار", many: "{n} فكرة", other: "{n} فكرة" },
-  "lab.more.drafts": { zero: "ولا مسودات غيرها", one: "ومسودة واحدة", two: "ومسودتان", few: "و{n} مسودات", many: "و{n} مسودة", other: "و{n} مسودة" },
-  "lab.drafts.n": { zero: "لا مسودات", one: "مسودة واحدة", two: "مسودتان", few: "{n} مسودات", many: "{n} مسودة", other: "{n} مسودة" },
-  "lab.more": { zero: "ولا شيء غيرها", one: "وواحدة أخرى", two: "واثنتان أخريان", few: "و{n} أخرى", many: "و{n} أخرى", other: "و{n} أخرى" },
 
   "lab.empty": "كل إجابة تضيف إلى هذه اللوحة.",
 
@@ -37,30 +33,7 @@ export const lab = {
   "lab.is.asked": "قد يغيرها هذا السؤال",
   "lab.is.offered": "سيغيرها هذا",
 
-  "lab.line.asked": "تحته خط: قد يغيره هذا السؤال",
-  "lab.line.asked.short": "تحته خط: مفتوح الآن",
-  "lab.line.offered": "تحته خط: ستغيره هذه الإجابة",
-  "lab.line.offered.short": "تحته خط: سيتغير",
-  "lab.line.lit": "مضاء: تغير للتو",
-  "lab.line.lit.short": "مضاء: جديد",
   "lab.line.clash": { zero: "لا تعارض", one: "نقطتان تتعارضان", two: "تعارضان", few: "{n} تعارضات", many: "{n} تعارضًا", other: "{n} تعارض" },
-  "lab.line.clash.short": "تعارض",
-  "lab.line.draft": "باهت: مسودة",
-  "lab.line.draft.short": "باهت: مسودة",
-  "lab.line.idea": "نقطة مفرغة: فكرة",
-  "lab.line.idea.short": "فكرة",
-  "lab.ties.on": "تستند إلى {names}.",
-  "lab.ties.by": {
-    zero: "لا شيء يستند إليها: {names}.",
-    one: "{names} تستند إليها.",
-    two: "{names} تستندان إليها.",
-    few: "{names} تستند إليها.",
-    many: "{names} تستند إليها.",
-    other: "{names} تستند إليها.",
-  },
-  "lab.ties.clash": "تتعارض مع {names}.",
-  "lab.ties.changes": "ستغير {names}.",
-  "lab.ties.adds": "ستضيف {names}.",
   "lab.ties.others": { zero: "لا شيء غيرها", one: "واحدة أخرى", two: "اثنتان أخريان", few: "{n} أخرى", many: "{n} أخرى", other: "{n} أخرى" },
 
   "lab.doing.first": "تعد Athena سؤالك الأول",
@@ -75,8 +48,6 @@ export const lab = {
   "lab.doing.lookup.about": "تبحث Athena عن {about}",
   "lab.doing.picture": "ترسم Athena صورة",
   "lab.doing.picture.about": "ترسم Athena {about}",
-  "lab.drafts.all": "اعرض كل المسودات على اللوحة",
-  "lab.drafts.less": "اعرض من المسودات ما يتسع له المكان",
   "lab.drafts": {
     zero: "لا مسودات تنتظرك",
     one: "مسودة واحدة تنتظرك",
@@ -510,7 +481,7 @@ export const lab = {
   "lab.map.views": "طرق عرض التصميم",
   "lab.map.view.canvas": "اللوحة",
   "lab.map.view.above": "من الأعلى",
-  "lab.map.view.list": "القائمة",
+  "lab.map.broken": "تعذّر رسم الخريطة. تصميمك محفوظ.",
   "lab.above.ring": { zero: "{name} من الأعلى: لا مواضع", one: "{name} من الأعلى: موضع واحد", two: "{name} من الأعلى: موضعان", few: "{name} من الأعلى: {n} مواضع", many: "{name} من الأعلى: {n} موضعًا", other: "{name} من الأعلى: {n} موضع" },
   "lab.above.mini": "شاهد التصميم كله من الأعلى",
   "lab.above.of": "{whose}: {name}",

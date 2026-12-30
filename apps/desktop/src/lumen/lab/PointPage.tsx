@@ -5,7 +5,7 @@ import { Fragment, useMemo, useState, type KeyboardEvent, type ReactNode } from 
 import type { Lab, LabChange, LabLink, LabOrigin, LabRound } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
 import { Facts } from "./Account";
-import type { Room } from "./fit";
+import type { Room } from "./room";
 import { areaOf, homeOf, ideaOf, nameOf, pointOf, tiesOf, viewOf, type Marks } from "./model";
 import { AREA_STEPS, Page, readingIn } from "./Page";
 import { NOT_READ, type Again, type Was } from "./views/again";
