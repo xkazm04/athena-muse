@@ -4,6 +4,8 @@ Planned 28 December 2026, after [the first measurement](README.md#a-real-swarm-a
 200 million tokens until 29 December, 19:00, and this computer for the night. Two things should come out of it: a
 better Poof, and rules for swarms that are measured and not guessed.
 
+A second night followed on 29 December (sections 6 to 8), under the same rules and until 30 December, 19:00.
+
 **The subject.** Poof (`pof`) is to be the metadata layer of games that agents build, with pages where a person keeps
 the overview. Anybody can have the first version of a game made at once. What fails is the long run: the design grows
 past what one person or one agent can hold. So each goal answers one question that a large game asks every day.
@@ -152,3 +154,114 @@ Each side first failed one hidden test. Both tests asked for more than the docum
 
 **When a swarm, then:** several goals that do not touch, a ground that is there already, checks that are green before it starts, and somebody who waits for it.
 Otherwise one agent, and a reader.
+
+## 6. Many small faults that do not touch
+
+29 December 2026. Poof was read for faults in 35 areas, four readers at once, 38 minutes. Each fault came with a test that fails today. A second
+reader, who did not know which were planted, confirmed all 69 and refuted 6 of 6 made-up ones. They were split into three groups of 23, alike in kind and
+size **but not the same faults**, which went to:
+
+| Who | Time | Tokens | Mended | |
+|---|---|---|---|---|
+| **One agent, then a reader** | **20 min** | **11.4 M** | 23 of 23 | all checks green; one objection of the reader left, one export nobody uses |
+| Swarm of four, first try | 94 min | 66.4 M | **nothing handed over** | see below |
+| Swarm of four, after three repairs | 186 min | 76.0 M | 23 of 23 | stopped with a question for the person, see below |
+| Swarm of eight, ready work joined together | 244 min, about 55 of them in the dark | 67.3 M | 23 of 23 | stopped with a question for the person, see below |
+
+- **The swarm did not fail on its work.** Its 14 first pieces were one for each part. All five in the main folder were in at the first try. Each of
+  the 20 tries in two other folders came back with "its tests do not pass": the one command for single test files does not look there, and said so
+  ("No test files found"). No agent could have mended that, and 45 M tokens went into it.
+- **A slow computer looked like a broken build.** The whole was checked beside four agents, and up to seven tests that measure time failed only then.
+- **It filled the disk.** Finished copies were deleted behind all other work, so never: 33 of 1.2 GB each stood there at the end.
+- **It starts slowly.** The first agent worked after five minutes: a cold install, then a copy of the packages for each, one after another.
+
+**The second try, on other 23 faults**, mended all of them and still took nine times as long as one agent and nearly seven times the tokens:
+
+- **Joining was the bottleneck.** One piece at a time, each with a fresh copy of all packages and every test so far: one every seven to eight
+  minutes, however many agents worked. The twelve main pieces were in after 102 minutes.
+- **The reader did not know whose work was whose.** Five of nine follow-up pieces changed nothing: they were to delete old tests that a later piece
+  deletes. About 8 M tokens.
+- **Midnight passed.** An older test of Poof itself, tied to a date, began to fail for everyone. It lay outside every file the swarm might change. Three
+  agents were sent to mend it, 7 M tokens, and then she asked. The person was asleep; two hours went by.
+
+**The swarm of eight, on a third 23**, had all of ready work joined at once (up to four pieces, each its own commit, tried once):
+
+- **Joining was no bottleneck any more.** Eight pieces were in after 43 minutes, four of them in one go; the swarm of four had needed 102 for twelve.
+- **Eight agents fill twenty cores.** In the first hour the processor ran at its limit 63 percent of the time, with 23 GB of memory left at the least.
+- **A dark screen slowed it to a third.** At 06:27 the screen went dark: 4,000 tests took over 12 minutes instead of 85 seconds, and for an hour nothing went in. The
+  computer had not slept, it only worked slowly ([ADR 0107](../../adr/0107-a-screen-a-program-switches-off-ends-no-night.md)).
+- **It broke something and could not mend it.** One repair asks for a mark that an older test did not know. Two agents named that test and said it lay outside
+  the files they may change; they changed nothing, and their words were thrown away. The third began anew, and the person got a question that said neither.
+- **Its end took as long as an agent's whole work.** After the last piece every chapter is tried once more by itself with all checks.
+
+**What was built from all three:** another way of the plan, or the whole project's checks, stand for tests the first command does not find; what the whole names as
+newly failed runs once more by itself; copies that pile up are deleted at once;
+what is ready goes in together; copies of the packages are made ahead; a test that fails by the date is nobody's fault; who changes nothing is heard, and who
+mends the whole may mend the cause wherever it lies. (`docs/features/swarms.md`.)
+
+**What it says about swarms.** Small faults in one repository are one agent's work: 20 minutes and 11 M tokens against three to four hours and 67 to 76 M. An agent that
+knows the project already starts the next fault at once; each agent of a swarm reads itself in anew, and each joining proves the whole anew.
+
+## 7. A game's design that grows: plain files or Poof
+
+The question behind Poof: does an agent keep a large design in one piece better with it? Sixteen wishes of an owner, one after another, each for a fresh agent
+that knows nothing of the others: a name that changes everywhere, a price that follows a rule, a figure taken out, a new quest that has to fit. An examiner by rule
+compares every record afterwards. The same design lay in a folder of JSON files or in Poof.
+
+| | Plain files | Poof |
+|---|---|---|
+| 372 records | 0 faults, 5.4 M tokens, 26 min | 0 faults, 13.7 M, 33 min, 12,058 calls |
+| 4,972 records | 0 faults, 7.8 M, 33 min | 0 faults, 31.9 M, 52 min |
+| 4,972 records, ten wishes **at once** | 0 faults, 4.7 M, **2.5 min** | **64 wrong places**, 51.0 M, 15 min |
+| the same, a copy for each and joined by git | 0 faults, 8.3 M, 14.5 min, 12 of them joining | |
+
+- **A strong agent does not lose the thread at 5,000 records.** That part of the idea was not confirmed: neither side made a fault, one wish at a time.
+- **Poof was the slower place, for one reason:** no search over words, and whole records only one by one. An agent that cannot search follows links,
+  and what is only mentioned in passing it never sees. That is where most of the 64 were.
+- **Ten at once in one shared place beat a copy each by six times**, as long as each writes only what it means to change.
+- **After that Poof was mended** (one agent, 40 minutes, 14.5 M tokens): a search over words, a read of many records at once, a change of many places in one
+  call that touches only what it names. The same ten wishes at once: 0 wrong, 13.0 M tokens, 3.6 minutes. Better by all three, and still not cheaper than the folder.
+
+**The scattered game.** In real games the design is not neat records. The same world was laid out as a game that grew: quests and weapons in code, a table for the
+balancing, a scene file for each place, dialogue, letters, texts, a walkthrough and a bestiary, with many facts said twice. 65 files, 720 kB.
+
+- **One wish at a time, nothing broke here either:** 16 wishes, 7.9 M tokens, 33 minutes. The agents read all 65 files anew each time, compared the doubles with
+  scripts, and wrote down in the README what they had decided.
+- **One thing stayed open, and they said so in every report:** "Mistress Venn at the harbour office" stands in 55 places. There are three harbour masters called Venn,
+  and nothing in the texts says which is meant. In records with links that is written down.
+- **Ten wishes at once in one shared folder:** 0 faults, 4.6 M tokens, 2.8 minutes. With a copy each, joined by git: 0 real faults, 7.6 M, 14.6 minutes.
+- **The examiner was wrong more often than the agents.** Its first count was 149 faults. Looked at one by one, none was a clear fault: "4 units of bog ore", a README that tells
+  what was, people who stand in the place before the fire and in its ruins, and 43 lines about a quest that had been dropped.
+
+**What that says about Poof.** An agent of today does not need it to keep a design whole, neither at 5,000 records nor in 65 scattered files. What the
+folder does not have is what a person needs: an overview, rules that are checked, proof of what is done, links that say who is meant, and a place where many may write
+at once. That is where Poof has its worth, and it should be judged by that.
+
+## 8. Several agents in one copy
+
+Sections 6 and 7 say the same: the joining of copies is what makes a swarm slow. So four contained agents were put into **one** working copy, each with a part of
+its own and the parts of the others named, told to read a file again right before they change it and to leave alone what somebody else is in the
+middle of. When all have finished, a fifth minds the whole.
+
+| Goal | Who | Time | Tokens | |
+|---|---|---|---|---|
+| 23 small faults (the third group) | swarm of eight, a copy each | 244 min | 67.3 M | 23 of 23, ended with a question |
+| | **four in one copy, then one** | **12 min** | 14.5 M | 23 of 23, all checks green |
+| the first group, alike | one agent | 20 min | 11.4 M | 23 of 23 |
+| Series, a feature of 2,000 to 2,800 lines whose parts need each other | one agent | 42 min | 16.6 M | all checks green, both in the browser; a reader named about ten faults |
+| | **four in one copy, then one** | **29 min** | 29.2 M | the same; the clearer page, and no click with which the owner accepts a proposal |
+
+- **It buys time, not quality, and time costs tokens:** one and a half times as fast as one agent, for a quarter to three quarters more tokens.
+- **Nobody overwrote anybody**, in either run. What one had not written yet, the others took by the name the document gives it.
+- **The one who minds the whole is half of the work.** In Series that turn took 13 of the 29 minutes and 9.3 M tokens, and it is where the parts were made to fit.
+- **A reader finds as much in both.** Three readings of each version named about ten points each, mostly others.
+
+**From inside Athena.** Both runs above were driven by hand. The arrangement then became a setting (`run_hands`, off by default, [ADR 0198](../../adr/0198-several-agents-in-one-copy.md)) and a
+third run used it from there: to mend 21 points in Series, 33 minutes, 23.4 M tokens, all five checks green, four remarks of the reader left. It has nothing to be
+compared with.
+
+- **What the reader left open went to the person, not to a third round.** Read by hand: one was a real fault (a question that could never be accepted), one is an
+  answer that loads more than it shows, two are visible to the owner anyway.
+
+**What the three nights say together.** One agent is the default. Several in one copy, when somebody waits for the result and the goal has parts. A copy each only for goals
+that do not touch and are signed one by one. The knowledge without this computer's details is in the organization's registry, as `swarm-development`.
