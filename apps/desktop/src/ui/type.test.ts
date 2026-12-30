@@ -50,7 +50,6 @@ function raw(value: string): boolean {
 
 /** Code that paints letters itself, at sizes it works out: what each one is. */
 const PAINTED: Readonly<Record<string, string>> = {
-  "lumen/home/emblems.ts": "one glyph cut into a texture",
   "lumen/lab/text.ts": "measured at 100 px and used as a ratio",
   "lumen/meeting/stage/relief-word.ts": "measured at 100 px, then fitted to the stage",
 };

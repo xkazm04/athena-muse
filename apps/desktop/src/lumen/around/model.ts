@@ -16,6 +16,13 @@ export const hereOn = (way: UsageWay): UsageOn | undefined => way.on.find((o) =>
 /** Those she can go now. One that only a computer has that is off stands in the panel alone. */
 export const reachable = (ways: readonly UsageWay[]): UsageWay[] => ways.filter((w) => w.on.some((o) => o.online));
 
+/** Those she thinks with now, on a computer that is on. Only they stand in the bar; while there is none, the first she
+ *  could go does. */
+export function inUse(ways: readonly UsageWay[]): UsageWay[] {
+  const used = ways.filter((w) => w.on.some((o) => o.online && o.in_use));
+  return used.length ? used : toSee(reachable(ways).length ? reachable(ways) : ways, 1);
+}
+
 /** What the person has to see first: the way she goes here, one that runs out, one she goes on another computer that is
  *  on, one that is here at all. */
 function urgency(way: UsageWay): number {
@@ -94,6 +101,23 @@ export function oldestOf(ways: readonly UsageWay[]): number | null {
 export type Kind = `${UsageProvider}.${Exclude<UsageWayKind, "local" | "trial">}` | "local" | "trial";
 const KINDS: readonly Kind[] = ["anthropic.plan", "anthropic.key", "openai.plan", "openai.key", "meta.plan", "meta.key", "local"];
 export const kindOf = (way: UsageWay): Kind => (way.kind === "trial" ? "trial" : way.kind === "local" || !way.provider ? "local" : `${way.provider}.${way.kind}`);
+
+/** All that are of one kind: five plans of one provider stand under one heading. */
+export interface Group {
+  kind: Kind;
+  ways: UsageWay[];
+}
+
+/** By what they cost: what is paid by the month, and what is paid by use or runs at home. In each those she goes now
+ *  come first, and a kind she goes before one she does not. */
+export function columnsOf(ways: readonly UsageWay[]): { plans: Group[]; keys: Group[] } {
+  const sorted = [...ways].sort((a, b) => urgency(a) - urgency(b));
+  const groups = new Map<Kind, UsageWay[]>();
+  for (const w of sorted) groups.set(kindOf(w), [...(groups.get(kindOf(w)) ?? []), w]);
+  const all = [...groups].map(([kind, ways]) => ({ kind, ways }));
+  const monthly = ({ kind }: Group) => kind.endsWith(".plan") || kind === "trial";
+  return { plans: all.filter(monthly), keys: all.filter((g) => !monthly(g)) };
+}
 
 /** Those nobody goes. */
 export const unusedOf = (ways: readonly UsageWay[]): Kind[] => KINDS.filter((k) => !ways.some((w) => kindOf(w) === k));

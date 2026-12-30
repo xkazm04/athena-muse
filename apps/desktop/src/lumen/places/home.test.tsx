@@ -163,7 +163,7 @@ describe("home", () => {
     const beside = within(panel("Devices and Settings"));
     expect(beside.getAllByRole("button").map((b) => b.textContent)).toEqual(["Devices", "Settings"]);
     await act(async () => void fireEvent.click(beside.getByRole("button", { name: "Devices" })));
-    expect(useMain.getState().route).toEqual({ view: "settings", item: "devices" });
+    expect(useMain.getState().route).toEqual({ view: "devices" });
   });
 });
 

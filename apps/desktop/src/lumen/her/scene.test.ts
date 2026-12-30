@@ -2,7 +2,7 @@
 // is, and a clock that stops.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { quietLine, quietStage } from "../meeting/testing/quiet";
-import type { AthenaForm, Sheet, VoiceNow } from "../meeting/types";
+import type { AthenaForm, VoiceNow } from "../meeting/types";
 import { resetHold, useHear } from "../voice/hold";
 import { createHer, type Her } from "./scene";
 
@@ -291,33 +291,6 @@ describe("asked for less movement", () => {
     expect(await pictures(120)).toBe(0);
     her.hand(300, 300, true);
     expect(stage.pointer).not.toHaveBeenCalled();
-    her.engrave({ key: "a", draw: () => () => {} });
-    expect([stage.engraved, goal("rel")]).toEqual(["a", 1]);
-  });
-});
-
-describe("the picture beside her", () => {
-  const sheet = (key: string): Sheet => ({ key, draw: () => () => {} });
-
-  beforeEach(() => her.sit("home", seat()));
-
-  it("lies down before the next one rises, and the same one stays", async () => {
-    her.engrave(sheet("a"), { rx: 0.7, ry: 0.3, rh: 0.3 });
-    expect([stage.engraved, goal("rel"), goal("rx")]).toEqual(["a", 1, 0.7]);
-    her.engrave(sheet("a"), { rx: 0.6 } as never);
-    expect([goal("rel"), goal("rx")]).toEqual([1, 0.6]); // the window became smaller
-    her.engrave(sheet("b"));
-    expect([stage.engraved, goal("rel")]).toEqual(["a", 0]);
-    await go(0.4);
-    expect([stage.engraved, goal("rel")]).toEqual(["b", 1]);
-  });
-
-  it("is the last one that was asked for, and none when the page goes", async () => {
-    her.engrave(sheet("a"));
-    her.engrave(sheet("b"));
-    her.engrave(null);
-    await go(1);
-    expect([stage.engraved, goal("rel")]).toEqual(["a", 0]);
   });
 });
 

@@ -224,11 +224,12 @@ describe("live events", () => {
   it("space_changed reloads the projects without a page reload", async () => {
     daemonAnswers(muse, [space("spc_a", "Taxes")]);
     await boot();
-    const rail = () => screen.getByRole("navigation", { name: "Your projects" });
-    expect(within(rail()).getByRole("button", { name: /Taxes/ })).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Choose a project" })));
+    const list = () => screen.getByRole("dialog", { name: "Your projects" });
+    expect(within(list()).getByRole("button", { name: /Taxes/ })).toBeTruthy();
     vi.mocked(api.spaces).mockResolvedValue([space("spc_a", "Taxes"), space("spc_b", "Garden")]);
     await act(async () => emit({ type: "space_changed", space_id: "spc_b" }));
-    expect(within(rail()).getByRole("button", { name: /Garden/ })).toBeTruthy();
+    expect(within(list()).getByRole("button", { name: /Garden/ })).toBeTruthy();
   });
 
   it("an erased project's page gives way to all projects", async () => {

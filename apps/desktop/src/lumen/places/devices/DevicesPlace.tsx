@@ -14,8 +14,10 @@ import { type Stopped, useAdding, useStopped } from "./adding";
 import { Drawing, Knocks, type Look, lookOf, seedOf } from "./Drawing";
 import { type Device, type Form, isLit, isLongAway, type Placed, SIZE, standAll, waitsForYou } from "./model";
 import { connectingOf } from "../../settings/devices/connecting";
+import { OfferedApps } from "../../settings/devices/apps";
+import { MessageBox } from "../../settings/devices/MessageBox";
 import { useDevices } from "../../settings/devices/store";
-import { Acts, Adding, Answer, Back, Checked, Facts, Miles, Nothing, type Page, Stale, StopAsking, thingOf, usePage, useWay, type Way } from "./parts";
+import { Acts, Adding, Answer, Back, Checked, Facts, type Instead, Miles, Nothing, type Page, Stale, StopAsking, thingOf, usePage, useWay, type Way } from "./parts";
 import { useWorn } from "./portrait";
 import { headOf, lineOf, needsWords, othersWait } from "./words";
 
@@ -354,9 +356,8 @@ function ConnectIt({ page }: { page: Page }) {
 }
 
 function Whole({ page, of }: { page: Page; of: Device }) {
-  // what a check finds stands in the place of the facts: both do not fit beside a device
-  const [tried, setTried] = useState<string | null>(null);
-  const trying = of.peer && tried === of.key ? of.peer : null;
+  const [chosen, setChosen] = useState<{ of: string; what: Instead } | null>(null);
+  const instead = chosen?.of === of.key ? chosen.what : null;
   return (
     <section className="lm-dl-whole" aria-label={of.name}>
       <Back onClick={page.close} />
@@ -364,10 +365,10 @@ function Whole({ page, of }: { page: Page; of: Device }) {
       <p className="lm-dl-is" data-yours={waitsForYou(of) || undefined}>
         {lineOf(of, page.now)}
       </p>
-      {trying ? (
+      {instead ? (
         <>
-          <Checked peer={trying} />
-          <button type="button" className="lm-dl-quiet" onClick={() => setTried(null)}>
+          <div className="lm-dl-instead">{instead === "apps" ? <OfferedApps /> : !of.peer ? null : instead === "talk" ? <MessageBox peer={of.peer} /> : <Checked peer={of.peer} />}</div>
+          <button type="button" className="lm-dl-quiet" onClick={() => setChosen(null)}>
             {t("devices.connection.all")}
           </button>
         </>
@@ -378,9 +379,9 @@ function Whole({ page, of }: { page: Page; of: Device }) {
         <Acts
           key={of.key}
           of={of}
-          onCheck={() => {
-            setTried(of.key);
-            void useDevices.getState().check(of.key);
+          onInstead={(what) => {
+            setChosen({ of: of.key, what });
+            if (what === "check") void useDevices.getState().check(of.key);
           }}
         />
       </div>

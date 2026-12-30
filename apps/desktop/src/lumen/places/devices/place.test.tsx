@@ -216,7 +216,7 @@ it("tries a connected computer from its own view: what was found stands in the p
   expect(check).toHaveBeenCalledWith(laptop.peer_id);
   expect(screen.getByRole("list", { name: "What works with Laptop" })).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Room for work" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Back to what it may do" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to the device" }));
   expect(screen.getByRole("heading", { name: "Room for work" })).toBeTruthy();
 });
 
@@ -267,4 +267,34 @@ it("leads a thread from this computer to each of the others, and keeps it there 
   fireEvent.click(line().find((b) => b.dataset.key === "add.pc")!);
   expect(document.querySelectorAll(".lm-dl-row li[data-on]")).toHaveLength(2);
   expect(threads()).toHaveLength(1);
+});
+
+it("writes to her on another computer, and shows what she said there", async () => {
+  const send = vi.fn(async () => undefined);
+  useDevices.setState({ send } as never);
+  open(VIEW);
+  fireEvent.click(line().find((b) => b.dataset.key === "dev_0000000000a2")!);
+  fireEvent.click(screen.getByRole("button", { name: "Write to her there" }));
+  const box = screen.getByRole("textbox", { name: "Send a message to Laptop" });
+  fireEvent.change(box, { target: { value: "Render the film" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(send).toHaveBeenCalledWith("dev_0000000000a2", "Render the film");
+  expect((box as HTMLInputElement).value).toBe("");
+  act(() => useDevices.setState({ conversations: { dev_0000000000a2: { requestId: "r", phase: "waiting", lines: [{ kind: "you", text: "Render the film" }], dropped: 0, problem: null } } }));
+  expect(screen.getByText("You: Render the film")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toBe("Laptop is working…");
+  fireEvent.change(box, { target: { value: "And then?" } });
+  expect(screen.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Back to the device" }));
+  expect(screen.queryByRole("textbox", { name: "Send a message to Laptop" })).toBeNull();
+});
+
+it("has the apps this computer offers, and says why its background work waits", async () => {
+  const vitals = { room: "full", slots: 0, held: "Waiting for room: RAM is at 93% (resumes below 85%).", cpu_pct: 34.5, ram_pct: 93, ram_total_mb: 65536, gpus: null, power: "mains", battery_pct: null, disk_free_mb: null } as unknown as Vitals;
+  open({ ...VIEW, self: { ...VIEW.self, vitals } });
+  fireEvent.click(line().find((b) => b.dataset.key === VIEW.self.device_id || b.dataset.key === "self")!);
+  expect(screen.getByText(/^Waiting for room: RAM is at 93%/)).toBeTruthy();
+  expect(screen.getByText("CPU 35% · RAM 93% of 64 GB")).toBeTruthy();
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "The apps I offer" })));
+  expect(screen.getByRole("heading", { name: "Apps this computer offers" })).toBeTruthy();
 });

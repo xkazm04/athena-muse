@@ -98,53 +98,6 @@ export function momentsOf(view: HomeView, places: Places, seen: number | null, l
   return [...of(view.done, "was"), ...of(view.going, "is"), ...of(view.next, "comes")];
 }
 
-/** Within what is new, and within all the rest, what is told first: what went wrong, what waits, then what was made, and
- *  last what only happens as it always does. What is nearer to now goes before what is further. */
-const WEIGHT: Record<HomeMark["kind"], number> = {
-  failed: 0,
-  working: 1,
-  answering: 1,
-  event: 1,
-  due: 1,
-  day: 1,
-  worked: 2,
-  answered: 3,
-  sent: 3,
-  found: 3,
-  looking: 4,
-  signed: 4,
-  night: 4,
-  looks: 5,
-  forgets: 6,
-};
-
-/** It did not come out as it should. */
-export const isWrong = (m: Moment): boolean => m.kind === "failed" || (m.kind === "worked" && m.how === "failed");
-
-/** Smaller is told first when there is no room for all: what goes on now, what has its hour ahead, and what came while
- *  they were away; only then what they know already and what always comes. */
-export function rankOf(m: Moment, now: number): number {
-  const first = isWrong(m) || (m.kind === "worked" && m.how === "review");
-  const told = m.when === "is" || m.kind === "event" || m.kind === "due" || m.kind === "day" || (m.fresh && !m.yours);
-  return (told ? 0 : 1000) + (first ? 0 : WEIGHT[m.kind]) * 100 + Math.min(24, Math.abs(m.at - now) / 3_600_000);
-}
-
-/** By place, how much of hers came while they were away: the daemon counts it, also what it did not list. Where they
- *  have been since it is what came after that, which is the newest and so is listed. */
-export type News = ReadonlyMap<string, number>;
-
-export function newsOf(view: HomeView, moments: readonly Moment[], looked: Looked = {}, seen = 0): News {
-  const news = new Map(Object.entries(view.news).filter(([id]) => !(id in looked)));
-  // the daemon counts an answer they have read meanwhile, and the rest there is new all the same
-  const rest = (news.get(CORE) ?? 0) - moments.filter((m) => inTalk(m) && m.when === "was" && !m.fresh && m.at > seen).length;
-  if (looked.talk && rest > 0) news.set(CORE, rest);
-  else if (looked.talk) news.delete(CORE);
-  for (const { fresh, yours, space_id } of moments) if (fresh && !yours && space_id in looked) news.set(space_id, (news.get(space_id) ?? 0) + 1);
-  return news;
-}
-
-export const allNews = (news: News): number => [...news.values()].reduce((a, b) => a + b, 0);
-
 // ---------- the doors ----------------------------------------------------------------------------------
 
 /** What it is called. `talk`: she answered it in their talk; everything else of no project only lies outside of them. */

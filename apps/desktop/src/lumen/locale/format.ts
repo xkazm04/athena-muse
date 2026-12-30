@@ -8,6 +8,9 @@ import { getLocale, intlLocale, type Locale } from "./t";
 
 export { intlLocale };
 
+/** Sorts what has a name as a list is read, "2" before "10". */
+export const byName = (a: { name: string }, b: { name: string }): number => a.name.localeCompare(b.name, intlLocale(), { numeric: true, sensitivity: "base" });
+
 /** A number formatter for the reader's locale. */
 export function numberFormat(opts?: Intl.NumberFormatOptions, locale?: Locale): Intl.NumberFormat {
   return kept(Intl.NumberFormat, intlLocale(locale), opts);

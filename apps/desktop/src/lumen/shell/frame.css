@@ -179,7 +179,6 @@
   flex: none;
   align-items: center;
   gap: 11px;
-  min-inline-size: 150px;
   color: inherit;
   text-decoration: none;
   font: 600 var(--lm-fs-brand) / 1 var(--lm-brand);
@@ -250,97 +249,7 @@
   }
 }
 
-[data-lumen] .lm-projects {
-  display: flex;
-  flex: 1 1 auto;
-  justify-content: center;
-  min-inline-size: 0;
-}
-
-[data-lumen] .lm-rail {
-  display: flex;
-  gap: 2px;
-  min-inline-size: 0;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--lm-wash);
-  border: 1px solid var(--lm-line);
-  backdrop-filter: blur(12px);
-}
-
-/* nobody has a project yet: no frame around nothing */
-[data-lumen] .lm-rail:empty {
-  display: none;
-}
-
-[data-lumen] .lm-proj {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-inline-size: 0;
-  block-size: 36px;
-  padding-inline: 10px 14px;
-  border-radius: 999px;
-  color: var(--lm-ink3);
-  white-space: nowrap;
-  transition:
-    color 0.3s,
-    background 0.3s;
-}
-
-[data-lumen] .lm-proj > i {
-  flex: none;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 50%;
-  background: var(--lm-project, var(--lm-a1));
-  opacity: 0.7;
-}
-
-[data-lumen] .lm-proj__nm {
-  max-inline-size: 16ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 500;
-  font-size: var(--lm-fs-body);
-}
-
-[data-lumen] .lm-proj[aria-current="page"] .lm-proj__nm {
-  max-inline-size: 30ch;
-}
-
-[data-lumen] .lm-proj__rl {
-  font-size: var(--lm-fs-label);
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-proj:hover {
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-proj[aria-current="page"] {
-  color: var(--lm-ink);
-  background: var(--lm-raised);
-  box-shadow: inset 0 0 0 1px var(--lm-line2);
-}
-
-[data-lumen] .lm-proj[aria-current="page"] > i {
-  opacity: 1;
-  box-shadow: 0 0 10px var(--lm-project, var(--lm-a1));
-}
-
-[data-lumen] .lm-proj--more {
-  padding-inline: 12px;
-  font-size: var(--lm-fs-meta);
-}
-
-[data-lumen] .lm-bar__gap {
-  flex: 0 1 0;
-}
-
-/* where the projects stand, while nothing stands there (her page) */
+/* between the two sides, while nothing stands there */
 [data-lumen] .lm-bar__free {
   flex: 1 1 0;
 }
@@ -472,62 +381,119 @@
   }
 }
 
-/* Names step aside from the end, their dots staying, only as many as the rail has no room for (fit.ts). */
-[data-lumen] .lm-proj[data-dot] .lm-proj__nm {
-  display: none;
-}
-
-[data-lumen] .lm-proj[data-dot] {
-  padding-inline: 11px;
-}
-
-/* Replies in the header: the island takes the middle, the projects show as dots (the open one named),
- * the chips as icons. */
-[data-lumen][data-reply="header"] .lm-projects {
-  flex: none;
-}
-
-[data-lumen][data-reply="header"] .lm-proj:not([aria-current="page"]) .lm-proj__nm,
-[data-lumen][data-reply="header"] .lm-proj__rl,
+/* Replies in the header: the island takes the middle, the chips show as icons. */
 [data-lumen][data-reply="header"] :is(.lm-chip--bp, .lm-chip--pages) > span,
 [data-lumen][data-reply="header"] .lm-clock {
   display: none;
 }
 
-[data-lumen][data-reply="header"] .lm-proj {
-  padding-inline: 11px;
+[data-lumen][data-reply="header"] :is(.lm-brand, .lm-status) {
+  min-inline-size: 0;
 }
 
-/* A dot names its project while hovered or focused from the keyboard: the name stands under it as a tag
- * (its accessible name is the button's label all along). */
-[data-lumen] .lm-proj[data-dot]:is(:hover, :focus-visible) .lm-proj__nm,
-[data-lumen][data-reply="header"] .lm-proj:not([aria-current="page"]):is(:hover, :focus-visible) .lm-proj__nm {
-  position: absolute;
-  inset-block-start: calc(100% + 8px);
-  inset-inline-start: 0;
-  z-index: var(--lm-z-pop);
-  display: block;
-  inline-size: max-content;
-  max-inline-size: 32ch;
-  padding: 6px 10px;
+/* ---------- the projects, under the open one ---------- */
+
+[data-lumen] .lm-projects {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-projects__open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 34px;
+  min-inline-size: 0;
+  padding-inline: 12px 10px;
+  border: 1px solid var(--lm-line);
   border-radius: var(--lm-r-sm);
-  background: var(--lm-pop);
-  border: 1px solid var(--lm-line2);
-  box-shadow: var(--lm-shadow-pop);
+  background: var(--lm-wash);
   font-size: var(--lm-fs-ui);
-  line-height: 1.3;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  color: var(--lm-ink2);
+  transition:
+    color 0.25s,
+    border-color 0.25s;
+}
+
+[data-lumen] .lm-projects__open:is(:hover, [aria-expanded="true"]) {
   color: var(--lm-ink);
-  pointer-events: none;
+  border-color: var(--lm-line2);
 }
 
-[data-lumen][data-reply="header"] .lm-brand {
-  min-inline-size: 0;
+[data-lumen] .lm-projects__open > i {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-project, var(--lm-a1));
 }
 
-[data-lumen][data-reply="header"] .lm-status {
-  min-inline-size: 0;
+[data-lumen] .lm-projects__name {
+  max-inline-size: 26ch;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-projects__open small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-projects__down {
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.25s;
+}
+
+[data-lumen] .lm-projects__open[aria-expanded="true"] .lm-projects__down {
+  rotate: 180deg;
+}
+
+/* its head and "All projects" stay; the list goes on between them */
+[data-lumen] .lm-projects .lm-pop {
+  inset-inline: 0 auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  inline-size: 320px;
+  overflow: visible;
+}
+
+[data-lumen] .lm-projects__list {
+  display: grid;
+  align-content: start;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-line2) transparent;
+}
+
+[data-lumen] .lm-projects__list .lm-popitem {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+[data-lumen] .lm-projects__list .lm-popitem b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-popitem[aria-current="page"] {
+  background: var(--lm-raised);
+}
+
+[data-lumen] .lm-projects__n {
+  font-size: var(--lm-fs-label);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-mt-you);
 }
 
 /* ---------- popovers under the chips ---------- */
@@ -561,11 +527,6 @@
   font-size: var(--lm-fs-ui);
   white-space: normal;
   animation: lm-materialize 0.4s var(--lm-ease);
-}
-
-[data-lumen] .lm-projects .lm-pop {
-  inset-inline: auto;
-  inset-inline-start: 0;
 }
 
 [data-lumen] .lm-pop__head {
@@ -1202,7 +1163,7 @@
     animation: none;
   }
 
-  [data-lumen] .lm-proj,
+  [data-lumen] .lm-projects__open,
   [data-lumen] .lm-step,
   [data-lumen] .lm-step__n,
   [data-lumen] .lm-src,

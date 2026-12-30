@@ -24,8 +24,11 @@ export const around = {
   "around.read.now": "جارٍ القراءة",
   "around.read.failed": "تعذرت عليّ قراءته الآن.",
   "around.col.gone": "ما مضى من الوقت",
-  "around.col.used": "المستخدم",
   "around.col.again": "يبدأ من جديد",
+  "around.again": "يبدأ من جديد {when}",
+  "around.plans": "اشتراكات شهرية",
+  "around.keys": "مفاتيح API مدفوعة",
+  "around.own": "نماذجك الخاصة",
   "around.unused": "غير مستخدم: {list}",
   "around.engine": "المحرك والمفاتيح",
 

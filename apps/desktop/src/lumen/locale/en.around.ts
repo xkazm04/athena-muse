@@ -24,8 +24,11 @@ export const around = {
   "around.read.now": "Reading",
   "around.read.failed": "I could not read it now.",
   "around.col.gone": "time gone",
-  "around.col.used": "used",
   "around.col.again": "starts again",
+  "around.again": "starts again {when}",
+  "around.plans": "Monthly subscriptions",
+  "around.keys": "Paid API keys",
+  "around.own": "Models of your own",
   "around.unused": "Not in use: {list}",
   "around.engine": "Engine and keys",
 

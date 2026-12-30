@@ -8,7 +8,7 @@ export const devices = {
   "devices.say.asksBack": "{name}, which this computer joined, asks to be let in here too.",
   "devices.say.knocks": "{name} wants to connect.",
   "devices.say.knocksBack": "{name} said yes. Approve it here too.",
-  "devices.connection.all": "Back to what it may do",
+  "devices.connection.all": "Back to the device",
   "devices.connect.code": "Do it with a code instead",
   "devices.say.asksMore": { one: "{n} more thing waits for you here", other: "{n} more things wait for you here" },
   "devices.say.needs": "{name} lost its way to you.",
@@ -81,7 +81,8 @@ export const devices = {
   "devices.remove.yes": "Yes, remove it",
   "devices.remove.no": "Keep it",
   "devices.remove.doing": "Removing…",
-  "devices.more": "Messages, apps and the rest are in Settings",
+  "devices.apps": "The apps I offer",
+  "devices.write": "Write to her there",
 
   // adding one, with her
   "devices.add": "Add a device",

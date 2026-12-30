@@ -99,9 +99,8 @@ describe("Lumen in the booted app", () => {
     for (const b of FIXTURE.spec.blocks) expect(within(parts).getByRole("region", { name: b.title })).toBeTruthy();
     expect(api.spaceReport).toHaveBeenCalledWith("spc_a");
 
-    const rail = screen.getByRole("navigation", { name: "Your projects" });
-    expect(within(rail).getByRole("button", { name: /Music channel/ }).getAttribute("aria-current")).toBe("page");
-    expect(within(rail).getByRole("button", { name: /Shop/ }).getAttribute("aria-current")).toBeNull();
+    const named = screen.getByRole("button", { name: "Project: Music channel. Choose another" });
+    expect(named.textContent).toBe("Music channel");
 
     const steps = screen.getByRole("navigation", { name: "Project phases" });
     expect(within(steps).getByRole("button", { name: /Use/ }).getAttribute("aria-current")).toBe("step");
@@ -491,41 +490,32 @@ describe("Lumen in the booted app", () => {
     expect(pop).toMatch(/overflow-y: auto/);
   });
 
-  it("orders the rail by use and keeps closed projects out of it", async () => {
-    const used = (id: string, name: string, day: number, over: Partial<SpaceSummary> = {}) => space({ id, name, used: `2026-12-${10 + day}T10:00:00Z`, ...over });
-    const spaces = [used("spc_1", "One", 1), used("spc_2", "Two", 2), used("spc_3", "Three", 3), used("spc_4", "Four", 4), used("spc_5", "Five", 5), used("spc_6", "Six", 6), used("spc_c", "Shut", 9, { phase: "closed" })];
-    await open("#projects", { spaces, active: "" });
-    const rail = screen.getByRole("navigation", { name: "Your projects" });
-    expect([...rail.querySelectorAll(".lm-proj__nm")].map((n) => n.textContent)).toEqual(["Six", "Five", "Four", "Three", "Two"]);
-    await act(async () => void fireEvent.click(within(rail).getByRole("button", { name: "1 more" })));
-    const more = screen.getByRole("dialog", { name: /./ });
-    expect(within(more).getByRole("button", { name: /^One/ })).toBeTruthy();
-    expect(within(more).queryByRole("button", { name: /^Shut/ })).toBeNull();
+  it("has one list of the projects, by name, the open one marked, and no closed one in it", async () => {
+    const named = (id: string, name: string, over: Partial<SpaceSummary> = {}) => space({ id, name, used: "2026-12-11T10:00:00Z", ...over });
+    const spaces = [named("spc_1", "Shop 10"), named("spc_2", "élan"), named("spc_3", "Shop 2", { pending: { total: 3 } as never }), named("spc_4", "Bakery"), named("spc_c", "Shut", { phase: "closed" })];
+    await open("#p/spc_4/use", { spaces, active: "spc_4" });
+    const list = () => within(screen.getByRole("dialog", { name: "Your projects" }));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Project: Bakery. Choose another" })));
+    expect(list().getAllByRole("button").slice(1).map((b) => [b.getAttribute("aria-label") ?? b.textContent, b.getAttribute("aria-current")])).toEqual([
+      ["Bakery", "page"],
+      ["élan", null],
+      [expect.stringMatching(/^Shop 2.*3/), null],
+      ["Shop 10", null],
+      ["All projects", null],
+    ]);
+    await act(async () => void fireEvent.click(list().getByRole("button", { name: "élan" })));
+    expect(useMain.getState().route).toMatchObject({ view: "lumen", id: "spc_2" });
+    expect(screen.queryByRole("dialog", { name: "Your projects" })).toBeNull();
   });
 
-  it("names every project in the rail: a dot has its project's name as its label, and shows it while hovered or focused", async () => {
-    localStorage.setItem(PREF_KEYS.reply, "header");
-    useLocalPrefs.getState().reread();
-    const C = space({ id: "spc_c", name: "Ledger", brief: "", hue: 90 });
-    await open("#p/spc_a/use", { spaces: [A, B, C] });
-    expect(frame().dataset.reply).toBe("header");
-    const rail = screen.getByRole("navigation", { name: "Your projects" });
-    const names = within(rail)
-      .getAllByRole("button")
-      .map((b) => [b.getAttribute("aria-label"), b.getAttribute("aria-current")]);
-    expect(names).toEqual([
-      ["Music channel", "page"],
-      ["Shop", null],
-      ["Ledger", null],
-    ]);
-    // a dot (replies in the header, or a rail too narrow for the names) shows its name as a tag on hover and on keyboard focus
-    const css = readFileSync(resolve(process.cwd(), "src/lumen/shell/frame.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    const shown = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-      .filter(([, sel, body]) => sel!.includes(".lm-proj__nm") && /display:\s*block/.test(body!))
-      .flatMap(([, sel]) => sel!.split(/,\s*\n/).map((x) => x.trim()));
-    for (const dots of [".lm-proj[data-dot]", '[data-reply="header"]']) {
-      expect(shown.some((sel) => sel.includes(dots) && sel.includes(":hover") && sel.includes(":focus-visible")), dots).toBe(true);
-    }
+  it("offers the projects where none is open, and at home too", async () => {
+    await open("#lab", { spaces: [A, B] });
+    const pick = () => screen.getByRole("button", { name: "Choose a project" });
+    expect(pick().textContent).toBe("Projects");
+    await act(async () => useMain.getState().navigate({ view: "home" }));
+    expect(pick()).toBeTruthy();
+    // beside her name, before all else in the bar
+    expect(document.querySelector(".lm-brand")!.nextElementSibling).toBe(pick().closest(".lm-projects"));
   });
 
   it("shows the Look chip only on the setup, and every place wears what is chosen there", async () => {
@@ -602,11 +592,14 @@ describe("Lumen in the booted app", () => {
     expect(document.activeElement).toBe(document.body);
     expect(root.hasAttribute("tabindex")).toBe(false);
     // a stage opened from the bar keeps the focus on the bar
-    const rail = screen.getByRole("button", { name: /^Music channel/ });
-    rail.focus();
-    await act(async () => void fireEvent.click(rail));
+    const projects = screen.getByRole("button", { name: /^Project: / });
+    projects.focus();
+    await act(async () => void fireEvent.click(projects));
+    const other = within(screen.getByRole("dialog", { name: "Your projects" })).getByRole("button", { name: /^Music channel/ });
+    other.focus();
+    await act(async () => void fireEvent.click(other));
     expect(window.location.hash).toMatch(/^#p\/spc_a/);
-    expect(document.activeElement).toBe(rail);
+    expect(document.activeElement).toBe(projects);
     expect(restarts).toHaveBeenCalledTimes(1);
   });
 
@@ -623,7 +616,7 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });
-    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Athena", "Think lab", "Devices", "Monitoring", "Theming", "Setup", "Settings"]);
+    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Athena", "Devices", "Monitoring", "Projects", "Settings", "Setup", "Theming", "Think lab"]);
     await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Devices" })));
     expect(useMain.getState().route).toEqual({ view: "devices" });
     cleanup();

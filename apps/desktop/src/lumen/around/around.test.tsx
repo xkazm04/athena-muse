@@ -21,7 +21,7 @@ import { resetShell, usePop } from "../shell/state";
 import { resetTrial } from "../trial/store";
 import { trialOf, trialWay, USED_UP } from "../trial/testing/trials";
 import { resetAround, useAround } from "./store";
-import { across, devices, friend, friends, gpt, HERE, inHours, key, local, pc, phone, plan, there } from "./testing/around";
+import { across, devices, friend, friends, gpt, HERE, inHours, key, local, many, pc, phone, plan, there } from "./testing/around";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -41,7 +41,7 @@ const FULL: Around = {
   friends: friends(friend("Jana"), friend("Klára", { projects: [] }), friend("Tomáš", { state: "away", heard: inHours(-3) }), friend("Martin", { state: "by_file" })),
 };
 
-async function home({ ways = across([]), devices: view = devices(), friends: people = friends(), kind = "day", hash = "#home", over = {} }: Around = {}) {
+async function home({ ways = across([]), devices: view = devices(), friends: people = friends(), kind = "near", hash = "#home", over = {} }: Around = {}) {
   homeIs(kind);
   vi.mocked(api.usageAcross).mockResolvedValue(ways);
   vi.mocked(api.devices).mockResolvedValue(view);
@@ -92,9 +92,9 @@ describe("beside the switch", () => {
   it("stand the ways she can think, the devices and the friends, each saying in words how it is", async () => {
     await home(FULL);
     expect(named(group(WAYS))).toBe(
-      "What I can think with; Claude Max: Week 62% used, starts again Tuesday, 4 PM; Anthropic API key: $11 est.; ChatGPT Plus: Week 81% used, out Tue est., starts again Thursday, 9 AM; qwen3-coder-30b: no limit",
+      "What I can think with; Claude Max: Week 62% used, starts again Tuesday, 4 PM; ChatGPT Plus: Week 81% used, out Tue est., starts again Thursday, 9 AM; qwen3-coder-30b: no limit",
     );
-    expect(text(group(WAYS))).toContain("62% used$11 est.out Tue est.no limit");
+    expect(text(group(WAYS))).toContain("62% usedout Tue est.no limit+1");
     expect(named(group(DEVICES))).toBe("Your devices: Laptop: online, Phone: seen 30 min ago");
     await waitFor(() => expect(named(group(FRIENDS))).toBe("Friends: 2 friends are online"));
     expect(text(group(FRIENDS))).toBe("2");
@@ -108,11 +108,6 @@ describe("beside the switch", () => {
     expect(group(WAYS)).toBeNull();
   });
 
-  it.each(["near", "far"] as const)("they stand in the other home too: %s", async (kind) => {
-    await home({ ...FULL, kind });
-    expect([group(WAYS), group(DEVICES), group(FRIENDS)].every(Boolean)).toBe(true);
-  });
-
   it("they stand nowhere else, and nothing is read for them there", async () => {
     await home({ ...FULL, kind: "panels" });
     expect([group(WAYS), group(DEVICES), group(FRIENDS)]).toEqual([null, null, null]);
@@ -121,9 +116,12 @@ describe("beside the switch", () => {
     expect([api.usageAcross, api.friends, api.askFriends].map((f) => vi.mocked(f).mock.calls.length)).toEqual([0, 0, 0]);
   });
 
-  it("a way that only a computer has that is off is counted, and stands in the panel", async () => {
-    await home({ ways: across([plan(), gpt({ on: [there("Attic PC", { online: false })] })]) });
-    expect(text(group(WAYS))).toBe("62% used+1");
+  it("only those she thinks with stand there, and the others are counted; while there is none, the first she could go", async () => {
+    await home({ ways: across([plan({ on: [{ ...HERE, in_use: true }] }), gpt(), key(), local()]) });
+    expect(document.querySelectorAll(".lm-ways .lm-way")).toHaveLength(3);
+    expect(text(group(WAYS))).toMatch(/\+1$/);
+    act(() => useAround.setState({ ways: across([key(), plan()]) }));
+    expect(text(group(WAYS))).toMatch(/\+1$/);
   });
 
   it("many devices are one figure", async () => {
@@ -144,27 +142,40 @@ describe("beside the switch", () => {
 });
 
 describe("what she can think with", () => {
-  it("opens with every limit of every way, where she goes it, and what is not used", async () => {
+  const rows = () => [...document.querySelectorAll<HTMLElement>(".lm-wg__way")];
+  const said = (of: Element) => [...of.children].filter((x) => !x.classList.contains("lm-gone")).map(text).filter(Boolean);
+
+  it("opens with what is paid by the month beside what is paid by use, and all limits of the one she goes", async () => {
     await home(FULL);
     const panel = await open(WAYS);
-    const rows = panel.getAllByRole("row").map((r) => [...r.children].map(text));
-    expect(rows).toEqual([
-      ["", "time gone", "used", "starts again"],
-      ["Claude Maxin use here, also on Laptop"],
-      ["Session", "", "21%", "10:10 PM"],
-      ["Week", "", "62%", "Tuesday, 4 PM"],
-      ["Anthropic API key$11.40 of $20 est.on this computer"],
-      ["December", "", "57%", "Friday"],
-      ["ChatGPT Plusin use on Laptop, also here"],
-      ["Week", "", "81%", "Thursday, 9 AM"],
-      ["At this pace it runs out early: Tuesday, 9 AM (est.)."],
-      ["qwen3-coder-30bno limitin use on Studio PC"],
+    expect(panel.getAllByRole("heading", { level: 5 }).map(text)).toEqual(["Monthly subscriptions", "Paid API keys"]);
+    expect(rows().map(said)).toEqual([
+      ["Claude Max62%", "Session21%10:10 PMWeek62%Tuesday, 4 PM", "in use here, also on Laptop"],
+      ["ChatGPT Plus81%", "in use on Laptop, also here · starts again Thursday, 9 AM", "At this pace it runs out early: Tuesday, 9 AM (est.)."],
+      ["qwen3-coder-30bno limit", "in use on Studio PC"],
+      ["Anthropic API key$11.40 of $20 est.", "on this computer · starts again Friday"],
     ]);
     expect(panel.getByText("Attic PC is off. I don't know what it uses.")).toBeTruthy();
-    expect(panel.getByText("Not in use: OpenAI API key, Muse Code, Meta API key")).toBeTruthy();
+    expect(panel.getByText(/Not in use: OpenAI API key, Muse Code, Meta API key/)).toBeTruthy();
     expect(text(panel.getByRole("status"))).toContain("Read 6 min ago");
     await click(panel.getByRole("link", { name: "Engine and keys" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("holds five plans and five keys of one provider and one of each other, in groups, and in the bar only those in use", async () => {
+    await home({ ways: across(many()) });
+    expect([...document.querySelectorAll(".lm-ways .lm-way:not([data-off])")].map((x) => (x as HTMLElement).dataset.way)).toEqual(["plan:claude_code:0", "plan:codex", "key:anthropic:1"]);
+    expect(text(group(WAYS))).toMatch(/\+10$/);
+    const panel = await open(WAYS);
+    expect(rows()).toHaveLength(13);
+    expect([...document.querySelectorAll(".lm-wg__name")].map(text)).toEqual(["Claude plan5", "Anthropic API key5"]);
+    // the one she goes has its limits open; another shows them when it is pressed
+    const limits = () => rows().filter((r) => r.querySelector(".lm-wg__limits")).map((r) => text(r.querySelector("b")));
+    expect(limits()).toEqual(["Studio"]);
+    await click(panel.getByRole("button", { name: /Research/ }));
+    expect(limits()).toEqual(["Studio", "Research"]);
+    await click(panel.getByRole("button", { name: /Studio/ }));
+    expect(limits()).toEqual(["Research"]);
   });
 
   it("is read again when they ask, and says when it could not be", async () => {
@@ -195,7 +206,7 @@ describe("the devices and the friends", () => {
     ]);
     expect(panel.getByText("2 of 3 on")).toBeTruthy();
     await click(panel.getByRole("link", { name: "Connect a device" }));
-    await waitFor(() => expect(useMain.getState().route).toMatchObject({ view: "settings", item: "devices" }));
+    await waitFor(() => expect(useMain.getState().route).toMatchObject({ view: "devices" }));
   });
 
   it("the friends open with their names, those who are there first, and lead to what is shared with them", async () => {
@@ -227,8 +238,8 @@ describe("the devices and the friends", () => {
     await press("Escape");
     expect(document.activeElement).toBe(group(WAYS));
     await open(WAYS);
-    await press("4");
     await press("2");
+    await press("1");
     expect(usePop.getState().open).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -261,8 +272,9 @@ describe("the free trial", () => {
     vi.mocked(api.trial).mockResolvedValue(trialOf({ question: { n: 4, usd: 0.06 }, page: { n: 1, usd: 1.4 } }));
     await home({ ways: across([trialWay()]) });
     const it = await open(WAYS);
-    expect(it.getByText("$3.20 of $5 left")).toBeTruthy();
-    expect([...document.querySelector(".lm-wp__limit")!.children].map(text)).toEqual(["Used", "", "36%", "ends January 19"]);
+    expect(it.getByText(/\$3\.20 of \$5 left/)).toBeTruthy();
+    expect(text(document.querySelector(".lm-wg__used"))).toBe("36%");
+    expect(text(document.querySelector(".lm-wg__way > small"))).toContain("ends January 19");
     expect(await it.findByText("So far an answer took about $0.06 and a page about $1.40 (est.).")).toBeTruthy();
     expect(it.getByRole("link", { name: "How to go on" }).getAttribute("href")).toBe("#settings/engine");
     // "starts again" would be a promise: a gift does not

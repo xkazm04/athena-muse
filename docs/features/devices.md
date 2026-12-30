@@ -4,7 +4,7 @@ Built 2026-11-01. Decision: [ADR 0017](../adr/0017-devices-pair-over-a-private-o
 
 ## What it does
 
-`#settings/devices` is the Devices setting in Lumen's Settings ([lumen-settings.md](lumen-settings.md); the old shell's constellation is retired, 2026-12-22). Its panel words itself from one read of `GET /devices`: this computer's name and room, a mark per paired device and per waiting request, *Only this computer so far*, *N paired*, *N waiting for you*, or *Not read yet* when the daemon did not answer (never "nothing paired" for a failed read).
+The page is `#devices` ([the places](lumen-places.md)), the only one for devices since [ADR 0212](../adr/0212-home-is-two-pages-and-the-bar-lists-by-name.md); `#settings/devices` leads there. A device that is pressed has the page to itself: what it may do, room for work with the figures behind it, and what can be done with it. *Write to her there* writes to Athena on another computer, *The apps I offer* says what other computers may use of this one. A read that failed says so, never "nothing paired".
 
 Opened, it is one list and the steps to add a device:
 
@@ -22,7 +22,7 @@ A refused act is shown under the control that made it, in the daemon's words.
 - **Store.** `apps/desktop/src/lumen/settings/devices/store.ts` mirrors `GET /devices` and nothing more; every act (rename, beacon, pairing window, join, answer, revoke) is a request after which the list is read again, through the shared read discipline in `lib/mirror.ts` (one read at a time, an act's read supersedes the one out, an answer older than a newer read is dropped). It keeps when each request was first shown (`seenAt`) and which grants were unticked.
 - **Wire.** `lib/fleet.ts` has the shapes and the event follower; `lib/api.ts` the routes. The follower is an `EventSource` on `/devices/events` (not `/events`), shared by every holder; `pair.requested`, `peer.changed` and `pair.opened` nudge a read, and `pair.opened` also hands over the code and the phone's address, which the list never carries. The daemon ends a quiet stream every 15 s and the browser reconnects.
 - **What a hello says.** Paired computers look at each other every half a minute (`src/athena/peer/presence.py`). To a computer, never to a phone, the hello also carries what other parts put on it (`PeerHost.hello_to_pc`): the ways its Athena can think ([Plans and budgets](usage.md)) and the key it is known by to people. Its answer is handed to the parts that asked for it (`PresenceProbe.readers`), and each types it again.
-- **Components.** `lumen/settings/devices/`: `item.tsx` (the panel, the list and its rows), `pairing.tsx` (the steps; the step is read from the mirror every render, so a pending request for its own window *is* the Approve step and its leaving the list *is* Done), `apps.tsx` (offered apps), `vitals.tsx`, `MessageBox.tsx`, `SetupSection.tsx`, `QrSvg.tsx` with the in-tree encoder `qr.ts`, `words.ts`, `devices.css` (tokens only); words in `lumen/locale/en.settings.devices.ts`.
+- **Components.** The page is `lumen/places/devices/`. What it shares with the cards on every page is in `lumen/settings/devices/`: `pairing.ts` (the times and codes of the steps), `parts.tsx` (the card of a waiting request), `apps.tsx` (offered apps), `vitals.ts` (the figures), `MessageBox.tsx`, `work.tsx`, `QrSvg.tsx` with the in-tree encoder `qr.ts`, `words.ts`, `devices.css` (tokens only); words in `lumen/locale/en.settings.devices.ts` and `en.devices.ts`.
 
 ## Connect two of your own computers
 
@@ -37,7 +37,7 @@ One request connects two computers that are signed in to the same Tailscale acco
 
 Tests: `tests/test_peer_connect.py` (every order of events over two loopback hosts, and what a caller may not do), `tests/test_peer_account.py`.
 
-- **In the window.** Connect your other computer comes first in Settings > Devices and on the Devices page: one button, each state in its own words, *Stop asking* while it asks, the steps with a code folded below. A waiting request shows as one card on every page, the first meeting too, unless the page shows it itself. Approve wakes 1.5 s after the card appears or the person comes back to the window. While they are away, Windows tells each request once, by name only, if `notices` is on. *Check the connection* says line by line what works.
+- **In the window.** Connect your other computer comes first on the Devices page: one button, each state in its own words, *Stop asking* while it asks, the steps with a code folded below. A waiting request shows as one card on every page, the first meeting too, unless the page shows it itself. Approve wakes 1.5 s after the card appears or the person comes back to the window. While they are away, Windows tells each request once, by name only, if `notices` is on. *Check the connection* says line by line what works.
 - **From Claude Code.** The skill `/connect`, the command `athena-devices` and five tools for connected apps ask, wait and check, and never approve ([Connected apps](connected-apps.md), [ADR 0202](../adr/0202-an-app-may-ask-to-connect-and-never-approve.md)).
 
 ## Verified
@@ -45,7 +45,7 @@ Tests: `tests/test_peer_connect.py` (every order of events over two loopback hos
 - `scripts/devices_seam.py`: two real daemons over the real Tailscale client on one computer, driven by the command line and the window's own routes: connect and check, both asking at once, the other one ended while its card waits, a decline. 2026-12-30: 10 of 10; both see each other 5.9 s after asking, with nobody slow.
 
 - `lumen/settings/devices/store.test.ts`: the arm delay, grants narrowing, nothing-ticked refused, `stampSeen`, `sentenceOf`, request ordering (revoke then read; a stale read dropped), `pair.opened`.
-- `lumen/settings/devices/devices.test.tsx`: the panel's standing and words, every state of the list, the details and both pairing paths from fixtures, the driven flows (approve to Done, a refused rename or join keeping what was typed, Escape folding the steps, then leaving the setting), no claim in any title or label, and that the dropped parts are absent. `qr.test.ts`: the encoder against matrices pinned from two independent encoders. `apps.test.tsx`, `vitals.test.tsx`, `messagebox.test.tsx`, `setup.test.tsx`, `conversation.test.ts`.
+- `lumen/places/devices/place.test.tsx`: the page alone, with devices and while one is added; what stands in place of the facts (the check, writing to her there, the apps). `pairing.test.ts`, `vitals.test.ts`. `qr.test.ts`: the encoder against matrices pinned from two independent encoders. `apps.test.tsx`, `work.test.tsx`, `conversation.test.ts`.
 - Driven in Chromium against a scripted daemon at four sizes in Lumen and Pearl (this computer alone; see [lumen-settings.md](lumen-settings.md)). Pairing a second device was not walked.
 
 ## Memory

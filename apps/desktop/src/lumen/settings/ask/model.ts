@@ -30,7 +30,6 @@ export const GROUP_OF: Record<Item, Group> = {
   voice: "manner",
   accounts: "reach",
   links: "reach",
-  devices: "reach",
   people: "reach",
   lab: "work",
   look: "look",

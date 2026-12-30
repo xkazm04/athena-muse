@@ -96,11 +96,11 @@ export function here(now: number = Date.now()): void {
   if (now - noted >= NOTES_MS) note();
 }
 
-/** Half a day: so much the dial shows. */
-const DIAL_MS = 12 * 3_600_000;
+/** So much is read at least, however shortly ago they were here. */
+const LEAST_MS = 12 * 3_600_000;
 let asked = 0;
 
-/** Reads everything: what happened since they were last here, and half a day at least, because the dial shows so much. */
+/** Reads everything: what happened since they were last here, and half a day at least. */
 export async function loadHome(): Promise<void> {
   const mine = ++asked;
   if (!useHome.getState().view) useHome.setState({ load: "loading" });
@@ -108,7 +108,7 @@ export async function loadHome(): Promise<void> {
   const { seen } = useHome.getState();
   const iso = (at: number) => new Date(at).toISOString();
   try {
-    const view = await api.home(iso(Math.min(seen ?? now, now - DIAL_MS)), seen === null ? undefined : iso(seen));
+    const view = await api.home(iso(Math.min(seen ?? now, now - LEAST_MS)), seen === null ? undefined : iso(seen));
     if (mine !== asked) return;
     useHome.setState({ view, load: "ready", problem: "" });
     // the corner reads it too, for what waits, and the page of panels tells none of it

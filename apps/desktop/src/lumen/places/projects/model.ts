@@ -4,7 +4,6 @@
 
 import type { HomeView, ReadingStep, SpaceSummary, Turn } from "../../../lib/contract";
 import { usedAt } from "../../../main/store";
-import { ASLEEP } from "../../home/ridge";
 
 /** What a project asks for by itself: it waits on the person, it moves, nobody touched it for four weeks, or it is over. */
 export type Life = "waits" | "moves" | "asleep" | "over";
@@ -45,6 +44,8 @@ export function nameParts(name: string): [name: string, mark: string] {
   return m ? [m[1]!, m[2]!] : [name, ""];
 }
 
+/** Four weeks. */
+const ASLEEP = 28 * 86_400_000;
 /** What waits comes first, whatever the phase; a project nobody used for ASLEEP, with nothing new in it, sleeps. */
 export function lifeOf(space: SpaceSummary, now: number, going = false): Life {
   if (space.pending?.total) return "waits";

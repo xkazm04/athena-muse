@@ -77,6 +77,17 @@ export const local = (over: Partial<UsageWay> = {}): UsageWay => ({
   ...over,
 });
 
+/** Five plans and five keys of Anthropic, and one of each other: as much as the panel has to hold. */
+export const many = (): UsageWay[] => [
+  ...["Studio", "Agency", "Personal", "Research", "Reserve"].map((name, i) =>
+    plan({ id: `plan:claude_code:${i}`, name, plan: i < 2 ? "max" : "pro", on: [{ ...HERE, in_use: i === 0, ...(i === 0 ? { model: "claude-opus-5-5" } : {}) }], room: i === 3 ? "low" : "ok", windows: [session({ used_pct: 12 + i * 9 }), week({ used_pct: 91 - i * 13 })], first: i % 2 ? "session" : "week" }),
+  ),
+  gpt(),
+  plan({ id: "plan:muse_code", engine: "muse_code", provider: "meta", plan: undefined, on: [HERE], windows: [week({ used_pct: 8 })], first: "week" }),
+  ...["Shop", "Bakery", "Game", "Letters", "Tests"].map((name, i) => key({ id: `key:anthropic:${i}`, name, on: [{ ...HERE, in_use: i === 1 }] }, { spent_usd: 2.2 + i * 3.1, used_pct: 11 + i * 15 })),
+  key({ id: "key:openai", engine: "openai_api", provider: "openai" }, { spent_usd: 3.8, budget_usd: undefined, used_pct: undefined }),
+];
+
 export const across = (ways: UsageWay[], silent: UsageOn[] = []): UsageAcross => ({ ways, silent });
 
 export const pc = (name: string, over: Partial<PeerView> = {}): PeerView => ({

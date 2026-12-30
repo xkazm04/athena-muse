@@ -90,7 +90,7 @@ const isPhase = (v: string | undefined): v is Phase => v !== undefined && LUMEN_
 /** An address kept from an older shell that now names another place: the window writes the new one in its
  *  stead (`#stage/new` becomes `#start`, `#chores` becomes `#projects`, `#projects/core` becomes `#athena/you`).
  *  A twin's own old address waits for its project to be found (twins/TwinStage.tsx). */
-export const isRedirected = (hash: string): boolean => /^#\/?(stage|chores|twins|twin\/new|twin(?=\/?$)|projects\/core|projects\/[^/]+\/memory|athena\/(p\d+|costs|waiting|report))(\/|$)/.test(hash);
+export const isRedirected = (hash: string): boolean => /^#\/?(stage|chores|twins|settings\/devices|twin\/new|twin(?=\/?$)|projects\/core|projects\/[^/]+\/memory|athena\/(p\d+|costs|waiting|report))(\/|$)/.test(hash);
 
 /** `id` is a space id or CORE (""). */
 export function parseHash(hash: string): Route {
@@ -104,6 +104,7 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "devices") return { view: "devices" };
   if (parts[0] === "monitoring") return { view: "monitoring" };
   if (parts[0] === "make") return isMakingOpen() ? { view: "making", like: parts[1] ?? null } : { view: "home" };
+  if (parts[0] === "settings" && parts[1] === "devices") return { view: "devices" };
   if (parts[0] === "settings") return { view: "settings", item: parts[1] ?? null };
   if (parts[0] === "lumen") return { view: "lumen", id: null, phase: null };
   if (parts[0] === "p") return { view: "lumen", id: parts[1] ?? null, phase: parts[1] && isPhase(parts[2]) ? parts[2] : null };

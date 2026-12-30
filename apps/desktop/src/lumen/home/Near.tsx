@@ -1,6 +1,5 @@
-// One thing (ADR 0117): as near to her as in the first meeting, and one thing at a time that needs the person, the
-// most urgent first. What kind of thing it is rises out of the lines beside her (emblems.ts), its own words stand on
-// the line, what can be done about it is under it. The things that wait are the amber beads on the line. A thing that
+// One thing (ADRs 0117, 0212): as near to her as in the first meeting, and one thing at a time that needs the person, the
+// most urgent first. Its own words stand on the line, what can be done about it is under it. The things that wait are the amber beads on the line. A thing that
 // is settled runs along the line to her; what is put off waits at the end of the row.
 
 import "./home.css";
@@ -14,10 +13,8 @@ import { runTurn } from "../shell/turn";
 import { useSheet } from "../shell/state";
 import { answerThing, answerWord, undoActed, useActed } from "./act";
 import { distanceKey } from "./Distance";
-import { emblemSheet } from "./emblems";
-import { useHomeKind } from "./kind";
 import { isMany, isOfMany, openMoment, openPlace, openThing, placeName, restOf, type Thing } from "./model";
-import { reliefFor } from "./poses";
+import { WORDS_AT } from "./poses";
 import { loadHome } from "./store";
 import type { HomeProps } from "./types";
 import { deedOf, leadOf, nameOf, sinceOf, titleOf, whenOf } from "./words";
@@ -32,12 +29,12 @@ const LONG_ANSWERS = { one: 44, all: 110 };
 const lineOf = (x: Thing) => (x.kind === "day" || x.kind === "behind" ? [x.kind, x.space_id, x.when].join(":") : x.key);
 const areLong = (options: readonly HomeOption[]) => options.some((o) => o.label.length > LONG_ANSWERS.one) || options.reduce((n, o) => n + o.label.length, 0) > LONG_ANSWERS.all;
 
-export function Near({ view, places, things, finds, moments, now, w, h, pose, mirror }: HomeProps) {
+export function Near({ view, places, things, finds, moments, now, w, pose, mirror }: HomeProps) {
   const her = useHer((s) => s.her);
   const there = useHer((s) => s.seen === "home");
   const sheet = useSheet((s) => s.open);
   const [later, setLater] = useState<readonly string[]>([]);
-  const [chosen, setChosen] = useState<string | null>(() => useHomeKind.getState().thing);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [done, setDone] = useState<readonly string[]>([]);
   const { told, taken, answer } = useAnswers();
 
@@ -83,20 +80,13 @@ export function Near({ view, places, things, finds, moments, now, w, h, pose, mi
     if (her && there) her.stage.to({ ringA: settled ? 1 : 0, prog: settled ? settled / (settled + total) : 0 }, 1.6);
   }, [her, there, settled, total, pose]);
 
-  const picture = thing ? thing.kind : "calm";
-  const place = useMemo(() => reliefFor(w, h), [w, h]);
+  // she looks at what is said, and then at whom she says it to
   useEffect(() => {
     if (!her || !there) return;
-    her.engrave(emblemSheet(picture), place);
-    // she looks at what she shows, and then at whom she shows it to
-    her.look([w * place.rx, h * place.ry]);
+    her.look([w * WORDS_AT, pose.ly]);
     const back = setTimeout(() => her.look("you"), 1500);
     return () => clearTimeout(back);
-  }, [her, there, picture, place, w, h, thing?.key]);
-  useEffect(() => {
-    if (!her) return;
-    return () => her.engrave(null);
-  }, [her]);
+  }, [her, there, w, pose, thing?.key]);
 
   const go = useCallback(
     (by: 1 | -1) => {
@@ -140,7 +130,7 @@ export function Near({ view, places, things, finds, moments, now, w, h, pose, mi
   // something with a date before one more look at a page
   const coming = moments.filter((m) => m.when === "comes" && m.kind !== "forgets");
   const next = coming.find((m) => m.kind !== "looks") ?? coming[0];
-  const middle = { "--lm-near-x": `${(place.rx * 100).toFixed(2)}%`, "--lm-near-w": `${Math.round(w * 0.5)}px` } as CSSProperties;
+  const middle = { "--lm-near-x": `${WORDS_AT * 100}%`, "--lm-near-w": `${Math.round(w * 0.5)}px` } as CSSProperties;
 
   return (
     <section className="lm-near" style={middle} aria-label={t("home.waits")}>

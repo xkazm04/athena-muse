@@ -73,7 +73,7 @@
 }
 
 /* in the panel under the bar it belongs to its way, and stands under its name */
-[data-lumen] .lm-wp__trial > td {
+[data-lumen] .lm-wp__trial {
   padding-block: 2px 4px;
   padding-inline-start: 24px;
   font-size: var(--lm-fs-label);
@@ -81,18 +81,18 @@
   color: var(--lm-ink3);
 }
 
-[data-lumen] .lm-wp__trial > td > p {
+[data-lumen] .lm-wp__trial > p {
   margin: 0 0 3px;
 }
 
-[data-lumen] .lm-wp__trial > td > a {
+[data-lumen] .lm-wp__trial > a {
   color: var(--lm-ink2);
   text-decoration: underline;
   text-decoration-color: var(--lm-line2);
   text-underline-offset: 0.25em;
 }
 
-[data-lumen] .lm-wp__trial > td > a:hover {
+[data-lumen] .lm-wp__trial > a:hover {
   color: var(--lm-ink);
   text-decoration-color: currentColor;
 }

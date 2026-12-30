@@ -135,7 +135,7 @@ describe("she in the whole window", () => {
     vi.mocked(api.conversation).mockResolvedValue([]);
     vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
     resetShell();
-    homeIs("day");
+    homeIs("near");
     await openShell("#setup");
     await comes();
     expect(all()).toHaveLength(0);

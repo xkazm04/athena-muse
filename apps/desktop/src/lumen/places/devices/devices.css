@@ -599,6 +599,18 @@
   color: var(--lm-mt-ink);
 }
 
+/* what was asked for in place of the facts is as long as it is, and goes on inside */
+[data-lumen] .lm-dl-instead {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  max-block-size: 46vh;
+  padding-inline-end: 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-line2) transparent;
+}
+
 [data-lumen] .lm-dl-acts {
   display: grid;
   gap: 10px;

@@ -16,8 +16,8 @@ export const shell = {
   "window.restore": "العودة إلى الحجم السابق",
   "window.close": "إغلاق",
   "bar.projects": "مشاريعك",
-  "bar.more": { zero: "لا مزيد", one: "مشروع آخر", two: "مشروعان آخران", few: "{n} أخرى", many: "{n} أخرى", other: "{n} أخرى" },
-  "bar.more.label": "مشاريع أخرى",
+  "bar.projects.at": "المشروع: {name}. اختر غيره",
+  "bar.projects.pick": "اختر مشروعًا",
   "bar.clock": "{day} · {time}",
   "project.delivered": "تم التسليم",
   "project.closed": "مغلق",
@@ -61,7 +61,6 @@ export const shell = {
 
   // the pages beside the projects
   "pages.head": "الصفحات",
-  "pages.sub": "الصفحات إلى جانب مشاريعك: ما تحفظه Athena، وما تستطيع القيام به، وكيف ضُبطت.",
   "pages.beside": "الأجهزة والإعدادات",
   "pages.beside.line": "أجهزتك والإعدادات، ولكلٍّ منها صفحته.",
   "pages.setup": "التهيئة",

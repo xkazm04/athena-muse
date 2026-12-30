@@ -63,7 +63,7 @@ describe("before it is on another computer", () => {
     await open();
     expect(box().textContent).toContain("No other computer of yours is connected.");
     await press("Connect one");
-    expect(useMain.getState().route).toEqual({ view: "settings", item: "devices" });
+    expect(useMain.getState().route).toEqual({ view: "devices" });
   });
 
   it("is not there for a daemon that does not know it, and the page stands", async () => {

@@ -200,7 +200,7 @@ export function HomePanels() {
     body: (
       <div className="lm-pl-stack">
         <div className="lm-pl-actions">
-          <Go to={{ view: "settings", item: "devices" }} label={t("pages.devices")} />
+          <Go to={{ view: "devices" }} label={t("pages.devices")} />
           <Go to={{ view: "settings", item: null }} label={t("pages.settings")} />
         </div>
         <ClampLine text={t("pages.beside.line")} />

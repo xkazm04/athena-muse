@@ -421,7 +421,7 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             pg = page(ctx)
             pg.goto(f"{app_url(page_port)}/{q}#{hash_}")
             pg.wait_for_selector(f'[data-lumen][data-stage="{stage}"]', timeout=30000)
-            if stage == "athena":
+            if stage in ("athena", "devices"):
                 pg.wait_for_function("() => !document.querySelector('[aria-busy=\"true\"]')", timeout=30000)
             elif stage != "build":
                 pg.wait_for_selector("[data-lm-panel]", timeout=30000)
@@ -431,7 +431,7 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             shot(pg, name, settle_ms)
             ctx.close()
 
-        attempt("13-devices", lambda n: lumen("settings/devices", "settings", n))
+        attempt("13-devices", lambda n: lumen("devices", "devices", n))
 
         # the Laptop that asks to be let in is the devices' picture: here it would lie over the page
         def let_go(pg: Any) -> None:

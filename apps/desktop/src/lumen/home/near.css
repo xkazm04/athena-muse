@@ -1,5 +1,5 @@
-/* One thing (Near.tsx, ADR 0117): the picture of it stands out of the lines beside her, its words on the line, what
- * can be done under it, and all that waits as beads on the line. */
+/* One thing (Near.tsx, ADRs 0117, 0212): its words on the line beside her, what can be done under it, and all that waits
+ * as beads on the line. */
 
 [data-lumen] .lm-near {
   position: absolute;
@@ -30,7 +30,7 @@
   text-shadow: var(--lm-home-halo);
 }
 
-/* what she shows stands to the right of her, whichever way the page is read */
+/* it stands to the right of her, whichever way the page is read */
 [data-lumen] :is(.lm-near__say, .lm-beads, .lm-near__do):dir(ltr) {
   inset-inline-start: var(--lm-near-x);
 }
