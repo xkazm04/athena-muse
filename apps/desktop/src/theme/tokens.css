@@ -1,7 +1,6 @@
 /* Loop Tide - tokens.
  *
- * Meta's mark is a loop with no start or end. Here it is never drawn as a shape: it is one
- * arc of light that runs the rim of her window (coat.css).
+ * The older pieces' colours and sizes. What a person sees is Lumen's (lumen/theme).
  *
  * Dark is the default. [data-theme="light"] forces light, [data-theme="dark"] forces dark, and with
  * neither set the page follows the system. The light block therefore appears twice (explicit, and
@@ -45,35 +44,9 @@
   --focus: #8cc4ff;
   --shadow-1: 0 1px 2px rgba(0, 4, 20, 0.45);
 
-  /* the loop's light */
-  --lt-arc: #6fb6ff;
-  --lt-arc-hot: #e6f2ff;
-  --lt-arc-dim: rgba(0, 100, 224, 0.55);
-  --lt-rim: rgba(255, 255, 255, 0.07);
-
-  /* her window: cobalt glass */
   --faint: #93acd8;
-  --glass: radial-gradient(130% 90% at 15% 0%, #15377a 0%, #0c1d48 40%, #060e26 100%);
-  --glass-solid: #0c1d48;
-  --edge: rgba(90, 160, 255, 0.24);
   --recess: rgba(2, 6, 20, 0.52);
-  --raised: rgba(20, 42, 96, 0.74);
   --wash: rgba(74, 163, 255, 0.09);
-  --coat-shadow: 0 22px 48px rgba(0, 6, 28, 0.62), 0 2px 6px rgba(0, 4, 18, 0.45);
-
-  /* the seal */
-  --seal-dome-a: #1a5fd0;
-  --seal-dome-b: #071a48;
-  --seal-glow: rgba(0, 128, 251, 0.42);
-  --seal-gleam: rgba(255, 255, 255, 0.42);
-  --seal-mark: #f0f6ff;
-  --seal-orb-core: #66b6ff;
-  --seal-orb-edge: #0064e0;
-
-  /* the light at the top of the book's right page */
-  --depth-0: color-mix(in srgb, var(--primary) 16%, var(--background));
-  /* the book's gutter (ADR 0024): the shade where its two pages meet */
-  --gutter-shade: color-mix(in srgb, black 34%, transparent);
 }
 
 [data-theme="light"] {
@@ -107,27 +80,9 @@
   --focus: #0064e0;
   --shadow-1: 0 1px 2px rgba(10, 30, 80, 0.12);
 
-  --lt-arc: #0a7cff;
-  --lt-arc-hot: #7fc0ff;
-  --lt-arc-dim: rgba(0, 100, 224, 0.35);
-  --lt-rim: rgba(255, 255, 255, 0.9);
-
   --faint: #4a5d82;
-  --glass: radial-gradient(130% 90% at 15% 0%, #ffffff 0%, #eef4fd 44%, #dde8f9 100%);
-  --glass-solid: #eaf1fc;
-  --edge: rgba(0, 100, 224, 0.3);
   --recess: rgba(10, 30, 80, 0.05);
-  --raised: rgba(255, 255, 255, 0.86);
   --wash: rgba(0, 100, 224, 0.07);
-  --coat-shadow: 0 16px 34px rgba(10, 40, 110, 0.22), 0 2px 5px rgba(10, 40, 110, 0.16);
-
-  --seal-dome-a: #2a7cf0;
-  --seal-dome-b: #0a3f9e;
-  --seal-glow: rgba(0, 100, 224, 0.26);
-
-  /* the light at the top of the book's right page */
-  --depth-0: color-mix(in srgb, var(--primary) 16%, var(--background));
-  --gutter-shade: color-mix(in srgb, #0a1e50 16%, transparent);
 }
 
 @media (prefers-color-scheme: light) {
@@ -162,36 +117,16 @@
     --focus: #0064e0;
     --shadow-1: 0 1px 2px rgba(10, 30, 80, 0.12);
 
-    --lt-arc: #0a7cff;
-    --lt-arc-hot: #7fc0ff;
-    --lt-arc-dim: rgba(0, 100, 224, 0.35);
-    --lt-rim: rgba(255, 255, 255, 0.9);
-
     --faint: #4a5d82;
-    --glass: radial-gradient(130% 90% at 15% 0%, #ffffff 0%, #eef4fd 44%, #dde8f9 100%);
-    --glass-solid: #eaf1fc;
-    --edge: rgba(0, 100, 224, 0.3);
     --recess: rgba(10, 30, 80, 0.05);
-    --raised: rgba(255, 255, 255, 0.86);
     --wash: rgba(0, 100, 224, 0.07);
-    --coat-shadow: 0 16px 34px rgba(10, 40, 110, 0.22), 0 2px 5px rgba(10, 40, 110, 0.16);
-
-    --seal-dome-a: #2a7cf0;
-    --seal-dome-b: #0a3f9e;
-    --seal-glow: rgba(0, 100, 224, 0.26);
-
-    /* the light at the top of the book's right page */
-    --depth-0: color-mix(in srgb, var(--primary) 16%, var(--background));
-    --gutter-shade: color-mix(in srgb, #0a1e50 16%, transparent);
   }
 }
 
 /* Scale tokens: the same in both themes. 12 px is the smallest type size that exists. */
 :root {
-  /* the variant's faces (ADR 0016): the system face for every word in the main window, Outfit only for
-   * the display lines of her window */
+  /* the system's face (ADR 0016) */
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --font-display: "Outfit", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 
   --fs-xs: 12px;
@@ -225,34 +160,19 @@
   --r-md: 10px;
   --r-lg: 16px;
   --r-pill: 999px;
-  /* what each radius is for: 6 px for what you press or type in, 10 px for a card, 16 px for her
-   * window's coat; a pill for what reads as one word (tabs, chips, her answers) */
+  /* what each radius is for: 6 px for what you press or type in, 10 px for a card, a pill for what reads as one word (tabs, chips, her answers) */
   --r-interactive: var(--r-sm);
   --r-card: var(--r-md);
-  --r-coat: var(--r-lg);
 
   --ease-settle: cubic-bezier(0.22, 0.8, 0.3, 1);
   --dur-fast: 120ms;
   --dur-base: 220ms;
 
-  /* The book (ADR 0024, The Spread): what it added to Loop Tide. Its two pages, the reading sizes of
-   * a page, and the moves of a turned page; each move has a still form (calm, reduced motion). */
-  --page-l: color-mix(in srgb, var(--recessed) 55%, var(--card-bg));
-  --page-r: radial-gradient(120% 95% at 35% 0%, var(--depth-0), var(--card-bg) 72%);
-  /* what you asked, as the left page's title; it grows with the window */
-  --fs-ask: clamp(calc(24px + var(--fs-grow)), calc(2.5vw + var(--fs-grow)), calc(34px + var(--fs-grow)));
   /* her answer at a reading measure, and a heading inside it */
   --fs-read: calc(17px + var(--fs-grow));
   --fs-read-head: calc(22px + var(--fs-grow));
   /* a short answer, set large */
-  --fs-answer: clamp(calc(22px + var(--fs-grow)), calc(2.2vw + var(--fs-grow)), calc(30px + var(--fs-grow)));
-  /* at her window's width the two grow no further */
-  --fs-ask-folded: calc(24px + var(--fs-grow));
   --fs-answer-folded: calc(21px + var(--fs-grow));
-  --dur-turn: 480ms;
-  --dur-page: 380ms;
-  --dur-rise: 520ms;
-  --dur-pulse: 1.4s;
 }
 
 /* Motion that says nothing (a drift, an orbit at rest) plays by this, and stops while the window is not

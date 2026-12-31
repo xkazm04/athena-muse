@@ -1,9 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Card, SpaceSummary } from "../lib/contract";
+import type { Card } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
 import { CardView } from "./CardView";
-import { ProjectPill } from "./ProjectPill";
 import { StatStrip } from "./StatStrip";
 
 afterEach(cleanup);
@@ -17,10 +16,6 @@ const card: Card = {
   state: "waiting",
   created: "2026-10-26T12:00:00Z",
 };
-
-const space = (id: string, name: string): SpaceSummary => ({
-  id, name, brief: "", apps: [], hue: 210, created: "", updated: "", counts: { episodes: 0, facts: 0 },
-});
 
 describe("CardView", () => {
   it("signs once and reports the resolved card", async () => {
@@ -161,22 +156,6 @@ describe("CardView on a twin's message on a web channel", () => {
     fireEvent.change(field, { target: { value: " Loved Tidepool. Could we feature it on Friday? " } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign your words" })));
     expect(onDecide).toHaveBeenCalledWith("approve", { text: "Loved Tidepool. Could we feature it on Friday?" });
-  });
-});
-
-describe("ProjectPill", () => {
-  it("names the active project and switches through the menu", () => {
-    const onSelect = vi.fn();
-    render(<ProjectPill spaces={[space("spc_1", "Taxes"), space("spc_2", "Garden")]} activeId="spc_1" onSelect={onSelect} />);
-    fireEvent.click(screen.getByRole("button", { name: /Taxes/ }));
-    fireEvent.click(screen.getByRole("menuitemradio", { name: /Garden/ }));
-    expect(onSelect).toHaveBeenCalledWith("spc_2");
-  });
-
-  it("reads Core when no project is active and says when a switch waits", () => {
-    render(<ProjectPill spaces={[space("spc_1", "Taxes")]} activeId="" pendingId="spc_1" onSelect={vi.fn()} />);
-    expect(screen.getByText("Core")).toBeTruthy();
-    expect(screen.getByText("switches after this reply")).toBeTruthy();
   });
 });
 

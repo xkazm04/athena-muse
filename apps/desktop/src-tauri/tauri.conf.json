@@ -30,16 +30,17 @@
         "create": false,
         "title": "Athena",
         "url": "athena.html",
-        "width": 400,
-        "height": 620,
-        "minWidth": 340,
-        "minHeight": 420,
+        "width": 688,
+        "height": 112,
         "alwaysOnTop": true,
         "decorations": false,
         "transparent": true,
+        "shadow": false,
         "visible": false,
         "skipTaskbar": true,
-        "resizable": true
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false
       }
     ],
     "security": {

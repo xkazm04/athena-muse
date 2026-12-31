@@ -82,7 +82,7 @@ describe("finding by everyday words", () => {
   const extra = ["engine", "keys", "others", "manner", "speak", "hear", "people", "reply", "form", "retention"];
   const own = (words: Record<string, unknown>): Control[] => [
     ...extra.map((id) => control(id, { title: String(words[`settings.t.${id}`]), words: String(words[`settings.f.${id}`]) })),
-    ...["local", "type_scale", "palette", "theme", "locale", "motion", "effects", "links", "export", "erase", "devices", "spend", "costs"].map((id) => control(id, { words: String(words[`settings.f.${id}`]) })),
+    ...["local", "type_scale", "palette", "locale", "motion", "effects", "links", "export", "erase", "devices", "spend", "costs"].map((id) => control(id, { words: String(words[`settings.f.${id}`]) })),
     ...["gmail", "outlook", "notion", "slack"].map((id) => control(`account.${id}`, { title: id, words: String(words[`settings.f.account.${id}`]) })),
     ...[...PLACE.keys()].map((id) => control(id, { title: String(words[`settings.s.${id}`]), words: String(words[`settings.f.${id}`] ?? "") })),
   ];

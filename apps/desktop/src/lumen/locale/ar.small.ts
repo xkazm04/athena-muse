@@ -16,5 +16,12 @@ export const small: Record<keyof typeof en, string> = {
   "small.keys.off": "بلا اختصار",
   "small.keys.open": "فتحها الآن",
 
+  "small.title": "Athena مصغّرة",
+  "small.say": "قل أي شيء",
+  "small.open": "افتح في النافذة",
+  "small.shown": "أرفقت بها أرقامًا، وتجدها في النافذة.",
+  "small.unmet": "لم تتعارفا بعد. يبدأ ذلك في النافذة.",
+  "small.meet": "تعرّف إلى Athena",
+  "small.command": "تُضاف المفاتيح وتُزال في النافذة الرئيسية.",
   "small.look": "انظر إليه",
 };

@@ -62,6 +62,7 @@ pub fn run() {
             links::open_link,
             small::toggle_athena,
             small::open_in_main,
+            small::small_height,
             small::small_shortcut,
             small::choose_small_shortcut,
             browser::browser_reply,
@@ -72,6 +73,9 @@ pub fn run() {
             folders::pick_folder
         ])
         .on_window_event(|window, event| {
+            if let (WindowEvent::Focused(is), small::LABEL) = (event, window.label()) {
+                small::focused(*is);
+            }
             if let WindowEvent::Destroyed = event {
                 browser::forget(window.app_handle(), window.label());
             }
@@ -230,7 +234,9 @@ mod tests {
         for command in ["tray_words", "window_closing", "daemon_retry", "page_walls", "page_walls_heard", "pick_folder", "small_shortcut", "choose_small_shortcut"] {
             assert_eq!(granted_to(command), ["main"], "{command}");
         }
-        assert_eq!(granted_to("open_in_main"), ["athena"], "only her small window leads to the main one");
+        for command in ["open_in_main", "small_height"] {
+            assert_eq!(granted_to(command), ["athena"], "{command} is her small window's alone");
+        }
         for command in handled() {
             let on_pages = granted_to(command).iter().any(|w| w.starts_with("page"));
             assert_eq!(on_pages, command == "browser_reply", "{command}");

@@ -372,7 +372,7 @@ and the stored choice is shown again.
   simulated, set by `ATHENA_ENGINE` or blocked there, a chosen engine that cannot run with no stand-in,
   a signed-out plan), `ui/look.test.ts` (the attributes, large sizes checked
   against `tokens.css`, the calm rule), the main window painting the stored look at boot and a look
-  changed elsewhere (`main/App.test.tsx`), her window wearing the look (`athena/App.test.tsx`), and the
+  changed elsewhere (`main/App.test.tsx`), and the
   three API paths (`lib/api.test.ts`).
 - Not yet seen in a running Tauri window; the gates above are the evidence.
 

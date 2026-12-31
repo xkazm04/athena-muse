@@ -7,7 +7,7 @@ import * as api from "../../../lib/api";
 import { TIDY_CALLS_A_DAY, type Connection, type Look, type UsageSetting } from "../../../lib/contract";
 import { openExternal, toggleAthena } from "../../../lib/windows";
 import { isClosed, useMain } from "../../../main/store";
-import { applyLook, DEFAULT_LOOK, EFFECTS_CHOICES, MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES } from "../../../ui/look";
+import { applyLook, DEFAULT_LOOK, EFFECTS_CHOICES, MOTION_CHOICES, TYPE_SCALES } from "../../../ui/look";
 import { useEveryone, useStand, whyNot } from "../../athenas/known";
 import { useByClock, useKept } from "../../avatar/now";
 import { WhoElse } from "../../consult/WhoElse";
@@ -139,7 +139,7 @@ function useLook(): Control[] {
       way: { kind: "choice", value, options, set },
     });
     // each choice's words are named for it, so one that is added to the look is here as soon as it has words
-    const row = (id: "type_scale" | "theme" | "motion" | "effects", part: "scale" | "theme" | "motion" | "effects", title: MessageKey, choices: readonly string[]) =>
+    const row = (id: "type_scale" | "motion" | "effects", part: "scale" | "motion" | "effects", title: MessageKey, choices: readonly string[]) =>
       of(
         id,
         t(title),
@@ -179,7 +179,6 @@ function useLook(): Control[] {
         REPLY_PLACEMENTS.map((v) => ({ value: v, label: t(REPLY[v]), hint: maybe(`replies.${v}.sub`) })),
         async (v) => useLocalPrefs.getState().set("reply", v as ReplyPlacement),
       ),
-      row("theme", "theme", "settings.t.theme", THEME_CHOICES),
       {
         id: "form",
         group: "look",

@@ -9,7 +9,7 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Manager, State, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, State, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 use crate::tray;
@@ -143,9 +143,54 @@ pub fn choose_small_shortcut(app: AppHandle, chord: State<'_, SharedChord>, keys
 /// Held while the window is looked for and made, so two calls at once make one.
 static SUMMONING: Mutex<()> = Mutex::new(());
 
+/// How wide its window is, as `tauri.conf.json` makes it: the line, and the room its shadow falls in.
+const WIDTH: f64 = 688.0;
+/// Its upper edge stands so far down the screen.
+const DOWN: f64 = 0.2;
+/// It never takes more of the screen than this, whatever it has to say.
+const MOST: f64 = 0.5;
+
+/// Where its upper left corner goes on a screen whose free part begins at `at` and is `size` large, in the screen's own pixels.
+fn corner(at: (i32, i32), size: (u32, u32), scale: f64) -> (i32, i32) {
+    let left = (f64::from(size.0) - WIDTH * scale) / 2.0;
+    (at.0 + left.max(0.0) as i32, at.1 + (f64::from(size.1) * DOWN) as i32)
+}
+
+/// The screen the pointer is on: that is the one the person looks at.
+fn looked_at(app: &AppHandle) -> Option<Monitor> {
+    let at = app.cursor_position().ok()?;
+    app.monitor_from_point(at.x, at.y).ok().flatten().or_else(|| app.primary_monitor().ok().flatten())
+}
+
+/// The person works in it. Told by the window itself: what the system answers when asked is about the frame around its page.
+static WORKED_IN: AtomicBool = AtomicBool::new(false);
+
+pub fn focused(is: bool) {
+    WORKED_IN.store(is, Ordering::SeqCst);
+}
+
+/// Comes up where the person looks. One that is up already stays where it is.
 fn front(window: &WebviewWindow) {
+    if !window.is_visible().unwrap_or(false) {
+        if let Some(screen) = looked_at(window.app_handle()) {
+            let area = screen.work_area();
+            let (x, y) = corner((area.position.x, area.position.y), (area.size.width, area.size.height), screen.scale_factor());
+            let _ = window.set_position(PhysicalPosition::new(x, y));
+        }
+    }
     let _ = window.show();
     let _ = window.set_focus();
+}
+
+/// Its page says how high it is by now: the window is never larger than what is drawn in it, for whatever it covers cannot
+/// be clicked.
+#[tauri::command]
+pub fn small_height(window: WebviewWindow, height: f64) {
+    if window.label() != LABEL || !height.is_finite() {
+        return;
+    }
+    let screen = window.current_monitor().ok().flatten().map(|m| f64::from(m.work_area().size.height) / m.scale_factor());
+    let _ = window.set_size(LogicalSize::new(WIDTH, height.clamp(1.0, screen.unwrap_or(1000.0) * MOST)));
 }
 
 /// Brings it to the front. It is made the first time it is called for, so a day without it costs no page of its own,
@@ -173,10 +218,10 @@ fn summon(app: &AppHandle) {
     }
 }
 
-/// Puts it away when it is up, else brings it to the front.
+/// Puts it away when the person is in it, else brings it to the front: up, but behind their work, it is called for.
 pub fn toggle(app: &AppHandle) {
     match app.get_webview_window(LABEL) {
-        Some(window) if window.is_visible().unwrap_or(false) => {
+        Some(window) if WORKED_IN.load(Ordering::SeqCst) && window.is_visible().unwrap_or(false) => {
             let _ = window.hide();
         }
         _ => {
@@ -246,6 +291,15 @@ mod tests {
         std::fs::write(&file, "KeyA").unwrap();
         assert_eq!(read(&file).as_deref(), Some(USUAL));
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn it_stands_in_the_middle_of_the_upper_third_of_the_screen_that_is_looked_at() {
+        assert_eq!(corner((0, 0), (1920, 1032), 1.0), (616, 206));
+        // a second screen to the left, with letters half as large again
+        assert_eq!(corner((-2560, 0), (2560, 1400), 1.5), (-1796, 280));
+        // and one that is narrower than the line
+        assert_eq!(corner((0, 0), (600, 900), 1.0), (0, 180));
     }
 
     #[test]

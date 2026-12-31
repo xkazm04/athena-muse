@@ -15,6 +15,14 @@ export const small = {
   "small.keys.off": "Without a shortcut",
   "small.keys.open": "Open it now",
 
-  // what waits, in the window itself: it is signed in the main one
+  // the window itself
+  "small.title": "Athena, small",
+  "small.say": "Say anything",
+  "small.open": "Open in the window",
+  "small.shown": "She put figures beside it. They stand in the window.",
+  "small.unmet": "You two have not met yet. That begins in the window.",
+  "small.meet": "Meet Athena",
+  "small.command": "Keys are added and removed in the main window.",
+  // what waits is signed in the main one
   "small.look": "Look at it",
 } as const;

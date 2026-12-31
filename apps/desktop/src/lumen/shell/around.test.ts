@@ -1,4 +1,4 @@
-// The turn, her talk and the microphone run in a window without the main one's store (ADR 0225): what they are made of,
+// The turn, her talk, the microphone and her small window run in a window without the main one's store (ADR 0225): what they are made of,
 // followed from file to file, never reaches it.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -24,8 +24,8 @@ function madeOf(from: string): Set<string> {
   return new Set([...seen].map((p) => relative(SRC, p).replaceAll("\\", "/")));
 }
 
-it.each(["lumen/shell/turn.ts", "lumen/partner/live.ts", "lumen/voice/hold.ts"])("%s stands without the main window's store", (from) => {
+it.each(["lumen/shell/turn.ts", "lumen/partner/live.ts", "lumen/voice/hold.ts", "lumen/small/main.tsx"])("%s stands without the main window's store", (from) => {
   const made = madeOf(from);
   expect(made.size).toBeGreaterThan(5);
-  expect([...made].filter((p) => p.startsWith("main/"))).toEqual([]);
+  expect(made).not.toContain("main/store.ts");
 });

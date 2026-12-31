@@ -430,7 +430,7 @@ describe("a change", () => {
       painted.push(document.documentElement.getAttribute("data-type-scale"));
       return view({ look: { ...useMain.getState().settings!.look, ...patch } as Look });
     });
-    await press(within(row("theme")).getAllByRole("radio").at(-1)!);
+    await press(within(row("effects")).getAllByRole("radio").at(-1)!);
     expect(painted).toEqual([scale]);
   });
 

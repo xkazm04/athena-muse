@@ -30,7 +30,8 @@ on your eyes." Whoever answered "Day" was then taken from a light page to a blac
   pictures, nothing unreadable and nothing left dark. Not looked at that way: larger windows, Arabic, and the panels opened
   one by one.
 - Whoever chose Pearl or Dune for the setup before will find their projects in that light after the update.
-- Her own small window is not part of this. It has a light or dark theme of its own (ADR 0012) that follows the system
+- Amended by [ADR 0225](0225-her-small-window-is-one-line.md) on 31 December 2026: her small window wears the same light. Until
+  then: her own small window is not part of this. It has a light or dark theme of its own (ADR 0012) that follows the system
   unless it is set, so by day it can stand dark beside a light app.
 - Rejected: asking about the light in the meeting and saying that it is only for the setup (it would be the one answer of
   the meeting that changes nothing).

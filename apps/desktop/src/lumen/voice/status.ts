@@ -92,7 +92,7 @@ export function onLiveStatus(listen: (status: LiveStatus) => void): () => void {
   return () => void live.delete(listen);
 }
 
-/** The window's event stream hands the voice its two events here (main/store.ts, athena/store.ts). */
+/** The window's event stream hands the voice its two events here (main/store.ts, lumen/small/Small.tsx). */
 export function voiceEvent(e: AppEvent): void {
   if (e.type === "voice") {
     if (e.voice) takeStatus(e.voice);

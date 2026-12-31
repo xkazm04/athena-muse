@@ -29,6 +29,7 @@ import { notifyFinds, notifyNudge, notifyPaper, notifyUsage } from "../lib/notif
 import { readShelf } from "../lumen/athenas/shelf";
 import { around, readLost } from "../lumen/shell/around";
 import { voiceEvent } from "../lumen/voice/status";
+import { byUse, isClosed, usedAt } from "../lib/spaces";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
 
@@ -761,13 +762,7 @@ export function resetMain(): void {
   useMain.setState(initial());
 }
 
-/** When a project was last used: its last turn, or its last change if later. */
-export const usedAt = (project: SpaceSummary): string => project.used ?? project.updated;
-
-/** The project used last comes first. */
-export const byUse = (a: SpaceSummary, b: SpaceSummary): number => usedAt(b).localeCompare(usedAt(a));
-
-export const isClosed = (project: SpaceSummary): boolean => project.phase === "closed";
+export { byUse, isClosed, usedAt };
 
 /** Project name for a space id, or "Core". */
 export function whereName(spaces: SpaceSummary[], spaceId: string): string {

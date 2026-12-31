@@ -1,5 +1,5 @@
-// What her small window asks the main one to open (ADR 0225): something that waits, at its own door, or their talk
-// outside any project. The shell hands it over as an event (`src-tauri/src/small.rs`). It is only an address: nothing is
+// What her small window asks the main one to open (ADR 0225): something that waits, at its own door, their talk
+// outside any project, or an item of Settings. The shell hands it over as an event (`src-tauri/src/small.rs`). It is only an address: nothing is
 // answered and nothing is signed by it.
 
 import { useEffect } from "react";
@@ -8,6 +8,7 @@ import type { OpenInMain } from "../../lib/windows";
 import { useMain } from "../../main/store";
 import { openPlace, openThing, placesOf, type Thing } from "../home/model";
 import { useNeeds } from "../needs/store";
+import { type Item, ITEMS } from "../settings/types";
 import { openSheet } from "./state";
 import { useHere } from "./words";
 
@@ -17,8 +18,9 @@ const SIGNED: ReadonlySet<string> = new Set(["draft", "card", "unknown"]);
 /** What an event names, or null when it is nothing of the kind. */
 export function askedIn(detail: unknown): OpenInMain | null {
   try {
-    const { thing, talk } = JSON.parse(String(detail)) as { thing?: Record<string, unknown>; talk?: unknown };
+    const { thing, talk, settings } = JSON.parse(String(detail)) as { thing?: Record<string, unknown>; talk?: unknown; settings?: unknown };
     if (talk === true) return { talk };
+    if (ITEMS.some((item) => item === settings)) return { settings: settings as Item };
     const { kind, space_id, ref } = thing ?? {};
     return typeof kind === "string" && typeof space_id === "string" && typeof ref === "string" ? { thing: { kind, space_id, ref } } : null;
   } catch {
@@ -27,7 +29,10 @@ export function askedIn(detail: unknown): OpenInMain | null {
 }
 
 export function openAsked(what: OpenInMain): void {
-  if ("talk" in what) return openPlace(null, true);
+  const { navigate, route } = useMain.getState();
+  if ("settings" in what) return navigate({ view: "settings", item: what.settings as Item });
+  // before the two of them met there is no talk: the meeting stands there already
+  if ("talk" in what) return route.view === "meet" ? undefined : openPlace(null, true);
   const { kind, space_id, ref } = what.thing;
   if (SIGNED.has(kind)) return openCard(space_id, ref);
   const where = placesOf(useMain.getState().spaces, useNeeds.getState().needs).get(space_id) ?? null;
