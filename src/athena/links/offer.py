@@ -200,6 +200,7 @@ WORK: dict[str, dict[str, Any]] = {
     "runs_by_day": _flag("Start goals by day too, and not only at night"),
     "agents_even": _flag("Use the agent whose plan has more left first"),
     "night_max_runs": {"type": "number", "description": "Runs in one night or day, 1 to 300"},
+    "run_max_minutes": {"type": "number", "description": "One run lasts at most so many minutes, 5 to 180"},
     "room_ram_pct": {
         "type": "number",
         "description": "Begin nothing new while memory is this full, 40 to 97",
