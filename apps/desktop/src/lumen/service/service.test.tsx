@@ -5,7 +5,11 @@ import { App } from "../../main/App";
 import { resetMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { PREF_KEYS } from "../prefs";
-import { ServiceLine } from "./ServiceLine";
+import { Notices } from "../notices/Notices";
+import { resetNotices } from "../notices/store";
+import { useServiceNotice } from "./notice";
+
+const Line = () => (useServiceNotice(), <Notices />);
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => invoke(...args) }));
@@ -25,6 +29,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   resetMain();
   resetConnection();
+  resetNotices();
   localStorage.clear();
   invoke.mockReset();
   FakeSource.opened = [];
@@ -40,28 +45,32 @@ afterEach(() => {
 });
 
 const after = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-const line = () => document.querySelector(".lm-service[aria-live=polite]")!;
+const said = () => document.querySelector('[data-notice="service"] .lm-nt__says')?.textContent ?? "";
+const aloud = () => document.querySelector(".lm-nt-aloud")!.textContent;
 const drop = () => act(async () => FakeSource.opened.at(-1)!.onerror?.());
 
-describe("the line while the service is away", () => {
-  it("shows after a few seconds, stays in one announced place and goes by itself", async () => {
+describe("what is told while the service is away", () => {
+  it("comes after a few seconds, is read out once, stays and goes by itself", async () => {
     invoke.mockResolvedValue({ url: "http://127.0.0.1:1", token: "t" });
-    render(<ServiceLine />);
+    render(<Line />);
     const stop = subscribe(() => undefined);
     await after(0);
     await drop();
     await after(2000);
-    expect(line().textContent).toBe("");
+    expect(said()).toBe("");
     await after(1500);
-    expect(line().textContent).toBe("Reconnecting to Athena. What you see may be out of date.");
+    expect(said()).toBe("Reconnecting to Athena. What you see may be out of date.");
+    expect(aloud()).toBe(said());
+    await after(60_000);
+    expect(said()).not.toBe("");
     await act(async () => FakeSource.opened.at(-1)!.onopen?.());
-    expect(line().textContent).toBe("");
+    expect(said()).toBe("");
     stop();
   });
 
   it("says a stopped service stopped, with its last words, and Try again really asks for a new one", async () => {
     invoke.mockResolvedValue({ url: "http://127.0.0.1:1", token: "t" });
-    render(<ServiceLine />);
+    render(<Line />);
     const stop = subscribe(() => undefined);
     await after(0);
     invoke.mockImplementation(async (command: string) => {
@@ -69,10 +78,11 @@ describe("the line while the service is away", () => {
     });
     await drop();
     await after(1000);
-    expect(line().textContent).toContain("stopped and did not stay up");
-    expect(line().textContent).toContain("Its last words: MemoryError");
+    expect(said()).toContain("stopped and did not stay up");
+    expect(said()).toContain("Its last words: MemoryError");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
     expect(invoke).toHaveBeenCalledWith("daemon_retry");
+    expect(said()).not.toBe(""); // it stands until the service is back
     stop();
   });
 });

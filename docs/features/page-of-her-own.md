@@ -161,19 +161,19 @@ before stands, and only what can be seen is tried again. Another size, typeface 
 - `Progress.tsx` says what happens and about how many minutes are left, with one Stop that names what it stops: while the filling
   runs it ends that too, and "Go on" goes on with both. At the end one calm sentence says what a person can do with the page, or
   repeats their wish; what was found and not tried stands with the version under "Versions", and is never called checked. Without a
-  page it is a slim line. Over a page of hers it takes no room: one word in the place of "Versions" ("At work", "Ready", "News"; the way to the versions stands in it), which unfolds
-  for 14 seconds by itself, once for each thing it says, and by a press.
-- What is due stands in the same corner of every page, worked out by code (`pages/near.py`, `PageView.near`, `Near.tsx`): what is
+  page it is a slim line. Over a page of hers it takes no room: it is a [notice](lumen.md#notifications), told once for each thing it says
+  (work under way is one thing), and waits in the bar after that.
+- What is due stands behind one word in the corner of every page, "Due", worked out by code (`pages/near.py`, `PageView.near`, `Near.tsx`): what is
   due today and tomorrow, then what was missed and is still open, at most three and the number of the rest. Which days those are is
   not decided there: it reads `called.things`, as [Home](home.md#the-days-on-a-projects-page) does, so the two never disagree. The corner has
   tomorrow all day and what is behind however long ago; Home has tomorrow in the evening and lets go after 28 days. A day she only drafted is told as "My idea for today" and is
   never due or missed; what another one does is not in it. Over the 105 kept sets on four days (29 December 2026) the corner names
   369 things, before it read the one rule 115. 36 of those are gone: 20 are turns of somebody else, 5 a timetable nobody ticks, 11 a
   habit of every few days on the evening before; and 4 days of hers are no longer called missed. A row opens its record.
-- **The corner does not say what the page says.** Before it unfolds by itself (once a day, before any news of the page) the window names the due
-  records and the place the card would take, and the frame answers yes or no: can each be seen without scrolling, and has that place no words
-  (`there`, `bridge.js`). Seen all of them: it stays folded. Words in that place: it stays folded and says how many the page does not show ("Due: 1 more"). A page that does
-  not say within a second, or does not come within 15, hides nothing: the card unfolds. In the window over the six kept scene pages, today, tomorrow and in a week
+- **Nothing is told that the page says.** Once a day a notice tells what is due, the first by its name. Before that the window names the due
+  records, and the frame answers of each whether it can be seen without scrolling (`there`, `bridge.js`). Seen all of them: nothing is told. Else the word in the corner
+  says how many the page does not show ("Due: 1 more"). A page that does
+  not say within a second, or does not come within 15, hides nothing: it is told. While the list still unfolded by itself, in the window over the six kept scene pages, today, tomorrow and in a week
   (29 December 2026, 1440x900 and 1280x720): on 7 of 18 days something was due, on 3 of these the page showed all of it, on 4 the word had a number, and on none a card lay over the page. An end that was told
   on an earlier visit is no news again.
 - What the window says over the box stands in one column (`.lm-own__over`): what was done last, then her answer. After a change the page

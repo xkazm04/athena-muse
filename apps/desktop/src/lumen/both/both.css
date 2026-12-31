@@ -1,4 +1,4 @@
-/* One project on several computers of one person: its rows in the project's own settings, and what a card of an offer adds to
+/* One project on several computers of one person: its rows in the project's own settings, and what the card of an offer adds to
  * the devices' card (settings/devices/devices.css). Lumen's tokens and logical properties only. */
 
 [data-lumen] .bo-box:focus {

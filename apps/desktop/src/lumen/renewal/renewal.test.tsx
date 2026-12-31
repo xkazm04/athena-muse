@@ -1,4 +1,4 @@
-// ADR 0212: Athena renewing herself, in Settings, in the bar and while her service is away, over what the daemon answers.
+// ADR 0212: Athena renewing herself, in Settings, as a notice and while her service is away, over what the daemon answers.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
@@ -11,20 +11,24 @@ import { openShell } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
 import { clockOf } from "../locale/format";
 import { setLocale } from "../locale/t";
-import { ServiceLine } from "../service/ServiceLine";
+import { Notices } from "../notices/Notices";
+import { resetNotices } from "../notices/store";
+import { useServiceNotice } from "../service/notice";
 import { RENEWING_MAX_MS } from "../service/words";
 import { useLabSettings } from "../settings/lab";
 import { resetShell } from "../shell/state";
 import { resetUpdates } from "../shell/updates";
 import { at, NEWER, off, ORIGIN } from "./fixtures";
 import { followRenewal, resetRenewal, useRenewal } from "./read";
-import { RenewalLine, TOLD_MS } from "./RenewalLine";
+import { DONE_MS, useRenewalNotice } from "./notice";
 import { Renewal } from "./Renewal";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real(), "request", "requestBlob", "getLink"));
 
+const Told = () => (useRenewalNotice(), <Notices />);
+const Away = () => (useServiceNotice(), <Notices />);
 const answers = (v: RenewalView) => vi.mocked(api.renewal).mockResolvedValue(v);
 const moved = () => act(async () => useMain.getState().handleEvent({ type: "renewal" }));
 const gone = () => new DaemonError(0, "bad_request", daemon.UNREACHABLE);
@@ -36,6 +40,7 @@ beforeEach(() => {
   resetShell();
   resetUpdates();
   resetRenewal();
+  resetNotices();
   useLabSettings.getState().reset();
   document.documentElement.setAttribute("data-motion", "calm");
   vi.mocked(api.usageSettings).mockResolvedValue([]);
@@ -52,7 +57,7 @@ describe("her part of Settings", () => {
   /** The page follows it through its item (settings/version.tsx). */
   const Follow = () => (
     <>
-      <RenewalLine />
+      <Told />
       <Renewal />
     </>
   );
@@ -201,22 +206,21 @@ describe("on the page of Settings", () => {
     await open();
     expect(row("renewal")).toBeNull();
     expect(row("version")!.textContent).toContain("nobody is asked");
-    expect(document.querySelector(".lm-renewal")).toBeNull();
+    expect(document.querySelector('[data-notice="renewal"]')).toBeNull();
   });
 });
 
-describe("the line in the bar", () => {
-  const bar = () => act(async () => void render(<RenewalLine />));
-  const line = () => document.querySelector(".lm-renewal");
+describe("the notice", () => {
+  const bar = () => act(async () => void render(<Told />));
+  const line = () => document.querySelector('[data-notice="renewal"]');
 
-  it("says while she waits when she starts again, announces nothing, and leads to Settings", async () => {
+  it("says while she waits when she starts again, and leads to Settings", async () => {
     const until = "2026-12-30T13:20:00Z";
     answers(at("waiting", { until }));
     await bar();
     const whole = `A newer Athena is ready. She starts again when this work has ended, or at ${clockOf(until)}, and goes on with it.`;
-    const button = screen.getByRole("button", { name: whole });
-    expect(line()!.closest("[role=status], [role=alert], [aria-live]")).toBeNull();
-    fireEvent.click(button);
+    expect(line()!.textContent).toContain(whole);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Open it in Settings" })));
     expect(useMain.getState().route).toEqual({ view: "settings", item: "version" });
   });
 
@@ -240,17 +244,17 @@ describe("the line in the bar", () => {
       vi.useFakeTimers();
       answers(at("current", { since: "2026-12-30T10:00:00Z" }));
       await bar();
-      expect(line()!.textContent).toBe("Athena renewed herself");
-      await later(TOLD_MS - 100);
+      expect(line()!.textContent).toContain("Athena renewed herself");
+      await later(DONE_MS - 500);
       expect(line()).toBeTruthy();
-      await later(200);
+      await later(800);
       expect(line()).toBeNull();
       await again();
       expect(line()).toBeNull();
       answers(at("current", { since: "2026-12-30T18:00:00Z" }));
       await again();
       expect(line()).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "Put this line away" }));
+      fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
       expect(line()).toBeNull();
     });
 
@@ -259,24 +263,24 @@ describe("the line in the bar", () => {
       const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
       answers(at("current", { since: "2026-12-30T10:00:00Z" }));
       await bar();
-      await later(TOLD_MS * 3);
+      await later(DONE_MS * 3);
       expect(line()).toBeTruthy();
       hidden.mockReturnValue(false);
       document.dispatchEvent(new Event("visibilitychange"));
-      await later(TOLD_MS + 100);
+      await later(DONE_MS + 500);
       expect(line()).toBeNull();
       hidden.mockRestore();
     });
   });
 });
 
-describe("the line while her service is away", () => {
+describe("what is told while her service is away", () => {
   const RENEWING = "Athena is renewing herself. She will be back in a moment and goes on with her work.";
   const away = async (problem: Link["problem"] = null, ago = 4000) => {
     vi.mocked(daemon.getLink).mockReturnValue({ since: SINCE - ago, problem });
-    await act(async () => void render(<ServiceLine />));
+    await act(async () => void render(<Away />));
     await act(async () => void (await new Promise((r) => setTimeout(r, 5))));
-    return document.querySelector(".lm-service")!;
+    return document.querySelector('[data-notice="service"] .lm-nt__says')!;
   };
   const SINCE = Date.now();
   const known = (v: RenewalView) => act(async () => useRenewal.setState({ state: "ready", value: v }));

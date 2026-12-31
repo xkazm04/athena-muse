@@ -97,6 +97,11 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
   an outside agent's card); a name, an address or a value inside one reads as written.
 - **What was pressed keeps no ring.** A ring is drawn from the first Tab or arrow key on and is gone with the next press of the
   mouse, in fields too, where the caret says it (`ui/ring.ts`, `ring.css`); a system with high contrast draws it always.
+- <a id="notifications"></a>**Notifications** ([ADR 0227](../adr/0227-everything-told-by-itself-goes-through-one-place.md)). What a feature tells by
+  itself goes through one store (`lumen/notices/store.ts`: `tell`, `useNotice`) and is drawn by one stack at the top end of
+  the page: at most three, then "2 more". One that asks for an answer stays; the others wait under the bell in the bar after
+  12 seconds, with Dismiss and Dismiss all. The stack steps aside for an open dropdown and waits while something is signed. A
+  notice leads to a card or to the trusted frame and never signs. The ADR lists what goes through it and what does not.
 - **The keyboard keeps its place** (ADR NEXT-P). The sheet and a popover take the focus as they open and
   give it back to what opened them, or to the dock's card; a decision that brings the next card keeps it on
   the sheet; a card filed meanwhile is announced once, politely, and takes no focus. Panels behind the open

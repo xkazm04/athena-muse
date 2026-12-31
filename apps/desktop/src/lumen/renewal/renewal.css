@@ -1,5 +1,4 @@
-/* Athena renews herself: her part of Settings, and what her line in the bar adds to the notice of a newer version (`lm-update`
- * in shell/frame.css). Lumen's tokens and logical properties only. */
+/* Athena renews herself: her part of Settings. Lumen's tokens and logical properties only. */
 
 [data-lumen] .rn-box {
   display: flex;
@@ -42,25 +41,4 @@
 
 [data-lumen] .rn-origin {
   color: var(--lm-ink);
-}
-
-/* the whole sentence where the bar has room for it, the short one elsewhere */
-[data-lumen] .lm-renewal__whole {
-  display: none;
-}
-
-@container lm-bar (min-width: 2100px) {
-  [data-lumen] .lm-renewal__whole {
-    display: inline;
-  }
-
-  [data-lumen] .lm-renewal__short {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-lumen] .lm-renewal > button {
-    transition: none;
-  }
 }

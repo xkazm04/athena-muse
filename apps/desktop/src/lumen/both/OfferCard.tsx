@@ -1,5 +1,5 @@
-// Another computer of the person wants to have a project here too (ADR 0206): one card, where a device that asks to be
-// let in has its own (settings/devices/Waiting.tsx) and by the same rules. Opened, it says which folder is meant here and
+// Another computer of the person wants to have a project here too (ADR 0206): one card, opened from its notice as the one of a
+// device that asks to be let in (settings/devices/Waiting.tsx) and by the same rules. It says which folder is meant here and
 // how runs work there. Those are commands: each is shown whole, and nothing of it is taken over until the person ticks it.
 
 import { useEffect, useId, type ReactNode } from "react";
@@ -59,15 +59,9 @@ export function OfferCard({ offer, now }: { offer: BothOffer; now: number }) {
         </Way>
       ) : null}
       <div className="lm-st-acts">
-        {look ? (
-          <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={!read || !armed || draft.busy || !folderOf(draft)} onClick={() => void takeOffer(offer)}>
-            {t("both.offer.yes")}
-          </button>
-        ) : (
-          <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={draft.busy} onClick={() => void lookAt(offer)}>
-            {t("both.offer.look")}
-          </button>
-        )}
+        <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={!read || !armed || draft.busy || !folderOf(draft)} onClick={() => void takeOffer(offer)}>
+          {t("both.offer.yes")}
+        </button>
         <button type="button" className="lm-btn lm-st-mini" disabled={draft.busy} onClick={() => void declineOffer(offer)}>
           {t("both.offer.no")}
         </button>

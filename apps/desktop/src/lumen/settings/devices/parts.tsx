@@ -70,7 +70,7 @@ export function PendingCard({
   model: DevicesModel;
   row: PendingView;
   now?: number;
-  /** It stands over a page, not in one. */
+  /** It stands on the card over a page, not in one. */
   floats?: boolean;
   onAnswered?: (answer: Answered) => void;
 }) {

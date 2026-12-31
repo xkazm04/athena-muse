@@ -15,6 +15,8 @@ import { resetWaitingForTests } from "../settings/devices/asks";
 import { DEVICES_NOW, KNOCK, VIEW } from "../settings/devices/fixtures";
 import { ARM_MS, resetDevicesForTests, useDevices } from "../settings/devices/store";
 import { Waiting } from "../settings/devices/Waiting";
+import { Notices } from "../notices/Notices";
+import { resetNotices } from "../notices/store";
 import { FOUND, onBoth, OFFER } from "./fixtures";
 import { resetOffersForTests } from "./offers";
 
@@ -23,7 +25,8 @@ vi.mock("../../lib/notify");
 
 let list: BothOffer[];
 let found: string[];
-const card = () => screen.queryByRole("complementary", { name: "A project for this computer" });
+const card = () => screen.queryByRole("dialog", { name: "A project for this computer" });
+const notices = () => [...document.querySelectorAll(".lm-nt__words")].map((p) => p.textContent);
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const press = async (name: string) => {
@@ -32,7 +35,12 @@ const press = async (name: string) => {
 };
 const come = () => act(async () => useMain.getState().handleEvent({ type: "both_changed" }));
 async function open() {
-  render(<Waiting />);
+  render(
+    <>
+      <Waiting />
+      <Notices />
+    </>,
+  );
   await wait(0);
 }
 async function opened() {
@@ -63,6 +71,7 @@ afterEach(() => {
   cleanup();
   setLocale("en");
   resetOffersForTests();
+  resetNotices();
   resetDevicesForTests();
   resetWaitingForTests();
   vi.useRealTimers();
@@ -74,30 +83,29 @@ describe("the card", () => {
   it("says who wants what, comes and goes with the daemon's word, and takes no focus", async () => {
     list = [];
     await open();
-    expect(card()).toBeNull();
+    expect(notices()).toEqual([]);
     list = [OFFER];
     await come();
-    expect(card()!.textContent).toContain("Laptop wants to have Relay here too.");
+    expect(notices()).toEqual(["Laptop wants to have Relay here too."]);
+    expect(card()).toBeNull(); // nothing is asked before they open it
     expect(document.activeElement).toBe(document.body);
     expect(vi.mocked(api.bothOffers).mock.calls.every(([look]) => !look)).toBe(true);
     list = [];
     await come();
-    expect(card()).toBeNull();
+    expect(notices()).toEqual([]);
   });
 
   it("is not there for a daemon that does not know of offers", async () => {
     vi.mocked(api.bothOffers).mockRejectedValue(new DaemonError(404, "bad_request", "Not Found"));
     await open();
-    expect(card()).toBeNull();
+    expect(notices()).toEqual([]);
   });
 
-  it("stands behind a device that asks to be let in, and counts those after it", async () => {
+  it("stands beside the others and a device that asks to be let in", async () => {
     list = [OFFER, { ...OFFER, space_id: "spc_2", name: "Garden" }];
     await open();
-    expect(card()!.textContent).toContain("1 more waits after this one.");
     act(() => useDevices.setState({ view: { ...VIEW, pending: [KNOCK] } }));
-    expect(card()).toBeNull();
-    expect(screen.getByRole("complementary", { name: "A device asks for your approval" })).toBeTruthy();
+    expect(notices().sort()).toEqual(["Laptop wants to connect", "Laptop wants to have Garden here too.", "Laptop wants to have Relay here too."]);
   });
 
   it("is told once by the computer's name, and again only when it is offered anew", async () => {
@@ -112,12 +120,11 @@ describe("the card", () => {
   });
 
   it("says no at once, and stays with why when that did not get there", async () => {
-    await open();
+    await opened();
     vi.mocked(api.declineBoth).mockRejectedValueOnce(refuse("", "Laptop cannot be reached now."));
     await press("No");
     expect(within(card()!).getByRole("alert").textContent).toBe("Laptop cannot be reached now.");
     // it is offered still: it can be looked at, and answered again
-    await press("Look at it");
     expect(screen.getByText("npm ci")).toBeTruthy();
     await press("No");
     expect(api.declineBoth).toHaveBeenLastCalledWith(OFFER.space_id, OFFER.device);

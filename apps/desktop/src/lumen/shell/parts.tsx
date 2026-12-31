@@ -77,6 +77,7 @@ export const Icon = {
     </>,
   ),
   file: svg(<path d="M14 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V7.5L14 3Zm0 0v4.5h4.5M9 13h6M9 16.5h4" />),
+  bell: svg(<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5ZM10 20.5h4" />),
   more: svg(<path d="M6 12h.01M12 12h.01M18 12h.01" />),
 };
 

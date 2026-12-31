@@ -1,7 +1,8 @@
 // The bar: the brand and her seal, which lead home; beside it the person's projects, one list by name under the open one
 // (ADR 0214); her island when replies stand in the header; and the
 // chips: Simulated whenever the engine is scripted, Blueprint, Replies, Look (only while the setup is on the
-// stage, as in the prototype), and Pages: every place that is not one project, the setup and Settings among them.
+// stage, as in the prototype), Pages: every place that is not one project, the setup and Settings among them, and what
+// waits: every notice that was told (notices/Waits.tsx).
 
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
@@ -17,8 +18,7 @@ import { Icon, Seal, type SealState } from "./parts";
 import { Pop } from "./Pop";
 import { closePop, setBlueprint, togglePop, useLayers, usePop } from "./state";
 import type { StageKey } from "./types";
-import { UpdateLine } from "./UpdateLine";
-import { RenewalLine } from "../renewal/RenewalLine";
+import { Waits } from "../notices/Waits";
 import { Island } from "./Voice";
 
 const REPLY_WORDS: Record<ReplyPlacement, [MessageKey, MessageKey]> = {
@@ -68,8 +68,6 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
       <div className="lm-bar__side">
         {after}
         <div className="lm-status">
-          <UpdateLine />
-          <RenewalLine />
           {engine?.simulated ? (
             <span className="lm-chip" title={t("chip.simulated.title")}>
               <span className="lm-dot" aria-hidden="true" />
@@ -96,6 +94,7 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
           <Replies reply={reply} />
           {setup ? <Look palette={palette} /> : null}
           <Pages />
+          <Waits />
           <Clock />
         </div>
       </div>
