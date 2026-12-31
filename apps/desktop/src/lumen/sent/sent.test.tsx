@@ -1,4 +1,4 @@
-// The reports people sent: which of them are new, one open over the page, its versions, and two beside each other.
+// The reports people sent: which of them are new, one open over the page, and its versions.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
@@ -9,7 +9,7 @@ import { tidy } from "../../testing/tidy";
 import { bringStage } from "../stages";
 import { Letters } from "./Letters";
 import { Sent } from "./Sent";
-import { chooseForm, lettersOf, openSent, resetSent, useSent } from "./store";
+import { lettersOf, openSent, resetSent, useSent } from "./store";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
@@ -58,15 +58,24 @@ describe("which are new", () => {
     expect(lettersOf(MARKET, useSent.getState().seen)[0]!.fresh).toBe(false);
   });
 
-  it("hangs no letters where the others stand elsewhere, or nobody sent any", async () => {
+  it("hangs no letters when nobody sent any", async () => {
     await show();
-    act(() => chooseForm("people"));
+    act(() => useSent.setState({ items: [] }));
     expect(letters()).toHaveLength(0);
-    act(() => {
-      chooseForm("letters");
-      useSent.setState({ items: [] });
-    });
-    expect(letters()).toHaveLength(0);
+  });
+
+  it("hangs three at once, and one press brings the others and says that one of them is new", async () => {
+    vi.mocked(api.sentReports).mockResolvedValue({ items: [1, 2, 3, 4].map((n) => report(`p${n}`, 1, `Report ${n}`, n)) });
+    await show();
+    const titles = () => letters().map((l) => l.querySelector("strong")?.textContent ?? l.textContent);
+    expect(titles()).toEqual(["Report 1", "Report 2", "Report 3", "1 more"]);
+    expect(letters()[3]!.dataset.fresh).toBe("");
+    await press(screen.getByRole("button", { name: "1 more" }));
+    expect(titles()).toEqual(["Report 4", "3 more"]);
+    act(() => openSent("p4", 1));
+    await press(screen.getByRole("button", { name: "3 more" }));
+    expect(titles()).toEqual(["Report 1", "Report 2", "Report 3", "1 more"]);
+    expect(letters()[3]!.dataset.fresh).toBeUndefined();
   });
 });
 
@@ -101,21 +110,5 @@ describe("one open", () => {
     await press(await screen.findByRole("button", { name: "Project market" }));
     expect(useMain.getState().route).toMatchObject({ view: "lumen", id: "spc_market" });
     expect(screen.queryByRole("dialog")).toBeNull();
-  });
-});
-
-describe("with the people", () => {
-  it("has everybody who sent one beside it, and lays two versions side by side with what came and went", async () => {
-    await show();
-    await act(async () => openSent("market", 2, true));
-    const people = await screen.findByRole("navigation", { name: "Who sent you a report" });
-    expect(within(people).getAllByRole("heading").map((h) => h.textContent)).toEqual(["H Hana", "M Martin"]);
-    await press(screen.getByRole("button", { name: "Beside the one before" }));
-    const pages = screen.getAllByRole("article");
-    expect(pages).toHaveLength(2);
-    expect([...pages[0]!.querySelectorAll("h3")].map((h) => h.textContent!.trim())).toEqual(["Stalls", "Helpers gone since"]);
-    expect([...pages[1]!.querySelectorAll("h3")].map((h) => h.textContent!.trim())).toEqual(["Open promises new", "Stalls"]);
-    await press(within(people).getByRole("button", { name: /How far it is/ }));
-    expect(screen.getByRole("dialog", { name: "How far it is" })).toBeTruthy();
   });
 });

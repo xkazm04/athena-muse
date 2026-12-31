@@ -85,7 +85,7 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - **The Settings page hears of no delivery on its own:** no event tells of one, so statuses are read
   when the page is opened and after an act on it.
 - **No screen yet for a request to the others;** the command line has it (`ask`). The reports you were sent open over
-  the page (`lumen/sent`, ADR 0221); where they stand is still being tried in three places.
+  the page from letters on Home (`lumen/sent`, ADR 0221).
 - After you leave a project, `GET /people/projects` keeps answering `waiting` for its owner, even once
   they heard: it counts what they never sent you. The Settings page shows no status after leaving.
 - **No route for a person to put a file into a project:** files come from Athena's browser and her kits.

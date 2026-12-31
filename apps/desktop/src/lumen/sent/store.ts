@@ -8,49 +8,38 @@ import { localKey } from "../../lib/local";
 import { reasonOf } from "../../main/store";
 import { t } from "../locale/t";
 
-/** Where they stand in the app, while the owner decides: letters on Home, by their stars on the page of the projects, or
- *  with the people. */
-export type Form = "letters" | "stars" | "people";
-const FORMS: readonly Form[] = ["letters", "stars", "people"];
-
 const SEEN = "athena.sent.seen";
-const FORM = "athena.sent.form";
-function kept<T>(key: string, none: T, is: (x: unknown) => x is T): T {
+/** Of each share the newest version that was opened. */
+type Seen = Readonly<Record<string, number>>;
+const isSeen = (x: unknown): x is Seen => !!x && typeof x === "object" && Object.values(x).every((v) => typeof v === "number");
+function keptSeen(): Seen {
   try {
-    const x: unknown = JSON.parse(window.localStorage.getItem(localKey(key)) ?? "null");
-    return is(x) ? x : none;
+    const x: unknown = JSON.parse(window.localStorage.getItem(localKey(SEEN)) ?? "null");
+    return isSeen(x) ? x : {};
   } catch {
-    return none;
+    return {};
   }
 }
-function keep(key: string, value: unknown): void {
+function keepSeen(seen: Seen): void {
   try {
-    window.localStorage.setItem(localKey(key), JSON.stringify(value));
+    window.localStorage.setItem(localKey(SEEN), JSON.stringify(seen));
   } catch {
     // storage blocked: it holds for as long as the window is open
   }
 }
 
-/** Of each share the newest version that was opened. */
-type Seen = Readonly<Record<string, number>>;
-const isSeen = (x: unknown): x is Seen => !!x && typeof x === "object" && Object.values(x).every((v) => typeof v === "number");
-const isForm = (x: unknown): x is Form => FORMS.includes(x as Form);
-
 export interface Open {
   share: string;
   version: number;
-  /** It was opened from the people: they stand beside it. */
-  people?: boolean;
 }
 export interface SentState {
   items: readonly SentReport[];
   seen: Seen;
-  form: Form;
   open: Open | null;
   /** The versions that were read, by `keyOf`. */
   views: Readonly<Record<string, SentReportView | { problem: string }>>;
 }
-const begin = (): SentState => ({ items: [], seen: kept(SEEN, {}, isSeen), form: kept<Form>(FORM, "letters", isForm), open: null, views: {} });
+const begin = (): SentState => ({ items: [], seen: keptSeen(), open: null, views: {} });
 export const useSent = create<SentState>()(begin);
 export const resetSent = (): void => useSent.setState(begin());
 
@@ -72,11 +61,6 @@ export function followSent(): () => void {
   return () => removeEventListener("focus", again);
 }
 
-export function chooseForm(form: Form): void {
-  keep(FORM, form);
-  useSent.setState({ form, open: null });
-}
-
 export async function readSent(share: string, version: number): Promise<void> {
   const key = keyOf(share, version);
   const put = (is: SentReportView | { problem: string }) => useSent.setState(({ views }) => ({ views: { ...views, [key]: is } }));
@@ -86,11 +70,11 @@ export async function readSent(share: string, version: number): Promise<void> {
     put({ problem: reasonOf(e, t("sent.problem")) });
   }
 }
-export function openSent(share: string, version: number, people = false): void {
+export function openSent(share: string, version: number): void {
   useSent.setState(({ seen }) => {
     const next = { ...seen, [share]: Math.max(seen[share] ?? 0, version) };
-    keep(SEEN, next);
-    return { open: { share, version, people }, seen: next };
+    keepSeen(next);
+    return { open: { share, version }, seen: next };
   });
   void readSent(share, version);
 }
