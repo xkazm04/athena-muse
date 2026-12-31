@@ -88,7 +88,7 @@ useMain.setState({
   spacesLoad: "ready",
 });
 // no daemon stands behind this page, and that is nothing to say over a take
-document.head.append(Object.assign(document.createElement("style"), { textContent: ".lm-service { display: none !important }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: ".lm-notices { display: none !important }" }));
 createRoot(document.getElementById("root")!).render(<LumenShell route={{ view: "lumen", id: "spc_simulated", phase: "use" }} />);
 
 declare global {

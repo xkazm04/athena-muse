@@ -16,7 +16,7 @@ import { Filling } from "./Filling";
 import { Find } from "./Find";
 import { Frame, type FrameProps, type Lit } from "./frame/Frame";
 import { usePageHere } from "./here";
-import { Near, tellsNear } from "./Near";
+import { Near } from "./Near";
 import { rests, useAnswersFor } from "./quiet";
 import { Plain } from "./Plain";
 import { Progress } from "./Progress";
@@ -94,7 +94,6 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   const [stands, setStands] = useState<{ places: boolean } | null>(null);
   /** What the person had pointed at when a page put words into the box, and the lines before the last one. */
   const [about, setAbout] = useState<string[]>([]), [entered, setEntered] = useState(0), [undone, setUndone] = useState(0), before_ = useRef<number[]>([]);
-  const [nearFirst, setNearFirst] = useState(() => tellsNear(space, view.near));
   const [over, setOver] = useState<"versions" | "settle" | null>(null), [every, setEvery] = useState<PageVersion[]>([]);
   /** Where what changed last stands: the answer over the box makes room for it, or leads there. */
   const [lit, setLit] = useState<Lit | null>(null), sight = useRef<((until: number, answer?: Size) => void) | null>(null), under = useRef<HTMLDivElement>(null), there = useRef<NonNullable<FrameProps["there"]>["current"]>(null);
@@ -272,11 +271,11 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     />
   ) : null;
 
-  const progress = <Progress view={view} onVersions={() => void versions()} filling={fills} onStop={stop} onGo={goOn} onReady={(ready) => how(api.usePageVersion(space, ready))} onUndo={(line) => undo(line)} over={!!version} waits={nearFirst && !!view.near} />;
+  const progress = <Progress view={view} filling={fills} onStop={stop} onGo={goOn} onReady={(ready) => how(api.usePageVersion(space, ready))} onUndo={(line) => undo(line)} over={!!version} />;
 
   return (
     <div ref={box} className="lm-own" data-plain={version ? undefined : ""} data-places={stands?.places ? "" : undefined} data-worn={version?.theme ? "" : undefined} onPointerDownCapture={() => void (touched.current = Date.now())} onKeyDownCapture={() => void (touched.current = Date.now())}>
-      {version ? null : progress}
+      {progress}
       <div className="lm-own__in">
       <div className="lm-own__name">
         <button type="button" title={t("frame.own.about")} onClick={() => navigate({ view: "project", id: space })}>
@@ -284,10 +283,9 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
         </button>
       </div>
       <div className="lm-own__more">
-        {version && view.near ? <Near space={space} near={view.near} stands={!!stands || stuck} there={there} onFold={() => setNearFirst(false)} onOpen={(of) => stands && setGo({ to: `record:${of}` })} /> : null}
-        {version ? progress : null}
+        {version && view.near ? <Near space={space} near={view.near} stands={!!stands || stuck} there={there} onOpen={(of) => stands && setGo({ to: `record:${of}` })} /> : null}
         {version && open ? <button type="button" onClick={() => setOver("settle")}>{t("pages.settle", { n: open })}</button> : null}
-        {version ? <button type="button" data-versions="" onClick={() => void versions()}>{t("pages.versions.name")}</button> : null}
+        {version ? <button type="button" onClick={() => void versions()}>{t("pages.versions.name")}</button> : null}
         {taking.files.length ? <button type="button" onClick={() => setTakes(true)}>{t("say.take")}</button> : null}
         <button type="button" onClick={() => setFinds(true)}>{t("frame.find.name")}</button>
       </div>

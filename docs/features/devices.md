@@ -37,7 +37,7 @@ One request connects two computers that are signed in to the same Tailscale acco
 
 Tests: `tests/test_peer_connect.py` (every order of events over two loopback hosts, and what a caller may not do), `tests/test_peer_account.py`.
 
-- **In the window.** Connect your other computer comes first on the Devices page: one button, each state in its own words, *Stop asking* while it asks, the steps with a code folded below. A waiting request shows as one card on every page, the first meeting too, unless the page shows it itself. Approve wakes 1.5 s after the card appears or the person comes back to the window. While they are away, Windows tells each request once, by name only, if `notices` is on. *Check the connection* says line by line what works.
+- **In the window.** Connect your other computer comes first on the Devices page: one button, each state in its own words, *Stop asking* while it asks, the steps with a code folded below. A waiting request is told by a [notice](lumen.md#notifications) that stays on every page, the first meeting too, unless the page shows it itself; its one press opens the card, and the yes is only there. Approve wakes 1.5 s after the card appears or the person comes back to the window. While they are away, Windows tells each request once, by name only, if `notices` is on. *Check the connection* says line by line what works.
 - **From Claude Code.** The skill `/connect`, the command `athena-devices` and five tools for connected apps ask, wait and check, and never approve ([Connected apps](connected-apps.md), [ADR 0202](../adr/0202-an-app-may-ask-to-connect-and-never-approve.md)).
 
 ## Verified

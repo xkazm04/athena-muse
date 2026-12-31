@@ -48,7 +48,7 @@
 }
 
 /* the card of a device that asks keeps the look it has everywhere (settings/devices/Waiting.tsx) */
-[data-lumen].lm-mt :where(button:not(.lm-dv-float *), input, textarea) {
+[data-lumen].lm-mt :where(button:not(.lm-notices *, .lm-dv-asked *), input, textarea) {
   margin: 0;
   padding: 0;
   border: 0;

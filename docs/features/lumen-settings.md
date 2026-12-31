@@ -51,12 +51,11 @@ begins again. On, each state is a sentence, with the daemon's reason where somet
 runs, the one before it and what the newer one brings, whose titles are others' words and shown as text alone; **Look now**
 where a look can change something; and the way to end it, one press, in every state. `lumen/renewal/`:
 
-- `RenewalLine.tsx`, in the bar: while she waits, by when the newer one starts, the whole sentence as its name and title and,
-  from 2100 px of bar, on the screen; once after a renewal "Athena renewed herself", gone after 20 seconds in a window that
-  is seen, kept by the start it is about (`since`) so that it does not come again. Neither is announced.
+- `notice.ts`, told wherever the person is ([notifications](lumen.md#notifications)): while she waits, by when the newer one starts; once after a renewal "Athena renewed herself", gone after 20 seconds in a window that
+  is seen, kept by the start it is about (`since`) so that it does not come again.
 - `read.ts` holds the one reading, follows the event `renewal`, and knows that she is starting again: she said `switching`,
-  or said that something moved while she waited and was gone before it could be read. The line in the place of
-  "Reconnecting" (`service/ServiceLine.tsx`) then says that she renews herself, for five minutes at most, without Try again,
+  or said that something moved while she waited and was gone before it could be read. The notice in the place of
+  "Reconnecting" (`service/notice.ts`) then says that she renews herself, for five minutes at most, without Try again,
   which would start the version from before in her way.
 - A daemon without the route (404) shows none of it.
 

@@ -14,7 +14,7 @@ installed copy starts it with the Python that came with it, a development build 
 - **A start that fails** says why and shows the service's last lines. Try again starts a new one.
 - **A service that ends by itself** is started again, at most three times in ten minutes, after 1, 5 and 15
   seconds. After that the window says it stopped, with its last lines, and offers Try again.
-- **While the window is not hearing it** for more than 3 seconds, one line above the field says Athena is being
+- **While the window is not hearing it** for more than 3 seconds, a [notice](lumen.md#notifications) that stays says Athena is being
   reconnected and that what is shown may be old. It goes by itself. What is being typed stays.
 - **A request that failed** because the service was away says so and is not sent again.
 - **After an update of Athena** the first start brings the data up to date and makes a copy of it first, in `copies/` in

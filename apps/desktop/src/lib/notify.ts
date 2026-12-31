@@ -51,14 +51,14 @@ async function toast(body: string): Promise<void> {
 }
 
 /** The daemon's own words about a plan or a budget; a `usage` event with no notice only says figures changed.
- *  The daemon tells each once and no window shows it yet, so it is shown with focus too. */
+ *  With focus the window tells it itself (lumen/notices/events.ts). */
 export async function notifyUsage(e: AppEvent): Promise<void> {
-  if (e.type !== "usage" || !e.notice?.words) return;
+  if (e.type !== "usage" || !e.notice?.words || focused()) return;
   await toast(said(e.notice.words, e.notice.words_code));
 }
 
-/** What a schedule's run found, told while the person is away from the window; with focus the project's own
- *  row says it. */
+/** What a schedule's run found, told while the person is away from the window; with focus the window
+ *  tells it itself. */
 export async function notifyFinds(e: AppEvent): Promise<void> {
   if (e.type !== "routine" || !e.finds?.words || focused()) return;
   await toast(said(e.finds.words, e.finds.words_code));
@@ -71,7 +71,8 @@ export async function notifyNudge(e: AppEvent): Promise<void> {
   await toast(said(e.nudge.line, e.nudge.line_code));
 }
 
-/** A device asks to be let in, told while the person is away from the window; with focus the card is there. Its name
+/** A device asks to be let in, told while the person is away from the window; with focus the window's
+ *  notice is there. Its name
  *  and nothing else of it leaves the window, and nothing at all where notices are off or the choice cannot be read. */
 export const notifyAsks = (name: string): Promise<void> => tellAway(() => t("settings.devices.notice", { name }));
 

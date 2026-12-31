@@ -119,7 +119,6 @@ export const settingsDevices = {
   "settings.devices.pending.knocks.next": "Once you approve, it asks for your approval there as well.",
   "settings.devices.pending.knocksBack": "{name} said yes. Approve it here too, and the two are connected",
   "settings.devices.float": "A device asks for your approval",
-  "settings.devices.float.more": { one: "{n} more waits after this one.", other: "{n} more wait after this one." },
   "settings.devices.notice": "{name} wants to connect.",
   "settings.devices.pending.from": "Asking from {address}.",
   "settings.devices.pending.fromUnknown": "Its address is unknown.",

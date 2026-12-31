@@ -44,6 +44,7 @@ import "./places/athena/athena.css";
 import "./many/many.css";
 import "./settings/devices/devices.css";
 import "./both/both.css";
+import "./notices/notices.css";
 import "./renewal/renewal.css";
 import "./settings/people/people.css";
 import "./settings/who/who.css";

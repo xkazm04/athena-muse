@@ -25,7 +25,6 @@ export const shell = {
   "chip.simulated.title": "ردودها من محرك بردود مكتوبة مسبقًا، لا من نموذج. وفي العالم التجريبي كل ما عداها مختلَق أيضًا.",
   "update.out": "صدر الإصدار {version} من Athena",
   "update.open": "افتح صفحته في متصفحك",
-  "update.away": "أخفِ إشعار الإصدار {version}",
   "chip.blueprint": "المخطط",
   "chip.blueprint.title": "عرض كيف بُنيت كل لوحة",
   "chip.blueprint.key": "عرض المخطط كاملًا (B)",
