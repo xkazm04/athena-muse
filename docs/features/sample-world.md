@@ -21,7 +21,7 @@ more in it. Everything is invented, every project's name says "(simulated)", and
 | Page | What is there |
 | --- | --- |
 | Home, Projects, Athena | the month: ten open projects, one need that waits, what she keeps, her days |
-| Music channel | records, a report, a talk with cards left to sign, routines, apps, a file |
+| Music channel | records, a report, a talk with cards left to sign, routines (the computer slept through runs, and the row says so for a day), apps, a file |
 | Twins | one live in Music channel, with drafts that wait and a signed limit for a week; one paused in Papertrail; one being set up in Choir bookings |
 | The studio's site | a night's work to sign, versions, two swarms, notes that agents left, an agent connected |
 | Papertrail | delivered: the outcome, what next, and a playbook kept from it |

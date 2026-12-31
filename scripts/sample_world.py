@@ -106,7 +106,24 @@ def _talked(daemon: Any, clock: Any, now: datetime, space: str) -> None:
         wall.monotonic_ms = steady
     clock.set(now - timedelta(hours=11))
     readme_shots.seed_routines(daemon, space)
+    _slept(daemon, clock, now, space)
     readme_shots.seed_apps(daemon, space, ("dev_000000000000", "Laptop"))
+
+
+def _slept(daemon: Any, clock: Any, now: datetime, space: str) -> None:
+    """The computer slept after the routines ran, and the first of them was checked again on waking."""
+    from athena import wake
+    from athena.routines.host import Host
+    from browser_kit import FakeShell
+    from routines_kit import PricedEngine
+
+    woke = now - timedelta(minutes=40)
+    span = wake.record(daemon, now - timedelta(hours=9), woke, "slept")
+    clock.set(woke + timedelta(minutes=1))
+    host = Host(daemon, lambda: PricedEngine(cost=0.1, answer={"tracks": []}))
+    with FakeShell(daemon.relay):
+        for routine_id in wake.missed_by(daemon.store, span["id"]):
+            host.run_now(routine_id)
 
 
 def _receipts(daemon: Any, now: datetime) -> str:

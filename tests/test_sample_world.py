@@ -118,6 +118,13 @@ def test_every_page_finds_something_there(world: World, page: str) -> None:
         assert _rows(world.get(at), way) >= least, (path, way)
 
 
+def test_the_channel_says_what_it_missed_while_the_computer_slept(world: World) -> None:
+    routines = world.get(f"/spaces/{world.space('Music')}/routines")["routines"]
+    slept = [r for r in routines if "asleep" in r]
+    assert slept and all(r["asleep"]["why"] == "slept" for r in slept)
+    assert any(r["last_run"]["started"] >= r["asleep"]["until"] for r in slept)  # and was checked again
+
+
 def test_the_others_were_asked_in_think_lab_and_in_a_build_up(world: World) -> None:
     lab = world.space("Lighthouse")
     asked = [f"{lab}:{ask['id']}" for ask in world.get(f"/labs/{lab}")["asks"]]

@@ -4,6 +4,7 @@
 
 import type { Phrase, Routine, RoutineKind, RoutineRun, SkipReason } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
+import { dateFormat } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 import { focusPanel } from "../../shell/state";
 import { ago } from "../load";
@@ -99,6 +100,23 @@ export function nextLine(routine: Routine, now: Date): string {
   if (!routine.next_at || Number.isNaN(new Date(routine.next_at).getTime())) return t("places.rt.next.none");
   if (new Date(routine.next_at).getTime() <= now.getTime()) return t("places.rt.next.soon");
   return t("places.rt.next", { when: ago(routine.next_at, now) });
+}
+
+const DAY_MS = 86_400_000;
+
+/** "The computer slept Tue 01:10 – 07:30: 3 runs missed, checked again since", for a day after it woke
+ *  (`contracts/routines.py`); "" when it missed nothing. Whether it was checked is what a run that read
+ *  something after waking says. */
+export function asleepLine(routine: Routine, now: Date): string {
+  const { asleep, last_run: run } = routine;
+  if (!asleep) return "";
+  const [from, to] = [new Date(asleep.since), new Date(asleep.until)];
+  if (!(now.getTime() - to.getTime() < DAY_MS) || Number.isNaN(from.getTime())) return "";
+  const when = dateFormat({ weekday: "short", hour: "2-digit", minute: "2-digit" }).formatRange(from, to);
+  const checked = !!run && run.outcome !== "skipped" && run.outcome !== "failed" && new Date(run.started) >= to;
+  const missed = t("places.rt.missed", { n: asleep.missed });
+  const line = t(asleep.why === "slept" ? "places.rt.slept" : "places.rt.stopped", { when, missed });
+  return checked ? t("places.rt.checked", { line }) : line;
 }
 
 /** What a run spent, as the daemon priced it: "$0.30 est."; "" when it gave no price. */
