@@ -615,7 +615,7 @@
   opacity: 0.45;
 }
 
-[data-lumen] :is(.lm-sky__name, .lm-sky__project, .lm-sky__part, .lm-sky__by) {
+[data-lumen] :is(.lm-sky__name, .lm-sky__project, .lm-sky__part) {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
@@ -1738,7 +1738,7 @@
     animation: none;
   }
 
-  [data-lumen] :is(.lm-portfolio__all, .lm-portfolio__deed, .lm-portfolio__begin, .lm-portfolio__tool, .lm-sky__group, .lm-sky__horizon, .lm-sky__kind, .lm-sky__name, .lm-sky__project, .lm-sky__part, .lm-sky__by) {
+  [data-lumen] :is(.lm-portfolio__all, .lm-portfolio__deed, .lm-portfolio__begin, .lm-portfolio__tool, .lm-sky__group, .lm-sky__horizon, .lm-sky__kind, .lm-sky__name, .lm-sky__project, .lm-sky__part) {
     transition: none;
   }
 

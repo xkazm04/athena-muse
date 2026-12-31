@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from collections.abc import AsyncIterator
 from typing import Any, cast, get_args
 
@@ -16,7 +17,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
-from athena import called, clock, home, pending, retention, rulebook, wake
+from athena import activities, called, clock, home, pending, retention, rulebook, wake
 from athena.app import Daemon
 from athena.contracts import (
     CORE,
@@ -386,6 +387,13 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         page = daemon.ledger.page(limit, scope, _months(request), _by(request), _called(request))
         return JSONResponse(page)
 
+    def ledger_activities(request: Request) -> Response:
+        """Who does what (ADR 0226), in a month or in the last days, in one project or in all."""
+        month, space = request.query_params.get("month"), request.query_params.get("space")
+        if month is not None and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month, re.A):
+            raise ApiError("bad_request", "month must be a month as 2026-12")
+        return JSONResponse(activities.page(daemon, month, None if space is None else _space_arg(space)))
+
     def receipts(request: Request) -> Response:
         """One audit (ADR 0041): every project's receipts, newest first, a page at a time."""
         limit = _limit(request, RECEIPTS_PAGE_DEFAULT, RECEIPTS_PAGE_MAX)
@@ -479,6 +487,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/cards", cards, methods=["GET"]),
         Route("/decisions/{card_id}", decision, methods=["POST"]),
         Route("/ledger", ledger, methods=["GET"]),
+        Route("/ledger/activities", ledger_activities, methods=["GET"]),
         Route("/receipts", receipts, methods=["GET"]),
         Route("/spaces/{id}/receipts", space_receipts, methods=["GET"]),
         Route("/spaces/{id}/spend", space_spend, methods=["GET", "POST"]),

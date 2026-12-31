@@ -46,6 +46,7 @@ import "./settings/devices/devices.css";
 import "./both/both.css";
 import "./renewal/renewal.css";
 import "./settings/people/people.css";
+import "./settings/who/who.css";
 import "./avatar/hues.css";
 import "./athenas/athenas.css";
 import "./meeting/seats/seats.css";

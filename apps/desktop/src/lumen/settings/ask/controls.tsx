@@ -35,6 +35,7 @@ import { Renewal } from "../../renewal/Renewal";
 import { useRenewal } from "../../renewal/read";
 import { sideLine, VoiceSide } from "../voice";
 import { keysLabel, chooseShortcut, readShortcut, ShortcutPanel, useShortcut } from "../shortcut";
+import { Who } from "../who/Who";
 import { filesLine, useVoiceFiles, VoiceFiles, watchVoiceFiles } from "../voicefiles";
 import { CALM, toneName } from "../../setup/tone";
 import { lookNow, readUpdates, useUpdates } from "../../shell/updates";
@@ -289,6 +290,7 @@ export function useSettings(): Settings {
         ? [make("engine", { id: "trial", title: trialName(kindOf(trial)), hint: trialHint, value: trialValue(trial), raw: JSON.stringify(trial), way: panel(() => <TrialSettings />) })]
         : []),
       make("engine", { id: "others", title: t("settings.t.others"), hint: t("settings.h.others"), way: panel(() => <WhoElse />) }),
+      make("who", { id: "who", title: t("settings.who.title"), hint: t("settings.h.who"), way: panel(() => <Who />) }),
     );
 
     const tone = view?.tone?.writing ?? CALM;

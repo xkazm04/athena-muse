@@ -1635,6 +1635,27 @@ export type Surface =
   | "journal"
   /** her memory gone over by herself, once a day */
   | "tidy";
+/**
+ * What a person would call the work a call was a part of, and would choose a model for (ADR 0226). Which
+ * surface and tag are which: `activities.activity_of`.
+ */
+export type Activity =
+  | "talk"
+  | "twins"
+  /** and sorting: files, what was typed into a page, her memory, the journal */
+  | "reading"
+  | "search"
+  | "reports"
+  | "pages"
+  /** a project thought through before and beside the work on it */
+  | "plans"
+  | "code"
+  | "routines"
+  /** opinions of other makers' models */
+  | "second"
+  | "pictures"
+  /** engines tried out */
+  | "checks";
 export type ActionName =
   | "recall"
   | "remember"
@@ -2179,6 +2200,32 @@ export interface LedgerPage {
    * that were. An engine that was not called then is not among them.
    */
   called?: LedgerCalled[];
+}
+
+/** What one model did of one activity in the time asked for. */
+export interface ActivityRow {
+  activity: Activity;
+  engine: EngineId;
+  model: string;
+  took: LedgerTotals;
+  input_tokens: number;
+  output_tokens: number;
+  /** calls that said nothing of their tokens, which the two sums are without */
+  untold: number;
+  failed: number;
+  /** The middle one of its calls that were answered, by how long they took; absent where none was. */
+  ms?: number;
+}
+
+/**
+ * GET /ledger/activities (ADR 0226): who does what. With `?month=YYYY-MM` that month (UTC), else the last
+ * 30 days; with `?space=` one project's.
+ */
+export interface ActivitiesPage {
+  rows: ActivityRow[];
+  month?: string;
+  /** every month that has calls, in any project, newest first */
+  months: string[];
 }
 
 /**
@@ -11425,6 +11472,7 @@ export const ROUTES = {
   cards: "/cards",
   decision: "/decisions/{card_id}",
   ledger: "/ledger",
+  ledger_activities: "/ledger/activities",
   receipts: "/receipts",
   space_receipts: "/spaces/{id}/receipts",
   space_spend: "/spaces/{id}/spend",

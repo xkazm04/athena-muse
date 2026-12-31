@@ -8,7 +8,7 @@
 // The light is one canvas (paint.ts). The page over it has the names, and a button for every star: what a hand, a key
 // or a screen reader needs.
 
-import { type CSSProperties, Fragment, memo, type MutableRefObject, type PointerEvent, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type WheelEvent } from "react";
+import { type CSSProperties, memo, type MutableRefObject, type PointerEvent, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type WheelEvent } from "react";
 import { localKey } from "../../../lib/local";
 import { Material } from "../../her/Material";
 import { Seat } from "../../her/Seat";
@@ -16,8 +16,6 @@ import { useHer } from "../../her/store";
 import { t } from "../../locale/t";
 import { Later } from "../../motion/turns";
 import { onLetters } from "../../theme/letters";
-import { type Letter, lettersOf, openSent, useSent } from "../../sent/store";
-import { cameWord } from "../../sent/words";
 import { useHand } from "./hand";
 import type { Group, Item } from "./model";
 import { billedWord, inMoney, moneyOf, moneySum, useSpending } from "./money";
@@ -185,11 +183,6 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
   const { places, first } = usePlaces(groups);
   const items = useMemo(() => new Map(groups.flatMap((g) => g.items.map((i) => [i.id, i] as const))), [groups]);
 
-  const { items: received, seen: openedOnes, form } = useSent();
-  const sent = useMemo(() => new Map(form === "stars" ? lettersOf(received, openedOnes).map((x) => [x.space_id, x] as const) : []), [received, openedOnes, form]);
-  // a project somebody sent something new about says its name, too
-  const news = [...sent.values()].filter((x) => x.fresh).map((x) => x.space_id).join();
-
   // who waits says its name. The oldest chooses its place first: that does not change from day to day, so a name
   // stays where one has seen it as long as the same ones wait
   const says = useMemo(() => {
@@ -199,9 +192,9 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
       return said;
     }
     // while the sky shows what it all costs, everything that has a figure says it
-    for (const [n, i] of inTime(groups.flatMap((g) => g.items.filter((x) => (shown ? moneyOf(spent.get(x.id)) : x.life === "waits" || news.includes(x.id))))).entries()) said.set(i.id, n);
+    for (const [n, i] of inTime(groups.flatMap((g) => g.items.filter((x) => (shown ? moneyOf(spent.get(x.id)) : x.life === "waits")))).entries()) said.set(i.id, n);
     return said;
-  }, [groups, lit, shown, spent, news]);
+  }, [groups, lit, shown, spent]);
 
   // where everything stands is worked out when a project comes, goes or waits, and not with every minute that passes
   const shape = [w, h, mirror, places.map((p) => `${p.name}:${p.figure}`).join(), groups.map((g) => `${g.name}=${inTime(g.items).map((i) => (says.has(i.id) ? `${i.id}/${says.get(i.id)}/${i.name}${i.mark}${i.costs ?? ""}` : i.id)).join()}`).join("|")].join("\n");
@@ -360,7 +353,6 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
             lit={lit}
             mirror={mirror}
             now={now}
-            sent={sent}
             onNear={nearer}
           />
         );
@@ -408,12 +400,10 @@ interface ConstellationProps {
   lit: ReadonlySet<string> | null;
   mirror: boolean;
   now: number;
-  /** The reports people sent, by their project, while those stand by the stars. */
-  sent: ReadonlyMap<string, Letter>;
   onNear: (name: string, from: HTMLElement) => void;
 }
 
-const Constellation = memo(function Constellation({ group, part, near, cam, gone, back, at, pointed, lit, mirror, now, sent, onNear }: ConstellationProps) {
+const Constellation = memo(function Constellation({ group, part, near, cam, gone, back, at, pointed, lit, mirror, now, onNear }: ConstellationProps) {
   const name = groupWord(group.name);
   const stars = new Map((near ?? part).stars.map((s) => [s.id, s]));
   // one that is left behind goes with the sky as a whole, and nothing in it is asked anything: one mark is moved, not
@@ -430,33 +420,15 @@ const Constellation = memo(function Constellation({ group, part, near, cam, gone
       {group.items.map((item) => {
         const star = stars.get(item.id);
         if (!star) return null;
-        const letter = gone ? undefined : sent.get(item.id);
         const says = near && star.words ? near[item.life === "waits" || item.life === "moves" ? "loud" : "quiet"] : undefined;
         const words = near ? star.words : (star.words ?? (at === item.id ? pointed : null));
         return (
-          <Fragment key={item.id}>
-            <Project item={item} x={star.x} y={star.y} words={words} named={!near && !!star.words} says={says} at={at === item.id} dim={!!lit && !lit.has(item.id)} mirror={mirror} now={now} />
-            {letter ? <BySky letter={letter} now={now} x={star.x} y={star.y} /> : null}
-          </Fragment>
+          <Project key={item.id} item={item} x={star.x} y={star.y} words={words} named={!near && !!star.words} says={says} at={at === item.id} dim={!!lit && !lit.has(item.id)} mirror={mirror} now={now} />
         );
       })}
     </section>
   );
 });
-
-/** A small sheet by the star of a project somebody else shares: the report they sent. */
-function BySky({ letter: { share, from, newest, fresh }, now, x, y }: { letter: Letter; now: number; x: number; y: number }) {
-  const say = t("sent.star", { name: from, when: cameWord(newest.received, now), title: newest.title });
-  return (
-    <span className="lm-sky__by" style={{ transform: `translate(${x}px, ${y}px)` }}>
-      <button type="button" className="lm-sky__sent" data-fresh={fresh ? "" : undefined} aria-label={say} title={say} onClick={() => openSent(share, newest.version)}>
-        <svg viewBox="0 0 15 18" aria-hidden="true">
-          <path d="M1.5 1.5h8l4 4v11h-12zM9.5 1.5v4h4M4.5 9.5h6M4.5 12.5h4" />
-        </svg>
-      </button>
-    </span>
-  );
-}
 
 interface ProjectProps {
   item: Item;

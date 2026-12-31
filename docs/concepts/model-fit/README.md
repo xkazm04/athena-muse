@@ -2,7 +2,8 @@
 
 Design of 31 December 2026, asked for by the owner: the replay of two engines, which no page ever offered, becomes a tool
 with which Athena finds the right size of model, or the right maker, for each activity in a project, messages of twins
-included. Nothing here is built. What the code does today was read that day.
+included. Step 1, the table, is built ([ADR 0226](../../adr/0226-who-does-what-is-told-by-activity-and-model.md)); the rest is
+not. What the code does today was read that day.
 
 **In short.** Today one engine and one model do almost everything in a project. Yet reading what was typed into a form is
 not the work of writing a page, and the largest model does both. The tool has three parts: **a table of who does what**

@@ -117,6 +117,7 @@ ROUTES = {
     "cards": "/cards",
     "decision": "/decisions/{card_id}",
     "ledger": "/ledger",
+    "ledger_activities": "/ledger/activities",
     "receipts": "/receipts",
     "space_receipts": "/spaces/{id}/receipts",
     "space_spend": "/spaces/{id}/spend",

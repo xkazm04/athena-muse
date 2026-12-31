@@ -26,6 +26,7 @@ export const GROUP_OF: Record<Item, Group> = {
   engine: "mind",
   spend: "mind",
   costs: "mind",
+  who: "mind",
   manner: "manner",
   voice: "manner",
   accounts: "reach",

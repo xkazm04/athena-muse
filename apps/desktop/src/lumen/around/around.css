@@ -312,12 +312,12 @@
   --lm-notch: 3px;
 
   inset-inline: 0 auto;
-  inline-size: 400px;
+  inline-size: calc(430px + 28 * var(--fs-grow));
   max-inline-size: none;
 }
 
 [data-lumen] .lm-ways > .lm-pop:has(.lm-wg[data-two]) {
-  inline-size: 760px;
+  inline-size: min(calc(820px + 54 * var(--fs-grow)), calc(100vw - 300px)); /* it begins about 275 px into the window */
 }
 
 [data-lumen] :is(.lm-ways, .lm-company) .lm-pop {
@@ -341,7 +341,7 @@
 }
 
 [data-lumen] .lm-company .lm-pop {
-  inline-size: 344px;
+  inline-size: calc(372px + 24 * var(--fs-grow));
 }
 
 [data-lumen] .lm-wp__read {
@@ -656,36 +656,4 @@
   [data-lumen] .lm-wg .lm-gone__used {
     animation: none;
   }
-}
-
-/* ---------- a report they sent stands with them ---------- */
-
-[data-lumen] .lm-friends__new {
-  margin-inline-start: 6px;
-  font-size: var(--lm-fs-label);
-  font-style: normal;
-  color: var(--lm-mt-you);
-}
-
-[data-lumen] .lm-peer__sent {
-  grid-column: 2 / -1;
-  display: grid;
-  gap: 1px;
-  margin-block: 5px 7px;
-  text-align: start;
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-peer__sent span {
-  text-decoration: underline;
-  text-decoration-color: var(--lm-line2);
-  text-underline-offset: 0.25em;
-}
-
-[data-lumen] .lm-peer__sent small {
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-peer__sent[data-fresh] small {
-  color: var(--lm-mt-you);
 }

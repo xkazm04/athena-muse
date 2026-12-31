@@ -17,8 +17,8 @@ describe("theme css", () => {
     expect(accent).toHaveLength(2);
   });
 
-  it("has no type size below 12px", () => {
+  it("has no type size below 14px", () => {
     const sizes = [...css("tokens.css").matchAll(/--fs-\w+: (\d+)px/g)].map((m) => Number(m[1]));
-    expect(Math.min(...sizes)).toBe(12);
+    expect(Math.min(...sizes)).toBe(14);
   });
 });

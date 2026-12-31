@@ -1,23 +1,35 @@
-// Reports people sent, as letters that hang into Home beside her (ADR 0221, the first of three forms): one for each
-// project, the newest version on it, and how many there were. A new one is sealed in amber until it is opened.
+// Reports people sent, as letters that hang into Home beside her (ADR 0221): one for each project, the newest version
+// on it, and how many there were. A new one is sealed in amber until it is opened.
 
-import { type CSSProperties, useMemo } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { t } from "../locale/t";
 import { type Letter, lettersOf, openSent, useSent } from "./store";
 import { cameWord, letterOf } from "./words";
 
-/** So many hang there; the others are with the people. */
+/** So many hang there at once. */
 const HANG = 3;
 
 export function Letters({ now }: { now: number }) {
-  const { items, seen, form } = useSent();
+  const { items, seen } = useSent();
+  const [from, setFrom] = useState(0);
   const letters = useMemo(() => lettersOf(items, seen), [items, seen]);
-  if (form !== "letters" || !letters.length) return null;
+  if (!letters.length) return null;
+  // fewer may be left than when it was turned
+  const at = from < letters.length ? from : 0;
+  const here = letters.slice(at, at + HANG);
+  const others = letters.filter((x) => !here.includes(x));
   return (
     <ul className="lm-letters" aria-label={t("sent.all")}>
-      {letters.slice(0, HANG).map((x, i) => (
+      {here.map((x, i) => (
         <One key={x.share} letter={x} now={now} n={i} />
       ))}
+      {others.length ? (
+        <li className="lm-letters__more" style={{ "--lm-letter": here.length } as CSSProperties} data-fresh={others.some((x) => x.fresh) ? "" : undefined}>
+          <button type="button" onClick={() => setFrom(at + HANG < letters.length ? at + HANG : 0)}>
+            {t("sent.more", { n: others.length })}
+          </button>
+        </li>
+      ) : null}
     </ul>
   );
 }
