@@ -1,4 +1,4 @@
-// English words for Athena renewing herself (ADR 0212): her line in the bar and her part of Settings. Keys start with
+// English words for Athena renewing herself (ADR 0212): what is told of it and her part of Settings. Keys start with
 // "renewal.".
 
 import type { Entry } from "./entry";
@@ -50,12 +50,9 @@ export const renewal = {
   "renewal.about": "A copy that renews herself asks the address she was fetched from, and that question carries nothing of yours either.",
   "renewal.reading": "Reading whether she renews herself…",
 
-  // the bar
+  // what is told wherever the person is
   "renewal.ready": "A newer Athena is ready. She starts again when this work has ended, and goes on with it.",
   "renewal.ready.until": "A newer Athena is ready. She starts again when this work has ended, or at {time}, and goes on with it.",
-  "renewal.ready.short": "A newer Athena is ready",
-  "renewal.ready.short.until": "A newer Athena starts by {time}",
   "renewal.done": "Athena renewed herself",
   "renewal.open": "Open it in Settings",
-  "renewal.away": "Put this line away",
 } as const satisfies Record<string, Entry>;

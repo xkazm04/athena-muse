@@ -28,6 +28,7 @@ import { forgetEchoes, isEcho } from "../lumen/settings/echo";
 import { t } from "../lumen/locale/t";
 import { notifyFinds, notifyNudge, notifyPaper, notifyUsage } from "../lib/notify";
 import { readShelf } from "../lumen/athenas/shelf";
+import { tellEvent } from "../lumen/notices/events";
 import { voiceEvent } from "../lumen/voice/status";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
@@ -360,6 +361,7 @@ export const useMain = create<MainState>()((set, get) => ({
 
   handleEvent: (e) => {
     const s = get();
+    tellEvent(e);
     switch (e.type) {
       case "resync": {
         // Events were missed (the daemon started again, or this window fell behind, ADR 0084): read

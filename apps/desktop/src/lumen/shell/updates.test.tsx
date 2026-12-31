@@ -1,4 +1,4 @@
-// ADR 0184: the bar's quiet line and Settings' Version, over what the daemon answers.
+// ADR 0184: the notice of a newer version and Settings' Version, over what the daemon answers.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
@@ -9,11 +9,12 @@ import { resetMain, useMain } from "../../main/store";
 import { openShell } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
 import { setLocale } from "../locale/t";
+import { Notices } from "../notices/Notices";
+import { resetNotices } from "../notices/store";
 import { onSettingsEvent } from "../settings/events";
 import { useLabSettings } from "../settings/lab";
-import { Bar } from "./Bar";
 import { resetShell } from "./state";
-import { resetUpdates } from "./updates";
+import { resetUpdates, useUpdateNotice } from "./updates";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -30,58 +31,59 @@ beforeEach(() => {
   resetMain();
   resetShell();
   resetUpdates();
+  resetNotices();
   useLabSettings.getState().reset();
   vi.mocked(api.usageSettings).mockResolvedValue([{ key: "update_check", label: "", kind: "flag", value: true }]);
 });
 tidy();
 
-const bar = async () => {
+const Told = () => (useUpdateNotice(), <Notices />);
+const window_ = async () => {
   await act(async () => {
-    render(<Bar project={null} stage="home" reply="float" palette="lumen" seal="waiting" blueprint="none" onBlueprintKey={() => undefined} />);
+    render(<Told />);
   });
 };
-const line = () => screen.queryByText("Athena 0.2.0 is out");
+const line = () => screen.queryByText("Athena 0.2.0 is out", { selector: ".lm-nt__words" });
 
-describe("the line in the bar", () => {
+describe("the notice", () => {
   it("names the newer version and opens its page, and never takes the focus", async () => {
     answers(newer);
     const typing = document.body.appendChild(document.createElement("input"));
     typing.focus();
-    await bar();
+    await window_();
     expect(document.activeElement).toBe(typing);
     typing.remove();
-    expect(line()!.closest("[role=status], [role=alert], [aria-live]")).toBeNull();
-    fireEvent.click(line()!);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Open its page in your browser" })));
     expect(openExternal).toHaveBeenCalledExactlyOnceWith(URL);
   });
 
   it.each(["development", "off", "local_only", "unread", "current", "failed"] as const)("is not there at %s", async (state) => {
     answers(at(state, { latest: "0.2.0", url: URL }));
-    await bar();
+    await window_();
     expect(api.updates).toHaveBeenCalled();
-    expect(document.querySelector(".lm-update")).toBeNull();
+    expect(document.querySelector("[data-notice]")).toBeNull();
   });
 
   it("is put away for that version, the next window included, and comes back for the next one", async () => {
     answers(newer);
-    await bar();
-    fireEvent.click(screen.getByRole("button", { name: "Put the notice of version 0.2.0 away" }));
+    await window_();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(line()).toBeNull();
     resetUpdates(); // the window opened anew
     await act(async () => useMain.setState((s) => ({ updatesRev: s.updatesRev + 1 })));
     document.body.innerHTML = "";
-    await bar();
+    await window_();
     expect(line()).toBeNull();
     answers({ ...newer, latest: "0.3.0" });
     await act(async () => useMain.setState((s) => ({ updatesRev: s.updatesRev + 1 })));
-    expect(screen.getByText("Athena 0.3.0 is out")).toBeTruthy();
+    expect(screen.getByText("Athena 0.3.0 is out", { selector: ".lm-nt__words" })).toBeTruthy();
   });
 
   it("says it in Arabic", async () => {
     setLocale("ar");
     answers(newer);
-    await bar();
-    expect(screen.getByText(/صدر الإصدار .*0\.2\.0.* من Athena/)).toBeTruthy();
+    await window_();
+    expect(screen.getByText(/صدر الإصدار .*0\.2\.0.* من Athena/, { selector: ".lm-nt__words" })).toBeTruthy();
   });
 });
 
@@ -114,7 +116,7 @@ describe("Settings, Version", () => {
     await open();
     fireEvent.click(await screen.findByRole("button", { name: "Look now" }));
     await waitFor(() => expect(row("version").textContent).toMatch(/Athena 0\.2\.0 is out.*Last looked/));
-    expect(line()).toBeTruthy(); // in the bar too
+    expect(line()).toBeTruthy(); // told too
     fireEvent.click(within(row("version")).getByRole("button", { name: "Open its page in your browser" }));
     expect(openExternal).toHaveBeenCalledExactlyOnceWith(URL);
   });

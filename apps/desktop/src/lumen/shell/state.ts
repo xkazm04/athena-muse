@@ -201,12 +201,13 @@ export function writeAsk(text = ""): void {
 
 // ---------- the open popover ----------
 
-export type PopName = "replies" | "look" | "pages" | "projects" | "character" | "ways" | "computers" | "friends" | "about" | "consult" | "files";
+export type PopName = "replies" | "look" | "pages" | "projects" | "character" | "ways" | "computers" | "friends" | "about" | "consult" | "files" | "notices" | "due";
 
 export const usePop = create<{ open: PopName | null }>()(() => ({ open: null }));
 
-export function togglePop(name: PopName): void {
-  usePop.setState({ open: usePop.getState().open === name ? null : name });
+/** `on`: opens it, also where it is open already. */
+export function togglePop(name: PopName, on = usePop.getState().open !== name): void {
+  usePop.setState({ open: on ? name : null });
 }
 
 export function closePop(): boolean {
