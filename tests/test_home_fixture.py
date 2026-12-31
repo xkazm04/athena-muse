@@ -115,6 +115,11 @@ def test_many_has_fifty_open_projects_of_twelve_kinds(
     waiting = {s["name"].split(" (")[0] for s in kept if s.get("pending", {}).get("total")}
     assert {"House meeting", "Bathroom tiles", "Dad's eightieth"} < waiting and len(waiting) < 20
     assert view["waits_total"] > HOME_WAITS_MAX
+    # what she keeps is as much as three years leave behind (scripts/home_kept.py)
+    about = Counter(
+        r["space_id"] for r in daemon.store.query("SELECT space_id FROM memory WHERE kind = 'fact'")
+    )
+    assert about.pop("") > 180 and len(about) > 60 and about.total() > 700
     daemon.store.close()
 
 
