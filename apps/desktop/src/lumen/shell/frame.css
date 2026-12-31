@@ -451,7 +451,7 @@
 [data-lumen] .lm-projects .lm-pop {
   inset-inline: 0 auto;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  inline-size: 320px;
+  inline-size: calc(372px + 24 * var(--fs-grow));
   overflow: visible;
 }
 
@@ -501,8 +501,8 @@
   display: grid;
   gap: 4px;
   inline-size: max-content;
-  min-inline-size: 260px;
-  max-inline-size: 360px;
+  min-inline-size: calc(280px + 18 * var(--fs-grow)); /* the letters' own width, at every text size */
+  max-inline-size: calc(400px + 26 * var(--fs-grow));
   max-block-size: calc(100vh - var(--lm-bar) - var(--lm-dock) - 12px); /* ends above the dock, which lies over it */
   padding: 14px 16px;
   overflow-y: auto;

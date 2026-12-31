@@ -199,7 +199,7 @@ situation moves six axes of that one look; it never gets a style of its own.
 
 **What never changes**, on any page: the palette's dark spatial stage (Lumen's night, Pearl's daylight,
 Dune's warm dark) with panels floating over it; light as attention (the lens, a lit panel, the threads;
-nothing else glows); the type scale and its 12 px floor; the grid and its slots (spans, rows, the dock);
+nothing else glows); the type scale and its 14 px floor (ADR 0196); the grid and its slots (spans, rows, the dock);
 the contrast floors (body ink 4.5:1 on every panel, the accent 3:1, at every hue); reduced motion (every
 tempo stills). The middle value of each axis is the core as it stands, and with no character a page is
 exactly today's (`gates/character.test.ts`).
