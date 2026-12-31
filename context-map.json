@@ -2488,6 +2488,8 @@
       ],
       "file_paths": [
         "apps/desktop/src/lumen/settings/accounts.tsx",
+        "apps/desktop/src/lumen/settings/connect.test.tsx",
+        "apps/desktop/src/lumen/settings/connect.tsx",
         "apps/desktop/src/lumen/settings/data.test.tsx",
         "apps/desktop/src/lumen/settings/data.tsx",
         "apps/desktop/src/lumen/settings/devices/MessageBox.tsx",
@@ -2517,7 +2519,6 @@
         "apps/desktop/src/lumen/settings/echo.ts",
         "apps/desktop/src/lumen/settings/links.tsx",
         "apps/desktop/src/lumen/settings/look.tsx",
-        "apps/desktop/src/lumen/settings/manner.tsx",
         "apps/desktop/src/lumen/settings/parts.tsx",
         "apps/desktop/src/lumen/settings/people/files.ts",
         "apps/desktop/src/lumen/settings/people/item.tsx",

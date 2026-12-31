@@ -27,7 +27,6 @@ import { useItems } from "../items";
 import { setLimit, useLabSettings } from "../lab";
 import { useLinks } from "../links";
 import { Swatch } from "../look";
-import { CHECKINS, Name, Style } from "../manner";
 import { when } from "../parts";
 import { inIt, useProjects } from "../people/item";
 import type { Item, ItemDef } from "../types";
@@ -289,28 +288,15 @@ export function useSettings(): Settings {
 
     const tone = view?.tone?.writing ?? CALM;
     const name = view?.person?.name ?? "";
+    // how the two of them speak stands on Athena's page alone (ADR NEXT-us): found here, and changed there
     out.push(
-      make("manner", { id: "style", title: t("settings.t.style"), value: view ? toneName(tone) : null, raw: view ? JSON.stringify(tone) : null, way: panel(() => <Style />) }),
       make("manner", {
-        id: "name",
-        title: t("settings.manner.name"),
-        value: view ? name || t("settings.notTold") : null,
-        raw: view ? name : null,
+        id: "manner",
+        title: t("settings.t.manner"),
+        hint: t("settings.h.manner"),
+        value: view ? toneName(tone) : null,
         needs: view && !name ? { standing: "todo", why: t("settings.why.name") } : undefined,
-        way: panel(() => <Name />),
-      }),
-      make("manner", {
-        id: "checkins",
-        title: t("settings.t.checkins"),
-        hint: t("settings.manner.checkins.hint"),
-        value: view ? t(CHECKINS[view.manner.checkins][0]) : null,
-        raw: view?.manner.checkins ?? null,
-        way: {
-          kind: "choice",
-          value: view?.manner.checkins ?? "",
-          options: Object.entries(CHECKINS).map(([value, [label, hint]]) => ({ value, label: t(label), hint: t(hint) })),
-          set: async (v) => useMain.getState().putSettings(await api.setManner({ checkins: v as keyof typeof CHECKINS })),
-        },
+        way: { kind: "away", go: () => navigate({ view: "athena", in: "us" }) },
       }),
     );
     for (const side of ["speak", "hear"] as const) {

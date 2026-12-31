@@ -1,6 +1,6 @@
 """Athena's own manner: how she speaks to the person (ADR 0040).
 
-Four preferences the person sets in Settings: length, warmth, willingness to challenge and check-ins.
+Four preferences the person sets on Athena's page: length, warmth, willingness to challenge and check-ins.
 They become a few lines of her instructions in every turn she speaks in (`turn._frame`). One rule is
 not a preference: she never starts an emotional check-in; feelings are talked about when the person
 raises them.

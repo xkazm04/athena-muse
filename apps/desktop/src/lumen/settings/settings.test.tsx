@@ -221,7 +221,7 @@ describe("the engine", () => {
   });
 });
 
-describe("the look and the manner", () => {
+describe("the look", () => {
   it("offers three text sizes and sends the one chosen", async () => {
     vi.mocked(api.setLook).mockImplementation(async (b) => view({ look: lookAfter(view().look, b) }));
     await open("#settings/look");
@@ -266,21 +266,6 @@ describe("the look and the manner", () => {
     expect(document.documentElement.getAttribute("data-tier")).toBe("full");
   });
 
-  it("keeps the name she calls them by, and takes it away again", async () => {
-    vi.mocked(api.setPerson).mockImplementation(async (b) => view({ person: { name: b.name } }));
-    await open("#settings/manner", "name");
-    const name = () => screen.getByRole("textbox", { name: "Your name" });
-    const keep = () => screen.getByRole("button", { name: "Keep it" });
-    expect(keep().hasAttribute("disabled")).toBe(true);
-    fireEvent.change(name(), { target: { value: " Alex " } });
-    await act(async () => void fireEvent.click(keep()));
-    expect(api.setPerson).toHaveBeenLastCalledWith({ name: "Alex" });
-    expect((name() as HTMLInputElement).value).toBe("Alex");
-    fireEvent.change(name(), { target: { value: "" } });
-    await act(async () => void fireEvent.click(keep()));
-    expect(api.setPerson).toHaveBeenLastCalledWith({ name: "" });
-  });
-
   it("offers Arabic as a draft, and the replies' place as the bar's chip keeps it", async () => {
     await open("#settings/look");
     const arabic = screen.getByRole("radio", { name: /العربية/ });
@@ -288,16 +273,6 @@ describe("the look and the manner", () => {
     await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /Header/ })));
     expect(useLocalPrefs.getState().session.reply).toBe("header");
     expect(document.querySelector("[data-reply]")?.getAttribute("data-reply")).toBe("header");
-  });
-
-  it("keeps a style only when asked, after the sample shows it", async () => {
-    vi.mocked(api.setTone).mockImplementation(async (b) => view({ tone: { ...view().tone, writing: { ...view().tone.writing, ...b.writing } } }));
-    await open("#settings/manner", "style");
-    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /Straight talker/ })));
-    expect(api.setTone).not.toHaveBeenCalled();
-    expect(screen.getByText("Not kept yet")).toBeTruthy();
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Keep this style" })));
-    expect(api.setTone).toHaveBeenCalledWith({ writing: { warmth: 1, brevity: 4, challenge: 4, initiative: 2 } });
   });
 });
 

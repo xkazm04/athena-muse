@@ -328,6 +328,7 @@ export const twins = {
   "twins.connect.again": "يطلب {name} تسجيل الدخول مجددًا.",
   "twins.connect.clientId": "معرّف العميل",
   "twins.connect.secret": "الرمز السري للعميل",
+  "twins.connect.kept": "يمكن تركه فارغًا لاستخدام المعرّف المحفوظ.",
   "twins.connect.token": "رمز المستخدم",
   "twins.connect.token.placeholder": "xoxp-…",
   "twins.connect.key": "المفتاح",

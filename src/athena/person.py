@@ -1,4 +1,5 @@
-"""What Athena calls the person (ADR 0110): the name they gave in the first meeting or in Settings.
+"""What Athena calls the person (ADR 0110): the name they gave in the first meeting or on
+Athena's page.
 
 It is their own setting, never a memory she drew: one row, shown on the screen and said as one line of her
 instructions wherever she talks with them: a chat turn (`turn._frame`), the talk that sets up another device

@@ -79,10 +79,10 @@ describe("a number", () => {
 });
 
 describe("finding by everyday words", () => {
-  const extra = ["engine", "keys", "others", "style", "checkins", "speak", "hear", "people", "reply", "form", "retention"];
+  const extra = ["engine", "keys", "others", "manner", "speak", "hear", "people", "reply", "form", "retention"];
   const own = (words: Record<string, unknown>): Control[] => [
     ...extra.map((id) => control(id, { title: String(words[`settings.t.${id}`]), words: String(words[`settings.f.${id}`]) })),
-    ...["name", "local", "type_scale", "palette", "theme", "locale", "motion", "effects", "links", "export", "erase", "devices", "spend", "costs"].map((id) => control(id, { words: String(words[`settings.f.${id}`]) })),
+    ...["local", "type_scale", "palette", "theme", "locale", "motion", "effects", "links", "export", "erase", "devices", "spend", "costs"].map((id) => control(id, { words: String(words[`settings.f.${id}`]) })),
     ...["gmail", "outlook", "notion", "slack"].map((id) => control(`account.${id}`, { title: id, words: String(words[`settings.f.account.${id}`]) })),
     ...[...PLACE.keys()].map((id) => control(id, { title: String(words[`settings.s.${id}`]), words: String(words[`settings.f.${id}`] ?? "") })),
   ];
@@ -94,9 +94,9 @@ describe("finding by everyday words", () => {
     ["stop reading my mail", "account.gmail"],
     ["bigger letters", "type_scale"],
     ["language", "locale"],
-    ["call me something else", "name"],
+    ["call me something else", "manner"],
     ["dark", "palette"],
-    ["she writes too long", "style"],
+    ["she writes too long", "manner"],
     ["forget our old talks", "retention"],
     ["stop the animations", "motion"],
     ["my phone", "devices"],
@@ -145,8 +145,8 @@ describe("what changed lately", () => {
     expect(noticed(next, [control("a")], at + 2).changes).toEqual([]); // back where it was: nothing changed
     expect(noticed(next, [control("a", { raw: "false" })], at + 2 + LATELY_MS).changes).toEqual([]);
   });
-  it("never keeps a name, and tells only so many", () => {
-    const kept = noticed(empty, [control("name", { raw: "Dana (simulated)" })], at);
+  it("never keeps where something lies, and tells only so many", () => {
+    const kept = noticed(empty, [control("folder", { raw: "D:/Dana (simulated)" })], at);
     expect(JSON.stringify(kept)).not.toContain("Dana");
     const many = Array.from({ length: 20 }, (_, i) => control(`k${i}`));
     const seen = noticed(empty, many, at);

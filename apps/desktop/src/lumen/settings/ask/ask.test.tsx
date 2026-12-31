@@ -259,12 +259,23 @@ describe("everything there is", () => {
   });
 
   it("tells how a thing works when it is asked", async () => {
-    await open("#settings/manner");
+    await open("#settings/accounts");
     const how = screen.getAllByRole("button", { name: "How this works" })[0]!;
     expect(how.getAttribute("aria-expanded")).toBe("false");
-    expect(document.body.textContent).not.toContain("Four dials set how she writes");
+    expect(document.body.textContent).not.toContain("Athena reads the accounts you connect");
     await press(how);
-    expect(document.body.textContent).toContain("Four dials set how she writes");
+    expect(document.body.textContent).toContain("Athena reads the accounts you connect");
+  });
+});
+
+describe("what stands on Athena's own page", () => {
+  it.each(["call me something else", "she writes too long", "she should not speak first"])("“%s” leads there", async (words) => {
+    await open();
+    await type(field(), words);
+    const found = await waitFor(() => document.querySelector<HTMLElement>(".lm-set-found")!);
+    expect(found.textContent).toContain("How she writes, and what she calls you");
+    await press(found.querySelector<HTMLElement>(".lm-set-go")!);
+    expect(window.location.hash).toBe("#athena/us");
   });
 });
 
@@ -297,7 +308,7 @@ describe("the address", () => {
   // from everywhere in the app: each name opens the thing itself, or the page it has moved to
   const OPENS: Record<Item, string> = {
     engine: "engine",
-    manner: "style",
+    manner: "manner",
     voice: "speak",
     accounts: "account.gmail",
     lab: "lab_ahead",

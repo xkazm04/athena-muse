@@ -16,6 +16,9 @@ looked up again in the code before it went (window, daemon, scripts, tests, what
 2. **What a connected app may see of a report** is no choice any more. No window ever offered it. An app that may read a
    project's reports gets the whole report, one that may not gets nothing, as it was with nothing chosen. A narrower choice
    that a program wrote through the route is not read any more.
+3. **One place each.** What she calls the person, her style and whether she speaks first are changed on Athena's page alone,
+   which gained the ready styles, what each way of speaking first means, and where the name goes. Settings has one row that leads
+   there, found by the same everyday words. An account is connected with one form, in Settings and in a twin's setup.
 
 ## Consequences
 
