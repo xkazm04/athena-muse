@@ -9,7 +9,7 @@
   position: relative;
   z-index: var(--lm-z-dock);
   display: grid;
-  grid-template-columns: minmax(300px, 1fr) minmax(460px, 600px) minmax(300px, 1fr);
+  grid-template-columns: minmax(300px, 1fr) minmax(460px, calc(600px + 24 * var(--fs-grow))) minmax(300px, 1fr);
   align-items: end;
   gap: 20px;
   min-inline-size: 0;
@@ -624,6 +624,7 @@
 }
 
 [data-lumen] .lm-field input {
+  text-overflow: ellipsis;
   flex: 1;
   min-inline-size: 0;
   border: 0;
