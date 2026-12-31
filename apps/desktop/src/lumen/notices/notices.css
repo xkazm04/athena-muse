@@ -46,7 +46,7 @@
   background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
   box-shadow: var(--lm-shadow-pop);
   pointer-events: auto;
-  animation: lm-materialize 0.4s var(--lm-ease);
+  animation: lm-comes 0.3s var(--lm-ease);
 }
 
 [data-lumen] .lm-nt[data-kind="asks"] {

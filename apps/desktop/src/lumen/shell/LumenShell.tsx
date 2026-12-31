@@ -316,13 +316,12 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const running = useTurn((s) => s.running);
   const seal = speaking || running ? "working" : waitingCount ? "waiting" : "rest";
   const pointing = usePoint((s) => s.pointing);
-  const popOpen = usePop((s) => s.open !== null);
   const blueprint = useLayers((s) => s.blueprint);
 
   // Alt and click (or the point button, then click) names a thing for the question box.
   const onClickCapture = (e: MouseEvent<HTMLDivElement>) => {
     const target = e.target as Element;
-    if (popOpen && !target.closest(".lm-popwrap, .lm-br-panel, [data-lm-sheet]")) closePop();
+    if (usePop.getState().open !== null && !target.closest(".lm-popwrap, .lm-br-panel, [data-lm-sheet]")) closePop();
     if (!(e.altKey || usePoint.getState().pointing)) return;
     const el = target.closest<HTMLElement>("[data-ref]");
     if (!el || target.closest("[data-lm-dock], [data-lm-bar], [data-lm-sheet]")) return;

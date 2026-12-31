@@ -57,6 +57,7 @@ const DEVICES = /^Your devices/;
 const FRIENDS = /^Friends/;
 const open = async (name: RegExp) => {
   await click(group(name)!);
+  await waitFor(() => expect(document.querySelector(".lm-wg[aria-busy]")).toBeNull()); // its rows come with the next frames
   return within(screen.getByRole("dialog"));
 };
 const lines = (of: { getAllByRole: typeof screen.getAllByRole }) => of.getAllByRole("listitem").map((li) => [...li.children].map(text).filter(Boolean));
@@ -155,6 +156,7 @@ describe("what she can think with", () => {
     expect(text(panel.getByRole("status"))).toContain("Read 6 min ago");
     await click(panel.getByRole("link", { name: "Engine and keys" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(window.location.hash).toBe("#settings/engine")); // or it arrives in the next test
   });
 
   it("holds five plans and five keys of one provider and one of each other, in groups, and in the bar only those in use", async () => {
@@ -216,6 +218,15 @@ describe("the devices and the friends", () => {
     expect(panel.getByText("2 of 4 online")).toBeTruthy();
     await click(panel.getAllByRole("link", { name: "Café on Linden Street" })[0]!);
     await waitFor(() => expect(useMain.getState().route).toMatchObject({ view: "lumen", id: "spc_cafe" }));
+  });
+
+  it("the ways' panel is there with the press, and its rows come with the frames after it", async () => {
+    await home({ ways: across(Array.from({ length: 9 }, (_, i) => key({ id: `key_${i}` }))) });
+    fireEvent.click(group(WAYS)!);
+    const rows = () => screen.getByRole("dialog").querySelectorAll(".lm-wg__way").length;
+    expect(rows()).toBeGreaterThan(0);
+    expect(rows()).toBeLessThan(9);
+    await waitFor(() => expect(rows()).toBe(9));
   });
 
   it("one panel is open at a time; Escape closes it and gives the focus back", async () => {

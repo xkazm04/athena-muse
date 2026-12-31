@@ -122,7 +122,7 @@ three words and a line.
   gone. A second notch, in the person's colour, is where it would run out.
 - **Those in use stand there,** here first and then on another computer that is on, as many as have room, each at a place
   that lasts. "+10" counts all the others. Where none is in use, the one that matters most.
-- **The panel** has the monthly subscriptions on one side and the paid keys on the other, each kind once with its number,
+- **The panel** is there with the press and its rows come with the next frames ([ADR 0232](../adr/0232-a-dropdown-is-there-with-the-press.md)). It has the monthly subscriptions on one side and the paid keys on the other, each kind once with its number,
   and under it its accounts: the name the person gave it or its computer, one line, when it starts again and where she uses
   it. A press opens all its limits; the one in use here is open. One sentence says what is up with it,
   also that routines which can wait are waiting. At the foot stands what is not in use. "Read again" asks this computer's
