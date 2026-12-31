@@ -66,6 +66,8 @@ ANSWERED: dict[tuple[str, str], str] = {
     ("GET", "people_projects"): "ProjectsAnswer",
     ("GET", "people_invites"): "InvitesAnswer",
     ("GET", "people_reports"): "ReceivedReports",
+    ("GET", "people_received"): "SentReports",
+    ("GET", "people_report"): "SentReportView",
     ("POST", "people_requests"): "RecordItem",
     ("POST", "people_bundle_export"): "BundleAnswer",
     ("POST", "people_bundle_import"): "BundleAnswer",

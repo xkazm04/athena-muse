@@ -27,8 +27,8 @@ def _built(daemon: Daemon) -> list[tuple[str, set[str]]]:
         if isinstance(route, Route):
             if route.endpoint.__module__ == routes_planned.__name__:
                 continue
-            # a parameter that may hold a slash is the same address
-            served.append((route.path.replace(":path}", "}"), set(route.methods or ())))
+            # a parameter that may hold a slash, or must be a number, is the same address
+            served.append((re.sub(r":(?:path|int)}", "}", route.path), set(route.methods or ())))
         elif isinstance(route, Mount):
             served.append((route.path, {"GET", "POST", "PUT", "DELETE"}))
     return served
