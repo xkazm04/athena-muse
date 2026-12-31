@@ -21,8 +21,30 @@ The person connects an app on this computer, such as Claude Desktop or ChatGPT, 
 | `device_connect_status` | how far that has come, and what the person does next |
 | `device_message` | an answer from Athena on a connected computer |
 | `device_check` | what works between two connected computers, line by line |
+| `project_show` | one project: folder, commands, agents, sandbox, what finished work does, its plan, its computers |
+| `project_add` | a project from a git folder on this computer, at once |
+| `project_configure` | how it is worked, what finished work does, its folder here, which computer is in charge |
+| `project_plan` | priorities and goals added, changed, put first or taken out |
+| `project_share`, `project_offers`, `project_take` | a project on another connected computer too |
+| `work_settings` | how many projects at once and how hard this computer works |
 
 Signing never leaves Athena's window. Revoking refuses the next call and stops what the app is asking.
+
+## Whole projects
+
+[ADR 0231](../adr/0231-an-app-looks-after-projects-on-one-signature.md), `src/athena/links/projects.py`. The card of the connection
+says what the eight tools allow; after it they act at once, and each change leaves a receipt with the app's name. They call
+what the window's routes call and are refused the same.
+
+- **Adding** reads the folder by rule (no model): the checks its files declare, the setup of its lockfiles, the agents installed
+  that have a sandbox. A folder the person is setting up in the window is left to them.
+- **`sandbox`** is `always`, `where_possible` (an agent without one may work without) or `never`. **`finished_work`** is `waits`,
+  `goes_in` or `goes_in_and_sent`, for the branch the folder has open and that branch's own address. When it cannot, the rest
+  is saved and the answer says why.
+- **On two computers:** `project_share` here, `project_take` there with the folder's path there. The path may differ; the
+  repository may not. Commands and agents come along, the two consents do not.
+- **From the command line:** `athena-apps` (`src/athena/links/cli.py`) with `ask`, `status`, `setup` and `call`, and the skill
+  `/projects`. `call` uses the connection's own key, never the window's.
 
 ## The person's other computers
 
@@ -101,6 +123,8 @@ ended goes at the next check. Like everything forgotten, it lies in the trash of
   is there and what it cannot read, and that no tool approves.
 - `tests/test_devices_cli.py`, `tests/test_peer_check.py`: the command line, and the check between two whole Athenas on one
   computer, broken off in the middle too.
+- `tests/test_links_projects.py`: a folder that becomes a project, each setting, the word for finished work, the plan, who may,
+  two computers with two paths, the command line.
 - `tests/test_links_bridge.py`: the real program over real pipes while Athena closes, opens on another port and revokes it.
 - **The seam** (`scripts/links_seam.py`, 2026-12-21, 14/14): real `claude -p` (2.1.354, haiku) and `codex exec` (0.177.4), one model run each. It is not a gate.
 

@@ -4501,8 +4501,8 @@ export interface Goal {
 
 /**
  * The person's standing word that Athena puts finished work into the project herself (ADR 0213). It is
- * of this computer alone, and only the window's own route writes it. Work is always done on a branch of its
- * own.
+ * of this computer alone. The window's own route writes it, and an app the person signed for that (ADR
+ * 0231). Work is always done on a branch of its own.
  */
 export interface PutsIn {
   /** when it was given */
@@ -8885,7 +8885,16 @@ export type LinkTool =
   | "device_connect"
   | "device_connect_status"
   | "device_message"
-  | "device_check";
+  | "device_check"
+  // whole projects (ADR 0231): allowed once on the link's card, and done from then on
+  | "project_show"
+  | "project_add"
+  | "project_configure"
+  | "project_plan"
+  | "project_share"
+  | "project_offers"
+  | "project_take"
+  | "work_settings";
 export type LinkState = "waiting" | "active" | "revoked";
 export const LINKS_MAX = 8;
 export const LINK_LABEL_MAX = 40;
@@ -11081,30 +11090,21 @@ export interface MakingFinishBody {
 }
 
 // === src/athena/contracts/renewal.py
-// Group `renewal`: Athena brings herself up to date (ADR 0212).
+// Group `renewal`: Athena brings herself up to date (ADR 0212, ADR 0230).
 
 /**
- * `off`: nobody said yes. `cannot`: this copy of her is not one she can renew (`reason`). `current`: nothing
- * newer. `trying`: the newer version is made ready and tried apart, on a copy of the data. `waiting`: it is
- * ready, and she waits until what works now has ended. `switching`: she ends and starts again. `held`:
- * something stands in the way (`reason`), and she looks again. `failed`: it did not start or did not pass,
- * the version from before runs, and that one is not tried again.
+ * `cannot`: this copy of her is not one she can renew (`reason`). `current`: nothing newer. `trying`: the
+ * newer version is made ready and tried apart, on a copy of the data. `waiting`: it is ready, and she waits
+ * until what works now has ended. `switching`: she ends and starts again. `held`: something stands in the
+ * way (`reason`), and she looks again. `failed`: it did not start or did not pass, the version from before
+ * runs, and that one is not tried again.
  */
-export type RenewalState =
-  | "off"
-  | "cannot"
-  | "current"
-  | "trying"
-  | "waiting"
-  | "switching"
-  | "held"
-  | "failed";
+export type RenewalState = "cannot" | "current" | "trying" | "waiting" | "switching" | "held" | "failed";
 
 /** GET /renewal, and what POST answers. */
 export interface RenewalView {
   state: RenewalState;
-  on: boolean;
-  /** The address new versions come from, without anything secret in it: the yes is for this one alone. */
+  /** The address new versions come from, without anything secret in it. */
   origin?: string;
   /** the one that runs, as a short commit or a version number */
   version: string;
@@ -11126,13 +11126,10 @@ export interface RenewalView {
   reason_code?: Phrase;
 }
 
-/** POST /renewal: one of the two. */
+/** POST /renewal: she looks now, and does not wait for the usual hours between two. */
 export interface RenewalBody {
-  on?: boolean;
-  /** with `on` true: the address that was read */
-  origin?: string;
-  /** look now, and do not wait for the usual hours between two */
-  now?: boolean;
+  /** true */
+  now: boolean;
 }
 
 // === src/athena/contracts/replay.py

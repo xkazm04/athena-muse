@@ -100,7 +100,7 @@ def test_it_asks_for_one_and_says_who_has_to_approve_where(
 def test_the_optional_argument_is_optional_and_the_others_are_not(
     peers: PeerHost, client: TestClient, daemon: Daemon
 ) -> None:
-    schemas = {n: offer.TOOLS[n]["inputSchema"] for n in offer.NAMES}
+    schemas = {n: offer.TOOLS[n]["inputSchema"] for n in DEVICES}
     assert [n for n, s in schemas.items() if s["required"] != list(s["properties"])] == ["device_connect"]
     _, token = linked(client, daemon)
     assert "Send computer" in refusal(tool(client, token, "device_check"))

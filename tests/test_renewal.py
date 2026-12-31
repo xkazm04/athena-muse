@@ -17,6 +17,7 @@ from athena.contracts import ROUTES
 from athena.errors import ApiError
 from athena.peer.registry import WIRE
 from athena.renewal import part
+from athena.renewal.checkout import Checkout
 from athena.renewal.order import Desk
 from athena.renewal.trial import Failed, Later, Stopped, bare_env
 from athena.routines.host import Host
@@ -30,82 +31,42 @@ __all__ = ["outside", "renews"]
 
 def refused(renews: Kit, body: dict[str, Any]) -> str:
     with pytest.raises(ApiError) as e:
-        renews.renewal.answer(body)  # type: ignore[arg-type]
+        renews.renewal.look_now(body)  # type: ignore[arg-type]
     return str(e.value.code["code"]) if e.value.code else e.value.reason
 
 
 def ready(renews: Kit) -> str:
-    """A yes, and a newer version that stood; work keeps her from starting again."""
-    renews.agree()
+    """A newer version."""
     return renews.folder.version("Better")
 
 
-# --- the yes ----------------------------------------------------------------------------------------------
+# --- who renews herself -----------------------------------------------------------------------------------
 
 
-def test_nobody_said_yes_and_nothing_is_asked(renews: Kit) -> None:
-    renews.folder.version()
-    renews.renewal.tick()
+def test_a_copy_from_its_source_renews_itself_and_nobody_is_asked(renews: Kit) -> None:
+    to = renews.folder.version()
     view = renews.view()
-    assert (view["state"], view["on"]) == ("off", False)
     assert view["origin"] == str(renews.folder.origin) and view["version"] == renews.folder.head[:8]
-    assert "looked" not in view and not renews.outside.tried
-    assert refused(renews, {"now": True}) == "renewal.off_now"
+    assert "on" not in view and "looked" not in view
+    renews.renewal.tick()
+    assert renews.outside.tried == [to] and renews.outside.launched == 1
 
 
-def test_the_yes_is_for_the_address_that_was_read_and_ends_with_another(renews: Kit) -> None:
-    read = renews.view()["origin"]
-    assert refused(renews, {"on": True}) == "renewal.read_again"
-    assert refused(renews, {"on": True, "origin": "https://example.invalid/x"}) == "renewal.read_again"
-    for nothing in ({}, {"on": True, "now": True}, {"on": "yes"}):
-        assert refused(renews, nothing) == "renewal.say_what"
-    renews.renewal.answer({"on": True, "origin": read})
-    assert renews.state() == "current"
-    renews.folder.version()
-    git(renews.folder.here, "remote", "set-url", "origin", str(renews.folder.far))
-    assert renews.look() == "cannot renewal.other_address"
-    assert not renews.outside.tried and renews.view()["on"]
-    renews.agree()  # said again, for that one
-    renews.look()
-    assert renews.outside.tried
-
-
-def test_a_yes_that_came_with_the_data_does_not_count_in_another_folder(renews: Kit, tmp_path: Path) -> None:
-    renews.agree()
-    twin = tmp_path / "twin"
-    git(tmp_path, "clone", "-q", str(renews.folder.origin), str(twin))
-    renews.renewal.root = twin
-    renews.folder.version()
-    assert renews.look() == "cannot renewal.other_address" and not renews.outside.tried
-
-
-def test_only_the_windows_route_gives_it(renews: Kit) -> None:
-    """The route is the one writer of the row, it asks for the window's own key, and nothing else names it."""
+def test_the_route_takes_a_look_now_and_nothing_else(renews: Kit) -> None:
     client = renews.client()
-    body = {"on": True, "origin": renews.view()["origin"]}
     for key in ("", "Bearer wrong"):
-        assert client.post(ROUTES["renewal"], json=body, headers={"Authorization": key}).status_code == 401
-    assert client.post(ROUTES["renewal"], json=body).json()["on"] is True
-    assert client.post(ROUTES["renewal"], json={"on": False}).json()["on"] is False
-
-    source = Path(part.__file__).parents[1]
-    named = [p for p in source.rglob("*.py") if part.YES in p.read_text(encoding="utf-8")]
-    assert named == [Path(part.__file__)]
-    callers = [
-        p.relative_to(source).as_posix()
-        for p in source.rglob("*.py")
-        if "renewal.answer(" in p.read_text(encoding="utf-8")
-    ]
-    assert callers == ["renewal/routes.py"]
-    assert not {p.key for p in CATALOGUE} & {part.YES, part.KEPT}
-    for path in ("mcp_views.py", "routes_mcp.py", "link_bridge.py", "peer/routes.py", "peer/listener.py"):
-        assert "renewal" not in (source / path).read_text(encoding="utf-8"), path
+        refused_ = client.post(ROUTES["renewal"], json={"now": True}, headers={"Authorization": key})
+        assert refused_.status_code == 401
+    for nothing in ({}, {"on": True}, {"on": False}, {"now": False}, {"now": "yes"}):
+        assert refused(renews, nothing) == "renewal.say_what"
+    assert client.post(ROUTES["renewal"], json={"now": True}).json()["state"] == "current"
+    assert part.KEPT not in {p.key for p in CATALOGUE}
 
 
-def test_an_export_names_the_yes_as_left_out_and_holds_none(renews: Kit) -> None:
-    renews.agree()
+def test_an_export_names_no_folder_of_hers(renews: Kit) -> None:
+    renews.look()
     shown = renews.client().get("/export")
-    assert shown.status_code == 200 and "renewal_yes" not in json.dumps(shown.json()["settings"])
+    assert shown.status_code == 200
     assert str(renews.folder.here).replace("\\", "/") not in shown.text.replace("\\\\", "/")
 
 
@@ -113,11 +74,9 @@ def test_an_export_names_the_yes_as_left_out_and_holds_none(renews: Kit) -> None
     ("why", "code"),
     [("packaged", "renewal.packaged"), ("local", "renewal.local_only"), ("shell", "renewal.no_shell")],
 )
-def test_who_cannot_says_why_and_takes_no_yes(
+def test_who_cannot_says_why_and_never_looks(
     renews: Kit, monkeypatch: pytest.MonkeyPatch, why: str, code: str
 ) -> None:
-    body = {"on": True, "origin": renews.view()["origin"]}
-    renews.agree()
     if why == "packaged":
         monkeypatch.setenv("ATHENA_PACKAGED", "1")
     elif why == "local":
@@ -125,17 +84,15 @@ def test_who_cannot_says_why_and_takes_no_yes(
     else:
         monkeypatch.delenv(part.SHELL_ENV)
     renews.folder.version()
+    monkeypatch.setattr(Checkout, "fetch", lambda *_: pytest.fail("the address was asked"))
     assert renews.look() == f"cannot {code}" and not renews.outside.tried
-    renews.renewal.answer({"on": False})
-    assert renews.state() == f"cannot {code}"
-    assert refused(renews, body) == code
+    assert refused(renews, {"now": True}) == code
 
 
 # --- recognise and try ------------------------------------------------------------------------------------
 
 
 def test_a_newer_version_is_found_tried_and_switched_to(renews: Kit) -> None:
-    renews.agree()
     before = renews.folder.head
     renews.renewal.tick()
     assert renews.state() == "current" and "looked" in renews.view()
@@ -160,7 +117,6 @@ def test_a_newer_version_is_found_tried_and_switched_to(renews: Kit) -> None:
 
 
 def test_a_change_of_the_shell_needs_the_whole_app(renews: Kit) -> None:
-    renews.agree()
     renews.folder.version(uv_x_lock="x")
     renews.look()
     assert (renews.desk.read() or {})["way"] == "whole"
@@ -169,7 +125,6 @@ def test_a_change_of_the_shell_needs_the_whole_app(renews: Kit) -> None:
 def test_she_renews_herself_once_in_a_while_and_at_once_when_asked_or_left_behind(
     renews: Kit, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    renews.agree()
     renews.folder.version("One")
     renews.look()
     renews.ends("done")
@@ -211,7 +166,6 @@ def test_she_renews_herself_once_in_a_while_and_at_once_when_asked_or_left_behin
 
 
 def test_what_is_held_is_looked_at_again(renews: Kit) -> None:
-    renews.agree()
     to = renews.folder.version(src__b_x_py="two\n")
     put(renews.folder.here, {"src/b.py": "mine\n"})
     assert renews.look() == "held renewal.own_changes"
@@ -259,19 +213,18 @@ def test_a_try_that_takes_her_down_each_time_is_given_up(renews: Kit) -> None:
     assert renews.look() == "failed renewal.try_cut_off" and not renews.outside.ended
 
 
-def test_taken_back_during_the_try_nothing_follows(renews: Kit) -> None:
+def test_local_only_during_the_try_and_nothing_follows(renews: Kit) -> None:
     ready(renews)
 
-    def taken_back() -> None:
+    def goes_quiet() -> None:
         assert renews.view()["state"] == "trying"
-        renews.renewal.answer({"on": False})
-        assert renews.renewal._stop.is_set()
+        renews.daemon.settings.set_local_only(True)
 
-    renews.outside.during = taken_back
+    renews.outside.during = goes_quiet
     renews.look()
-    assert renews.state() == "off" and not renews.outside.launched
+    assert renews.state() == "cannot renewal.local_only" and not renews.outside.launched
     renews.outside.during, renews.outside.fails = None, Stopped()
-    renews.agree()
+    renews.daemon.settings.set_local_only(False)
     renews.look()
     renews.outside.fails = None
     renews.look()
@@ -354,12 +307,15 @@ def test_each_kind_of_work_is_waited_for(renews: Kit, monkeypatch: pytest.Monkey
         daemon.voice.realtime._sessions.clear()
 
 
-def test_taken_back_while_she_waits_work_begins_again(renews: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_local_only_while_she_waits_and_work_begins_again(
+    renews: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
     ready(renews)
     monkeypatch.setattr(renews.daemon.runs, "working", lambda: True)
     renews.look()
-    renews.renewal.answer({"on": False})
-    assert not renews.renewal.holds() and renews.state() == "off"
+    renews.daemon.settings.set_local_only(True)
+    renews.renewal.tick()
+    assert not renews.renewal.holds()
     renews.outside.minutes += 100
     renews.renewal.tick()
     assert not renews.outside.launched
@@ -386,20 +342,19 @@ def test_what_changed_during_the_wait_is_asked_again(renews: Kit, monkeypatch: p
     assert not renews.outside.launched and not renews.renewal.holds()
 
 
-def test_taken_back_at_the_last_moment_nothing_is_started(
+def test_local_only_at_the_last_moment_and_nothing_is_started(
     renews: Kit, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ready(renews)
     write = Desk.write
 
-    def taken_back(desk: Desk, *order: Any) -> None:
+    def goes_quiet(desk: Desk, *order: Any) -> None:
         write(desk, *order)
-        renews.renewal.answer({"on": False})
+        renews.daemon.settings.set_local_only(True)
 
-    monkeypatch.setattr(Desk, "write", taken_back)
-    renews.renewal.answer({"now": True})
-    renews.renewal.tick()
-    assert renews.state() == "off" and not renews.outside.launched and renews.desk.read() is None
+    monkeypatch.setattr(Desk, "write", goes_quiet)
+    assert renews.look() == "cannot renewal.local_only"
+    assert not renews.outside.launched and renews.desk.read() is None
 
 
 def test_a_helper_that_does_not_come_leaves_everything_as_it_was(renews: Kit) -> None:
@@ -562,7 +517,6 @@ def test_a_copy_opened_to_be_tried_is_brought_up_to_date_and_touches_nothing_els
 def test_a_window_that_asks_while_a_renewal_ends_is_told_of_it(
     renews: Kit, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    renews.agree()
     renews.folder.version("One")
     renews.look()
     renews.ends("done")

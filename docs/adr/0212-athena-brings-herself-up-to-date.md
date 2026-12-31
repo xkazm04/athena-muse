@@ -1,6 +1,6 @@
 # 0212 - Athena brings herself up to date, on one yes, and goes on with her work
 
-Status: accepted; an installed copy keeps [0184](0184-an-installed-copy-asks-once-a-day-whether-a-newer-one-is-out.md)
+Status: accepted; the yes is gone since [0230](0230-a-copy-from-its-source-renews-itself-and-an-installed-one-never.md); an installed copy keeps [0184](0184-an-installed-copy-asks-once-a-day-whether-a-newer-one-is-out.md)
 Date: 2026-12-30
 
 ## Context

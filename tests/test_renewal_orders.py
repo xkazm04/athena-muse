@@ -1,5 +1,5 @@
 """Every order of what can happen to a renewal, on the daemon's side (`orders_kit`): versions that appear,
-looks, work that begins and ends, time that passes, the person's word given and taken back, a crash at any
+looks, work that begins and ends, time that passes, local-only switched on and off, a crash at any
 moment, and whatever the helper comes to. The folder is a small one of its own; the helper's side is walked in
 `scripts/renew.test.mjs`."""
 
@@ -59,7 +59,7 @@ class World:
     def __init__(self, kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
         self.kit, self.folder = kit, Stood()
         self.works = False
-        self.agreed = False
+        self.online = True
         self.tries: list[str] = []
         self.switched: list[str] = []
         self.failed: set[str] = set()
@@ -91,8 +91,8 @@ class World:
 
     def run(self, commit: str) -> None:
         """The try."""
-        if not self.agreed:
-            raise Broken("nothing is fetched or run without a yes", commit)
+        if not self.online:
+            raise Broken("nothing is fetched or run while local-only is on", commit)
         if commit in self.failed:
             raise Broken("a version that failed is never tried again", commit)
         self.tries.append(commit)
@@ -108,7 +108,7 @@ class World:
         order = self.kit.desk.read()
         if order and not order.get("ended") and self.kit.outside.working:
             return ["helper: done", "helper: failed", "helper: refused", "helper: dies"]
-        out = ["a look", "she crashes", "half an hour", "taken back" if self.agreed else "agreed"]
+        out = ["a look", "she crashes", "half an hour", "local-only" if self.online else "online"]
         out += [
             "work ends" if self.works else "work begins",
             "clean" if self.folder.dirty else "a change of mine",
@@ -121,9 +121,7 @@ class World:
         kit = self.kit
         if event == "a look":
             launched = kit.outside.launched
-            if kit.renewal._agreed():
-                kit.renewal.answer({"now": True})
-            kit.renewal.tick()
+            kit.look()
             if kit.outside.launched > launched:
                 self._switches()
         elif event == "she crashes":
@@ -136,14 +134,12 @@ class World:
             kit.renewal.tick()
             if kit.outside.launched > launched:
                 self._switches()
-        elif event == "agreed":
-            kit.renewal.answer({"on": True, "origin": self.folder.address()})
-            self.agreed = True
-        elif event == "taken back":
-            kit.renewal.answer({"on": False})
-            self.agreed = False
-            if kit.renewal._phase is not None:
-                raise Broken("a yes taken back ends the wait at once")
+        elif event in ("online", "local-only"):
+            self.online = event == "online"
+            kit.daemon.settings.set_local_only(not self.online)
+            kit.renewal.tick() if not self.online else None
+            if not self.online and kit.renewal._phase is not None:
+                raise Broken("local-only ends the wait with the next look")
         elif event in ("work begins", "work ends"):
             self.works = event == "work begins"
         elif event in ("a change of mine", "clean"):
@@ -157,8 +153,8 @@ class World:
         order = self.kit.desk.read()
         if order is None or order["step"] != "ending" or order.get("begun"):
             return
-        if not self.agreed:
-            raise Broken("nothing is switched without a yes")
+        if not self.online:
+            raise Broken("nothing is switched while local-only is on")
         if self.folder.dirty:
             raise Broken("nothing is switched over what the person changed")
         if order["to"] not in self.tries:
@@ -201,9 +197,7 @@ class World:
             raise Broken("what is shown is what is under way", str(view))
         if kit.desk.file("hold").exists() and order is None:
             raise Broken("the shell is not held for nothing")
-        if view["on"] != self.agreed:
-            raise Broken("the word is the person's", str(view))
-        if kit.renewal.holds() and order is None and not (self.agreed and kit.renewal._phase == "waiting"):
+        if kit.renewal.holds() and order is None and not (self.online and kit.renewal._phase == "waiting"):
             raise Broken("work is held back only for a renewal that comes", str(view))
         if self.minutes_waited > 60:
             raise Broken("work puts it off no longer than its time", str(self.minutes_waited))
@@ -215,7 +209,7 @@ class World:
         kept = kit.renewal._row(part.KEPT)
         since = kept.get("since")
         return (
-            self.folder.at, self.folder.newest, self.folder.dirty, self.works, self.agreed,
+            self.folder.at, self.folder.newest, self.folder.dirty, self.works, self.online,
             kit.renewal._phase,
             self.minutes_waited, self.runs_cut, kit.outside.working,
             tuple(sorted(self.failed)),
@@ -233,7 +227,7 @@ class World:
         if kit.desk.at.is_dir():
             files = {p.name: p.read_bytes() for p in kit.desk.at.iterdir() if p.is_file()}
         renewal = {k: v for k, v in vars(kit.renewal).items() if k in _HELD}
-        mine = (self.works, self.agreed, list(self.tries), list(self.switched), set(self.failed))
+        mine = (self.works, self.online, list(self.tries), list(self.switched), set(self.failed))
         mine += (self.minutes_waited, self.went_on, self.runs_cut)
         return copy.deepcopy(
             (rows, files, renewal, mine, vars(self.folder), kit.outside.working, kit.outside.minutes)
@@ -250,7 +244,7 @@ class World:
         for name, text in files.items():
             kit.desk.file(name).write_bytes(text)
         vars(kit.renewal).update(renewal)
-        (self.works, self.agreed, self.tries, self.switched, self.failed, *rest) = mine
+        (self.works, self.online, self.tries, self.switched, self.failed, *rest) = mine
         self.minutes_waited, self.went_on, self.runs_cut = rest
         vars(self.folder).update(folder)
         kit.outside.working, kit.outside.minutes = working, minutes
@@ -270,10 +264,20 @@ class World:
 
 
 #: What a `Renewal` holds in memory alone.
-_HELD = ("_phase", "_until", "_not_before", "_wire_after", "_pressed", "_closing", "_after", "_version")
+_HELD = (
+    "_phase",
+    "_until",
+    "_not_before",
+    "_wire_after",
+    "_pressed",
+    "_closing",
+    "_after",
+    "_version",
+    "_asked_at",
+)
 
 
-@pytest.mark.parametrize("begins", [(), ("agreed", "a newer version")])
+@pytest.mark.parametrize("begins", [("local-only",), ("a newer version",)])
 def test_no_order_of_events_breaks_a_rule(
     renews: Kit, monkeypatch: pytest.MonkeyPatch, begins: tuple[str, ...]
 ) -> None:
@@ -281,7 +285,7 @@ def test_no_order_of_events_breaks_a_rule(
     for event in begins:
         world.do(event)
     found = explore(world, depth=7, most=400)
-    if begins:
+    if "a newer version" in begins:
         held(found, "she waits", "under way", "renewed", "failed", "went on")
     else:
         held(found)

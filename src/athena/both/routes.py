@@ -1,6 +1,6 @@
 """The window's routes over a project on several computers (ADR 0206). Each reads tables, git or another
-computer, so each works off the event loop. No app, tool or paired computer reaches them: only a person
-offers, takes, declines and takes over."""
+computer, so each works off the event loop. No paired computer reaches them. What they do, an app the person
+signed for does too (`links.projects`, ADR 0231), but for declining and ending."""
 
 from __future__ import annotations
 

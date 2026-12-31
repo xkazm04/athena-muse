@@ -90,8 +90,9 @@ def test_the_word_cannot_be_given_where_nothing_could_go_in_by_it(
     assert why() == "runs.detached"
 
 
-def test_nothing_but_the_windows_own_route_gives_it(here: Side) -> None:
-    """The one function that writes the word is called by the one that a route calls, and by nothing else."""
+def test_only_the_window_and_an_app_signed_for_it_give_it(here: Side) -> None:
+    """The one function that writes the word is called by the one that the window's route calls and a
+    connected app's tool (ADR 0231), and by nothing else."""
     calls: dict[str, set[str]] = {}
     for path in Path(athena.__file__).parent.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -99,7 +100,7 @@ def test_nothing_but_the_windows_own_route_gives_it(here: Side) -> None:
                 name = node.func.attr
                 if name == "keep_word" or (name == "give" and "putting" in ast.dump(node.func.value)):
                     calls.setdefault(name, set()).add(path.name)
-    assert calls == {"keep_word": {"puts_in.py"}, "give": {"routes.py"}}
+    assert calls == {"keep_word": {"puts_in.py"}, "give": {"routes.py", "projects.py"}}
     assert not any("puts_in" in name or "word" in name for name in CATALOG)
     with pytest.raises(ApiError):  # nor the roadmap's own route, whatever is sent there
         openwork.change(here.daemon, here.space, {"puts_in": {"since": "now", "branch": "main"}})

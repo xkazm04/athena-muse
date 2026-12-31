@@ -63,7 +63,7 @@ const mirror = createMirror<RenewalView>({
 export const followRenewal = (): (() => void) => mirror.hold();
 export const readRenewal = (): Promise<void> => mirror.refresh();
 
-/** What the person says about it. A refusal is the caller's to show; what stands is read again then. */
+/** The person has her look now. A refusal is the caller's to show; what stands is read again then. */
 export async function sayRenewal(body: RenewalBody): Promise<void> {
   try {
     show(await api.changeRenewal(body));

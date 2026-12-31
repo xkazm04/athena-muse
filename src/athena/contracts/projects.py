@@ -401,8 +401,8 @@ class Goal(TypedDict):
 
 class PutsIn(TypedDict):
     """The person's standing word that Athena puts finished work into the project herself (ADR 0213). It is
-    of this computer alone, and only the window's own route writes it. Work is always done on a branch of its
-    own."""
+    of this computer alone. The window's own route writes it, and an app the person signed for that (ADR
+    0231). Work is always done on a branch of its own."""
 
     since: str  # when it was given
     branch: str  # the one branch it is for, as it was read; checked out on another one, nothing goes in

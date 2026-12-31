@@ -46,11 +46,10 @@ that another program has them, which also stands among what needs the person ([h
 
 ## Athena renews herself
 
-ADR 0212. Off, it says what a yes means in four lines, that it lets code from one address run on this computer as the
-person, and that address. The yes is a hold and sends the address that was read; when another one is read meanwhile the hold
-begins again. On, each state is a sentence, with the daemon's reason where something stands in the way; the version that
-runs, the one before it and what the newer one brings, whose titles are others' words and shown as text alone; **Look now**
-where a look can change something; and the way to end it, one press, in every state. `lumen/renewal/`:
+ADR 0230. Nothing is switched here, and an installed copy has no such part. Each state is a sentence, with the daemon's
+reason where something stands in the way; the version that runs, the one before it and what the newer one brings, whose
+titles are others' words and shown as text alone; what she does, where new versions come from; and **Look now** where a
+look can change something. `lumen/renewal/`:
 
 - `notice.ts`, told wherever the person is ([notifications](lumen.md#notifications)): while she waits, by when the newer one starts; once after a renewal "Athena renewed herself", gone after 20 seconds in a window that
   is seen, kept by the start it is about (`since`) so that it does not come again.

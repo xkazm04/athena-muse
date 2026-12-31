@@ -332,6 +332,15 @@ LinkTool = Literal[
     "device_connect_status",
     "device_message",
     "device_check",
+    # whole projects (ADR 0231): allowed once on the link's card, and done from then on
+    "project_show",
+    "project_add",
+    "project_configure",
+    "project_plan",
+    "project_share",
+    "project_offers",
+    "project_take",
+    "work_settings",
 ]
 LinkState = Literal["waiting", "active", "revoked"]
 LINKS_MAX = 8

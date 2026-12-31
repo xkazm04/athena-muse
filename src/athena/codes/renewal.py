@@ -20,16 +20,7 @@ CODES: dict[str, str | tuple[str, str]] = {
     ),
     "renewal.not_main": "The folder she runs from does not have its branch main open.",
     "renewal.local_only": "Local-only is on, so she does not look for newer versions.",
-    # the yes
-    "renewal.other_address": (
-        "New versions would come from another address than the one you said yes to. Say yes again if that "
-        "is right."
-    ),
-    "renewal.read_again": (
-        "The address has changed since it was shown to you. Read it again before you say yes."
-    ),
-    "renewal.say_what": "Say whether she may renew herself, or that she looks now.",
-    "renewal.off_now": "She renews herself only once you have said yes.",
+    "renewal.say_what": "Say that she looks now.",
     # held
     "renewal.not_reached": "The address new versions come from did not answer. She tries again.",
     "renewal.own_versions": (

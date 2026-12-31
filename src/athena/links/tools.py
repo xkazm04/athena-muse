@@ -1,6 +1,7 @@
 """What each tool of a connected app does. The door (`links.door`) has already checked the token, that the
 card is signed and that the tool is one the person ticked; here each call checks which projects the link
-reaches, and answers names, labels, states and ids only.
+reaches, and answers names, labels, states and ids only; the project tools (`links.projects`) also what a
+project is set up with.
 
 A project the link does not reach, one that is closed and one that never was answer the same words, so a
 refusal tells nothing. What waits is described by the kind of thing it is (`rulebook.SIGNED`), never by the
@@ -19,7 +20,7 @@ from athena.contracts import Card, LinkTool, SpaceSummary
 from athena.engine import EngineError
 from athena.engine.cli import CallLimits, call_limits
 from athena.errors import ApiError
-from athena.links import offer
+from athena.links import offer, projects
 from athena.links.asked import Asked
 from athena.links.store import Held, plain
 from athena.peer import check
@@ -55,26 +56,52 @@ def call(desk: Desk, link: Held, name: LinkTool, args: dict[str, Any]) -> dict[s
     return _DO[name](desk, link, given)
 
 
-def _checked(name: LinkTool, args: dict[str, Any]) -> dict[str, str]:
-    """The arguments the tool lists, each a text with something in it and within its cap; nothing else. One
-    that may be left out counts as left out when there is nothing in it."""
-    schema = offer.TOOLS[name]["inputSchema"]
+def _checked(name: LinkTool, args: dict[str, Any]) -> dict[str, Any]:
+    """The arguments the tool lists, each as its schema says, and nothing else. A text has something in it;
+    one that may be left out counts as left out when there is nothing in it."""
+    return _object(name, args, offer.TOOLS[name]["inputSchema"])
+
+
+def _object(name: str, given: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any]:
     fields = schema["properties"]
-    if set(args) - set(fields):
+    if set(given) - set(fields):
         raise ApiError("bad_request", f"{name} takes only {', '.join(fields) or 'no arguments'}")
-    out: dict[str, str] = {}
+    out: dict[str, Any] = {}
     for key, spec in fields.items():
-        value = args.get(key)
+        value = given.get(key)
         if key not in schema["required"] and (
             value is None or (isinstance(value, str) and not value.strip())
         ):
             continue
-        if not isinstance(value, str) or not value.strip():
-            raise ApiError("bad_request", f"Send {key} as text")
-        if len(value) > spec["maxLength"]:
-            raise ApiError("bad_request", f"{key} is over {spec['maxLength']} characters")
-        out[key] = value.strip()
+        out[key] = _value(key, value, spec)
     return out
+
+
+def _value(key: str, value: Any, spec: dict[str, Any]) -> Any:
+    kind = spec["type"]
+    if kind == "boolean":
+        if not isinstance(value, bool):
+            raise ApiError("bad_request", f"Send {key} as true or false")
+        return value
+    if kind == "number":
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            raise ApiError("bad_request", f"Send {key} as a number")
+        return value
+    if kind == "array":
+        if not isinstance(value, list) or len(value) > spec["maxItems"]:
+            raise ApiError("bad_request", f"Send {key} as a list of at most {spec['maxItems']}")
+        return [_value(f"each of {key}", one, spec["items"]) for one in value]
+    if kind == "object":
+        if not isinstance(value, dict):
+            raise ApiError("bad_request", f"Send {key} as an object")
+        return _object(key, value, spec)
+    if not isinstance(value, str) or not value.strip():
+        raise ApiError("bad_request", f"Send {key} as text")
+    if len(value) > spec["maxLength"]:
+        raise ApiError("bad_request", f"{key} is over {spec['maxLength']} characters")
+    if "enum" in spec and value.strip() not in spec["enum"]:
+        raise ApiError("bad_request", f"{key} is one of {', '.join(spec['enum'])}")
+    return value.strip()
 
 
 # --- which projects ---------------------------------------------------------------------------------
@@ -104,7 +131,7 @@ def _lines(items: list[str], none: str) -> str:
 # --- the reads --------------------------------------------------------------------------------------
 
 
-def _projects_list(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:
+def _projects_list(desk: Desk, link: Held, _args: dict[str, Any]) -> dict[str, Any]:
     daemon = desk.daemon
     found = [
         {"id": s["id"], "name": s["name"], "state": daemon.spaces.phase(s["id"])}
@@ -121,7 +148,7 @@ def _kind(card: Card) -> str:
     return known[0] if known else "Something she asked for"
 
 
-def _cards_waiting(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:
+def _cards_waiting(desk: Desk, link: Held, _args: dict[str, Any]) -> dict[str, Any]:
     daemon = desk.daemon
     names = {s["id"]: s["name"] for s in _reached(daemon, link)}
     found: list[dict[str, Any]] = []
@@ -142,7 +169,7 @@ def _cards_waiting(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, A
     return offer.said(text, {"cards": found})
 
 
-def _routines_list(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:
+def _routines_list(desk: Desk, link: Held, _args: dict[str, Any]) -> dict[str, Any]:
     daemon = desk.daemon
     found: list[dict[str, Any]] = []
     lines: list[str] = []
@@ -168,7 +195,7 @@ def _routines_list(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, A
 _WENT = {"ran": "ran", "partial": "ran in part", "failed": "failed", "skipped": "was skipped"}
 
 
-def _show_report(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+def _show_report(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
     space_id = _reach(desk.daemon, link, args["space_id"])
     if not mcp_views.keeps_report(desk.daemon, space_id):
         raise ApiError("bad_request", "This project keeps no report")
@@ -177,7 +204,7 @@ def _show_report(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]
     return offer.said(text, shown.get("structuredContent"), error=shown["isError"])
 
 
-def _card_status(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+def _card_status(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
     card_id = args["card_id"]
     state = "unknown"
     if desk.daemon.links.caused(link.id, card_id):
@@ -195,7 +222,7 @@ def _card_status(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]
 # --- what does something ----------------------------------------------------------------------------
 
 
-def _ask_athena(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+def _ask_athena(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
     """A real turn on the project's engine (`turn.run_turn(by_app=...)`), answered whole."""
     from athena.turn import run_turn  # the turn reaches the links through the daemon
 
@@ -234,7 +261,7 @@ def _ask_athena(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
     return offer.said("\n\n".join(p for p in (answer, waits) if p), {"cards": cards, "finished": True})
 
 
-def _routine_run(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+def _routine_run(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
     """The person's Run now, asked by an app: refused with no skip recorded when it could not start."""
     daemon = desk.daemon
     try:
@@ -271,7 +298,7 @@ def _routine_run(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]
     )
 
 
-def _project_propose(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+def _project_propose(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
     """A `project_start` card in core. Its label shows everything the signature makes."""
     daemon = desk.daemon
     name, purpose = plain(args["name"]), plain(args["purpose"])
@@ -338,7 +365,7 @@ def _computer(host: PeerHost, said: str) -> tuple[str, str]:
     return found["peer_id"], plain_words.shown(found["name"])
 
 
-def _devices_list(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:
+def _devices_list(desk: Desk, link: Held, _args: dict[str, Any]) -> dict[str, Any]:
     host = _peers(desk.daemon)
     paired = _computers(host)
     seen = {
@@ -378,7 +405,7 @@ def _connecting(connect: Mapping[str, Any]) -> dict[str, Any]:
     return offer.said(plain_words.standing(connect), data)
 
 
-def _device_connect(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+def _device_connect(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
     host = _peers(desk.daemon)
     address = None
     if "computer" in args:
@@ -399,14 +426,14 @@ def _device_connect(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, A
     raise ApiError("bad_request", str(answer.get("reason") or "That computer could not be asked"))
 
 
-def _device_connect_status(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:
+def _device_connect_status(desk: Desk, link: Held, _args: dict[str, Any]) -> dict[str, Any]:
     connect = _peers(desk.daemon).connecting.view()
     if connect is None:
         return offer.said("This computer is not asking for a connection.", {"state": "none"})
     return _connecting(connect)
 
 
-def _device_message(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+def _device_message(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
     """A question to the other Athena, which she takes as this app's, never as the person's (ADR 0068): it
     goes with the link's name, and one too old to keep it so gets none. It is a turn outside any project, so
     a link signed for certain projects is refused: that is more than was signed."""
@@ -445,7 +472,7 @@ def _device_message(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, A
     )
 
 
-def _device_check(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]:
+def _device_check(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
     daemon = desk.daemon
     host = _peers(daemon)
     peer_id, name = _computer(host, args["computer"])
@@ -465,7 +492,44 @@ def _device_check(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any
     )
 
 
-_DO: dict[LinkTool, Callable[[Desk, Held, dict[str, str]], dict[str, Any]]] = {
+# --- whole projects (ADR 0231) -----------------------------------------------------------------
+
+
+def _project_show(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    return projects.show(desk.daemon, _reach(desk.daemon, link, args["space_id"]))
+
+
+def _project_add(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    return projects.add(desk.daemon, link, args)
+
+
+def _project_configure(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    return projects.configure(desk.daemon, link, _reach(desk.daemon, link, args["space_id"]), args)
+
+
+def _project_plan(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    return projects.plan(desk.daemon, link, _reach(desk.daemon, link, args["space_id"]), args)
+
+
+def _project_share(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    space_id = _reach(desk.daemon, link, args["space_id"])
+    peer_id, name = _computer(_peers(desk.daemon), args["computer"])
+    return projects.share(desk.daemon, link, space_id, peer_id, name)
+
+
+def _project_offers(desk: Desk, link: Held, _args: dict[str, Any]) -> dict[str, Any]:
+    return projects.offers(desk.daemon, link)
+
+
+def _project_take(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    return projects.take(desk.daemon, link, args)
+
+
+def _work_settings(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    return projects.work(desk.daemon, link, args)
+
+
+_DO: dict[LinkTool, Callable[[Desk, Held, dict[str, Any]], dict[str, Any]]] = {
     "projects_list": _projects_list,
     "cards_waiting": _cards_waiting,
     "routines_list": _routines_list,
@@ -479,4 +543,12 @@ _DO: dict[LinkTool, Callable[[Desk, Held, dict[str, str]], dict[str, Any]]] = {
     "device_connect_status": _device_connect_status,
     "device_message": _device_message,
     "device_check": _device_check,
+    "project_show": _project_show,
+    "project_add": _project_add,
+    "project_configure": _project_configure,
+    "project_plan": _project_plan,
+    "project_share": _project_share,
+    "project_offers": _project_offers,
+    "project_take": _project_take,
+    "work_settings": _work_settings,
 }

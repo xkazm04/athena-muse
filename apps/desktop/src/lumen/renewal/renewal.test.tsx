@@ -6,7 +6,6 @@ import type { RenewalView } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError, type Link } from "../../lib/daemon";
 import { resetMain, useMain } from "../../main/store";
-import { hold } from "../../testing/hands";
 import { openShell } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
 import { clockOf } from "../locale/format";
@@ -18,7 +17,7 @@ import { RENEWING_MAX_MS } from "../service/words";
 import { useLabSettings } from "../settings/lab";
 import { resetShell } from "../shell/state";
 import { resetUpdates } from "../shell/updates";
-import { at, NEWER, off, ORIGIN } from "./fixtures";
+import { at, NEWER, ORIGIN } from "./fixtures";
 import { followRenewal, resetRenewal, useRenewal } from "./read";
 import { DONE_MS, useRenewalNotice } from "./notice";
 import { Renewal } from "./Renewal";
@@ -62,50 +61,19 @@ describe("her part of Settings", () => {
     </>
   );
 
-  it("says what a yes means and the address before the hold, and sends the address that was read", async () => {
-    const box = await show(off());
-    for (const words of [/address she was fetched from/, /tries it apart first/, /waits for work to end, or pauses it/, /goes back to the one from before/, /lets code from this address run on this computer/]) expect(box.textContent).toMatch(words);
-    const button = screen.getByRole("button", { name: "Hold to let her" });
-    expect(screen.getByText(ORIGIN).compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(button);
-    expect(api.changeRenewal).not.toHaveBeenCalled(); // a press is no hold
-    vi.mocked(api.changeRenewal).mockResolvedValue(at("current"));
-    answers(at("current"));
-    await hold(button);
-    expect(api.changeRenewal).toHaveBeenCalledExactlyOnceWith({ on: true, origin: ORIGIN });
-    expect(box.textContent).toContain("Nothing newer is there.");
-    expect(box.contains(document.activeElement) || document.activeElement === document.body).toBe(true);
+  it("says what she does and where new versions come from, and asks for nothing", async () => {
+    const box = await show(at("current"));
+    for (const words of [/looks for newer versions by herself/, /tried apart first/, /goes back to the one from before/, "New versions come from " + ORIGIN]) expect(box.textContent).toMatch(words);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Look now"]);
   });
 
-  it("begins the hold again when the address changes under it", async () => {
-    await show(off());
-    const button = screen.getByRole("button", { name: "Hold to let her" });
-    document.documentElement.setAttribute("data-motion", "full");
-    act(() => void fireEvent.pointerDown(button));
-    answers(off({ origin: "https://example.test/other.git" }));
-    await moved();
-    await act(async () => void (await new Promise((r) => setTimeout(r, 1300))));
-    expect(api.changeRenewal).not.toHaveBeenCalled();
-    expect(screen.getByText("https://example.test/other.git")).toBeTruthy();
-  });
-
-  it("shows a refusal of the yes, and reads again what stands", async () => {
-    await show(off());
-    vi.mocked(api.changeRenewal).mockRejectedValue(new DaemonError(409, "bad_request", "The address is another one now."));
+  it("shows a refusal of the look, and reads again what stands", async () => {
+    await show(at("current"));
+    vi.mocked(api.changeRenewal).mockRejectedValue(new DaemonError(409, "bad_request", "Local-only is on."));
     vi.mocked(api.renewal).mockClear();
-    await hold(screen.getByRole("button", { name: "Hold to let her" }));
-    expect(screen.getByText("The address is another one now.").closest("[role=alert]")).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Look now" })));
+    expect(screen.getByText("Local-only is on.").closest("[role=alert]")).toBeTruthy();
     expect(api.renewal).toHaveBeenCalled();
-  });
-
-  it("offers no yes where there is no address, or where this copy cannot be renewed", async () => {
-    await show(off({ origin: undefined }));
-    expect(screen.queryByRole("button", { name: "Hold to let her" })).toBeNull();
-    expect(screen.getByText(/is not known/)).toBeTruthy();
-    answers(off({ state: "cannot", reason: "This copy was installed." }));
-    await moved();
-    expect(screen.getByText("This copy was installed.")).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it.each([
@@ -117,12 +85,11 @@ describe("her part of Settings", () => {
     ["held", { ...NEWER, reason: "Two versions here are not there." }, "Something stands in the way. She looks again by herself.", true],
     ["failed", { ...NEWER, reason: "Its window did not open." }, "Version 9f2e1ab did not work, so the one from before runs.", true],
     ["cannot", { reason: "Local-only is on." }, "Local-only is on.", false],
-  ] as const)("says how it stands at %s, with a look where it helps, and always the way to end it", async (state, over, words, looks) => {
+  ] as const)("says how it stands at %s, with a look where it helps", async (state, over, words, looks) => {
     const box = await show(at(state, { ...over, what: "what" in over ? [...(over.what ?? [])] : undefined }));
     expect(box.textContent).toContain(words);
     if ("reason" in over) expect(box.textContent).toContain(over.reason);
     expect(screen.queryByRole("button", { name: "Look now" }) !== null).toBe(looks);
-    expect(screen.getByRole("button", { name: "Stop renewing herself" })).toBeTruthy();
   });
 
   it("shows the versions and their titles as text, and how many more there are", async () => {
@@ -135,22 +102,14 @@ describe("her part of Settings", () => {
     expect(box.textContent).toMatch(/Version 4c5c5de runs since .*Before it: d60f9fb\..*Last looked/);
   });
 
-  it("looks now, and ends with one press", async () => {
+  it("looks now", async () => {
     await show(at("current"));
     vi.mocked(api.changeRenewal).mockResolvedValue(at("current"));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Look now" })));
     expect(api.changeRenewal).toHaveBeenLastCalledWith({ now: true });
-    vi.mocked(api.changeRenewal).mockResolvedValue(off());
-    answers(off());
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Stop renewing herself" })));
-    expect(api.changeRenewal).toHaveBeenLastCalledWith({ on: false });
-    expect(screen.getByRole("button", { name: "Hold to let her" })).toBeTruthy();
   });
 
-  it("says that she starts with Windows, before the yes and after it, and not where Windows refused", async () => {
-    await show(off());
-    expect(document.body.textContent).toContain("She starts with Windows too");
-    cleanup();
+  it("says that she starts with Windows, and not where Windows refused", async () => {
     await show(at("current"));
     expect(document.body.textContent).toContain("While nobody is signed in she does not run");
     cleanup();
@@ -162,15 +121,15 @@ describe("her part of Settings", () => {
   it("tells a read under way from one that failed, and reads again", async () => {
     vi.mocked(api.renewal).mockReturnValue(new Promise(() => undefined));
     await act(async () => void render(<Renewal />));
-    expect(screen.getByText("Reading whether she renews herself…")).toBeTruthy();
+    expect(screen.getByText("Reading how it stands…")).toBeTruthy();
     vi.mocked(api.renewal).mockRejectedValue(new DaemonError(500, "bad_request", "It broke."));
     resetRenewal();
     let stop = () => undefined as void;
     await act(async () => void (stop = followRenewal()));
     expect(screen.getByRole("alert").textContent).toContain("It broke.");
-    answers(off());
+    answers(at("current"));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Try again" })));
-    expect(screen.getByRole("button", { name: "Hold to let her" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Look now" })).toBeTruthy();
     stop();
   });
 
@@ -193,10 +152,16 @@ describe("on the page of Settings", () => {
   it("stands beside the version, and the version says no more that nobody is asked", async () => {
     answers(at("held"));
     await open();
-    expect(row("renewal")!.textContent).toContain("On, something stands in the way");
+    expect(row("renewal")!.textContent).toContain("Something stands in the way");
     expect(row("version")!.textContent).not.toContain("nobody is asked");
     await act(async () => void fireEvent.click(within(row("renewal")!).getByRole("button")));
-    expect(screen.getByRole("button", { name: "Stop renewing herself" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Look now" })).toBeTruthy();
+  });
+
+  it("is not there on an installed copy, which never renews itself", async () => {
+    answers(at("cannot", { reason: "This Athena was installed.", reason_code: { code: "renewal.packaged", values: {} } }));
+    await open();
+    expect(row("renewal")).toBeNull();
   });
 
   it.each([404, 501])("is not there with a daemon that answers %i, and nothing else is missing", async (status) => {
@@ -224,7 +189,7 @@ describe("the notice", () => {
     expect(useMain.getState().route).toEqual({ view: "settings", item: "version" });
   });
 
-  it.each([off(), at("current"), at("trying"), at("switching"), at("held"), at("failed"), at("cannot")])("is not there at $state", async (v) => {
+  it.each([at("current"), at("trying"), at("switching"), at("held"), at("failed"), at("cannot")])("is not there at $state", async (v) => {
     answers(v);
     await bar();
     expect(api.renewal).toHaveBeenCalled();

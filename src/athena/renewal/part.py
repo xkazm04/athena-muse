@@ -1,9 +1,8 @@
-"""When Athena renews herself: the person's yes, the looks, the wait for work to end, and the going on after
-it.
+"""When Athena renews herself: the looks, the wait for work to end, and the going on after it.
 
-The yes is one row, for one address and one folder, and `answer` is its only writer: `POST /renewal`, which
-the window alone can send. What was found is another row (`KEPT`). Whatever happens in between is not kept: a
-start in the middle of a try or a wait begins it again.
+Nobody switches it on or off (ADR 0230): a copy that runs from its own source renews itself, and an
+installed one never does. What was found is one row (`KEPT`). Whatever happens in between is not kept: a start
+in the middle of a try or a wait begins it again.
 
 `tick` does one thing at a time on one thread. From `waiting` on `holds` is true, and every part that begins
 work by itself asks it first."""
@@ -36,8 +35,6 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-#: The person's yes: {"origin", "root", "since"}. Read and written here alone.
-YES = "renewal_yes"
 #: What the looks found and the last renewal came to.
 KEPT = "renewal_kept"
 #: The process of the shell that started this service, when it stands aside for a renewal (`daemon.rs`).
@@ -82,8 +79,9 @@ class Renewal:
         self._not_before = 0.0  # no look by itself until then, in seconds awake
         self._wire_after = 0.0  # and none because of another computer until then
         self._after: tuple[datetime, datetime] | None = None  # the renewal this start came out of
+        self._asked_at = ""  # the address the newest known version came from
         self._version: str | None = None
-        self._counts: bool | None = None  # whether the yes counted when that was last asked
+        self._counts: bool | None = None  # whether she renews herself, when that was last asked
         self.root = Path(__file__).resolve().parents[3]
         #: Ends the service as a shutdown does; `server.serve` gives it.
         self.end: Callable[[], None] | None = None
@@ -102,17 +100,17 @@ class Renewal:
         return self._phase == "waiting" or self._ordered() is not None
 
     def renews(self) -> bool:
-        """Whether she is to stay, and to come back: the yes stands for the folder and the address there
-        are."""
+        """Whether she is to stay, and to come back: she runs from a folder she renews."""
         if self._counts is None:
             self._settle_start()
         return bool(self._counts)
 
-    def _settle_start(self, *, again: bool = False) -> None:
-        """Asks anew whether the yes counts, and has Windows start her, or not, to match."""
-        counts = self._agreed() and self._shell() > 0 and os.environ.get("ATHENA_PACKAGED") != "1"
-        self._counts = counts and self._stands(self._checkout().address()) is None
-        at_sign_in.reconcile(self._need(), self.root, self._counts, again=again)
+    def _settle_start(self) -> None:
+        """Asks anew whether this is a folder she renews, and has Windows start her, or not, to match. Another
+        branch open for a while changes nothing of that."""
+        why = self._checkout().why_not() if self._from_source() else said("renewal.no_shell")
+        self._counts = why is None or why.code["code"] == "renewal.not_main"
+        at_sign_in.reconcile(self._need(), self.root, self._counts)
 
     def came_from(self) -> bool:
         """Whether this start is part of a renewal, so that nobody is told that something was missed."""
@@ -153,11 +151,15 @@ class Renewal:
     def _tell(self) -> None:
         self._need().events.publish({"type": "renewal"})
 
-    def _agreed(self) -> bool:
-        """Whether there is a yes at all, for whatever address."""
-        return bool(self._row(YES))
-
     # --- whether she can ------------------------------------------------------------------------------
+
+    def _from_source(self) -> bool:
+        """Whether the shell started her from source, on the person's own data. Asks no program."""
+        return os.environ.get("ATHENA_PACKAGED") != "1" and self._shell() > 0
+
+    def _may(self) -> bool:
+        """Whether she may look now, as far as it is known without asking git."""
+        return self._from_source() and not self._need().settings.local_only()
 
     def _why_not(self) -> Said | None:
         """Why she cannot renew herself as she is."""
@@ -174,19 +176,13 @@ class Renewal:
         given = os.environ.get(SHELL_ENV, "")
         return int(given) if given.isascii() and given.isdigit() else 0
 
-    def _stands(self, address: str) -> Said | None:
-        """Why the yes there is does not count here: it was for another address, or another folder."""
-        yes = self._row(YES)
-        same = yes.get("origin") == shown(address) and yes.get("root") == str(self.root)
-        return None if same else said("renewal.other_address")
-
     # --- the route ------------------------------------------------------------------------------------
 
     def view(self) -> RenewalView:
         # First: what it came to is written down before the order goes, so without one `kept` has it.
         under_way = self._need().data_dir is not None and self._desk().read() is not None
-        kept, on = self._row(KEPT), self._agreed()
-        out: RenewalView = {"state": "off", "on": on, "version": self.version}
+        kept = self._row(KEPT)
+        out: RenewalView = {"state": "current", "version": self.version}
         checkout, why = self._checkout(), self._why_not()
         address = checkout.address() if os.environ.get("ATHENA_PACKAGED") != "1" else ""
         if address and shown(address):
@@ -194,22 +190,17 @@ class Renewal:
         for name in ("newer", "commits", "what", "looked", "since", "was"):
             if name in kept:
                 cast("dict[str, Any]", out)[name] = kept[name]
-        if on and why is None:
-            why = self._stands(address)
         if under_way:
             out["state"] = "switching"  # until what it came to is taken, too
             return out
         if why is not None:
             out["state"] = "cannot"
             return _because(out, why.code, why.text)
-        if not on:
-            return out
         if self._phase is not None:
             out["state"] = self._phase
             if self._phase == "waiting" and self._until is not None:
                 out["until"] = clock.iso(self._until)
             return out
-        out["state"] = "current"
         code, text = kept.get("code"), kept.get("reason", "")
         if "newer" in kept:
             if code:  # without one it was only just found
@@ -221,31 +212,13 @@ class Renewal:
             code, text = alone.code, alone.text
         return _because(out, code, text) if code else out
 
-    def answer(self, body: RenewalBody) -> RenewalView:
-        """What the person says of it in the window."""
-        on, now = body.get("on"), body.get("now")
-        if (on is None) == (now is None) or not all(isinstance(x, bool | None) for x in (on, now)):
+    def look_now(self, body: RenewalBody) -> RenewalView:
+        """The person's press in the window: she looks now, and does not wait for the usual hours."""
+        if body.get("now") is not True:
             raise ApiError("bad_request", said("renewal.say_what"))
-        daemon = self._need()
-        if on is False:
-            daemon.settings.set(YES, "")
-            self._stop.set()  # a try ends, and a wait is over with the next look
-            self._release()
-            self._settle_start()
-        elif on:
-            if (why := self._why_not()) is not None:
-                raise ApiError("bad_request", why)
-            address = shown(self._checkout().address())
-            if not address or body.get("origin") != address:
-                raise ApiError("bad_request", said("renewal.read_again"))
-            yes = {"origin": address, "root": str(self.root), "since": clock.now_iso()}
-            daemon.settings.set(YES, json.dumps(yes))
-            self._not_before = 0.0
-            self._settle_start(again=True)
-        elif now:
-            if not self._agreed():
-                raise ApiError("bad_request", said("renewal.off_now"))
-            self._pressed = True
+        if (why := self._why_not()) is not None:
+            raise ApiError("bad_request", why)
+        self._pressed = True
         self._tell()
         return self.view()
 
@@ -256,7 +229,7 @@ class Renewal:
         if daemon.data_dir is not None and self._shell() and self._why_not_ever() is None:
             await asyncio.to_thread(self._desk().running, self._shell())
             with contextlib.suppress(Exception):
-                await asyncio.to_thread(self._settle_start, again=self._agreed())
+                await asyncio.to_thread(self._settle_start)
         while True:
             try:
                 await asyncio.to_thread(self.tick)
@@ -284,7 +257,7 @@ class Renewal:
             if self._desk().read() is not None:
                 self._follow()
                 return
-            if not self._agreed() or self._need().settings.local_only():
+            if not self._may():
                 self._release()
                 return
             if self._phase == "waiting":
@@ -300,15 +273,8 @@ class Renewal:
             if self._why_not() is not None:
                 self._not_before = clock.awake_s() + self._number("update_look_min") * 60
                 return
-            address = self._checkout().address()
-            if (why := self._stands(address)) is not None:
-                log.info("a renewal waits: %s", why.text)
-                self._not_before = clock.awake_s() + self._number("update_look_min") * 60
-                return
             self._stop.clear()
-            if not self._agreed():  # taken back between the two
-                return
-            if self._look(address):
+            if self._look(self._checkout().address()):
                 self._try(at_once=pressed or wire)
 
     # --- 1. recognise ---------------------------------------------------------------------------------
@@ -319,6 +285,7 @@ class Renewal:
         self._not_before = clock.awake_s() + self._number("update_look_min") * 60
         try:
             commit = checkout.fetch(address)
+            self._asked_at = address
             newer = checkout.look(commit)
         except Unreached as e:
             log.info("no newer version could be asked for (%s)", e)
@@ -403,7 +370,7 @@ class Renewal:
                 self._tell()
                 raise
             self._keep(ready=commit, tried=None, last=None, last_code=None)
-        if not self._agreed():
+        if not self._may():
             self._phase = None
             self._tell()
             return
@@ -465,8 +432,9 @@ class Renewal:
         checkout, desk = self._checkout(), self._desk()
         commit = str(self._row(KEPT).get("ready", ""))
         node = which("node")
-        # Some time has passed since the look: whether she still may, and still can, is asked again.
-        if self._why_not() is not None or self._stands(checkout.address()) is not None:
+        # Some time has passed since the look: whether she still can, and whether what she tried came from
+        # where new versions come from now, is asked again.
+        if self._why_not() is not None or checkout.address() != self._asked_at:
             self._release()
             return
         newer = checkout.look(commit) if commit else None
@@ -480,7 +448,7 @@ class Renewal:
         desk.running(self._shell())
         desk.write(self.root, before, commit, "whole" if whole else "light")
         with self._need().store.tx():  # the last word before nothing can be taken back
-            if not self._agreed():
+            if not self._may():
                 desk.drop()
                 self._release()
                 return

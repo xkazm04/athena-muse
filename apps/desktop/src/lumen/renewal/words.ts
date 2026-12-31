@@ -13,10 +13,9 @@ export const readyWords = (v: RenewalView): string => {
 
 const FEW = { trying: ["renewal.says.trying", "renewal.says.trying.some"], failed: ["renewal.says.failed", "renewal.says.failed.some"] } as const;
 
-/** What is so now, in a sentence; "" where the reason says it all, or nobody said yes. */
+/** What is so now, in a sentence; "" where the reason says it all. */
 export function nowWords(v: RenewalView): string {
   switch (v.state) {
-    case "off":
     case "cannot":
       return "";
     case "waiting":
@@ -31,6 +30,6 @@ export function nowWords(v: RenewalView): string {
 
 /** Whether to say that she comes back by herself after a restart: a problem with that is told while `current`. */
 export const startsAlone = (v: RenewalView): boolean =>
-  v.on && v.state === "current" && !["renewal.no_start", "renewal.no_start_here"].includes(v.reason_code?.code ?? "");
+  v.state === "current" && !["renewal.no_start", "renewal.no_start_here"].includes(v.reason_code?.code ?? "");
 
 export const whyWords = (v: RenewalView): string => (v.reason ? said(v.reason, v.reason_code) : "");

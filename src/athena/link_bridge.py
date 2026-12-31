@@ -199,6 +199,13 @@ class Bridge:
             return {**out, "result": offer.said(said, error=True)}
         return {**out, "error": {"code": -32601, "message": "no such method"}}
 
+    def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        """One call and its answer, for the command line (`links.cli`)."""
+        params = {"name": name, "arguments": arguments}
+        answer = self._answer({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params}, params)
+        result = answer.get("result")
+        return result if isinstance(result, dict) else offer.said(BROKEN, error=True)
+
     def _work(self, key: str, message: dict[str, Any], params: dict[str, Any]) -> None:
         try:
             answer = self._answer(message, params)
