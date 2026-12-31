@@ -1,6 +1,6 @@
 # Concepts: which of them live
 
-One line for each folder, judged on 28 December 2026 by the code and the decision records, not by what the folder says of
+One line for each folder, judged on 28 December 2026 (the two newest on the 31st) by the code and the decision records, not by what the folder says of
 itself. **Alive**: code or tests read it, or it is still the target. **Built**: it is in the app; the feature page is
 the truth, the folder is how it was planned. **History**: kept because a decision record or another page links to it.
 Build from a feature page or from something alive, never from history.
@@ -11,6 +11,8 @@ Build from a feature page or from something alive, never from history.
 | [trial](trial/README.md) | A free trial on our own key: gateway, pool of accounts, the way from the website into the app | **built** up to the cloud ([trial.md](../features/trial.md)), hidden in the app; paused before Google Cloud ([next steps](trial/NEXT.md)) |
 | [swarms](swarms/README.md) | Many contained agents on one goal, here and on paired computers, with Athena deciding | **built** ([swarms.md](../features/swarms.md)); open: its final look, two real computers |
 | [portable](portable/README.md) | What an Athena without an installer would take, and three things it could promise | **alive**: findings, nothing built |
+| [small-window](small-window/README.md) | What the small window of Ctrl+Shift+Space is today, and one line over the screen as what it could become | **alive**: a design, nothing built; the owner decides |
+| [model-fit](model-fit/README.md) | Which model does which kind of work in a project, tried on the person's own past work, proposed by Athena, applied by the person | **alive**: a design, nothing built; it begins with a table that only reads |
 | [project-pages](project-pages/README.md) | How a project's own page should look and what it is good for: what is settled, two rounds that were turned down, the accepted direction, the questions | **alive**: accepted in a study, not yet in the app; [a look of its own and one table for every page](project-pages/OWN-LOOK-AND-TABLES.md) are **built**, with what is open |
 | [athenas](athenas/README.md) | The contract, the viewer and the notes for her forms as living beings | **alive**: the forms themselves are in the app (`apps/desktop/public/athenas/`), the contract they keep is here ([ADR 0109](../adr/0109-who-she-is-on-the-screen-is-a-setting-and-her-light-may-follow-the-clock.md)) |
 | [next-gen-ui](next-gen-ui/README.md) | Lumen: the prototype, the build-up's framework and 50 golden paths | **alive** as a test set: `golden/` feeds the golden walks ([golden-walks](../features/golden-walks.md)). The window itself is **built** ([lumen](../features/lumen.md)) |
