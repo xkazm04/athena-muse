@@ -1,6 +1,6 @@
 /* Lumen's tokens over the app's one token layer (theme/tokens.css, ADR 0086). Every size here is built
  * from the app's own scale, so large text (+2 px, ui/look.css) reaches Lumen too, and none reads under
- * 12 px: the prototype's 10.5 to 11.5 px labels take the floor. Colours live in palettes.css, the only
+ * 14 px: the prototype's 10.5 to 11.5 px labels take the floor. Colours live in palettes.css, the only
  * Lumen sheet allowed a literal colour; this file names faces, type, the frame's measures and layers. */
 
 [data-lumen] {
@@ -18,11 +18,11 @@
   --lm-heading-tracking: -0.035em;
 
   /* type: the prototype's steps, each on the app's scale */
-  --lm-fs-label: var(--fs-xs); /* 12: mono labels, the kicker, crumbs (the prototype's 10.5 to 11.5) */
-  --lm-fs-meta: calc(var(--fs-xs) + 0.5px); /* 12.5: chips, suggestions, notes */
-  --lm-fs-ui: var(--fs-sm); /* 13: a panel's title, popovers */
-  --lm-fs-body: calc(var(--fs-sm) + 1px); /* 14: the stage's body */
-  --lm-fs-read: calc(var(--fs-sm) + 1.5px); /* 14.5: her line, the question box */
+  --lm-fs-label: var(--fs-xs); /* 14: mono labels, the kicker, crumbs */
+  --lm-fs-meta: var(--fs-xs); /* 14: chips, suggestions, notes */
+  --lm-fs-ui: var(--fs-sm); /* 14: a panel's title, popovers */
+  --lm-fs-body: calc(var(--fs-sm) + 1px); /* 15: the stage's body */
+  --lm-fs-read: calc(var(--fs-sm) + 1.5px); /* 15.5: her line, the question box */
   --lm-fs-lead: calc(var(--fs-md) + 1.5px); /* 16.5: a column's lead, a record's name */
   --lm-fs-brand: calc(var(--fs-lg) + 1px); /* 19: the brand */
   --lm-fs-stat: calc(var(--fs-xl) + 4px); /* 28: a figure */
@@ -79,7 +79,7 @@
   /* voice: the heading face (--lm-heading above) and a panel's title */
   --lm-pt-face: var(--lm-mono);
   --lm-pt-weight: 500;
-  --lm-fs-pt: var(--lm-fs-ui); /* 13: a panel's title, as today */
+  --lm-fs-pt: var(--lm-fs-ui); /* 14: a panel's title */
   --lm-pt-tracking: 0.12em;
   --lm-pt-case: uppercase;
   /* material: a panel's fill, edge, blur, shadow and texture, and the rules between its lines */

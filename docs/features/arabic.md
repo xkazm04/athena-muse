@@ -38,7 +38,7 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   - It is never letter-spaced or upper-cased.
   - It has a line height of 1.6, and 1.3 for figures.
   - Mono labels set in Kufi and the sans face.
-  - Sizes use the type tokens, with the 12 px floor.
+  - Sizes use the type tokens, with the 14 px floor.
 - **Figures and dates.** They use Western digits and the Gregorian calendar
   (`ar-u-ca-gregory-nu-latn`). Lists are joined with the Arabic comma.
 - **Mirroring.** The frame mirrors whole. Sequences read right to left. Chart axes, maps, pictures,

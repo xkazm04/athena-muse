@@ -112,3 +112,10 @@
   margin: 14px 0 0;
   color: var(--lm-mt-dim);
 }
+
+/* This sheet moves nothing of its own; the block is here because every sheet carries one. */
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-doers {
+    scroll-behavior: auto;
+  }
+}

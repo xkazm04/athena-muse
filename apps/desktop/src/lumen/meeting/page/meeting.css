@@ -26,7 +26,7 @@
   --lm-fs-mt-title: calc((var(--fs-lg) - 0.5px) * var(--lm-mt-z, 1));
   --lm-fs-mt-text: calc(var(--fs-md) * var(--lm-mt-z, 1));
   --lm-fs-mt-sub: calc((var(--fs-md) - 1px) * var(--lm-mt-z, 1));
-  --lm-fs-mt-fine: max(var(--fs-xs), calc((var(--fs-xs) + 0.5px) * var(--lm-mt-z, 1)));
+  --lm-fs-mt-fine: max(var(--fs-xs), calc(var(--fs-xs) * var(--lm-mt-z, 1)));
   --lm-fs-mt-name: calc(var(--fs-sm) * var(--lm-mt-z, 1));
   --lm-fs-mt-value: calc((var(--fs-md) + 0.5px) * var(--lm-mt-z, 1));
 

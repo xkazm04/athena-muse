@@ -312,12 +312,12 @@
   --lm-notch: 3px;
 
   inset-inline: 0 auto;
-  inline-size: 400px;
+  inline-size: calc(430px + 28 * var(--fs-grow));
   max-inline-size: none;
 }
 
 [data-lumen] .lm-ways > .lm-pop:has(.lm-wg[data-two]) {
-  inline-size: 760px;
+  inline-size: min(calc(820px + 54 * var(--fs-grow)), calc(100vw - 300px)); /* it begins about 275 px into the window */
 }
 
 [data-lumen] :is(.lm-ways, .lm-company) .lm-pop {
@@ -341,7 +341,7 @@
 }
 
 [data-lumen] .lm-company .lm-pop {
-  inline-size: 344px;
+  inline-size: calc(372px + 24 * var(--fs-grow));
 }
 
 [data-lumen] .lm-wp__read {
