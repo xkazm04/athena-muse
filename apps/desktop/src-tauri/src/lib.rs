@@ -84,12 +84,6 @@ fn toggle_athena(app: AppHandle) {
     toggle(&app);
 }
 
-/// Her window in front, for the main window to hand it something (`lib/windows.ts`).
-#[tauri::command]
-async fn show_athena(app: AppHandle) {
-    let _ = tauri::async_runtime::spawn_blocking(move || summon(&app)).await;
-}
-
 pub fn run() {
     if links::opened() {
         return;
@@ -128,7 +122,6 @@ pub fn run() {
             daemon_retry,
             links::open_link,
             toggle_athena,
-            show_athena,
             browser::browser_reply,
             pages::page_walls,
             pages::page_walls_heard,

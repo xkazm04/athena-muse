@@ -14,11 +14,9 @@ import {
   type ShownBlocks,
   type SpaceSummary,
   type Turn,
-  type TurnEvent,
   type TurnPart,
 } from "../lib/contract";
 import { DaemonError, getConnection, streamRun, UNREACHABLE } from "../lib/daemon";
-import { setupConversation, streamSetup } from "../lib/setup";
 import { said } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
 import type { SealState } from "../theme";
@@ -129,8 +127,6 @@ export interface HerState {
   pendingId?: string;
   /** The signed flourish is showing. */
   signed: boolean;
-  /** The transcript is the setup conversation (ADR 0017), not the active project's. */
-  setup: boolean;
 
   /** What the person is writing on the new page: kept here, so turning the page keeps it. */
   draft: string;
@@ -138,9 +134,7 @@ export interface HerState {
   stoppedByYou: string;
 
   boot(): Promise<void>;
-  send(text: string, opts?: { start?: boolean }): Promise<void>;
-  /** "Set up with Athena": show the setup conversation and have her speak first. */
-  beginSetup(): Promise<void>;
+  send(text: string): Promise<void>;
   setDraft(text: string): void;
   retry(): Promise<void>;
   /** A failed page that could not be read back is put away; the composer comes back. */
@@ -165,7 +159,6 @@ const initial = {
   live: null,
   pendingId: undefined,
   signed: false,
-  setup: false,
   draft: "",
   stoppedByYou: "",
 };
@@ -204,7 +197,7 @@ export const useHer = create<HerState>()((set, get) => {
   const loadConversation = async (spaceId: string): Promise<boolean> => {
     const mine = ++ticket;
     try {
-      const turns = get().setup ? await setupConversation() : await api.conversation(spaceId);
+      const turns = await api.conversation(spaceId);
       if (mine !== ticket || get().activeId !== spaceId) return false;
       set({ turns });
       return true;
@@ -216,14 +209,14 @@ export const useHer = create<HerState>()((set, get) => {
 
   /** The cards that wait, and those decided in the project on screen, which its conversation names. */
   const loadCards = async (): Promise<void> => {
-    const { activeId, setup } = get();
-    const spaceId = setup ? "setup" : activeId || "core";
+    const { activeId } = get();
+    const spaceId = activeId || "core";
     const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved", { spaceId })]);
-    if (get().activeId === activeId && get().setup === setup) set({ cards: byId([...resolved, ...waiting]) });
+    if (get().activeId === activeId) set({ cards: byId([...resolved, ...waiting]) });
   };
 
   const show = (spaceId: string): Promise<boolean> => {
-    set({ activeId: spaceId, pendingId: undefined, live: null, sent: "", turns: [], problem: "", setup: false });
+    set({ activeId: spaceId, pendingId: undefined, live: null, sent: "", turns: [], problem: "" });
     void loadCards().catch(() => undefined);
     return loadConversation(spaceId);
   };
@@ -265,11 +258,9 @@ export const useHer = create<HerState>()((set, get) => {
       return booting;
     },
 
-    async send(raw, opts) {
+    async send(raw) {
       const text = raw.trim();
-      // A setup conversation can open with no words of the person's: `start` makes her speak first.
-      const start = opts?.start === true && get().setup;
-      if ((!text && !start) || get().streaming) return;
+      if (!text || get().streaming) return;
       const ctrl = new AbortController();
       controller = ctrl;
       const spaceId = get().activeId;
@@ -287,15 +278,13 @@ export const useHer = create<HerState>()((set, get) => {
         if (piece) patch((l) => ({ ...l, parts: addPart(l.parts, { kind: "text", text: piece.text, at_ms: piece.at }) }));
       });
       try {
-        const run = get().setup
-          ? (on: (e: TurnEvent) => void, signal: AbortSignal) => streamSetup(text ? { text } : { start: true }, on, signal)
-          : (on: (e: TurnEvent) => void, signal: AbortSignal) => streamRun({ text, space_id: spaceId }, on, signal);
-        await run(
+        await streamRun(
+          { text, space_id: spaceId },
           (e) => {
             if (e.type !== "text") words.flush();
             switch (e.type) {
               case "start":
-                if (!get().setup) liveTurn = e.turn_id;
+                liveTurn = e.turn_id;
                 set((s) => (s.engine ? { engine: { ...s.engine, engine: e.engine, simulated: e.simulated } } : {}));
                 break;
               case "text":
@@ -357,19 +346,9 @@ export const useHer = create<HerState>()((set, get) => {
     },
 
     async retry() {
-      const { sent, streaming, setup } = get();
+      const { sent, streaming } = get();
       if (streaming) return;
       if (sent) await get().send(sent);
-      else if (setup) await get().send("", { start: true });
-    },
-
-    async beginSetup() {
-      if (get().status !== "ready") await get().boot();
-      if (get().status !== "ready") return;
-      set({ setup: true, live: null, sent: "", problem: "", pendingId: undefined });
-      if (get().streaming) return;
-      await Promise.all([loadConversation(get().activeId), loadCards().catch(() => undefined)]);
-      await get().send("", { start: true });
     },
 
     dismiss() {
@@ -395,11 +374,6 @@ export const useHer = create<HerState>()((set, get) => {
 
     decided(card) {
       learnCard(card);
-      // A signed step of the setup conversation: she picks up from what came of it.
-      const s = get();
-      if (s.setup && card.action === "setup_act" && card.state === "approved" && !s.streaming) {
-        void s.send("", { start: true });
-      }
     },
 
     settle() {

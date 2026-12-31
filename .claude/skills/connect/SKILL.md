@@ -47,7 +47,7 @@ In what follows, `D` is `uv run athena-devices --data "<the data folder>"`. Each
 
 Repair only what is missing, and say what you found:
 
-- **Tailscale not installed or not signed in:** the person opens Settings, Devices, "Set up with Athena" and follows it.
+- **Tailscale not installed or not signed in:** the person opens Devices, "Set up with Athena", and follows it.
   Both computers have to be signed in to the same Tailscale account.
 - **`firewall_rule` is false:** "Set up with Athena" adds it. Or give them `firewall_command`, for a terminal opened as
   administrator. Without it this computer can ask, but the other one cannot reach it.

@@ -147,7 +147,8 @@ episodes). It sees what came of the cards through a "Cards so far" list in its f
 sends `start: true` after a setup card is signed so she carries on. `ActionName` gains `setup_read`
 (auto, for the three reads' lines) and `setup_act` (gated). The loopback routes are `POST
 /devices/setup`, `POST /devices/setup/run` (NDJSON like `/run`) and `GET /devices/setup/conversation`;
-her window shows the conversation on a Tauri event (`athena://setup`) from the main window.
+her window shows the conversation on a Tauri event (`athena://setup`) from the main window. (Since ADR 0214 it is held on
+the Devices page, and her window has no part in it.)
 
 ## Not ported
 

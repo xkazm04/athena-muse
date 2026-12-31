@@ -1,5 +1,5 @@
 import { useEffect, type MouseEvent } from "react";
-import { hideThisWindow, isTauri, onSetupStart, startDrag } from "../lib/windows";
+import { hideThisWindow, isTauri, startDrag } from "../lib/windows";
 import { Spread } from "../spread/Spread";
 import { useAppEvents } from "../ui";
 import { useHer } from "./store";
@@ -33,18 +33,6 @@ export function App() {
   useEffect(() => {
     void boot();
   }, [boot]);
-
-  // "Set up with Athena" (ADR 0017): the main window shows this one and she speaks first.
-  const beginSetup = useHer((s) => s.beginSetup);
-  useEffect(() => {
-    let off: (() => void) | undefined;
-    let live = true;
-    void onSetupStart(() => void beginSetup()).then((fn) => (live ? (off = fn) : fn()));
-    return () => {
-      live = false;
-      off?.();
-    };
-  }, [beginSetup]);
 
   // Escape first closes the project menu; only a second one puts her away.
   useEffect(() => {

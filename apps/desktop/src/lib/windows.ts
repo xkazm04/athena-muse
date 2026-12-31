@@ -63,59 +63,11 @@ export async function openExternal(url: string): Promise<void> {
   await invoke("open_link", { url });
 }
 
-/** The event that tells her window to open the setup conversation (ADR 0017). */
-export const SETUP_EVENT = "athena://setup";
-/** The main window asks what her window hears, and her window says it, an event at a time. */
-export const THERE_EVENT = "athena://there";
-export const HEARS_EVENT = "athena://hears";
-/** How long a window just made has to start listening. */
-const HEARS_MS = 15_000;
-
-/**
- * Shows her window and hands it an event. It is made the first time it is called for (`lib.rs`), so its
- * page may not listen yet: what is handed over waits until her window says it hears that event, which it
- * does when it starts listening and whenever it is asked. Outside Tauri there is no window: `false`.
- */
-async function handOver(event: string, payload: object): Promise<boolean> {
-  if (!isTauri()) return false;
-  const { invoke } = await import("@tauri-apps/api/core");
-  const { emitTo, listen } = await import("@tauri-apps/api/event");
-  let heard = () => {};
-  const hears = new Promise<boolean>((done) => (heard = () => done(true)));
-  const off = await listen<{ event: string }>(HEARS_EVENT, (e) => e.payload.event === event && heard());
-  try {
-    await invoke("show_athena");
-    await emitTo("athena", THERE_EVENT, {});
-    const late = new Promise<boolean>((done) => setTimeout(() => done(false), HEARS_MS));
-    if (!(await Promise.race([hears, late]))) throw new Error("Her window did not open in time. Try again.");
-    await emitTo("athena", event, payload);
-    return true;
-  } finally {
-    off();
-  }
-}
-
-/** Her window's side of `handOver`: `fn` for each one, and the word that it is heard. */
-async function hear<T>(event: string, fn: (payload: T) => void): Promise<() => void> {
-  if (!isTauri()) return () => undefined;
-  const { getCurrentWindow } = await import("@tauri-apps/api/window");
-  const { emitTo } = await import("@tauri-apps/api/event");
-  const here = getCurrentWindow();
-  const say = () => void emitTo("main", HEARS_EVENT, { event });
-  const offs = [await here.listen<T>(event, (e) => fn(e.payload)), await here.listen(THERE_EVENT, say)];
-  say();
-  return () => offs.forEach((off) => off());
-}
-
-/** Show her window and tell it to open the setup conversation, where she speaks first. */
-export const startSetupInAthena = (): Promise<boolean> => handOver(SETUP_EVENT, {});
-
-/** Her window's side: called when the person pressed "Set up with Athena". Resolves to the unlisten. */
-export const onSetupStart = (fn: () => void): Promise<() => void> => hear(SETUP_EVENT, fn);
-
 /** What the shell calls a folder that was dropped, and what the page puts beside it (`src-tauri/src/folders.rs`). */
 export const DROPPED_EVENT = "athena://dropped";
 const DROP_MARK = "athena-folder";
+/** How long the shell has to say which folder it was. */
+const HEARS_MS = 15_000;
 
 /** The system's dialog for one folder; null when it was closed, and outside Tauri. */
 export async function pickFolder(title: string): Promise<string | null> {

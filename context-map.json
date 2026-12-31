@@ -3480,7 +3480,6 @@
         "apps/desktop/src/athena/her.css",
         "apps/desktop/src/athena/main.tsx",
         "apps/desktop/src/athena/partner.test.ts",
-        "apps/desktop/src/athena/setup.test.tsx",
         "apps/desktop/src/athena/store.ts",
         "apps/desktop/src/lib/cards.test.ts",
         "apps/desktop/src/lib/cards.ts",

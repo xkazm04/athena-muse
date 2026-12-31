@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { request } from "./daemon";
-import { openSetup, setupConversation, SETUP_SPACE, type SetupOpened } from "./setup";
+import { openSetup, SETUP_SPACE, type SetupOpened } from "./setup";
 
 vi.mock("./daemon", async (importOriginal) => ({ ...(await importOriginal<typeof import("./daemon")>()), request: vi.fn() }));
 
@@ -19,11 +19,5 @@ describe("openSetup", () => {
   it("refuses an answer that is not the setup conversation", async () => {
     asked.mockResolvedValueOnce({ ...opened, space_id: "spc_1" });
     await expect(openSetup()).rejects.toThrow("not the setup conversation");
-  });
-
-  it("reads the conversation back from its own route", async () => {
-    asked.mockResolvedValueOnce({ turns: [] });
-    await expect(setupConversation()).resolves.toEqual([]);
-    expect(asked).toHaveBeenCalledWith("GET", "/devices/setup/conversation");
   });
 });
