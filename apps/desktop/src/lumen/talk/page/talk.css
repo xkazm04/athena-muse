@@ -25,7 +25,7 @@
   --lm-fs-tl-title: calc((var(--fs-lg) - 0.5px) * var(--lm-tl-z, 1));
   --lm-fs-tl-text: calc(var(--fs-md) * var(--lm-tl-z, 1));
   --lm-fs-tl-sub: max(var(--fs-sm), calc((var(--fs-md) - 1px) * var(--lm-tl-z, 1)));
-  --lm-fs-tl-fine: max(var(--fs-xs), calc((var(--fs-xs) + 0.5px) * var(--lm-tl-z, 1)));
+  --lm-fs-tl-fine: max(var(--fs-xs), calc(var(--fs-xs) * var(--lm-tl-z, 1)));
 
   position: relative;
   inline-size: 100%;

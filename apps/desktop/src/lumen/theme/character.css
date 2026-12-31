@@ -54,7 +54,7 @@
   --lm-heading-tracking: -0.02em;
   --lm-pt-face: var(--lm-round);
   --lm-pt-weight: 500;
-  --lm-fs-pt: calc(var(--fs-sm) + 1px); /* 14 */
+  --lm-fs-pt: calc(var(--fs-sm) + 1px); /* 15 */
   --lm-pt-tracking: 0.01em;
   --lm-pt-case: none;
 }
