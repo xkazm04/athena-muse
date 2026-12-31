@@ -11,10 +11,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.contracts import LinkTool
+from athena.contracts import AgentRun, LinkTool
 from athena.link_bridge import Bridge
 from athena.links import cli, offer
 from athena.openwork import facts, store
+from athena.runs.service import run_model
 from athena.usage.params import BY_KEY
 from both_pair_kit import Pair, pair
 from links_kit import ALL, data, decide, linked, made, refusal, text, token_of, tool
@@ -143,6 +144,37 @@ def test_finished_work_goes_in_on_the_word_an_app_gives(home: Home, repo: Path, 
     assert refused["isError"], "work without a sandbox goes in only when that was said too"
     both = shown(configure(finished_work="goes_in", finished_without_sandbox=True))
     assert both["settings"]["finished_work"]["without_sandbox_too"] is True
+
+
+def test_the_model_that_builds_is_the_projects_own(home: Home, repo: Path) -> None:
+    daemon, client = home
+    token, project = added(home, repo, agents=["claude_code"], sandbox="where_possible", model="opus")
+    space = project["id"]
+    assert (project["settings"]["agents"], project["settings"]["model"]) == (["claude_code"], "opus")
+    assert daemon.spaces.engine_of(space) == ("claude_code", "opus")
+    assert run_model(daemon, "claude_code", space) == "opus" != run_model(daemon, "codex", space)
+    now = shown(tool(client, token, "project_configure", space_id=space, night="picks"))
+    assert now["settings"]["model"] == "opus", "what is not named stays"
+    refusal(tool(client, token, "project_configure", space_id=space, model="two words"))
+    refusal(tool(client, token, "project_configure", space_id=space, agents=[], model="opus"))
+    assert store.roadmap(daemon, space)["agents"] == ["claude_code"], "all of it or nothing"
+
+
+def test_the_app_hears_why_a_piece_waits(home: Home, repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    daemon, client = home
+    token, project = added(home, repo)
+    run: AgentRun = {
+        "id": "agrun_1", "goal": "gone", "title": "Take an order", "agent": "codex", "sandboxed": True,
+        "branch": "athena/x", "started": "2026-12-31T10:00:00Z", "status": "review", "reading": "open",
+        "objections": ["Nothing was taken"], "waits": "The reader still holds something against it.",
+        "checks": [{"command": "npm test", "ok": False}],
+    }  # fmt: skip
+    monkeypatch.setattr(daemon.runs, "view", lambda _: {"runs": [run] * 9})
+    got = tool(client, token, "project_show", space_id=project["id"])
+    assert "Run review: Take an order (The reader still holds something" in text(got)
+    runs = shown(got)["runs"]
+    assert len(runs) == 6 and runs[0]["checks_failed"] == ["npm test"]
+    assert runs[0]["why"] == run["waits"] and runs[0]["objections"] == ["Nothing was taken"]
 
 
 def test_the_plan_grows_and_what_is_not_named_stays(home: Home, repo: Path) -> None:

@@ -42,7 +42,8 @@ the same tools for good; they are there from its next start. Until then use `A c
 - `project_configure {"space_id": "...", "finished_work": "goes_in_and_sent"}`. When it says what stands in the way, name that.
 - `project_plan {"space_id": "...", "priorities": [...], "goals": [...]}`: a goal is one piece of work with a `done_when` that a
   test can show.
-- `project_show`, `projects_list`, `work_settings`.
+- `"agents": ["claude_code"], "model": "opus"` says who builds. On Windows Claude Code has no sandbox, so it needs `sandbox: where_possible` too.
+- `project_show` (with the last runs, and why one waits), `projects_list`, `work_settings`.
 
 ## 3. On the other computer
 

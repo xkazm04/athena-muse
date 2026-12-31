@@ -132,13 +132,18 @@ def _object(props: dict[str, Any], *required: str, said: str = "") -> dict[str, 
 
 
 #: The longest path of a folder, command of a project and line of its plan (`openwork.store` checks each).
-FOLDER_MAX, COMMAND_MAX, TITLE_MAX, LINE_MAX = 1000, 500, 120, 240
+FOLDER_MAX, COMMAND_MAX, TITLE_MAX, LINE_MAX, MODEL_LONG = 1000, 500, 120, 240, 100
 _FOLDER = "The full path of the project's folder on this computer: the top of a git repository"
 _SETTINGS: dict[str, dict[str, Any]] = {
     "agents": _list(
         "Who does the work, the preferred one first",
         {"type": "string", "enum": ["codex", "claude_code"], "maxLength": 40},
         2,
+    ),
+    "model": _text(
+        "The model the first agent works with, such as opus or sonnet for claude_code. She thinks with it in "
+        "this project too. Left out, the agent's usual one",
+        MODEL_LONG,
     ),
     "sandbox": _one_of(
         "always: work runs only in a sandbox (on Windows Codex has one, Claude Code none). where_possible: "
@@ -314,7 +319,8 @@ TOOLS: dict[LinkTool, dict[str, Any]] = {
         "project_show",
         "Show how a project is set up",
         "One project's folder, how it is worked, what happens to finished work and what stands in its way, "
-        "its priorities and open goals with their ids, and the computers it is on.",
+        "its last runs and why one waits or failed, its priorities and open goals with their ids, and the "
+        "computers it is on.",
         {"space_id": _PROJECT},
     ),
     "project_add": _tool(

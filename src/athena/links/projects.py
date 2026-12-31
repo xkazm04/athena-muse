@@ -9,16 +9,19 @@ what another computer works on is refused in the same words. Nothing here signs 
 from __future__ import annotations
 
 from contextlib import suppress
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from athena.buildup import adopt
 from athena.contracts import BRIEF_MAX, Roadmap
 from athena.errors import ApiError
+from athena.keys import KeyStore
 from athena.links import offer
 from athena.links.store import Held, plain
 from athena.openwork import facts, reader
 from athena.openwork import store as roadmaps
+from athena.replay import hold
 from athena.runs.agents import default_agents
+from athena.runs.service import run_model
 from athena.usage.tools import value_words
 
 if TYPE_CHECKING:
@@ -37,6 +40,8 @@ SANDBOX: dict[str, dict[str, Any]] = {
     "where_possible": {"containment": "sandbox", "open_agents": True, "unsandboxed_agreed": False},
     "never": {"containment": "none", "open_agents": False, "unsandboxed_agreed": True},
 }
+#: The runs an app is told of.
+RUNS_SHOWN = 6
 #: What is passed on to the plan as it is, by the app's name for it.
 _AS_IT_IS = {
     "agents": "agents",
@@ -74,6 +79,44 @@ def _sandbox_of(road: Roadmap) -> str:
     return "where_possible" if road.get("open_agents") else "always"
 
 
+def _runs(daemon: Daemon, space_id: str, titles: dict[str, str]) -> list[dict[str, Any]]:
+    """The last runs, the newest first: what each came to, and why one waits or failed."""
+    out = []
+    for run in daemon.runs.view(space_id)["runs"][:RUNS_SHOWN]:
+        one: dict[str, Any] = {
+            "id": run["id"],
+            "goal": run.get("title") or titles.get(run["goal"], ""),
+            "agent": run["agent"],
+            "status": run["status"],
+            "started": run["started"],
+        }
+        for key in ("ended", "reading", "objections"):
+            if key in run:
+                one[key] = cast("dict[str, Any]", run)[key]
+        if why := run.get("waits") or run.get("reason"):
+            one["why"] = why
+        if failed := [c["command"] for c in run["checks"] if not c["ok"]]:
+            one["checks_failed"] = failed
+        out.append(one)
+    return out
+
+
+def _model(daemon: Daemon, space_id: str, road: Roadmap) -> str:
+    """The model its first agent works with; "" when there is none."""
+    return run_model(daemon, road["agents"][0], space_id) if road["agents"] else ""
+
+
+def _use_model(daemon: Daemon, space_id: str, model: str) -> None:
+    """The first agent is the project's engine too, with this model (ADR 0032 as amended). In the caller's
+    transaction, after its agents."""
+    agents = roadmaps.roadmap(daemon, space_id)["agents"]
+    if not agents:
+        raise ApiError("bad_request", "Name the agents that model is for")
+    if (why := hold.reason(daemon, KeyStore(daemon.data_dir), space_id, (agents[0], model))) is not None:
+        raise ApiError("switch_held", why)
+    daemon.spaces.set_engine(space_id, agents[0], model)
+
+
 def shown(daemon: Daemon, space_id: str) -> dict[str, Any]:
     """A project as an app reads it: how it is worked, what goes in by itself, its plan, its computers."""
     space, road = daemon.spaces.get(space_id), roadmaps.roadmap(daemon, space_id)
@@ -96,6 +139,7 @@ def shown(daemon: Daemon, space_id: str) -> dict[str, Any]:
         "folder": road.get("folder"),
         "settings": {
             "agents": road["agents"],
+            "model": _model(daemon, space_id, road),
             "sandbox": _sandbox_of(road),
             "setup": road["setup"],
             "checks": road["checks"],
@@ -106,6 +150,7 @@ def shown(daemon: Daemon, space_id: str) -> dict[str, Any]:
         },
         "priorities": [dict(p) for p in road["priorities"]],
         "goals": [dict(g) for g in road["goals"] if g["status"] != "done"],
+        "runs": _runs(daemon, space_id, {g["id"]: g["title"] for g in road["goals"]}),
         "goals_done": sum(g["status"] == "done" for g in road["goals"]),
     }
     with suppress(ApiError):  # this computer reaches no other one
@@ -136,7 +181,7 @@ def _words(p: dict[str, Any]) -> str:
     lines = [
         f"{p['name']} ({p['id']})",
         f"Folder: {p['folder'] or 'none on this computer'}",
-        f"Agents: {', '.join(s['agents']) or 'none'}; {box}",
+        f"Agents: {', '.join(s['agents']) or 'none'}{f', on {s["model"]}' if s['model'] else ''}; {box}",
         f"Setup: {'; '.join(s['setup']) or 'none'}",
         f"Checks: {'; '.join(s['checks']) or ('its own tests' if s['own_tests'] else 'none')}",
         f"At night: {s['night']}. Further goals by herself: {'yes' if s['further_goals'] else 'no'}",
@@ -154,6 +199,10 @@ def _words(p: dict[str, Any]) -> str:
             f"  {g['status']}: {g['title']} ({g['id']})" for g in p["goals"] if g["priority"] == one["id"]
         ]
     lines.append(f"Goals done: {p['goals_done']}")
+    for run in p["runs"]:
+        more = [run["why"]] if "why" in run else []
+        more += [f"the reader holds: {'; '.join(run['objections'])}"] if run.get("objections") else []
+        lines.append(f"Run {run['status']}: {run['goal']}" + (f" ({' '.join(more)})" if more else ""))
     return "\n".join(lines)
 
 
@@ -201,6 +250,8 @@ def add(daemon: Daemon, link: Held, args: dict[str, Any]) -> dict[str, Any]:
         daemon.spaces.update(space_id, words)
         roadmaps.agree(daemon, space_id, {})
         roadmaps.change(daemon, space_id, _road(how))
+        if "model" in how:
+            _use_model(daemon, space_id, how["model"])
     name = daemon.spaces.get(space_id)["name"]
     _receipt(daemon, link, space_id, "project_add", name, f"Added the project {name} from its folder")
     daemon.events.publish({"type": "space_changed", "space_id": space_id})
@@ -255,7 +306,9 @@ def configure(daemon: Daemon, link: Held, space_id: str, args: dict[str, Any]) -
             daemon.spaces.update(space_id, words)
         if body := _road(given):
             roadmaps.change(daemon, space_id, body)
-    if words:
+        if "model" in given:
+            _use_model(daemon, space_id, given["model"])
+    if words or "model" in given:
         daemon.events.publish({"type": "space_changed", "space_id": space_id})
     trouble = _finished(daemon, space_id, given)
     if given.get("in_charge"):

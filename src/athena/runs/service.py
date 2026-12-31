@@ -2419,7 +2419,7 @@ class Runs:
             if program is None:
                 refused.append(said("runs.missing", agent=agent.name))
                 continue
-            model = _model(daemon, name, space_id)
+            model = run_model(daemon, name, space_id)
             if _MODEL.fullmatch(model) is None:
                 refused.append(said("runs.bad_model", agent=agent.name))
                 continue
@@ -2816,7 +2816,7 @@ def _goal(road: Roadmap, goal_id: str | None, waiting: set[str]) -> Goal:
     return goal
 
 
-def _model(daemon: Daemon, agent: CodingAgent, space_id: str) -> str:
+def run_model(daemon: Daemon, agent: CodingAgent, space_id: str) -> str:
     """The project's model when its engine is this agent's program, else the Settings choice's, else the
     engine's default."""
     own = daemon.spaces.engine_of(space_id)

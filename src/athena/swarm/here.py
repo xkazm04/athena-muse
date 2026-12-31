@@ -37,7 +37,7 @@ from athena.runs import box, output, packages
 from athena.runs.agents import Agent, Job, Result, Session, run_env
 from athena.runs.git import Copy, Git, GitError, LinkedFolder
 from athena.runs.process import Program, watched
-from athena.runs.service import SLEPT_S, _came_to, _inside, _model, _place, _Ran
+from athena.runs.service import SLEPT_S, _came_to, _inside, _place, _Ran, run_model
 from athena.swarm import brief as words
 from athena.swarm.areas import within
 from athena.swarm.hands import Heard, Order, Outcome, Room
@@ -274,7 +274,7 @@ class _Desk:
                 checks=(),
                 setup=tuple(road["setup"]),
                 sandboxed=True,
-                model=_model(self.daemon, "codex", space_id),
+                model=run_model(self.daemon, "codex", space_id),
                 cwd=_inside(copy, repo, folder),
                 scratch=scratch,
                 place=_place(data, slot, repo),
@@ -382,7 +382,7 @@ class _Desk:
                 brief=words.question(order, int(self.daemon.usage.params.number("pages_read_max"))),
                 checks=(),
                 sandboxed=True,
-                model=_model(self.daemon, "codex", order.space_id),
+                model=run_model(self.daemon, "codex", order.space_id),
                 cwd=folder,
                 scratch=scratch,
                 place=box.Place(data, slot, folder, folder),
@@ -439,7 +439,7 @@ class _Desk:
             surface="run",
             space_id=order.space_id,
             engine="codex",
-            model=_model(self.daemon, "codex", order.space_id),
+            model=run_model(self.daemon, "codex", order.space_id),
             latency_ms=latency_ms,
             ok=outcome.status == "passed",
             input_tokens=used["input_tokens"] if used else None,
