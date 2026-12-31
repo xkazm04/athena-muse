@@ -2,21 +2,17 @@
 // one row here; the first of it is what a build shows. A component has the page under the part's name for itself, reads the
 // page's stores and the address itself, and takes nothing.
 
-import type { ComponentType } from "react";
-import type { MessageKey } from "../../../locale/en";
 import { DaysTable } from "./days/DaysTable";
 import { Range } from "./days/Range";
 import { Year } from "./days/Year";
+import { PROJECTS_TRIES, YOU_TRIES } from "./keeps";
+import type { Try } from "./keeps/types";
 import { ProjectsNow, YouNow } from "./now";
 import { Agreement } from "./us/Agreement";
 import { Desk } from "./us/Desk";
 import { Thread } from "./us/Thread";
 
-export interface Try {
-  id: string;
-  label: MessageKey;
-  Component: ComponentType;
-}
+export type { Try };
 
 export const TRIES: Record<"days" | "projects" | "you" | "us", readonly Try[]> = {
   days: [
@@ -24,8 +20,9 @@ export const TRIES: Record<"days" | "projects" | "you" | "us", readonly Try[]> =
     { id: "range", label: "athena.try.range", Component: Range },
     { id: "table", label: "athena.try.table", Component: DaysTable },
   ],
-  projects: [{ id: "now", label: "athena.try.now", Component: ProjectsNow }],
-  you: [{ id: "now", label: "athena.try.now", Component: YouNow }],
+  // the lists of before stand last, to compare with; they go with the ways that are not chosen
+  projects: [...PROJECTS_TRIES, { id: "now", label: "athena.try.now", Component: ProjectsNow }],
+  you: [...YOU_TRIES, { id: "now", label: "athena.try.now", Component: YouNow }],
   us: [
     { id: "desk", label: "athena.try.desk", Component: Desk },
     { id: "agreement", label: "athena.try.agreement", Component: Agreement },

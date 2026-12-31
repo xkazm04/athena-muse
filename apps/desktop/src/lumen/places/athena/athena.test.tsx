@@ -31,7 +31,7 @@ describe("the four pictures", () => {
     await open();
     expect(document.querySelector("h1")!.textContent).toBe("Athena");
     expect(place("The days").textContent).toContain("Something waits for you.");
-    expect(place("What I know of you").textContent).toContain("2 things");
+    expect(place("What I know of you").textContent).toContain("3 things");
     expect(place("What I keep for your projects").textContent).toContain("1 thing, for 1 project");
     expect(place("The two of us").textContent).toContain("1 thing we agreed on");
     expect(button("You have it wrong…")).toBeTruthy();
@@ -101,13 +101,13 @@ describe("the four pictures", () => {
     vi.mocked(api.journal).mockRejectedValue(new DaemonError(500, "bad_request", "The journal is broken."));
     await open();
     expect(place("The days").textContent).toContain("The journal is broken.");
-    expect(place("What I know of you").textContent).toContain("2 things");
+    expect(place("What I know of you").textContent).toContain("3 things");
   });
 
   it("wears the light the person chose, and speaks their language", async () => {
     await open();
     await act(async () => setLocale("ar"));
-    expect(place("ما أعرفه عنك").textContent).toContain("شيئان");
+    expect(place("ما أعرفه عنك").textContent).toContain("3 أشياء");
   });
 });
 

@@ -1,9 +1,8 @@
-// What the page keeps for the projects and what it knows of the person as they are shown today, on one panel each, until the
-// ways to show them are in (keeps/).
+// What she keeps for the projects and what she knows of the person as the page showed them before (ADR 0197), on one panel
+// each: there to be compared with the new ways (keeps/), and gone once one of those is chosen.
 
 import { useMain } from "../../../../main/store";
 import { useShownRoute } from "../../../motion/passage";
-import { t } from "../../../locale/t";
 import { usePlaces, Waiting } from "../kit";
 import { ProjectKept, Projects } from "../Projects";
 import { You } from "../You";
@@ -20,9 +19,7 @@ export function ProjectsNow() {
         <Projects />
       ) : project ? (
         <ProjectKept project={project} />
-      ) : load === "ready" ? (
-        <p className="lm-ath-quiet">{t("athena.project.missing")}</p>
-      ) : (
+      ) : load === "ready" ? null : (
         <Waiting part={{ data: null, problem: load === "problem" ? problem : "" }} again={() => void useMain.getState().loadSpaces()} />
       )}
     </div>

@@ -820,6 +820,10 @@
 }
 
 /* what she calls the person, and who speaks first */
+[data-lumen] .lm-ath-board:has(> .lm-ath-ways) {
+  overflow: hidden auto;
+}
+
 [data-lumen] .lm-ath-boards .lm-ath-ways {
   gap: 18px;
 }

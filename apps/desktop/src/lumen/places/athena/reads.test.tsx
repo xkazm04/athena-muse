@@ -13,12 +13,16 @@ import { pageComes } from "../../motion/turns";
 import { useStill } from "./kit";
 import { followAthena, useAthena, useDays } from "./store";
 import { at, begin, button, click, did, life, open, read, site, tells } from "./testing/life";
+import { choose } from "./tries/pick";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-beforeEach(begin);
+beforeEach(async () => {
+  begin();
+  await act(async () => choose("you", "now"));
+});
 tidy();
 
 /** Longer than what was heard waits to be read. */

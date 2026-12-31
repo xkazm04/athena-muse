@@ -61,7 +61,7 @@ function useLines(days: ReadonlyMap<string, Day>, now: number): Record<AthenaIn,
   };
   const n = spaces.reduce((a, s) => a + s.counts.facts, 0);
   const always = facts.data?.standing?.length ?? 0;
-  const known = (facts.data?.total ?? 0) - always;
+  const known = facts.data?.total ?? 0;
   return {
     days: ofDays(),
     projects: !kept.data ? reading(kept) : { line: n ? t("athena.scene.projects", { n, of: t("athena.scene.projects.of", { n: spaces.filter((s) => s.counts.facts).length }) }) : t("athena.projects.none.short") },

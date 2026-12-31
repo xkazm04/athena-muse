@@ -27,6 +27,14 @@ with her is for.
    - *The two of us*: **the desk** (how she writes is a shape to pull at its four corners, what was agreed on beside
      it), **the paper** (an agreement on two pages with numbered lines, each changed where it stands), **the thread**
      (two threads that meet, and what was agreed on hangs on them at its date).
+   - *What she keeps for the projects* and *what she knows of the person* are each shown in three ways too: for the
+     projects **a mosaic**, **one table** and **threads** through time; for the person **the words** that come back,
+     **one table** and **circles** by who finds a thing. They differ in what they put first (how much, which one, when;
+     about what, which one, for whom), not in what can be done: finding, correcting, holding, moving, forgetting,
+     bringing back and taking a thing into the talk is one shared code. The lists of before stand last in both rows, to
+     compare with. An open project goes by its address in all of them.
+   - These read the existing `GET /spaces/core/memory?everywhere=true`, page after page, at most 4,000 facts, so no
+     route was added. The subjects are counted in the window from words that recur, without a model.
 5. **A thing on the page can be sent to the question box**: a day, a project, an agreement, a rule. Words are looked
    for in the page, what they mean is asked of her.
 
@@ -36,4 +44,5 @@ with her is for.
 - The days are read back as far as the way that is shown needs: this year at once, older ones when they are gone to.
 - Once the owner has chosen, the ways that were not are removed with their strings and the tabs, and this record says
   which one it became.
+- What she let go is still shown for one project at a time, because the daemon has no list of it over all projects.
 - Not tried: a person's own two years. A made life of 275 days over two and a half years was.

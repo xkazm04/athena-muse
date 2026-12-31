@@ -7,6 +7,7 @@ import { type AthenaIn, type AthenaRoute } from "../../../main/route";
 import { Material } from "../../her/Material";
 import { frameOf } from "../../home/poses";
 import { t } from "../../locale/t";
+import { useMain } from "../../../main/store";
 import { useShownRoute } from "../../motion/passage";
 import { readBehind } from "../../motion/turns";
 import { loadNeeds, useNeeds } from "../../needs/store";
@@ -68,7 +69,7 @@ export function AthenaPlace() {
     <>
       <h1 className="lm-announce">{at.in ? `${t("brand.name")}: ${t(NAME[at.in])}` : t("brand.name")}</h1>
       <div ref={root} className="lm-ath" data-in={at.in ?? "scenes"} style={frame}>
-        <Passes root={root} now={at.in ? `${at.in}:${at.in === "projects" ? (at.id ?? "") : ""}:${tryOf(at.in, tried).id}` : ""} />
+        <Passes root={root} now={at.in ? `${at.in}:${tryOf(at.in, tried).id}` : ""} />
         <Material />
         {at.in ? <Whole key={at.in} place={at.in} id={at.in === "projects" ? at.id : undefined} /> : <Scenes days={days} now={now} isNew={isNew} />}
       </div>
@@ -82,13 +83,15 @@ function Whole({ place, id }: { place: AthenaIn; id?: string }) {
   const ref = useVisit();
   const { Component, id: of } = tryOf(place, useTried());
   const project = usePlaces().find((p) => p.id === id);
-  const title = id ? (project?.name ?? "") : t(NAME[place]);
+  const missing = useMain((s) => s.spacesLoad === "ready") && !!id && !project;
+  // the new ways to show the projects name the one that is open themselves
+  const title = (of === "now" && project?.name) || t(NAME[place]);
   const back = () => goTo(id ? { in: place } : {});
   // the days have steps of their own on the way back (open.ts)
   useEscape(place === "days" ? null : back);
   const Title = place === "days" ? "p" : "h2";
   return (
-    <section ref={ref} tabIndex={-1} className="lm-ath-whole" data-of={place} aria-label={title || t(NAME[place])}>
+    <section ref={ref} tabIndex={-1} className="lm-ath-whole" data-of={place} aria-label={title}>
       <header>
         <button type="button" className="lm-ath-back" aria-label={id ? t(NAME[place]) : t("athena.back")} title={id ? t(NAME[place]) : t("athena.back")} onClick={back}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -106,7 +109,12 @@ function Whole({ place, id }: { place: AthenaIn; id?: string }) {
           ))}
         </nav>
       </header>
-      <Component key={`${of}:${id ?? ""}`} />
+      {missing ? (
+        <p className="lm-ath-quiet" role="status">
+          {t("athena.project.missing")}
+        </p>
+      ) : null}
+      <Component key={of} />
       <SaidLine />
     </section>
   );

@@ -10,12 +10,17 @@ import { DaemonError } from "../../../lib/daemon";
 import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
 import { at, begin, button, click, fact, FLAT, flat, h2, life, open, press, read, site, type } from "./testing/life";
+import { choose } from "./tries/pick";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-beforeEach(begin);
+beforeEach(async () => {
+  begin();
+  // the lists of before, which every fact can be found in; the ways that are compared have keeps.test.tsx
+  await act(async () => (choose("you", "now"), choose("projects", "now")));
+});
 tidy();
 
 const known = (name = "What I know of you") => [...within(screen.getByRole("list", { name })).getAllByRole("listitem")].map((li) => li.querySelector("button")!.textContent);

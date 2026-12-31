@@ -65,7 +65,7 @@ describe("each way to show the two of us", () => {
 describe("what is compared", () => {
   it("is chosen only where the app is developed: a build shows the first of each, whatever was chosen before", async () => {
     expect(COMPARES).toBe(false);
-    expect(Object.fromEntries(Object.entries(TRIES).map(([place, [first]]) => [place, first!.id]))).toEqual({ days: "year", projects: "now", you: "now", us: "desk" });
+    expect(Object.fromEntries(Object.entries(TRIES).map(([place, [first]]) => [place, first!.id]))).toEqual({ days: "year", projects: "mosaic", you: "words", us: "desk" });
     expect(tryOf("days", { days: "gone" })).toBe(TRIES.days[0]);
     await open("#athena/us");
     expect(document.querySelector(".lm-try")).toBeNull();

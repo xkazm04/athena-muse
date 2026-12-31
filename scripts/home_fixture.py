@@ -1125,6 +1125,13 @@ def fill(daemon: Daemon, life: str, now: datetime | None = None) -> dict[str, st
         import home_known
 
         home_known.put(daemon, made.now)
+    if life == "many":
+        import home_kept
+
+        listed = _projects(MONTH + YEARS + MANY, "")
+        home_kept.put(
+            daemon, [(ids[p.name], p.about, p.who, p.began, p.last, p.share) for p in listed], made.now
+        )
     return ids
 
 
