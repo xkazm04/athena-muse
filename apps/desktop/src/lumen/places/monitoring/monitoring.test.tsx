@@ -99,6 +99,15 @@ it("opens one whole, and Escape and the button lead back to what was pressed", a
   expect(document.querySelector(".lm-monitoring__deep")).toBeNull();
 });
 
+it("has one quiet line for what the whole organisation spent, which opens the field for its key", async () => {
+  vi.mocked(api.usage).mockResolvedValue({ plans: [], holding: [], keys: [{ provider: "anthropic", spent_usd: 11.4, real: { state: "no_key", tried: false } }] } as never);
+  vi.mocked(api.keys).mockResolvedValue({ keys: [], sealed: true, local_only: false });
+  await monitoring();
+  await click(door("way:key:anthropic"));
+  await click(within(page()).getByRole("button", { name: "Add an admin key" }));
+  expect(screen.getByRole("dialog", { name: "Your Anthropic admin key" })).toBeTruthy();
+});
+
 it("goes on with the other account when it is asked to", async () => {
   vi.mocked(api.switchUsageAccount).mockResolvedValue(ACCOUNTS.map((a) => ({ ...a, active: !a.active })));
   await monitoring();

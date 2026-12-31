@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 53,
-    "files": 2760
+    "contexts": 54,
+    "files": 2785
   },
   "groups": [
     {
@@ -464,6 +464,50 @@
         "src/athena/usage/part.py"
       ],
       "api_surface": ""
+    },
+    {
+      "id": "keys-by-talk",
+      "name": "keys-by-talk",
+      "group": "trust",
+      "category": "logic",
+      "description": "A key of Meta, Anthropic or OpenAI given in the question box without passing through Athena: the masked field she may open, the check at its provider, the guard for a key among words, and the commands /key-add, /key-view and /key-remove.",
+      "keywords": [
+        "api key",
+        "admin key",
+        "masked field",
+        "slash command",
+        "secret guard"
+      ],
+      "file_paths": [
+        "apps/desktop/src/lumen/shell/keys/CommandList.tsx",
+        "apps/desktop/src/lumen/shell/keys/KeyInput.tsx",
+        "apps/desktop/src/lumen/shell/keys/Panel.tsx",
+        "apps/desktop/src/lumen/shell/keys/commands.ts",
+        "apps/desktop/src/lumen/shell/keys/keys.css",
+        "apps/desktop/src/lumen/shell/keys/keys.test.tsx",
+        "apps/desktop/src/lumen/shell/keys/shape.test.ts",
+        "apps/desktop/src/lumen/shell/keys/shape.ts",
+        "apps/desktop/src/lumen/shell/keys/store.ts",
+        "apps/desktop/src/lumen/shell/keys/testing/shapes.json",
+        "scripts/sample_providers.py",
+        "src/athena/codes/keys.py",
+        "src/athena/contracts/keys.py",
+        "src/athena/keydesk/__init__.py",
+        "src/athena/keydesk/ask.py",
+        "src/athena/keydesk/check.py",
+        "src/athena/keydesk/desk.py",
+        "src/athena/keydesk/routes.py",
+        "src/athena/keydesk/shapes.py",
+        "tests/keys_kit.py",
+        "tests/test_keydesk.py",
+        "tests/test_keydesk_ask.py",
+        "tests/test_keydesk_shapes.py"
+      ],
+      "entry_points": [
+        "src/athena/keydesk/desk.py",
+        "apps/desktop/src/lumen/shell/keys/Panel.tsx"
+      ],
+      "api_surface": "/keys /keys/{kind}/{provider} /keys/keep /keys/close"
     },
     {
       "id": "free-trial",
@@ -2553,8 +2597,7 @@
         "apps/desktop/src/lumen/both/read.ts",
         "apps/desktop/src/lumen/both/work.test.tsx"
       ],
-      "entry_points": [
-      ],
+      "entry_points": [],
       "api_surface": ""
     },
     {
@@ -3456,7 +3499,9 @@
         "apps/desktop/src/lumen/locale/ar.both.ts",
         "apps/desktop/src/lumen/locale/en.both.ts",
         "apps/desktop/src/lumen/locale/ar.renewal.ts",
-        "apps/desktop/src/lumen/locale/en.renewal.ts"
+        "apps/desktop/src/lumen/locale/en.renewal.ts",
+        "apps/desktop/src/lumen/locale/ar.keys.ts",
+        "apps/desktop/src/lumen/locale/en.keys.ts"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/locale/t.ts",

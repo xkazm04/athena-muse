@@ -111,6 +111,8 @@ interface Data {
   updatesRev: number;
   /** Counts the times an update of Athena herself moved on. */
   renewalRev: number;
+  /** Moves when a key was saved or removed, or Athena asked for one (ADR NEXT-uk). */
+  keysRev: number;
   /** Counts each project's `space_changed` events, by project id: what its page read is read again. Its
    *  `updated` alone does not say it: it counts whole seconds, and not all that changes moves it. */
   spaceRevs: Record<string, number>;
@@ -206,6 +208,7 @@ const initial = (): Data => ({
   friendsRev: 0,
   updatesRev: 0,
   renewalRev: 0,
+  keysRev: 0,
   cardsRev: 0,
   spaceRevs: {},
   bothRevs: {},
@@ -369,6 +372,7 @@ export const useMain = create<MainState>()((set, get) => ({
           trialRev: s.trialRev + 1,
           updatesRev: s.updatesRev + 1,
           friendsRev: s.friendsRev + 1,
+          keysRev: s.keysRev + 1,
           offersRev: s.offersRev + 1,
           spaceRevs: counted(s.spaceRevs, s.spaces.map((p) => p.id)),
           memoryRev: s.memoryRev + 1,
@@ -475,6 +479,9 @@ export const useMain = create<MainState>()((set, get) => ({
         break;
       case "renewal":
         set({ renewalRev: s.renewalRev + 1 });
+        break;
+      case "keys":
+        set({ keysRev: s.keysRev + 1 });
         break;
       case "both_changed":
         if (e.space_id) set({ bothRevs: counted(s.bothRevs, [e.space_id]) });

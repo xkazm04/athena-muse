@@ -544,4 +544,13 @@ describe("her window: the book folded to one page", () => {
     fireEvent.keyDown(composer(), { key: "Enter", shiftKey: true });
     expect(run).not.toHaveBeenCalled();
   });
+
+  it("sends no key to her: the words are gone, and the main window's command is named (ADR NEXT-uk)", async () => {
+    await bootOnNewPage();
+    fireEvent.change(composer(), { target: { value: "here: sk-ant-sample-0000000001" } });
+    fireEvent.keyDown(composer(), { key: "Enter" });
+    await waitFor(() => expect(document.body.textContent).toContain("/key-add"));
+    expect(run).not.toHaveBeenCalled();
+    expect((composer() as HTMLTextAreaElement).value).toBe("");
+  });
 });

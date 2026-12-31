@@ -10,6 +10,10 @@ import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { onLetters } from "../theme/letters";
 import { dropUnsent, setDraft, useDrafts } from "./drafts";
+import { CommandList, useCommands } from "./keys/CommandList";
+import { commandIn } from "./keys/commands";
+import { KeysPanel } from "./keys/Panel";
+import { catchKey } from "./keys/store";
 import { Icon } from "./parts";
 import { boxIn, closeSheet, dropRef, giveRefs, openSheet, setPointing, takeRefs, usePoint, useSheet, useStageHooks, useWritten, writeAsk } from "./state";
 import { runTurn, stopTurn, useComing } from "./turn";
@@ -97,8 +101,19 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     const words = text.trim();
     if (!words && !refs.length) return;
     setDraft(place, "");
+    const command = commandIn(words);
+    if (command) return command();
     void ask(words);
   };
+
+  const commands = useCommands(
+    text,
+    (c) => {
+      setDraft(place, "");
+      c.run("");
+    },
+    (words) => setDraft(place, words),
+  );
 
   return (
     <form className="lm-ask" data-lm-ask="" onSubmit={submit} aria-label={t("ask.label")}>
@@ -120,6 +135,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
           />
         )}
       </div>
+      <CommandList {...commands} />
       <div className="lm-field">
         {refs.length ? (
           <span className="lm-refs">
@@ -139,6 +155,16 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
             goes.keep();
             setDraft(place, e.target.value);
           }}
+          onPaste={(e) => {
+            const { value, selectionStart: from, selectionEnd: to } = e.currentTarget;
+            const came = e.clipboardData.getData("text");
+            // a key is caught before it stands in the box (ADR NEXT-uk)
+            if (!catchKey(value.slice(0, from ?? 0) + came + value.slice(to ?? value.length))) return;
+            e.preventDefault();
+            setDraft(place, "");
+          }}
+          onKeyDown={commands.onKey}
+          {...commands.box}
           placeholder={hint ?? (onHome ? t("partner.ask") : t("ask.placeholder"))}
           aria-label={t("ask.input")}
           autoComplete="off"
@@ -407,6 +433,7 @@ export const Dock = memo(forwardRef<AskHandle, { project: SpaceSummary | null; r
     <footer className="lm-dock" data-lm-dock="">
       <div className="lm-dock__voice">{her === "corner" ? <HerCorner>{words}</HerCorner> : her ? <How /> : words}</div>
       <Ask ref={handle} project={project} />
+      <KeysPanel />
       <SigCard project={project} />
     </footer>
   );

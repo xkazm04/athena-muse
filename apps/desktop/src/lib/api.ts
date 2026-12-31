@@ -61,7 +61,12 @@ import {
   type Consults,
   type ConsultSurface,
   type ConsultTakeBody,
+  type KeyBody,
+  type KeyKeepBody,
+  type KeyList,
   type KeyProvider,
+  type KeyRef,
+  type KeyTried,
   type OfferedList,
   type LedgerBy,
   type LedgerPage,
@@ -396,6 +401,13 @@ export const saveKey = (key: string, provider: KeyProvider = "meta") =>
   request<EngineStatus>("POST", ROUTES.engine_key, provider === "meta" ? { key } : { key, provider });
 export const deleteKey = (provider: KeyProvider = "meta") =>
   request<EngineStatus>("DELETE", provider === "meta" ? ROUTES.engine_key : `${ROUTES.engine_key}?provider=${provider}`);
+/** The keys through their own field (ADR NEXT-uk): what there is, one tried at its provider, one kept that nobody could
+ *  check, the field put away, one removed. A key goes in here and comes out nowhere. */
+export const keys = () => request<KeyList>("GET", ROUTES.keys);
+export const tryKey = ({ kind, provider }: KeyRef, key: string) => request<KeyTried>("POST", path(ROUTES.key, { kind, provider }), { key } satisfies KeyBody);
+export const keepKey = (held: string) => request<KeyTried>("POST", ROUTES.keys_keep, { held } satisfies KeyKeepBody);
+export const closeKeys = () => request<{ ok: boolean }>("POST", ROUTES.keys_close);
+export const removeKey = ({ kind, provider }: KeyRef) => request<KeyList>("DELETE", path(ROUTES.key, { kind, provider }));
 export const probe = () => request<Probe>("POST", ROUTES.engine_probe);
 
 export const spaces = async () => (await request<SpaceList>("GET", ROUTES.spaces)).spaces;

@@ -270,7 +270,7 @@ and the stored choice is shown again.
   call only: never stored, logged or answered. Nothing is chosen. `text` (up to 600 characters, refused above that) is the
   first meeting's: the person's own words go in place of the test sentence, with one instruction that is the same for
   everybody (ADR 0113). Every sentence of the record comes with a code, so the paper can be read in Arabic.
-- **The keys' custody** (ADR 0033 as amended, `src/athena/keys.py`). One key per provider, Meta's
+- **The keys' custody** (ADR 0033 as amended, `src/athena/keys.py`). A key can also be given, tried and removed in the question box ([Keys](keys.md)). One key per provider, Meta's
   for Muse and Anthropic's for the Claude API, each sealed under its own name (`model-key.meta`,
   `model-key.anthropic`); its environment variable (`META_API_KEY`, `ANTHROPIC_API_KEY`) wins.
   `POST /engine/key` takes `provider` (Meta's when omitted) and `DELETE /engine/key?provider=` removes

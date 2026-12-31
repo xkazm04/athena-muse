@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
 import { resetDrafts } from "./drafts";
+import { resetKeys } from "./keys/store";
 import type { AskHandler, BackHandler, HeardHandler, KeyHandler, PointedRef, Prompt, SheetRun, SignItem } from "./types";
 
 // ---------- layers ----------
@@ -265,5 +266,6 @@ export function resetShell(): void {
   useStageHooks.setState({ prompts: null, ask: null, hint: null, key: null, heard: null, beside: null });
   useHead.setState({ spec: null });
   resetDrafts();
+  resetKeys();
   backHandler = null;
 }
