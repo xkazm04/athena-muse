@@ -7936,28 +7936,6 @@ export interface PinPartBody {
   part_id: string;
 }
 
-/**
- * What an outside host may see of a project's report through `show_report`, as the person chose.
- * Until they choose (`chosen` false), the whole report is shared, as ADR 0021 shows it.
- */
-export interface HostShare {
-  chosen: boolean;
-  /** block ids shared, in no order; the report's order is kept */
-  blocks: string[];
-  /** by block id: the only record fields its rows may show */
-  fields: Record<string, string[]>;
-  /**
-   * ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
-   * from the host until chosen again
-   */
-  changed: string[];
-}
-
-export interface HostShareBody {
-  blocks: string[];
-  fields?: Record<string, string[]>;
-}
-
 export interface LayoutsManifest {
   format: "athena-layouts";
   /** LAYOUTS_SCHEMA */
@@ -11648,7 +11626,6 @@ export const ROUTES = {
   space_report_evidence: "/spaces/{id}/report/evidence",
   space_records_forget: "/spaces/{id}/records/forget",
   space_report_pin_part: "/spaces/{id}/report/pin-part",
-  space_report_share: "/spaces/{id}/report/share",
   space_leases: "/spaces/{id}/leases",
   space_lease: "/spaces/{id}/leases/{lease_id}",
   space_routines: "/spaces/{id}/routines",

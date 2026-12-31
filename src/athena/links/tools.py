@@ -172,7 +172,7 @@ def _show_report(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, Any]
     space_id = _reach(desk.daemon, link, args["space_id"])
     if not mcp_views.keeps_report(desk.daemon, space_id):
         raise ApiError("bad_request", "This project keeps no report")
-    shown = mcp_views.call(desk.daemon, space_id, "show_report")  # what the person shares, no more (ADR 0060)
+    shown = mcp_views.call(desk.daemon, space_id, "show_report")
     text = shown["content"][0]["text"]  # every row and figure; the data holds the first few of each part
     return offer.said(text, shown.get("structuredContent"), error=shown["isError"])
 

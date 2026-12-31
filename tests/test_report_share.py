@@ -1,12 +1,11 @@
-"""What an outside host may see, as the person chose: `show_report` (and the app's page about it) carries
-only the parts and fields they share, and a plain MCP lease is listed and revoked, its next call refused."""
+"""What an outside host sees of a report: all of it, once it may read reports; and a plain MCP lease is listed
+and revoked, its next call refused."""
 
 from __future__ import annotations
 
 import json
 from typing import Any
 
-import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
@@ -40,102 +39,20 @@ def _channel(daemon: Daemon) -> str:
     return sid
 
 
-# --- the parts and fields shared ---------------------------------------------------------------------
-
-
-def test_until_she_chooses_the_whole_report_is_shared(client: TestClient, daemon: Daemon) -> None:
+def test_an_app_that_may_read_the_report_sees_all_of_it(client: TestClient, daemon: Daemon) -> None:
     sid = _channel(daemon)
-    share = client.get(f"/spaces/{sid}/report/share").json()
-    ids = [b["id"] for b in client.get(f"/spaces/{sid}/report").json()["spec"]["blocks"]]
-    assert share == {"chosen": False, "blocks": ids, "fields": {}, "changed": []} and ids[:2] == [
+    # a narrower choice an older version kept (ADR NEXT-us): nothing reads it, and the project opens as ever
+    daemon.store.run(
+        "INSERT INTO report_shares(space_id, blocks, fields, updated) VALUES (?,?,?,?)",
+        (sid, "[]", "{}", "2026-12-20T00:00:00Z"),
+    )
+    on = [b["id"] for b in client.get(f"/spaces/{sid}/report").json()["spec"]["blocks"]]
+    shown = _show(client, _lease(client, daemon, sid)["token"])
+    assert SECRET in shown["content"][0]["text"]
+    assert [b["id"] for b in shown["structuredContent"]["blocks"]] == on and on[:2] == [
         "d-creators",
         "d-queue",
     ]
-    shown = _show(client, _lease(client, daemon, sid)["token"])
-    assert SECRET in shown["content"][0]["text"]
-    assert [b["id"] for b in shown["structuredContent"]["blocks"]] == share["blocks"]
-
-
-def test_only_the_parts_and_fields_she_shares_reach_the_host(
-    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # the report says when it was read, and it is read twice here: at one time, or a second may pass between
-    monkeypatch.setattr("athena.report.compose.now_iso", lambda: "2026-12-26T09:00:00Z")
-    sid = _channel(daemon)
-    token = _lease(client, daemon, sid)["token"]
-    r = client.put(f"/spaces/{sid}/report/share", json={"blocks": ["d-creators"]})
-    assert r.status_code == 200 and r.json() == {
-        "chosen": True,
-        "blocks": ["d-creators"],
-        "fields": {},
-        "changed": [],
-    }
-    shown = _show(client, token)  # the same lease: the next call reads the choice
-    text = shown["content"][0]["text"]
-    assert SECRET not in text and "Second Song" not in text and "Creators followed: 1" in text
-    assert [b["id"] for b in shown["structuredContent"]["blocks"]] == ["d-creators"]
-    assert SECRET not in json.dumps(shown)
-    page = client.get(f"/spaces/{sid}/report/elsewhere").json()  # the app's page shows the same
-    assert page["text"] == text and [b["id"] for b in page["view"]["blocks"]] == ["d-creators"]
-    # The queue shared with no field: its count stays, its rows say nothing of the tracks.
-    r = client.put(
-        f"/spaces/{sid}/report/share", json={"blocks": ["d-queue", "d-creators"], "fields": {"d-queue": []}}
-    )
-    assert r.status_code == 200 and r.json()["fields"] == {"d-queue": []}
-    shown = _show(client, token)
-    assert [b["id"] for b in shown["structuredContent"]["blocks"]] == [
-        "d-creators",
-        "d-queue",
-    ]  # the report's order
-    queue = shown["structuredContent"]["blocks"][1]
-    assert queue["rows"] == [] and SECRET not in json.dumps(shown)
-    # Shared with its title, the rows come back.
-    client.put(f"/spaces/{sid}/report/share", json={"blocks": ["d-queue"], "fields": {"d-queue": ["title"]}})
-    assert SECRET in _show(client, token)["content"][0]["text"]
-    # Back to the whole report.
-    r = client.delete(f"/spaces/{sid}/report/share")
-    assert r.status_code == 200 and not r.json()["chosen"]
-    assert len(_show(client, token)["structuredContent"]["blocks"]) == len(
-        client.get(f"/spaces/{sid}/report").json()["spec"]["blocks"]
-    )
-
-
-def test_a_part_added_later_is_not_shared_until_chosen(client: TestClient, daemon: Daemon) -> None:
-    sid = _channel(daemon)
-    client.put(f"/spaces/{sid}/report/share", json={"blocks": ["d-creators"]})
-    from athena.report import compose
-    from report_kit import Fake, answer, block
-
-    mine = block("mine", "list", "Every song", 12, binding={"kind": "track"}, config={"fields": ["title"]})
-    stat = block("h", "stat", "Followed", 4, binding={"kind": "creator", "filter": {"followed": True}})
-    compose.compose(daemon, Fake([json.dumps({**answer(mine), "blocks": [stat, mine]})]), sid)
-    shown = _show(client, _lease(client, daemon, sid)["token"])
-    assert shown["structuredContent"]["blocks"] == [] and SECRET not in json.dumps(shown)
-
-
-def test_a_share_is_refused_in_plain_words(client: TestClient, daemon: Daemon) -> None:
-    sid = _channel(daemon)
-
-    def share(body: Any) -> Any:
-        return client.put(f"/spaces/{sid}/report/share", json=body)
-
-    assert share({"blocks": "d-queue"}).json()["reason"] == "send blocks as a list of block ids"
-    assert share({"blocks": ["d-nope"]}).json()["reason"] == "there is no block “d-nope” on this report"
-    r = share({"blocks": ["d-creators"], "fields": {"d-queue": ["title"]}})
-    assert r.json()["reason"] == "“d-queue” is not shared, so it has no fields to choose"
-    r = share({"blocks": ["d-queue"], "fields": {"d-queue": ["genre"]}})
-    assert r.status_code == 400 and r.json()["reason"] == "“d-queue” reads title, not genre"
-    r = share({"blocks": ["d-creators"], "fields": {"d-creators": ["name"]}})
-    assert r.json()["reason"] == "“d-creators” reads no fields, not name"
-    assert share({"blocks": ["d-queue"], "fields": ["title"]}).status_code == 400
-    assert client.get("/spaces/sp_nope/report/share").status_code == 404
-    assert client.get(f"/spaces/{sid}/report/share").json()["chosen"] is False  # nothing was kept
-
-
-def test_erasing_a_project_forgets_its_share(client: TestClient, daemon: Daemon) -> None:
-    sid = _channel(daemon)
-    client.put(f"/spaces/{sid}/report/share", json={"blocks": ["d-creators"]})
-    assert daemon.store.query("SELECT COUNT(*) AS n FROM report_shares")[0]["n"] == 1
     daemon.spaces.erase(sid)
     assert daemon.store.query("SELECT COUNT(*) AS n FROM report_shares")[0]["n"] == 0
 

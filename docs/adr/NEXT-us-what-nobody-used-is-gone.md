@@ -13,6 +13,9 @@ looked up again in the code before it went (window, daemon, scripts, tests, what
 1. **Three settings of a page** are gone: *Try a new page out before you get it*, *Say on a page what matters today* and
    *Read a page again after a day you wrote on it*. Nothing read them, and the steps they named were never written. The two
    limits of making an Athena of one's own were already in no list while `MAKING_OPEN` is off, and stay so.
+2. **What a connected app may see of a report** is no choice any more. No window ever offered it. An app that may read a
+   project's reports gets the whole report, one that may not gets nothing, as it was with nothing chosen. A narrower choice
+   that a program wrote through the route is not read any more.
 
 ## Consequences
 

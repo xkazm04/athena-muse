@@ -1,6 +1,5 @@
-"""A share holds its meaning (ADR 0060): a shared part whose kind, binding or settings changed under the
-same id is withheld until the person shares it again; a report-only lease offers the report tools and
-nothing else; and the report an outside host reads names the unit the records hold."""
+"""A report-only lease offers the report tools and nothing else (ADR 0060), and the report an outside host
+reads names the unit the records hold."""
 
 from __future__ import annotations
 
@@ -49,88 +48,12 @@ def _compose(daemon: Daemon, sid: str, *blocks: dict[str, Any]) -> None:
     compose.compose(daemon, Fake([json.dumps(spec(*blocks, question="What waits for the owner?"))]), sid)
 
 
-LIST_H = block("h", "list", "Every song", 6, binding={"kind": "track"}, config={"fields": ["title"]})
-COUNT_A = {**HEAD, "id": "a"}
-
-
-# --- a share holds its meaning -----------------------------------------------------------------------
-
-
-def test_a_shared_count_recomposed_as_a_list_under_its_id_is_withheld(
-    client: TestClient, daemon: Daemon
-) -> None:
-    sid = _channel(daemon)
-    _compose(daemon, sid, HEAD)  # `h` counts the tracks waiting
-    r = client.put(f"/spaces/{sid}/report/share", json={"blocks": ["h"]})
-    assert r.status_code == 200 and r.json()["changed"] == []
-    token = _lease(client, daemon, sid)["token"]
-    assert "Tracks waiting for you: 1" in _show(client, token)["content"][0]["text"]
-
-    _compose(daemon, sid, COUNT_A, LIST_H)  # the same id now lists every song by its title
-    shown = _show(client, token)
-    assert SECRET not in json.dumps(shown)
-    assert [b["id"] for b in shown["structuredContent"]["blocks"]] == []
-    assert SECRET not in client.get(f"/spaces/{sid}/report/elsewhere").text  # the app's page agrees
-    share = client.get(f"/spaces/{sid}/report/share").json()
-    assert share["blocks"] == ["h"] and share["changed"] == ["h"]  # chosen, withheld until chosen again
-
-    client.put(f"/spaces/{sid}/report/share", json={"blocks": ["h"]})  # a fresh decision on the list
-    assert SECRET in _show(client, token)["content"][0]["text"]
-    assert client.get(f"/spaces/{sid}/report/share").json()["changed"] == []
-
-
-def test_a_rollback_or_an_edit_that_changes_a_shared_part_is_withheld_too(
-    client: TestClient, daemon: Daemon
-) -> None:
-    sid = _channel(daemon)
-    _compose(daemon, sid, COUNT_A, LIST_H)
-    client.put(f"/spaces/{sid}/report/share", json={"blocks": ["h"], "fields": {"h": []}})
-    token = _lease(client, daemon, sid)["token"]
-    assert SECRET not in json.dumps(_show(client, token))
-    # An edit that widens the list's fields under the same id
-    current = client.get(f"/spaces/{sid}/report").json()["spec"]
-    wider = {**LIST_H, "config": {"fields": ["title", "url"]}}
-    edited = {**current, "blocks": [b if b["id"] != "h" else wider for b in current["blocks"]]}
-    assert client.put(f"/spaces/{sid}/report/spec", json={"spec": edited}).status_code == 200
-    assert client.get(f"/spaces/{sid}/report/share").json()["changed"] == ["h"]
-    assert "example.test" not in json.dumps(_show(client, token))
-    # A rollback to the layout it was shared on shows it again, as it was chosen
-    versions = client.get(f"/spaces/{sid}/report/versions").json()["versions"]
-    first = min(v["version"] for v in versions)
-    assert client.post(f"/spaces/{sid}/report/versions/{first}/rollback").status_code == 200
-    assert client.get(f"/spaces/{sid}/report/share").json()["changed"] == []
-    assert [b["id"] for b in _show(client, token)["structuredContent"]["blocks"]] == ["h"]
-
-
-def test_a_title_change_keeps_the_share(client: TestClient, daemon: Daemon) -> None:
-    sid = _channel(daemon)
-    _compose(daemon, sid, HEAD)
-    client.put(f"/spaces/{sid}/report/share", json={"blocks": ["h"]})
-    _compose(daemon, sid, {**HEAD, "title": "Songs to judge"})  # words only: the same figures
-    token = _lease(client, daemon, sid)["token"]
-    assert "Songs to judge: 1" in _show(client, token)["content"][0]["text"]
-    assert client.get(f"/spaces/{sid}/report/share").json()["changed"] == []
-
-
-def test_a_share_kept_before_meanings_withholds_every_part(client: TestClient, daemon: Daemon) -> None:
-    sid = _channel(daemon)
-    _compose(daemon, sid, COUNT_A, LIST_H)
-    daemon.store.run(
-        "INSERT INTO report_shares(space_id, blocks, fields, updated) VALUES (?,?,?,?)",
-        (sid, json.dumps(["h"]), "{}", "2026-12-20T00:00:00Z"),
-    )
-    token = _lease(client, daemon, sid)["token"]
-    assert SECRET not in json.dumps(_show(client, token))
-    assert client.get(f"/spaces/{sid}/report/share").json()["changed"] == ["h"]
-
-
 # --- a report-only lease ----------------------------------------------------------------------------
 
 
 def test_a_report_only_lease_offers_the_report_and_nothing_else(client: TestClient, daemon: Daemon) -> None:
     sid = _channel(daemon)
     _compose(daemon, sid, HEAD)
-    client.put(f"/spaces/{sid}/report/share", json={"blocks": []})  # nothing of the report is shared
     lease = _lease(client, daemon, sid, scope="report")
     assert lease["scope"] == "report"
     listed = _rpc(client, lease["token"], "tools/list").json()["result"]["tools"]
@@ -139,7 +62,6 @@ def test_a_report_only_lease_offers_the_report_and_nothing_else(client: TestClie
         out = _rpc(client, lease["token"], "tools/call", {"name": name, "arguments": args}).json()["result"]
         assert out["isError"] is True and out["content"][0]["text"] == "There is no such tool here."
         assert SECRET not in json.dumps(out)
-    assert SECRET not in json.dumps(_show(client, lease["token"]))
     leases = client.get(f"/spaces/{sid}/leases").json()["leases"]
     assert [(x["id"], x["scope"]) for x in leases] == [(lease["id"], "report")]
     # A plain lease is the project's, as before.
@@ -179,7 +101,7 @@ def test_the_host_reads_the_unit_the_records_hold(client: TestClient, daemon: Da
 # --- the wire --------------------------------------------------------------------------------------------
 
 
-def test_the_scope_and_the_withheld_parts_are_in_both_contracts() -> None:
+def test_the_scope_is_in_both_contracts() -> None:
     ts = (Path(__file__).resolve().parents[1] / "apps/desktop/src/lib/contract.ts").read_text(
         encoding="utf-8"
     )
@@ -189,7 +111,6 @@ def test_the_scope_and_the_withheld_parts_are_in_both_contracts() -> None:
         ("McpLeaseAsk", "scope", False),
         ("McpLease", "scope", True),
         ("PlainLease", "scope", True),
-        ("HostShare", "changed", True),
     ):
         body = re.search(rf"export interface {name} \{{(.*?)\n\}}", ts, re.S)
         assert body and re.search(rf"\n  {key}{'' if required else '[?]'}: ", body.group(1)), name

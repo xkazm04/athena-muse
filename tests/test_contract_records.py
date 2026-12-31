@@ -84,8 +84,6 @@ SHAPES = (
     "LayoutsPreferences",
     "ProjectLayout",
     "LayoutsExport",
-    "HostShare",
-    "HostShareBody",
     "McpLease",
     "PlainLease",
     "PlainLeaseList",

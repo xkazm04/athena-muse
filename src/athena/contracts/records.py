@@ -773,23 +773,6 @@ class PinPartBody(TypedDict):
     part_id: str
 
 
-class HostShare(TypedDict):
-    """What an outside host may see of a project's report through `show_report`, as the person chose.
-    Until they choose (`chosen` false), the whole report is shared, as ADR 0021 shows it."""
-
-    chosen: bool
-    blocks: list[str]  # block ids shared, in no order; the report's order is kept
-    fields: dict[str, list[str]]  # by block id: the only record fields its rows may show
-    #: ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
-    #: from the host until chosen again
-    changed: list[str]
-
-
-class HostShareBody(TypedDict):
-    blocks: list[str]
-    fields: NotRequired[dict[str, list[str]]]
-
-
 class LayoutsManifest(TypedDict):
     format: Literal["athena-layouts"]
     schema: int  # LAYOUTS_SCHEMA

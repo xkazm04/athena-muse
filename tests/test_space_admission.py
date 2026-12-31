@@ -112,7 +112,6 @@ def test_a_closed_project_composes_no_report_and_its_report_still_reads(
     assert shaped == []
     assert client.get(f"/spaces/{sid}/report").status_code == 200
     assert client.get(f"/spaces/{sid}/retention").status_code == 200
-    assert client.get(f"/spaces/{sid}/report/share").status_code == 200
     assert sid in client.get("/export").text
 
 

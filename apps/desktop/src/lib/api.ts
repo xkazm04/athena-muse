@@ -158,8 +158,6 @@ import {
   type ForgetSourceBody,
   type ForgottenList,
   type ForgottenRow,
-  type HostShare,
-  type HostShareBody,
   type InviteAnswer,
   type JudgedExample,
   type KeepApplied,
@@ -681,10 +679,6 @@ export const reportRejections = (id: string) =>
 export const pinPart = (id: string, body: PinPartBody) =>
   request<ReportView>("POST", path(ROUTES.space_report_pin_part, { id }), body);
 /** What an outside host may see of the report (ADR 0021): read, chosen, or back to the whole report. */
-export const reportShare = (id: string) => request<HostShare>("GET", path(ROUTES.space_report_share, { id }));
-export const setReportShare = (id: string, body: HostShareBody) =>
-  request<HostShare>("PUT", path(ROUTES.space_report_share, { id }), body);
-export const clearReportShare = (id: string) => request<HostShare>("DELETE", path(ROUTES.space_report_share, { id }));
 /** Three ways of keeping the layout replayed over the project's record changes (simulated). */
 export const reportSavings = (id: string) => request<ReportSavings>("GET", path(ROUTES.space_report_savings, { id }));
 /** An outside host's plain leases on a project (ADR 0021), newest first; revoking ends one at once. */

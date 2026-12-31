@@ -73,7 +73,6 @@ TABLES: dict[str, dict[str, str]] = {
     "reports": {},
     "report_pins": {},
     "report_rejections": {},  # why a composition was refused (ADR 0044): plain reasons, never a figure
-    "report_shares": {},  # which parts and fields an outside host may see: block ids and field names
     "routines": {},
     "routine_runs": {},
     **{t: {} for t in TWIN_TABLES},
@@ -163,6 +162,7 @@ KEPT_OUT: dict[str, str] = {
     "memory_words": "words Athena finds a fact by beside its own (ADR 0187): hers, not yours, and given anew",
     "memory_differ": "which two facts Athena has to ask you about (ADR 0187), as ids: the facts are here",
     "page_reads": "what her browser read on practice pages, a cache of an older version",
+    "report_shares": "which parts of a report a connected app might see, a choice of an older version",
     "both_projects": "that a project is on another computer too: pairing belongs to this computer",
     "both_devices": "which paired computers have a copy: as `both_projects`",
     "both_forgotten": "the sources forgotten in such a project: what was forgotten is not taken along",

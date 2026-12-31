@@ -136,7 +136,7 @@ def test_a_refusal_does_not_say_whether_the_project_exists(client: TestClient, d
     assert [p["id"] for p in tool(client, token, "projects_list")["structuredContent"]["projects"]] == [space]
 
 
-def test_the_report_shows_what_the_person_shares(
+def test_the_report_is_shown_whole(
     client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from athena import mcp_views
@@ -152,9 +152,6 @@ def test_the_report_shows_what_the_person_shares(
     shown = mcp_views.call(daemon, channel, "show_report")
     assert text(whole) == text(shown) and "Views" in text(whole)
     assert data(whole).keys() == shown["structuredContent"].keys()
-    mcp_views.set_share(daemon, channel, {"blocks": ["who"]})
-    part = tool(client, token, "show_report", space_id=channel)
-    assert [b["id"] for b in part["structuredContent"]["blocks"]] == ["who"]
 
 
 def test_a_card_is_told_only_to_the_link_that_caused_it(client: TestClient, daemon: Daemon) -> None:

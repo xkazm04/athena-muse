@@ -194,7 +194,6 @@ ROUTES = {
     "space_report_evidence": "/spaces/{id}/report/evidence",
     "space_records_forget": "/spaces/{id}/records/forget",
     "space_report_pin_part": "/spaces/{id}/report/pin-part",
-    "space_report_share": "/spaces/{id}/report/share",
     "space_leases": "/spaces/{id}/leases",
     "space_lease": "/spaces/{id}/leases/{lease_id}",
     "space_routines": "/spaces/{id}/routines",

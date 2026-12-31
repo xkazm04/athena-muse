@@ -18,6 +18,7 @@ from athena.own import kinds, words
 from athena.partner import looks
 from athena.records import actions
 from athena.replay import savings
+from athena.report import compose
 from athena.standing import since
 from own_kit import DAY, line, made, on, pottery, put
 
@@ -86,7 +87,7 @@ def test_a_growth_is_told_what_there_is(daemon: Daemon, space: str) -> None:
     assert "its own" not in reading.about_project(daemon, other)
 
 
-def test_another_program_is_shown_its_figures_until_the_person_chose_less(daemon: Daemon, space: str) -> None:
+def test_another_program_is_shown_its_figures(daemon: Daemon, space: str) -> None:
     assert [t["function"]["name"] for t in mcp_views.offered(daemon, space)] == ["show_report"]
     shown = mcp_views.call(daemon, space, "show_report")
     blocks = {b["title"]: b for b in shown["structuredContent"]["blocks"]}
@@ -98,9 +99,6 @@ def test_another_program_is_shown_its_figures_until_the_person_chose_less(daemon
     both = mcp_views.host_report(daemon, space)
     assert {"own-pieces"} < {b["id"] for b in both["view"]["blocks"]}
     assert "room left" in both["text"]
-    mcp_views.set_share(daemon, space, {"blocks": []})
-    less = mcp_views.host_report(daemon, space)
-    assert "room left" not in less["text"] and less["view"]["blocks"] == []
 
 
 def test_the_partner_looks_at_them(daemon: Daemon, space: str) -> None:
@@ -141,7 +139,7 @@ def test_a_figure_leads_to_its_records(client: TestClient, daemon: Daemon, space
 def test_what_changed_and_the_kit_say_nothing_of_them(daemon: Daemon, space: str) -> None:
     assert since._finds(daemon, space, "2000-01-01T00:00:00Z") == []
     with pytest.raises(ApiError):
-        mcp_views.share_of(daemon, space)  # its own figures are no parts of the kit's report
+        compose.view(daemon, space)  # its own figures are no parts of the kit's report
 
 
 def test_a_figure_for_each_record_is_called_by_its_name(daemon: Daemon, space: str) -> None:

@@ -177,13 +177,6 @@ describe("records and the report", () => {
       url: "/spaces/spc_1/report/pin-part",
       body: { turn_id: "turn_1", part_id: "part-1" },
     });
-    expect(await called(() => api.reportShare("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/report/share" });
-    expect(await called(() => api.setReportShare("spc_1", { blocks: ["b1"] }))).toEqual({
-      method: "PUT",
-      url: "/spaces/spc_1/report/share",
-      body: { blocks: ["b1"] },
-    });
-    expect(await called(() => api.clearReportShare("spc_1"))).toEqual({ method: "DELETE", url: "/spaces/spc_1/report/share" });
     expect(await called(() => api.reportSavings("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/report/savings" });
   });
 
