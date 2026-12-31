@@ -8,6 +8,7 @@ export const openwork = {
   "openwork.adopt.title": "العمل على مجلد",
   "openwork.adopt.label": "مجلد مشروع",
   "openwork.adopt.placeholder": "C:\\code\\my-project",
+  "openwork.choose": "اختر مجلدًا",
   "openwork.adopt.go": "اقرئيه",
   "openwork.adopt.going": "جارٍ الفتح…",
   "openwork.adopt.promise": "تقرأ ملف README وتعليمات الوكلاء وملفات التعريف وفهرس التوثيق ووثائق التخطيط التي تشير إليها وآخر ما تغيّر، ولا تقرأ أبدًا .env أو ملفات المفاتيح، ولا تكتب فيه شيئًا.",

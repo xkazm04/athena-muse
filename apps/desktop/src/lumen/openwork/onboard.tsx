@@ -14,9 +14,10 @@ import { comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import type { SignItem } from "../shell/types";
 import { openSheet } from "../shell/state";
+import { ChooseFolder } from "./choose";
 import "./openwork.css";
 
-/** The folder field among the other ways to begin (interview/Others.tsx). The shell has no folder picker, so the path is typed or pasted. */
+/** The folder field among the other ways to begin (interview/Others.tsx). The path is chosen, typed or pasted. */
 export function AdoptStart({ full }: { full: boolean }) {
   const navigate = useMain((s) => s.navigate);
   const [path, setPath] = useState("");
@@ -55,10 +56,11 @@ export function AdoptStart({ full }: { full: boolean }) {
           placeholder={t("openwork.adopt.placeholder")}
           onChange={(e) => setPath(e.target.value)}
         />
-        <button type="submit" className="lm-btn" disabled={busy || full || !path.trim()}>
-          {busy ? t("openwork.adopt.going") : t("openwork.adopt.go")}
-        </button>
+        <ChooseFolder ask={t("openwork.adopt.label")} disabled={busy || full} onPick={setPath} />
       </div>
+      <button type="submit" className="lm-btn" disabled={busy || full || !path.trim()}>
+        {busy ? t("openwork.adopt.going") : t("openwork.adopt.go")}
+      </button>
       {full ? <p className="ow-warn">{t("openwork.adopt.full")}</p> : null}
       {refusal ? (
         <p className="ow-warn" role="alert" dir="auto">

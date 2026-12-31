@@ -12,6 +12,7 @@ import { comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { openSheet } from "../shell/state";
 import type { SignItem } from "../shell/types";
+import { ChooseFolder } from "./choose";
 import { chosen, goalsFrom, labels, signs, unsandboxedOn, workRows } from "./onboard";
 import "./openwork.css";
 
@@ -34,7 +35,7 @@ export function folderFor(offered: string, name: string): string {
 /** Words typed at the dock that are a folder's full path, not something to say to her. */
 export const isPath = (text: string): boolean => /^\s*"?([a-z]:[\\/]|\\\\\w|\/\w[^/]*\/)/i.test(text);
 
-function Field({ label, path, ...input }: { label: string; path?: boolean; value: string; max: number; busy: boolean; placeholder?: string; onChange: (v: string) => void }) {
+function Field({ label, path, choose, ...input }: { label: string; path?: boolean; choose?: ReactNode; value: string; max: number; busy: boolean; placeholder?: string; onChange: (v: string) => void }) {
   const id = useId();
   const ref = useRef<HTMLInputElement>(null);
   // a path longer than its field shows its end, where the folder's own name stands
@@ -46,19 +47,22 @@ function Field({ label, path, ...input }: { label: string; path?: boolean; value
       <label className="lm-pl-label" htmlFor={id}>
         {label}
       </label>
-      <input
-        id={id}
-        ref={ref}
-        className="lm-pl-input"
-        dir={path ? "ltr" : "auto"}
-        value={input.value}
-        maxLength={input.max}
-        autoComplete="off"
-        spellCheck={false}
-        disabled={input.busy}
-        placeholder={input.placeholder}
-        onChange={(e) => input.onChange(e.target.value)}
-      />
+      <div className="ow-form">
+        <input
+          id={id}
+          ref={ref}
+          className="lm-pl-input"
+          dir={path ? "ltr" : "auto"}
+          value={input.value}
+          maxLength={input.max}
+          autoComplete="off"
+          spellCheck={false}
+          disabled={input.busy}
+          placeholder={input.placeholder}
+          onChange={(e) => input.onChange(e.target.value)}
+        />
+        {choose}
+      </div>
     </div>
   );
 }
@@ -135,7 +139,7 @@ export function PlaceCard({ place, busy, onPlace }: { place: FolderAsk; busy: bo
             if (path.trim() && !busy) onPlace({ how: "have", folder: path.trim() });
           }}
         >
-          <Field label={t("openwork.place.folder")} path value={path} max={PATH_MAX} busy={busy} placeholder={t("openwork.adopt.placeholder")} onChange={setPath} />
+          <Field label={t("openwork.place.folder")} path value={path} max={PATH_MAX} busy={busy} placeholder={t("openwork.adopt.placeholder")} onChange={setPath} choose={<ChooseFolder ask={t("openwork.place.askThere")} disabled={busy} onPick={setPath} />} />
           <div className="jr-yn">
             <button type="submit" className="jr-go" disabled={busy || !path.trim()}>
               {t("openwork.place.use")}

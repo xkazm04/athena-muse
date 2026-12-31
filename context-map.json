@@ -1602,6 +1602,7 @@
       ],
       "file_paths": [
         "apps/desktop/src/lumen/openwork/WorkStage.tsx",
+        "apps/desktop/src/lumen/openwork/choose.tsx",
         "apps/desktop/src/lumen/openwork/data.ts",
         "apps/desktop/src/lumen/openwork/helping.tsx",
         "apps/desktop/src/lumen/openwork/idea.test.tsx",

@@ -10,6 +10,7 @@ export const openwork = {
   "openwork.adopt.title": "Work on a folder",
   "openwork.adopt.label": "Folder of a project",
   "openwork.adopt.placeholder": "C:\\code\\my-project",
+  "openwork.choose": "Choose folder",
   "openwork.adopt.go": "Read it",
   "openwork.adopt.going": "Opening…",
   "openwork.adopt.promise": "She reads its README, agent instructions, manifests, docs index, the planning documents they link and what was changed last, never .env or key files, and writes nothing there.",

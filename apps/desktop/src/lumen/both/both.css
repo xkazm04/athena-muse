@@ -59,7 +59,7 @@
   margin: 0;
 }
 
-[data-lumen] .bo-folder > input {
+[data-lumen] .bo-folder > .ow-form {
   inline-size: 100%;
 }
 

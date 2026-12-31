@@ -6,8 +6,9 @@ how she may work on it, and from then on she keeps its roadmap. A project adopte
 
 ## Adopting a folder
 
-The other ways to begin (`#start`) have **Work on a folder**: a path field (the shell has no folder picker). `POST /adopt
-{path}` makes a project and its onboarding. A path is refused, with a code the window words
+The other ways to begin (`#start`) have **Work on a folder**: a path field, and in the app a **Choose folder** button
+beside it: the system's own dialog (`openwork/choose.tsx`), which fills the field and starts nothing. The same button stands where
+an idea's folder is there already, and where a project of two computers has none on this one. `POST /adopt {path}` makes a project and its onboarding. A path is refused, with a code the window words
 (`openwork.adopt.*`), when it is not an absolute path of a folder, is a drive root or the home folder,
 holds Athena's data folder or lies inside it, is not the top of a git repository with a commit, git is not
 installed, or it was adopted already. An unfinished onboarding is taken up again, not started twice.
@@ -832,7 +833,6 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
 - Sending to GitHub itself: the tests send to a folder, and what git says of a sign-in is read from its known sentences.
 - A project is not fetched while nothing is built and nothing waits.
 - A real engine's onboarding (its one call and repair are tested on a fake).
-- A native folder picker for one folder; the list of all projects has one.
 - A folder without a history of versions is still refused when it is adopted; she makes one only for an idea.
 - Look draws a page without its program. Going back does not set the roadmap's goals back.
 - Changing the folder of an adopted project, or adopting a folder into a project that exists.
