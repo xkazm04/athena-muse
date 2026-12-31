@@ -13,7 +13,7 @@ from athena import activities, clock
 from athena.app import Daemon
 from athena.clock import iso
 from athena.contracts import Activity, Surface
-from test_scale_reads import plan, said
+from store_kit import plan, said
 
 
 def _call(daemon: Daemon, surface: Any = "turn", tag: str | None = None, **of: Any) -> None:

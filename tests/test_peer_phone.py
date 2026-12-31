@@ -178,6 +178,25 @@ def _blocks(css: str) -> dict[str, dict[str, str]]:
     return out
 
 
+#: The glass her small window had until it took the main window's palette (ADR 0225); the phone's alone now.
+PHONES_OWN = {
+    *("lt-arc", "lt-arc-hot", "lt-arc-dim", "lt-rim"),
+    *("glass", "glass-solid", "edge", "raised", "coat-shadow", "depth-0", "r-coat"),
+}
+
+
+@pytest.mark.parametrize("step", ["large", "largest"])
+def test_the_phones_larger_letters_are_the_desktops(step: str) -> None:
+    def sizes(css: Path) -> dict[str, str]:
+        block = re.search(rf'data-type-scale="{step}"\]\s*\{{([^}}]*)\}}', css.read_text(encoding="utf-8"))
+        assert block, css.name
+        return dict(re.findall(r"--(fs-[\w-]+):\s*([^;]+);", block[1]))
+
+    desktop = sizes(TOKENS.parents[1] / "ui" / "look.css")
+    phone = sizes(MOBILE_DIR / "app.css")
+    assert phone and phone == {name: desktop.get(name) for name in phone}
+
+
 def test_the_phone_wears_the_desktops_tokens_value_for_value() -> None:
     # app.css copies a subset of the desktop's Loop Tide tokens (no build step to import them), so a
     # re-themed colour or radius on the computer must be copied here or this fails.
@@ -186,6 +205,9 @@ def test_the_phone_wears_the_desktops_tokens_value_for_value() -> None:
     for name, mine in phone.items():
         assert mine, name
         for token, value in mine.items():
+            if token in PHONES_OWN:
+                assert token not in desktop[name], f"--{token} is the desktop's too: compare it"
+                continue
             assert desktop[name].get(token) == value, f"{name}: --{token} drifted from tokens.css"
     assert {"background", "role-human", "on-human", "glass", "lt-arc"} <= set(phone["dark"])
     assert set(phone["light"]) == set(phone["system-light"]) == set(phone["dark"])

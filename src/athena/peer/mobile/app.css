@@ -1,10 +1,11 @@
-/* The phone page (ADR 0017): Loop Tide, the same look as the computer's window (the cobalt glass of
- * her window, the book's cards, the person's pink on Sign and nothing else). One column: what waits
+/* The phone page (ADR 0017): Loop Tide, the look the computer's window began with (cobalt glass, the
+ * cards, the person's pink on Sign and nothing else). One column: what waits
  * on you, then the conversation, then the composer.
  *
  * Tokens. The three blocks below are copied from apps/desktop/src/theme/tokens.css, subset and all,
  * and the values must stay identical: tests/test_peer_phone.py compares them to that file, so a
- * re-themed colour on the computer fails there until it is copied. The phone has no build step, so
+ * re-themed colour on the computer fails there until it is copied. The glass and its light are the
+ * phone's own since the computer's small window wears the main window's palette (ADR 0225). The phone has no build step, so
  * it cannot import the file. Dark is the default; the computer's Settings look arrives in
  * GET /peer/hello and app.js sets data-theme / data-type-scale / data-motion from it; with the theme
  * on auto the page follows the phone's own light or dark setting (the media block). */
@@ -144,8 +145,8 @@
 :root {
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 
-  --fs-xs: 12px;
-  --fs-sm: 13px;
+  --fs-xs: 14px;
+  --fs-sm: 14px;
   --fs-md: 15px;
   --fs-lg: 18px;
   --fs-xl: 24px;
@@ -175,16 +176,16 @@
 /* The look's two attributes, as ui/look.css has them: each larger text size raises every step, headings
  * too; calm stills everything. */
 :root[data-type-scale="large"] {
-  --fs-xs: 14px;
-  --fs-sm: 15px;
+  --fs-xs: 16px;
+  --fs-sm: 16px;
   --fs-md: 17px;
   --fs-lg: 20px;
   --fs-xl: 26px;
 }
 
 :root[data-type-scale="largest"] {
-  --fs-xs: 16px;
-  --fs-sm: 17px;
+  --fs-xs: 18px;
+  --fs-sm: 18px;
   --fs-md: 19px;
   --fs-lg: 22px;
   --fs-xl: 29px;

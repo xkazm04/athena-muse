@@ -7,6 +7,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from athena.app import Daemon
+
 
 @contextmanager
 def selects(db: sqlite3.Connection) -> Iterator[list[str]]:
@@ -44,3 +46,18 @@ def fill(db: sqlite3.Connection, table: str, space_id: str) -> None:
             values.append(0 if "INT" in kind else 0.0 if "REAL" in kind else f"{c['name']}-{space_id}")
     marks = ",".join("?" * len(values))
     db.execute(f"INSERT INTO {table}({','.join(names)}) VALUES ({marks})", values)
+
+
+@contextmanager
+def said(daemon: Daemon) -> Iterator[list[str]]:
+    """Every statement the store runs inside the block, its parameters written out."""
+    seen: list[str] = []
+    daemon.store.db.set_trace_callback(seen.append)
+    try:
+        yield seen
+    finally:
+        daemon.store.db.set_trace_callback(None)
+
+
+def plan(daemon: Daemon, sql: str) -> str:
+    return " | ".join(str(r["detail"]) for r in daemon.store.query("EXPLAIN QUERY PLAN " + sql))

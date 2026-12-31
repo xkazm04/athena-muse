@@ -4,8 +4,6 @@ counted, or looked at in SQLite's own plan, so a store with years in it costs wh
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -23,23 +21,9 @@ from athena.standing import since
 from athena.store import Store
 from athena.usage.params import Params
 from routines_kit import host, project
+from store_kit import plan, said
 
 WATCH: list[RecordKind] = ["creator", "track"]
-
-
-@contextmanager
-def said(daemon: Daemon) -> Iterator[list[str]]:
-    """Every statement the store runs inside the block, its parameters written out."""
-    seen: list[str] = []
-    daemon.store.db.set_trace_callback(seen.append)
-    try:
-        yield seen
-    finally:
-        daemon.store.db.set_trace_callback(None)
-
-
-def plan(daemon: Daemon, sql: str) -> str:
-    return " | ".join(str(r["detail"]) for r in daemon.store.query("EXPLAIN QUERY PLAN " + sql))
 
 
 # --- the project list -------------------------------------------------------------------------------

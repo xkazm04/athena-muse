@@ -24,6 +24,8 @@ ON_THE_LOOP = {
     "/browser/next": "her browser's long poll",
     "/engines/{id}/probe": "ends when the window leaves",
     "/meeting/ask": "ends when the window leaves",
+    "/meeting/drawing": "ends when the window leaves",
+    "/engines/{id}/sign_in": "one of the usage door's, which hands its work to a thread",
     "/voice/hear": "takes the recording as it arrives",
     "/spaces/{id}/files": "takes the file as it arrives",
 }
