@@ -5,7 +5,42 @@ export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
-/** Show or hide her window (same as Ctrl+Shift+Space). */
+/** The shortcut that calls her small window from anywhere on this computer (`src-tauri/src/small.rs`). */
+export interface SmallShortcut {
+  /** As `KeyboardEvent.code` names the key: "Ctrl+Shift+Space". Null: the person wants none. */
+  keys: string | null;
+  usual: string;
+  /** Another program has it, so it does not open her. */
+  taken: boolean;
+  /** One that nobody has, when theirs is taken. */
+  free: string | null;
+}
+
+/** How the shortcut stands; null outside Tauri, where there is none. */
+export async function smallShortcut(): Promise<SmallShortcut | null> {
+  if (!isTauri()) return null;
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<SmallShortcut>("small_shortcut");
+}
+
+/** Another shortcut, or none. Rejects with "taken" or "unfit", and the one before stays. */
+export async function chooseSmallShortcut(keys: string | null): Promise<SmallShortcut | null> {
+  if (!isTauri()) return null;
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<SmallShortcut>("choose_small_shortcut", { keys });
+}
+
+/** What her small window asks the main one to open: something that waits, or their talk outside any project. */
+export type OpenInMain = { thing: { kind: string; space_id: string; ref: string } } | { talk: true };
+
+/** Brings the main window to the front at `what`, and puts her small one away. */
+export async function openInMain(what: OpenInMain): Promise<void> {
+  if (!isTauri()) return;
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("open_in_main", { what: JSON.stringify(what) });
+}
+
+/** Show her small window, or put it away: the same as the shortcut. */
 export async function toggleAthena(): Promise<void> {
   if (!isTauri()) return;
   const { invoke } = await import("@tauri-apps/api/core");

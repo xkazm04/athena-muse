@@ -4,9 +4,11 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ReplyBlocks } from "../athena/ReplyBlocks";
-import { useHer, type LivePart } from "../athena/store";
-import * as api from "../lib/api";
+import type { LivePart } from "../athena/store";
 import type { Card } from "../lib/contract";
+import { openInMain } from "../lib/windows";
+import { titleOf } from "../lumen/locale/said";
+import { t } from "../lumen/locale/t";
 import { CardView } from "../ui";
 import { Prose } from "../ui/Prose";
 import { motionStilled } from "../ui/look";
@@ -45,9 +47,19 @@ export function Tally({ took, cost, stopped }: { took?: number; cost?: number; s
   );
 }
 
-function InlineCard({ card }: { card: Card }) {
-  const decided = useHer((s) => s.decided);
-  return <CardView card={card} onDecide={(...answer) => api.decide(card.id, ...answer)} onResolved={decided} />;
+/** Nothing is signed in this window (ADR 0225): what waits leads to its card in the main one. */
+export function InlineCard({ card, where }: { card: Card; where?: string }) {
+  if (card.state !== "waiting") return <CardView card={card} where={where} onDecide={() => Promise.resolve(card)} />;
+  return (
+    <div className="card" data-role="card-waits">
+      <p>
+        {where ? <span className="sp-note card-where">{where}</span> : null} <b dir="auto">{titleOf(card)}</b>
+      </p>
+      <button type="button" className="btn btn-sign" onClick={() => void openInMain({ thing: { kind: "card", space_id: card.space_id, ref: card.id } })}>
+        {t("small.look")}
+      </button>
+    </div>
+  );
 }
 
 /** Her answer from the turn's parts in the order they streamed. A tool line is a receipt, never part

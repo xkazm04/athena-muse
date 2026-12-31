@@ -34,6 +34,7 @@ import { QUIET, renews, says } from "../version";
 import { Renewal } from "../../renewal/Renewal";
 import { useRenewal } from "../../renewal/read";
 import { sideLine, VoiceSide } from "../voice";
+import { keysLabel, chooseShortcut, readShortcut, ShortcutPanel, useShortcut } from "../shortcut";
 import { filesLine, useVoiceFiles, VoiceFiles, watchVoiceFiles } from "../voicefiles";
 import { CALM, toneName } from "../../setup/tone";
 import { lookNow, readUpdates, useUpdates } from "../../shell/updates";
@@ -228,6 +229,8 @@ export function useSettings(): Settings {
   const voice = useVoiceStatus((s) => s.status);
   const voiceFiles = useVoiceFiles((s) => filesLine(s.files, s.deleted));
   useEffect(watchVoiceFiles, []);
+  const shortcut = useShortcut((s) => s.now);
+  useEffect(() => void readShortcut(), []);
   const accounts = useConnections((s) => s.value);
   const links = useLinks((s) => s.value);
   const shared = useProjects((s) => s.value);
@@ -401,7 +404,20 @@ export function useSettings(): Settings {
       make("links", { id: "devices", item: null, title: t("settings.devices.title"), hint: t("settings.h.devices"), way: { kind: "away", go: () => navigate({ view: "devices" }) } }),
       make("accounts", { id: "twins", item: null, title: t("settings.prompt.twins"), hint: t("settings.h.twins"), way: { kind: "away", go: () => navigate({ view: "projects" }) } }),
       make("manner", { id: "welcome", item: null, title: t("settings.t.welcome"), hint: t("settings.h.welcome"), way: { kind: "away", go: () => navigate({ view: "meet" }) } }),
-      make("manner", { id: "window", item: null, title: t("settings.t.window"), way: { kind: "act", label: t("settings.prompt.her"), does: toggleAthena } }),
+      make("manner", {
+        id: "window",
+        item: null,
+        title: t("settings.t.window"),
+        ...(shortcut
+          ? {
+              value: shortcut.keys ? keysLabel(shortcut.keys) : t("small.keys.none"),
+              raw: String(shortcut.keys),
+              ...(shortcut.keys === shortcut.usual ? {} : { usual: keysLabel(shortcut.usual), reset: () => chooseShortcut(shortcut.usual) }),
+              ...(shortcut.taken && shortcut.keys ? { needs: { standing: "missing" as const, why: t("small.keys.taken", { keys: keysLabel(shortcut.keys) }) } } : {}),
+              way: panel(() => <ShortcutPanel />),
+            }
+          : { way: { kind: "act", label: t("settings.prompt.her"), does: toggleAthena } as const }),
+      }),
     );
 
     for (const i of items) {
@@ -410,7 +426,7 @@ export function useSettings(): Settings {
       if (detail && !out.some((c) => c.item === i.id)) out.push(make(i.id, { id: i.id, title: i.title, needs: missing(i.id), way: panel(detail) }));
     }
     return out;
-  }, [def, items, view, voice, voiceFiles, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
+  }, [def, items, view, voice, voiceFiles, shortcut, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
 
   const controls = useMemo(() => [...own, ...look, ...chosen], [own, look, chosen]);
   const problems = useMemo(() => {

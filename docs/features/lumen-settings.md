@@ -40,7 +40,8 @@ card: how many projects at once, by day too, which agent first, the goals she wr
 processors on nothing new begins. The figures behind them are on [Monitoring](lumen-places.md).
 
 The overview's prompts: show the welcome again ([the first meeting](first-meeting.md), nothing changed), open her window, and twins
-and channels, which leads to the projects (a twin stands in one).
+and channels, which leads to the projects (a twin stands in one). *Her small window* opens the shortcut that calls it: the keys, others by pressing them, none, and
+that another program has them, which also stands among what needs the person ([her small window](her-window.md)).
 
 ## Athena renews herself
 

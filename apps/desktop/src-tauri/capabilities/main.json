@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The main window alone: its own controls in place of the system's frame (ADR 0129), starting a stopped background service again, the listener a page of ours tries the walls against (src/pages.rs), the tray's words in the person's language, what closing it does, and the system's dialog for one folder (src/folders.rs).",
+  "description": "The main window alone: its own controls in place of the system's frame (ADR 0129), starting a stopped background service again, the listener a page of ours tries the walls against (src/pages.rs), the tray's words in the person's language, what closing it does, the system's dialog for one folder (src/folders.rs), and the shortcut that calls her small window (src/small.rs).",
   "windows": ["main"],
   "permissions": [
     "core:window:allow-minimize",
@@ -11,6 +11,8 @@
     "allow-page-walls-heard",
     "allow-tray-words",
     "allow-window-closing",
-    "allow-pick-folder"
+    "allow-pick-folder",
+    "allow-small-shortcut",
+    "allow-choose-small-shortcut"
   ]
 }

@@ -13,6 +13,7 @@ import { Waking } from "../lumen/service/Waking";
 import { Tryout } from "../lumen/shell/Tryout";
 import { isLumenRoute, LumenShell, placeOf } from "../lumen/shell/LumenShell";
 import type { StageKey } from "../lumen/shell/types";
+import { useAsked } from "../lumen/shell/asked";
 import { takeFrame } from "../lumen/shell/window";
 import { keepWindow } from "../lumen/pages/frame/guard";
 import { tryWallsSoon } from "../lumen/pages/frame/walls";
@@ -81,6 +82,7 @@ export function App() {
   }, [stands]);
 
   const up = boot.phase === "up";
+  useAsked(up);
   // Whether a page can get out of its frame is tried at every start, once nobody waits for anything.
   useEffect(() => (up ? tryWallsSoon() : undefined), [up]);
   return (

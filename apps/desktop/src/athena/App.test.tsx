@@ -4,6 +4,7 @@ import * as api from "../lib/api";
 import type { AppEvent, Card, EngineStatus, LocaleView, ShownBlocks, SpaceSummary, Tone, Turn, TurnEvent } from "../lib/contract";
 import { streamRun } from "../lib/daemon";
 import { SETTLE_MS } from "../theme";
+import { openInMain } from "../lib/windows";
 import { DEFAULT_LOOK } from "../ui/look";
 import { frame } from "../testing/hands";
 import { App } from "./App";
@@ -46,6 +47,7 @@ vi.mock("../lib/daemon", async (importOriginal) => {
 
 vi.mock("../lib/windows", () => ({
   isTauri: () => false,
+  openInMain: vi.fn().mockResolvedValue(undefined),
   hideThisWindow: vi.fn().mockResolvedValue(undefined),
   startDrag: vi.fn().mockResolvedValue(undefined),
 }));
@@ -208,8 +210,7 @@ describe("her window: the book folded to one page", () => {
     await stream.end();
     await waitFor(() => expect(book().getAttribute("data-page")).toBe("p2"));
     expect(receipts()).toEqual(["Wrote to you", "Filed a card for your signature"]);
-    expect(screen.getByText("Waits for your signature")).toBeTruthy();
-    expect(document.querySelector('[data-role="card-brief"]')!.textContent).toContain("file by April, and keep every receipt");
+    expect(document.querySelector('[data-role="card-waits"]')!.textContent).toContain(card.label);
 
     // the bookmark: from another page, it opens the page that holds the card
     fireEvent.change(select(), { target: { value: "p1" } });
@@ -219,17 +220,17 @@ describe("her window: the book folded to one page", () => {
     expect(book().getAttribute("data-page")).toBe("p2");
 
     const approved: Card = { ...card, state: "approved", resolved: "2026-10-26T12:01:00Z", outcome: "The brief now reads: file by April." };
-    m.decide.mockResolvedValue(approved);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign" })));
-    expect(m.decide).toHaveBeenCalledTimes(1);
-    expect(m.decide).toHaveBeenCalledWith(card.id, "approve");
+    // nothing is signed here (ADR 0225): the button leads to the card in the main window
+    expect(screen.queryByRole("button", { name: "Sign" })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Look at it" })));
+    expect(openInMain).toHaveBeenCalledWith({ thing: { kind: "card", space_id: card.space_id, ref: card.id } });
+    act(() => emitApp({ type: "card_resolved", card: approved })); // signed there
     expect(sealState()).toBe("signed");
     expect(screen.getByText("Signed, ran once")).toBeTruthy();
     expect(document.querySelector('[data-role="card-outcome"]')!.textContent).toBe("The brief now reads: file by April.");
     expect(document.querySelector('[data-role="bookmark"]')).toBeNull();
 
-    act(() => emitApp({ type: "card_resolved", card: approved }));
-    expect(m.decide).toHaveBeenCalledTimes(1);
+    expect(m.decide).not.toHaveBeenCalled();
     await act(() => new Promise((r) => setTimeout(r, SETTLE_MS + 100)));
     expect(sealState()).toBe("rest");
   });

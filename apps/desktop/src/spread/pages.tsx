@@ -3,10 +3,9 @@
 
 import { forwardRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useHer } from "../athena/store";
-import * as api from "../lib/api";
 import { TEXT_MAX, type Card } from "../lib/contract";
-import { ACTION_WORDS, CardView } from "../ui";
-import { Answer, Clock, Receipts, Stopped, Tally } from "./parts";
+import { ACTION_WORDS } from "../ui";
+import { Answer, Clock, InlineCard, Receipts, Stopped, Tally } from "./parts";
 import { dateShort, formatCost, receiptsOf, triedAgainNext, waitsWords, type Exchange } from "./model";
 import { phaseOf, SHOWS } from "./phase";
 
@@ -335,12 +334,11 @@ export function WaitingLeft({ count }: { count: number }) {
 
 export function WaitingRight({ stray }: { stray: readonly Card[] }) {
   const spaces = useHer((s) => s.spaces);
-  const decided = useHer((s) => s.decided);
   const where = (id: string) => (id === "" ? "Core" : (spaces.find((s) => s.id === id)?.name ?? "A project"));
   return (
     <div className="sp-cards" data-role="waiting-cards">
       {stray.map((c) => (
-        <CardView key={c.id} card={c} where={where(c.space_id)} onDecide={(...answer) => api.decide(c.id, ...answer)} onResolved={decided} />
+        <InlineCard key={c.id} card={c} where={where(c.space_id)} />
       ))}
     </div>
   );
