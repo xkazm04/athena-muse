@@ -22,6 +22,8 @@ to its evidence. The stepper in the header shows the phase:
    anything that leaves the computer.
 3. **Develop.** After delivery: grow, reuse or close, what Athena remembers, and one signature.
 
+The app no longer asks on pictures, samples, cards or a map (ADR 0222); what stands here on them is design history.
+
 Every panel opens a layer deeper: the expand button in its corner (L1) shows the explanation and
 all of its data beside it, and a row there opens the record behind it (L2). Escape goes back.
 

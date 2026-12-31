@@ -67,7 +67,7 @@ simulated throughout.
 | Project | Phase | What it shows |
 |---|---|---|
 | Relay (simulated) | Use | Will the release ship by the target date: the chance on a gauge; the critical path, a graph of the eight streams' gates and what each waits on, with the chain that sets the date marked; the spread of 2,000 simulated schedules; five changes the leads could make; five CI, beta and runbook signals over 14 days as rows; the agents at work in a sandbox; and two cards waiting to be signed |
-| Eldervale (simulated) | Build-up, at its first question | Noor's three frames as the project's own files, shown as pictures in the pick, the lens and the size questions, and in a gallery with their captions that stands in the frames tile once the round is signed; Noor's mail and requests |
+| Eldervale (simulated) | Build-up, at its first question | Noor's three frames as the project's own files, shown in a gallery with their captions that stands in the frames tile once the round is signed; Noor's mail and requests |
 | Papertrail (simulated) | Delivered | The year's 1,184 scans drafted, month by month, how sure the reader was on 60 checked scans (the accuracy tile), four wrong amounts caught (the queue tile); Develop's outcome from three signed cards and their receipts |
 | Forma (simulated) | Use | Five applications mapped to six criteria in an evidence matrix (the evidence map tile), each cell shown in work, only said or not covered, with its quote, never scored or ranked; the applicants waiting; the panel's notes, the questions that close a gap, those past their date, and the invitations waiting to be signed |
 | Vinohrady (simulated) | Use | 12 example listings nearby on a map with their asking price per square metre, the estimate's range, the listing's photos with their captions, the papers the listing needs, days listed, two threads and two cards waiting |
@@ -277,7 +277,7 @@ running. With other work on the computer it took 336 s.
     L2 (23 panels a size). One turn in each drew its reply parts: Relay's in the Floating placement,
     Forma's in Header, Vinohrady's in Corner.
   - Eldervale's build-up went from its first question through the pick, the lens and the size
-    questions, which showed Noor's frames as the project's own pictures, to the signature, and opened in
+    questions, which showed Noor's frames as pictures then (they are asked in words now, ADR 0222), to the signature, and opened in
     Use. Papertrail opened on Develop with its outcome: 1,184 scans drafted, 3 signed.
   - Every size: 0 console errors, 0 requests beyond loopback, no text under 12 px, no panels
     overlapping at L0, and the Simulated chip on every screen.

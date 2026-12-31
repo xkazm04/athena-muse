@@ -1,16 +1,13 @@
 // The question card (DESIGN.md "1 Build-up"): one question at a time, with why it is asked, one
 // suggestion with its reason, locked options that show their rule, and a preview of each option's effect
-// on hover. The engine's four kinds are drawn here (choice, multi, scale, assume); a registered kind draws
-// its own material (registry.ts). Three ways out stay at the panel's foot (Ways).
+// on hover. A question is a choice, several choices, a scale or something to assume. Three ways out stay at
+// the panel's foot (Ways).
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import type { BuildUp, KeyProvider, KindPayload, Question, QuestionOption } from "../../lib/contract";
+import type { BuildUp, KeyProvider, Question, QuestionOption } from "../../lib/contract";
 import { t } from "../locale/t";
-import { motionStilled } from "../../ui/look";
 import { Lock, useKindKeys } from "./parts";
 import { consultRef } from "./session";
-import { usePictures } from "./files";
-import { useKind } from "./registry";
 import { ConsultButton } from "../consult/ConsultButton";
 import { PickedBy, Proposed, Verdict } from "../consult/Voices";
 import { answerTo, optionOf, sameValues, toggled, withRequired } from "./rules";
@@ -27,7 +24,7 @@ export interface CardProps {
   busy: boolean;
   /** What these values would change; null clears the preview. */
   preview: (values: string[] | null) => void;
-  answer: (values: string[], payload?: KindPayload) => void;
+  answer: (values: string[]) => void;
   /** The person's own words for this answer. */
   ownWords: (text: string) => void;
   /** The own-words field is open (the foot's button toggles it). */
@@ -91,13 +88,10 @@ function Option({
 
 export function QuestionCard(props: CardProps) {
   const { b, q, index, total, reopened, busy, preview, answer, noteOpen, setNoteOpen, ownWords } = props;
-  const kind = useKind(["choice", "multi", "scale", "assume"].includes(q.kind) ? null : q);
-  const drawn = usePictures(b, q); // the project's own pictures its material names
   const current = answerTo(b, q.id);
   const suggest = q.suggest;
   const signed = b.state === "signed";
   const first = suggest[0] ? optionOf(q, suggest[0]) : undefined;
-  const builtIn = !kind;
   const [sel, setSel] = useState<string[] | null>(null);
   const [other, setOther] = useState(false);
   // another maker's own answer, put into the person's words for them to change and send
@@ -133,56 +127,33 @@ export function QuestionCard(props: CardProps) {
   };
 
   const options = q.kind === "assume" && !other ? [] : q.options;
-  useKindKeys(
-    builtIn
-      ? (e) => {
-          if (busy) return /^[0-9]$/.test(e.key) || e.key === "Enter";
-          const n = Number(e.key);
-          if (n >= 1 && n <= 9) {
-            if (q.kind === "assume" && !other) {
-              if (n === 1 && first) answer([first.value]);
-              return true;
-            }
-            const o = options[n - 1];
-            if (!o || o.locked) return true;
-            if (q.kind === "multi") {
-              if (!o.required) pickMulti(o.value);
-            } else if (q.kind === "scale") pickScale(o.value);
-            else pickChoice(o.value);
-            return true;
-          }
-          if (e.key === "Enter") {
-            if (q.kind === "multi") answer(multiNow);
-            else if (q.kind === "scale") answer([scaleNow]);
-            else if (first) answer([first.value]);
-            return true;
-          }
-          return false;
-        }
-      : null,
-  );
+  useKindKeys((e) => {
+    if (busy) return /^[0-9]$/.test(e.key) || e.key === "Enter";
+    const n = Number(e.key);
+    if (n >= 1 && n <= 9) {
+      if (q.kind === "assume" && !other) {
+        if (n === 1 && first) answer([first.value]);
+        return true;
+      }
+      const o = options[n - 1];
+      if (!o || o.locked) return true;
+      if (q.kind === "multi") {
+        if (!o.required) pickMulti(o.value);
+      } else if (q.kind === "scale") pickScale(o.value);
+      else pickChoice(o.value);
+      return true;
+    }
+    if (e.key === "Enter") {
+      if (q.kind === "multi") answer(multiNow);
+      else if (q.kind === "scale") answer([scaleNow]);
+      else if (first) answer([first.value]);
+      return true;
+    }
+    return false;
+  });
 
   let body;
-  if (kind) {
-    const K = kind.Component;
-    body = (
-      <div className="jr-kbody" data-kind={q.kind}>
-        <K
-          q={drawn}
-          buildup={b}
-          plan={b.plan!}
-          value={current?.values}
-          payload={current?.payload}
-          suggest={suggest}
-          busy={busy}
-          preview={preview}
-          answer={answer}
-          say={(text) => void say(text)}
-          stilled={motionStilled()}
-        />
-      </div>
-    );
-  } else if (q.kind === "multi") {
+  if (q.kind === "multi") {
     body = (
       <>
         <div className="jr-opts" data-multi="" role="group" aria-label={q.ask}>
@@ -296,7 +267,7 @@ export function QuestionCard(props: CardProps) {
     );
   }
 
-  const because = kind?.because === false ? null : q.because ? (
+  const because = q.because ? (
     <p className="jr-because">
       {first && suggest.length === 1 && q.kind !== "multi" ? (
         <>
@@ -309,7 +280,7 @@ export function QuestionCard(props: CardProps) {
   ) : null;
 
   return (
-    <div ref={enter} className="jr-qcard" data-asks="" data-kind={q.kind} data-wide={kind?.side ? "" : undefined} aria-busy={busy || undefined}>
+    <div ref={enter} className="jr-qcard" data-asks="" data-kind={q.kind} aria-busy={busy || undefined}>
       <div className="jr-qhead">
         <div className="jr-qn">
           <span>{reopened ? t("journey.card.changing") : t("journey.card.number", { n: index, total })}</span>

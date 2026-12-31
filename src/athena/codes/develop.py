@@ -192,7 +192,7 @@ CODES: dict[str, Entry] = {
     ),
     "develop.left.receipts": ("Its {n} receipt of what was done.", "Its {n} receipts of what was done."),
     "develop.left.turns": ("The conversation: {n} message.", "The conversation: {n} messages."),
-    "develop.left.notes": "Your notes on each answer, and what you marked on the samples.",
+    "develop.left.notes": "Your notes on each answer.",
     "develop.left.history": "Who did what, and when: the playbook keeps no history.",
     "develop.left.people": (
         "The people in it and what they wrote; a name stays only where a word listed to keep has it."

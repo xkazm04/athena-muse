@@ -76,6 +76,7 @@ beforeEach(() => {
   wireEngine(fake);
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
+  vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
 });
 
 /** Where a project begins, with the other ways to begin open. */
@@ -108,7 +109,8 @@ describe("build-ups not finished", () => {
 
     await click(within(row(RELAY)).getByRole("button", { name: /answered/ }));
     expect(window.location.hash).toBe(`#build/${b.id}`);
-    await click(await screen.findByRole("button", { name: "Decide for me" }));
+    expect(await screen.findByRole("region", { name: "A talk about your project" })).toBeTruthy();
+    fake.decide(b.id, fake.get(b.id).current!);
     await go({ view: "buildup", id: null });
     await click(screen.getByRole("button", { name: "Begin another way" }));
     expect(row(RELAY).textContent).toMatch(/2 of \d+ answered/);
@@ -194,10 +196,7 @@ describe("a project's Build-up phase", () => {
     const said: string[] = [];
     const watch = new MutationObserver(() => said.push(document.body.textContent ?? ""));
     watch.observe(document.body, { subtree: true, childList: true, characterData: true });
-    const item = useSheet.getState().local[0]!;
-    await act(async () => {
-      await item.onSign(item);
-    });
+    await hold(await screen.findByRole("button", { name: /Hold to sign/ }));
     const id = fake.get(b.id).space_id!;
     await go({ view: "lumen", id, phase: "build" });
     expect(await screen.findByText("Allowed")).toBeTruthy();
@@ -211,10 +210,7 @@ describe("a project's Build-up phase", () => {
       fake.rest(b.id);
       cleanup();
       await open(`#build/${b.id}`, []);
-      const item = useSheet.getState().local[0]!;
-      await act(async () => {
-        await item.onSign(item);
-      });
+      await hold(await screen.findByRole("button", { name: /Hold to sign/ }));
       return fake.get(b.id).space_id!;
     };
     const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 900))));

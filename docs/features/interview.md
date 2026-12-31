@@ -24,8 +24,7 @@ Built 2026-12-28. Decision: [ADR 0138](../adr/0138-a-project-begins-with-a-talk-
   written and that this mostly takes one to two minutes. *Go home meanwhile* leaves it to her: Home shows the paper among
   what waits once it can be signed, and a notification says so to whoever does not have it open.
 
-A build-up about software in a folder, and one whose questions have something to touch, keep the older stage
-([build-up.md](build-up.md)).
+Where software is built and what a folder needs are asked on the older stage ([build-up.md](build-up.md)).
 
 ## How it works
 

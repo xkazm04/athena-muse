@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { BuildUp, BuildUpEvent, BuildUpFolderBody, BuildUpSayBody, KindPayload, Profile, Question } from "../../lib/contract";
+import type { BuildUp, BuildUpEvent, BuildUpFolderBody, BuildUpSayBody, Profile, Question } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { lumenRoute, toHash } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
@@ -245,8 +245,8 @@ async function change(question: string | null, run: (id: string) => Promise<Buil
   }
 }
 
-export const answerQuestion = (q: Question, values: string[], payload?: KindPayload) =>
-  change(q.id, (id) => api.answerBuildUp(id, q.id, payload ? { values, payload } : { values }));
+export const answerQuestion = (q: Question, values: string[]) =>
+  change(q.id, (id) => api.answerBuildUp(id, q.id, { values }));
 export const decideFor = (q: Question) => change(q.id, (id) => api.decideForMe(id, q.id));
 export const assumeFor = (q: Question) => change(q.id, (id) => api.notSureYet(id, q.id));
 export const decideRest = () => change(null, (id) => api.decideTheRest(id));

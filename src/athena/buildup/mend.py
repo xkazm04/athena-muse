@@ -183,7 +183,7 @@ def _question(q: dict[str, Any], parts: Iterable[str]) -> bool:
     if len(q["options"]) < plans.OPTIONS_MIN:
         return False
     q["because"] = q.get("because") or q["why"]
-    several = rules.many(q["kind"], q.get("material"))
+    several = q["kind"] == "multi"
     suggest = q.get("suggest")
     suggest = [suggest] if isinstance(suggest, str) else suggest if isinstance(suggest, list) else []
     values = [o["value"] for o in q["options"]]

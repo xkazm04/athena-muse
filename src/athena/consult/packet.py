@@ -141,7 +141,7 @@ def interview(daemon: Daemon, ref: str) -> Asked | Said | None:
     """A build-up's question (ADR 0091). What the person wrote in their own words beside an answer, the
     sentence they began with and what Athena suggests are left out."""
     from athena.buildup import blueprint as bp
-    from athena.buildup import rules, session
+    from athena.buildup import session
 
     buildup_id, _, question_id = ref.partition(":")
     try:
@@ -172,7 +172,7 @@ def interview(daemon: Daemon, ref: str) -> Asked | Said | None:
             if "locked" not in o and not o.get("required")  # nobody can choose either way there
         ),
         decided=tuple(lines),
-        many=rules.takes_many(question),
+        many=question["kind"] == "multi",
         names=tuple(names),
     )
 

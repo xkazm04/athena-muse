@@ -9,7 +9,7 @@ import { t } from "../locale/t";
 import { Icon } from "../shell/parts";
 import { Flow } from "./archetypes/Flow";
 import { useJourneyRegistry } from "./registry";
-import { answersOf, type Shown } from "./rules";
+import type { Shown } from "./rules";
 
 export const BP_PANEL = "jr-bp";
 
@@ -112,7 +112,7 @@ export function Blueprint({
         <div className="jr-bpdraw">
           {top}
           <div className="jr-arch" data-archetype={plan?.archetype ?? "flow"}>
-            <Arch parts={shown.parts} links={shown.links} narrow={!whole} preview={shown.preview} plan={plan} buildup={b} answers={answersOf(b)} fresh={fresh} />
+            <Arch parts={shown.parts} links={shown.links} narrow={!whole} preview={shown.preview} fresh={fresh} />
           </div>
           <Footer shown={shown} sketch={sketch} />
         </div>

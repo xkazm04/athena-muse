@@ -18,7 +18,7 @@ one read-only signature.
 | `GET` / `DELETE /buildups/{id}` | the build-up as the wire carries it; abandon one not signed |
 | `POST /buildups/{id}/say` | NDJSON (`start`, `text`, `buildup`, `done`, or `error`): with no body she reads the sentence and writes the plan (again after a stop); `{profile}` reads it again under the person's correction; `{question, text}` reads the person's own words at that question ([The talk](#the-talk)) |
 | `POST /buildups/{id}/folder` `{how, name?, folder?}` | where software is built (`make`, `have` or `none`), asked when the sentence is a request for it ([below](#an-idea-for-software)) |
-| `PUT /buildups/{id}/answers/{question}` `{values, note?, payload?}` | an answer, or a change to one; what no longer applies is pruned |
+| `PUT /buildups/{id}/answers/{question}` `{values, note?}` | an answer, or a change to one; what no longer applies is pruned |
 | `POST .../answers/{question}/decide` / `.../assume` | Decide for me; Not sure yet (flagged, and shown again in the signature) |
 | `POST /buildups/{id}/decide-rest` | every open question takes her suggestion |
 | `POST /buildups/{id}/sign` `{rev, twin?}` | builds the project on the revision seen; another revision is `409 review_stale`. `twin: false` takes the proposed twin off the paper; the answer's `twin` is the id of the one it made |
@@ -32,7 +32,7 @@ one read-only signature.
    answer about afterwards replaces it, Decisions below), the §8 locks
    and the gates, a question that changes nothing dropped, the budget as a ceiling (Athena answers the
    rest herself and says so), and what a connected account reads made required: read, not asked. The
-   questions stand in module order, and the intake's own questions lead (Decisions below).
+   questions stand in module order.
 2. **Asking.** Each answer carries its source (`you`, `athena`, `assumed`, `note`, `memory`). A changed
    answer prunes the answers whose question no longer applies. Each build-up carries the blueprint
    (sources, panels, outputs, each with its state, and their links), what the last answer changed, what
@@ -120,10 +120,8 @@ Software is files in a folder, so a request for it has to have one before a plan
   (`brief_kept`). An untouched brief updates as before. A project signed before this is compared with
   what its last plan would have written, and one no signature wrote a brief for is the person's.
 - **Their answers.** A note in their own words goes on with the answer it belongs to, into the growth and
-  through a plan written again. What they did on the stage (`payload`) goes on while the question's
-  material still holds every item, bucket and verdict it names.
-- **Code.** `src/athena/buildup/store.py` (`own_brief`, `brief_of`), `session.py` (`sign`, `_under`,
-  `_takes`), `apps/desktop/src/lumen/journey/sign.ts`. **Tests.** `tests/test_buildup_grown.py`,
+  through a plan written again.
+- **Code.** `src/athena/buildup/store.py` (`own_brief`, `brief_of`), `session.py` (`sign`, `_under`), `apps/desktop/src/lumen/journey/sign.ts`. **Tests.** `tests/test_buildup_grown.py`,
   `lumen/journey/journey.test.tsx`.
 - **ADR NEXT-y: a changed brief is told by what was last written, and stays changed.** Once a brief is
   the person's, no later signature replaces it, though it may add under it. Old and new side by side
@@ -161,16 +159,8 @@ as the person.
 - `tests/test_buildup_routes.py`: the door's rules on plans written for the case (each §8 rule, a
   question that changes nothing, the ceiling, connected sources), pruning with `when`, own words,
   Decide the rest, a corrected profile, an engine that stops (fail closed, then read again), signing,
-  growing, abandoning, payloads, and the first report composed on a real engine only; the title's key
+  growing, abandoning, and the first report composed on a real engine only; the title's key
   words kept only as they stand in it, and the domain on the workspace spec.
-- The intake's own questions first (`tests/test_buildup_golden.py`): the four intake paths' orders
-  (calibrate and place moved: before, the outcome and the scope came first), a path with none keeps
-  its order, and a question whose `when` names one that follows keeps its place. Of the 50 golden
-  paths, 2 change order (vat-expenses, sell-flat); the 50 replays, the measures above and `node
-  scripts/golden_buildup.mjs --check` pass unchanged (the daemon's copy of the paths is not touched:
-  the door orders the plan). Walked on the showcase daemon (22 December 2026, Chromium): the calibrate
-  build-up opens on its samples, the place one on its pin, the pick one on its decision, as before.
-
 - An idea for software (`tests/test_idea.py`): what is asked first and of whom, each of the three answers, each
   refused path, one folder never two projects', a folder that is there and empty, a discarded idea leaving
   nothing on the disk, a step that fails after the folder was made (a folder that was there stays, and what
@@ -244,16 +234,11 @@ the first overview, signatures declined) wait for real use.
 
 ## Decisions
 
-- **The intake's own question first** (the differences track, 22 December 2026; the owner approved the
-  parity walk's difference). The prototype starts with the question the person answers by looking at
-  the material (the pick, the calibration, the sort, the place); the door asked in module order, so a
-  calibrate build-up asked for the outcome first and a place one for the scope. Now, once the intake is
-  the daemon's, the plan's questions of the intake's own kind lead, each in its order, and the rest
-  follow in module order (`plan.intake_first`). A question of that kind whose `when` names a question
-  that would follow it keeps its place, so every `when` still names an earlier question. The budget's
-  ceiling is applied after, so the intake's questions are the last Athena decides herself. An intake
-  that is not a kind of question (interview, converse, import) changes nothing.
-
+- **Every question is asked in words**
+  ([ADR 0222](../adr/0222-every-question-is-asked-in-words.md), 31 December 2026). The kinds answered
+  on material (pick, calibrate, sort, place), their `material` and `payload`, and the rule that asked them
+  first are gone; the questions stand in module order. A kind the engine makes up becomes a choice, or words
+  when it has no options (`buildup/mend.py`). Rows kept before read in words (`buildup/older.py`).
 - **ADR NEXT-a: the answer about afterwards decides the develop path** (22 December 2026). The path the
   Develop stage suggests was always the profile's reading by recurrence: what the person answered to the
   question about afterwards changed the blueprint and nothing else. Now that answer decides it, over the
@@ -295,6 +280,4 @@ the first overview, signatures declined) wait for real use.
 ## Open
 
 - The lock and gate lexicon is English; a plan in Arabic is locked only by what the model writes.
-- Registered answer kinds (sort, pick, place, calibrate...) keep their payload as given; their values
-  are still option values.
 - Notion, Slack, WhatsApp and Outlook sources are read, not asked, only once their connectors are built.

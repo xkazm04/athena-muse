@@ -3,14 +3,10 @@
 // and win wherever two rules weigh the same.
 
 import "./develop/develop.css";
-import "./journey/kinds/pick.css";
 import "./journey/archetypes/canvas.css";
-import "./journey/kinds/place.css";
 import "./journey/archetypes/map.css";
-import "./journey/kinds/sort.css";
 import "./journey/archetypes/matrix.css";
 import "./journey/archetypes/pipeline.css";
-import "./journey/kinds/calibrate.css";
 import "./openwork/openwork.css";
 import "./openwork/swarm.css";
 import "./voice/voice.css";

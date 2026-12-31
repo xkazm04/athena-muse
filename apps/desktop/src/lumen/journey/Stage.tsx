@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import { DaemonError } from "../../lib/daemon";
-import { type BuildUp, type BuildUpSigned, type KindPayload, type Question, type SpaceSummary } from "../../lib/contract";
+import { type BuildUp, type BuildUpSigned, type Question, type SpaceSummary } from "../../lib/contract";
 import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { motionStilled } from "../../ui/look";
@@ -359,10 +359,10 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
     setReopened(null);
     void say(line(done));
   };
-  const onAnswer = (values: string[], payload?: KindPayload) => {
+  const onAnswer = (values: string[]) => {
     if (!q) return;
     const question = q;
-    void answerQuestion(question, values, payload).then((done) =>
+    void answerQuestion(question, values).then((done) =>
       after(done, (x) => {
         const pruned = x.last?.pruned ?? [];
         const said = lineFor(question, values);

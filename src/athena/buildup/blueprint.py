@@ -273,7 +273,7 @@ def change(
 def suggested(question: Question) -> list[str]:
     """The suggestion as an answer: for a question of several values, with every required option."""
     values = list(question["suggest"])
-    if rules.takes_many(question):
+    if question["kind"] == "multi":
         values += [o["value"] for o in question["options"] if o.get("required") and o["value"] not in values]
     return values
 
@@ -281,7 +281,7 @@ def suggested(question: Question) -> list[str]:
 def choose(question: Question, current: list[str] | None, value: str) -> list[str]:
     """The values after the person picks `value`: it alone, or (several values) toggled in what is chosen
     now."""
-    if not rules.takes_many(question):
+    if question["kind"] != "multi":
         return [value]
     now = list(current if current is not None else suggested(question))
     return [v for v in now if v != value] if value in now else [*now, value]

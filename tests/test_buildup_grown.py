@@ -1,6 +1,6 @@
 """Growing a project keeps the person's own words (ADR NEXT-y): a brief they changed since the last
 signature stays whole with what the growth adds under it and the signature says so, an untouched one
-updates, and a note or what they did on the stage goes on with the answer it belongs to."""
+updates, and a note goes on with the answer it belongs to."""
 
 from __future__ import annotations
 
@@ -114,50 +114,18 @@ def test_the_persons_words_are_never_cut_to_make_room(
     assert after.removeprefix(nearly) in ("", f"\n\nNow {MORE.lower()}.")  # whole lines or none
 
 
-def test_a_note_and_what_they_did_on_the_stage_go_on_with_the_answer(
+def test_a_note_goes_on_with_the_answer(
     client: TestClient, written: Callable[[dict[str, Any]], None]
 ) -> None:
-    def plan(material: list[str]) -> dict[str, Any]:
-        out = draft()  # a grown project keeps every answer but the goal's
-        out["questions"][3]["material"] = {"items": [{"id": i, "label": i} for i in material]}
-        return out
-
-    written(plan(["s1"]))
-    b = started(client)
-    payload = {"verdicts": {"s1": "keep"}}
-    url = f"/buildups/{b['id']}/answers/send"
-    put = client.put(url, json={"values": ["hold"], "note": "in plain English", "payload": payload})
+    b = started(client)  # a grown project keeps every answer but the goal's
+    put = client.put(
+        f"/buildups/{b['id']}/answers/send", json={"values": ["hold"], "note": "in plain English"}
+    )
     assert put.status_code == 200, put.text
     space = sign(client, client.post(f"/buildups/{b['id']}/decide-rest").json())
-
-    def carried(material: list[str]) -> dict[str, Any]:
-        written(plan(material))
-        g = started(client, "Take it further.", grows=space)
-        return next(a for a in g["answers"] if a["question"] == "send")
-
-    kept = carried(["s1"])
-    assert kept["source"] == "memory"
-    assert (kept["note"], kept["payload"]) == ("in plain English", payload)
-    gone = carried(["s2"])  # the sample they judged is no longer there
-    assert gone["note"] == "in plain English" and "payload" not in gone
-
-
-def test_a_plan_written_again_drops_what_the_new_material_cannot_take(
-    client: TestClient, written: Callable[[dict[str, Any]], None]
-) -> None:
-    first = draft()
-    first["questions"][3]["material"] = {"items": [{"id": "s1", "label": "One"}]}
-    written(first)
-    b = started(client)
-    url = f"/buildups/{b['id']}/answers/send"
-    body = {"values": ["hold"], "note": "soon", "payload": {"verdicts": {"s1": "keep"}}}
-    assert client.put(url, json=body).status_code == 200
-    written(draft())  # no material any more
-    out = client.post(f"/buildups/{b['id']}/say", json={"profile": first["profile"]})
-    again = client.get(f"/buildups/{b['id']}").json()
-    assert out.status_code == 200, out.text
-    (answer,) = [a for a in again["answers"] if a["question"] == "send"]
-    assert answer["note"] == "soon" and "payload" not in answer
+    g = started(client, "Take it further.", grows=space)
+    kept = next(a for a in g["answers"] if a["question"] == "send")
+    assert (kept["source"], kept["note"]) == ("memory", "in plain English")
 
 
 def test_a_folders_own_brief_is_not_taken_for_the_persons(

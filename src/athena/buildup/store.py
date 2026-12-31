@@ -8,7 +8,7 @@ import json
 from collections.abc import Iterable, Mapping
 from typing import Any, cast
 
-from athena.buildup import BUILDUP_PREFIX
+from athena.buildup import BUILDUP_PREFIX, older
 from athena.clock import mint, now_iso
 from athena.contracts import BRIEF_MAX, BuildUpPlan, WorkspaceSpec
 from athena.errors import ApiError
@@ -55,7 +55,7 @@ class BuildUps:
         return self._read(rows[0]["body"])
 
     def _read(self, body: str) -> Kept:
-        kept = cast("Kept", json.loads(body))
+        kept = older.kept(json.loads(body))
         if kept["state"] != "signed":
             kept["brief_kept"] = self.own_brief(kept) is not None
         return kept
@@ -122,7 +122,7 @@ class BuildUps:
     def ready(self) -> list[Kept]:
         """Those whose talk is over and that nobody signed yet, in one read, for Home."""
         rows = self._store.query("SELECT body FROM buildups WHERE state = 'ready'")
-        return [cast("Kept", json.loads(r["body"])) for r in rows]
+        return [older.kept(json.loads(r["body"])) for r in rows]
 
     def delete(self, buildup_id: str) -> None:
         if self._store.run("DELETE FROM buildups WHERE id = ?", (buildup_id,)) == 0:

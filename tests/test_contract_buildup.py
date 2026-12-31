@@ -128,7 +128,7 @@ def test_the_engine_vocabulary_is_the_contracts() -> None:
     assert vocab["modules"] == list(args(contracts.QuestionModule))
     assert vocab["modes"] == list(args(contracts.IntakeMode))
     assert vocab["archetypes"] == list(args(contracts.Archetype))
-    assert vocab["kinds"] == list(args(contracts.QuestionKind))[:4]  # the rest are registered kinds
+    assert vocab["kinds"] == list(args(contracts.QuestionKind))[:4]  # `words` came with the talk
     assert vocab["evidence"] == list(args(contracts.ProfileEvidence))
     assert [r.replace("-", "_") for r in vocab["recurrence"]] == list(args(contracts.ProfileRecurrence))
     assert vocab["horizon"] == list(args(contracts.ProfileHorizon))

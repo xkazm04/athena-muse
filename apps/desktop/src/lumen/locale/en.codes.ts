@@ -132,7 +132,7 @@ export const codes = {
   "codes.develop.left.memories": { one: "What Athena remembers of it: {n} memory.", other: "What Athena remembers of it: {n} memories." },
   "codes.develop.left.receipts": { one: "Its {n} receipt of what was done.", other: "Its {n} receipts of what was done." },
   "codes.develop.left.turns": { one: "The conversation: {n} message.", other: "The conversation: {n} messages." },
-  "codes.develop.left.notes": "Your notes on each answer, and what you marked on the samples.",
+  "codes.develop.left.notes": "Your notes on each answer.",
   "codes.develop.left.history": "Who did what, and when: the playbook keeps no history.",
   "codes.develop.left.people": "The people in it and what they wrote; a name stays only where a word listed to keep has it.",
   "codes.develop.sign.grow": "Grow this project",

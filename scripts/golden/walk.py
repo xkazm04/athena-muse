@@ -407,9 +407,6 @@ class Walk:
         card = ".jr-qcard[data-kind]"
         kind = q["kind"]
         way = step.way
-        if way == "pick" and kind not in ("choice", "multi", "scale", "assume"):
-            way = "decide"  # a registered kind's own material is a later pass; let her decide it
-            self.rec.setdefault("kind_fallbacks", []).append(q["id"])
         if way == "pick":
             if kind == "choice":
                 self.pg.click(f'{card} .jr-opt[data-v="{step.values[0]}"]')

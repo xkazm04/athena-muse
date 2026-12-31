@@ -276,7 +276,7 @@ export const codes = {
     many: "المحادثة: {n} رسالة.",
     other: "المحادثة: {n} رسالة.",
   },
-  "codes.develop.left.notes": "ملاحظاتك على كل إجابة، وما حددته على العينات.",
+  "codes.develop.left.notes": "ملاحظاتك على كل إجابة.",
   "codes.develop.left.history": "من فعل ماذا ومتى: دليل العمل لا يحفظ أي تاريخ.",
   "codes.develop.left.people": "الأشخاص فيه وما كتبوه؛ ولا يبقى اسم إلا حيث يرد في كلمة مدرجة للحفظ.",
   "codes.develop.sign.grow": "توسيع هذا المشروع",

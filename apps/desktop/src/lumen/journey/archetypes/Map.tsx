@@ -1,11 +1,9 @@
 // The map archetype (FRAMEWORK §6): the plan drawn where it happens. What Athena reads stands on top; the
-// place itself (the map a place question brings, with the person's pin where they put it) and the
-// panels it becomes in the middle; what you get below as a timeline, a lock wherever a signature waits.
+// place itself and the panels it becomes in the middle; what you get below as a timeline, a lock wherever a
+// signature waits.
 
-import { useMemo, useRef } from "react";
-import type { MaterialItem } from "../../../lib/contract";
+import { useRef } from "react";
 import { t } from "../../locale/t";
-import { mapOf, MapDrawing } from "../kinds/place";
 import { Glyph, Lock, partTitle, useReflow } from "../parts";
 import type { ArchetypeProps } from "../registry";
 import type { ShownPart } from "../rules";
@@ -14,28 +12,12 @@ import "./map.css";
 
 type Part = ShownPart & { gone?: boolean };
 
-const placed = (i: MaterialItem): i is MaterialItem & { at: [number, number] } => Array.isArray(i.at) && i.at.length >= 2;
-
-export function MapArchetype({ parts, narrow, preview, plan, buildup, fresh }: ArchetypeProps) {
+export function MapArchetype({ parts, narrow, preview, fresh }: ArchetypeProps) {
   const host = useRef<HTMLDivElement>(null);
   const { sources, tiles, outputs, stilled } = useRoles(parts, preview);
   useReflow(host, stilled);
   const placeTile: Part | undefined = tiles.find((p) => p.glyph === "map" && !p.gone) ?? tiles.find((p) => p.layout?.at === "map" && !p.gone);
   const rest = tiles.filter((p) => p !== placeTile);
-
-  // the place: the first question that brings a map, with the pin where the answer put it
-  const place = useMemo(() => {
-    const q = plan?.questions.find((x) => mapOf(x));
-    if (!q) return null;
-    const map = mapOf(q)!;
-    const items = (q.material?.items ?? []).filter(placed);
-    const pinId = typeof q.material?.extra?.pin === "string" ? q.material.extra.pin : undefined;
-    const you = items.find((i) => i.id === pinId) ?? items.find((i) => i.group === "you") ?? items[0];
-    const answer = buildup.answers.find((a) => a.question === q.id);
-    const mark = answer?.payload?.marks?.find((m) => m.item === you?.id);
-    const pin: [number, number] | null = mark ? [mark.x, mark.y] : you ? [you.at[0], you.at[1]] : null;
-    return { map, items, you: you?.id ?? null, pin: answer ? pin : null, guessPin: pin };
-  }, [plan, buildup.answers]);
 
   return (
     <div ref={host} className="jr-mapa" data-narrow={narrow ? "" : undefined}>
@@ -53,14 +35,9 @@ export function MapArchetype({ parts, narrow, preview, plan, buildup, fresh }: A
       <div className="jr-mapa__grid">
         {placeTile ? (
           <div className="jr-tile jr-mapa__place" {...partData(placeTile, fresh)} title={partTitle(placeTile)} data-ref={placeTile.label}>
-            {place ? (
-              <MapDrawing map={place.map} items={place.items} pin={place.pin ?? place.guessPin} you={place.you} className="jr-mapa__bm" />
-            ) : (
-              <span className="jr-gl">
-                <Glyph name={placeTile.state === "ghost" && !placeTile.pv ? "question" : placeTile.glyph} />
-              </span>
-            )}
-            {place && !place.pin ? <span className="jr-mapa__q" aria-hidden="true">?</span> : null}
+            <span className="jr-gl">
+              <Glyph name={placeTile.state === "ghost" && !placeTile.pv ? "question" : placeTile.glyph} />
+            </span>
             <div className="jr-mapa__pl">
               <span className="jr-mapa__tk" dir="auto">
                 {placeTile.label}

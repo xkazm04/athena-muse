@@ -119,14 +119,14 @@ def test_the_five_projects_are_seeded_labelled_at_their_phases(seeded: tuple[Dae
     assert d.spaces.get(ids[showcase.PAPERTRAIL])["phase"] == "delivered"
     signed = [s for s in ids.values() if session.store(d).workspace(s) is not None]
     assert len(signed) == 4 and session.store(d).workspace(ids[showcase.ELDERVALE]) is None
-    # Eldervale waits at its first question, the pick intake drawing Noor's frames, which it holds
+    # Eldervale waits at its first question, asked in words; Noor's frames are its files
     (open_,) = session.store(d).open()
     b = session.view(d, open_)
     assert b["grows"] == ids[showcase.ELDERVALE] and b["state"] == "asking" and b["simulated"] is True
     first = b["plan"]["questions"][0]
-    assert b["current"] == first["id"] and first["kind"] == "pick"
+    assert b["current"] == first["id"] and first["kind"] == "choice"
     held = {f["name"] for f in d.files.list(ids[showcase.ELDERVALE])}
-    assert {i["file"] for i in first["material"]["items"]} == held
+    assert held == {name for _, name, _ in FIXTURE.FRAMES}
     # every record a person or a party is named in says simulated
     for space in ids.values():
         for r in d.records.latest(space, "thread"):

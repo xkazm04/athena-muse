@@ -65,7 +65,6 @@ against each other.
 
 ## Not there
 
-- The build-up's `pick`, `calibrate`, `sort` and `place` show material of a project; no kind here draws that.
 - The Arabic words are a draft for a native speaker to review.
 
 ## Trying it

@@ -3,10 +3,10 @@
 `make` (pure) keeps what the work looks like: where it reads (the kinds of source, counted, never which
 account, page or file), its panels (each named from what it counts, never from the report's own words,
 which were written over the records), what waits for a signature, its limits and the kinds of record it
-keeps. From a signed build-up (ADR 0080) it keeps the plan's parts, questions (without the samples a
-question showed), gates, locks and the answers as option values, without the person's notes or what
-they marked. It never holds a record, a file, a memory, a receipt, the conversation, the people in it or
-when anything happened, and says so in `left_out`, in plain words.
+keeps. From a signed build-up (ADR 0080) it keeps the plan's parts, questions, gates, locks and
+the answers as option values, without the person's notes. It never holds a record, a file, a memory, a
+receipt, the conversation, the people in it or when anything happened, and says so in `left_out`, in plain
+words.
 
 The plan wrote its words from the person's own sentence, so every one that is kept is listed (`words`,
 ADR NEXT-af): shown before the signature, each theirs to change (`reword`). Its ids are renumbered and the
@@ -22,8 +22,8 @@ import json
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any, cast
 
+from athena.buildup import older, rules
 from athena.buildup import plan as plans
-from athena.buildup import rules
 from athena.codes import Said, codes, said, texts
 from athena.contracts import (
     ASK_TEXT_MAX,
@@ -214,14 +214,9 @@ def left_out(h: History) -> list[Said]:
     return out
 
 
-def _question(q: Question) -> Question:
-    """A question without the samples it showed (a scan, a candidate, a place): those are the person's."""
-    return cast("Question", {k: v for k, v in q.items() if k != "material"})
-
-
 def _answer(a: Answer, made: str) -> Answer:
-    """An answer as option values only: never the person's note, what they marked or when they gave it."""
-    return cast("Answer", {**{k: v for k, v in a.items() if k not in ("note", "payload")}, "at": made})
+    """An answer as option values only: never the person's note or when they gave it."""
+    return cast("Answer", {**{k: v for k, v in a.items() if k != "note"}, "at": made})
 
 
 def title_of(h: History) -> str:
@@ -313,7 +308,7 @@ def make(h: History, *, playbook_id: str, made: str, forget: frozenset[str] = fr
         given = h.buildup["answers"] if h.buildup is not None else []
         parts, questions, answers = _renumbered(
             cast("list[dict[str, Any]]", planned),
-            [cast("dict[str, Any]", _question(q)) for q in plan.get("questions", [])],
+            cast("list[dict[str, Any]]", plan.get("questions", [])),
             [cast("dict[str, Any]", _answer(a, made)) for a in given if a["question"] not in gone],
         )
         out = {
@@ -442,7 +437,7 @@ class Playbooks:
 
     @staticmethod
     def _of(row: Any) -> ReusePlaybook:
-        body = cast("ReusePlaybook", json.loads(row["body"]))
+        body = cast("ReusePlaybook", older.playbook(json.loads(row["body"])))
         body["runs"] = int(row["runs"])
         return body
 

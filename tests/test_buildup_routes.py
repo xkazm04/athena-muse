@@ -321,13 +321,11 @@ def test_abandoning_drops_an_unsigned_build_up(client: TestClient, written: Any)
     assert client.get("/buildups").json() == {"buildups": []}
 
 
-def test_a_payload_must_be_one_the_answer_takes(client: TestClient, written: Any) -> None:
+def test_an_answer_is_a_list_of_values_and_may_have_a_note(client: TestClient, written: Any) -> None:
     b = started(client)
     url = f"/buildups/{b['id']}/answers/goal"
-    assert client.put(url, json={"values": ["letter"], "payload": {"point": 2}}).status_code == 400
-    assert client.put(url, json={"values": ["letter"], "payload": {"rm": 1}}).status_code == 400
     assert client.put(url, json={"values": "letter"}).status_code == 400
-    ok = client.put(url, json={"values": ["letter"], "payload": {"point": 0.5}, "note": "soon"})
+    ok = client.put(url, json={"values": ["letter"], "note": "soon"})
     assert ok.status_code == 200 and ok.json()["answers"][0]["note"] == "soon"
 
 

@@ -1,6 +1,7 @@
 # 0080 - A project is built up from one sentence under one schema, and a route not built yet says so
 
 Status: accepted
+Superseded in part by [ADR 0222](0222-every-question-is-asked-in-words.md): the kinds answered on material are gone.
 Date: 2026-12-21
 
 ## Context

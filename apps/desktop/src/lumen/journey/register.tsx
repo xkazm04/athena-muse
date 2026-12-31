@@ -1,6 +1,5 @@
-// The build-up's stage owner (ADR 0092): the stage, its five intakes, the blueprint's archetypes and the
-// question kinds each intake brings. A project (or a later track) registers its own kinds and archetypes
-// the same way, by name (registry.ts).
+// The build-up's stage owner (ADR 0092): the stage, how each intake lays it out, and the blueprint's
+// archetypes, by name (registry.ts).
 
 import { PAGES } from "../shell/pages";
 import { registerStage } from "../shell/registry";
@@ -11,10 +10,6 @@ import { Matrix } from "./archetypes/Matrix";
 import { Pipeline } from "./archetypes/Pipeline";
 import { Ledger, Timeline } from "./archetypes/Simple";
 import { registerArchetype, registerIntake } from "./registry";
-import { registerCalibrate } from "./kinds/calibrate";
-import { registerPick } from "./kinds/pick";
-import { registerPlace } from "./kinds/place";
-import { registerSort } from "./kinds/sort";
 import { BuildStage } from "./Stage";
 import "./journey.css";
 
@@ -24,7 +19,7 @@ export function registerBuildStage(): void {
   registerStage({ key: "build", ...PAGES.build, Component: BuildStage });
   if (done) return;
   done = true;
-  // An interview keeps the center column with wings; the other four need the panel's width for material.
+  // An interview keeps the center column with wings; the other four give the panel the stage's width.
   registerIntake("interview", { wide: false });
   registerIntake("pick", { wide: true });
   registerIntake("calibrate", { wide: true });
@@ -37,9 +32,5 @@ export function registerBuildStage(): void {
   registerArchetype("pipeline", { Component: Pipeline });
   registerArchetype("matrix", { Component: Matrix });
   registerArchetype("map", { Component: MapArchetype });
-  registerPick();
-  registerCalibrate();
-  registerSort();
-  registerPlace();
   // An archetype with no drawing of its own is drawn as a flow (Blueprint.tsx).
 }

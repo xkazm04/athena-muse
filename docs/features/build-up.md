@@ -4,8 +4,8 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
 `docs/concepts/next-gen-ui/` ("key to master"). Decisions: ADR 0080 (the build-up and its schema), ADR
 0092 (how Lumen draws it).
 
-A new project, and a growth, begin as [a talk](interview.md) since 28 Dec 2026. This stage asks for software in a
-folder and wherever a question has something to touch, and it shows a build-up that is signed.
+A new project, and a growth, begin as [a talk](interview.md) since 28 Dec 2026. This stage asks where
+software is built and what a folder needs, and it shows a build-up that is signed.
 
 ## What it does
 
@@ -31,10 +31,10 @@ folder and wherever a question has something to touch, and it shows a build-up t
 - **What is settled.** The answers, each changeable (changing one removes what depended on it and says
   so); a line with what the last answer put in the blueprint, and Show; the questions still to come;
   "✓ n of m".
-- **Five intakes.** Interview (the center column between her picture and the blueprint), and pick,
-  calibrate, sort and place, which take the panel's width for their material: candidates to pick,
-  examples to grade on a scale, criteria to sort into rows, and a place on a map with its floor or the
-  papers at hand.
+- **Every question is asked in words.** The questions answered on pictures, samples, cards or a map went
+  ([ADR 0222](../adr/0222-every-question-is-asked-in-words.md)): no real engine ever wrote one. A plan
+  still says which mode fits the project (`intake`: interview, pick, calibrate, sort, place and others); it
+  only gives the signed plan's panel its width. A build-up kept with such answers shows them in words.
 - **The blueprint.** Drawn as the plan's archetype: a flow, a pipeline, a matrix, a canvas or a map
   (ledger and timeline drawn simply); it redraws with each answer, and an output that needs the person
   is marked with a lock. B opens it whole beside her full picture (what you get, when it is done, what
@@ -66,7 +66,7 @@ folder and wherever a question has something to touch, and it shows a build-up t
 ## How it works
 
 - `apps/desktop/src/lumen/journey/`: the stage (`Stage.tsx`), the session against the daemon
-  (`session.ts`), the card and its kinds (`Card.tsx`, `kinds/`), the answers and ways out (`Ask.tsx`,
+  (`session.ts`), the card and its kinds (`Card.tsx`), the answers and ways out (`Ask.tsx`,
   `Answers.tsx`), the blueprint and its archetypes (`Blueprint.tsx`, `archetypes/`), her picture
   (`Picture.tsx`), the signature (`sign.ts`), the registry of kinds, intakes and archetypes
   (`registry.ts`, `register.tsx`), and the plan's rules for previews the daemon did not send
@@ -76,14 +76,9 @@ folder and wherever a question has something to touch, and it shows a build-up t
   once speaking is on while the text shows whole ([voice](voice.md#decisions)).
 - `journey/testing/`: the prototype's five paths, a fake engine and its wiring, for tests and the
   browser walk only.
-- The daemon's golden paths (`src/athena/buildup/golden.json`) carry the intakes of paths 2 to 5 with
-  their material, from `docs/concepts/next-gen-ui/golden/intakes.js` (ADR 0098). The scripted engine
-  draws pick, calibrate, sort and place with the prototype's candidates, scans, criteria and map. A
-  golden multi drawn by an intake says `material.extra.many`, and the daemon takes several values from
-  it (`buildup/rules.py`, `many`).
-- A material item whose `file` names a picture the project holds shows that picture
-  (`journey/files.ts`). The picture comes from the project being grown, or else the one built, through
-  `GET /spaces/{id}/files/{file_id}` (`space_file`, ADR 0098). Every other item stays a drawn plate.
+- `src/athena/buildup/older.py` reads what was kept while pictures could be answered: a question of such a
+  kind reads as a choice, or as several where it took several, with the same options, and what was done on
+  the picture is left out. The build-up store and the playbooks read through it.
 
 ## Verified
 
@@ -95,17 +90,16 @@ folder and wherever a question has something to touch, and it shows a build-up t
 - `openwork/idea.test.tsx`: where an app is built: the name and the path that follows it, each of the three ways
   and what the daemon refuses, a path at the dock, no git and no coding agent, the folder changed before the
   signature, what the signature shows, and what she says after it.
-- `journey/kinds/*.test.tsx`: each intake's kind answers with values and payload, by mouse and by keys.
-- `tests/test_buildup_golden.py`: each of paths 2 to 5's intake questions passes the daemon's door with
-  its kind, material and view, and takes the golden question's suggestion. A drawn question takes
-  several values, or required options, only when its material says so.
+- `tests/test_buildup_golden.py`: every question of the 50 golden paths is of a kind answered in words.
+- `tests/test_buildup_older.py`: four build-ups kept half answered on pictures (`fixtures/buildups_with_pictures.json`)
+  open with those answers in words, take the same answer again, are signed and grown from; a signed one's
+  row stays as it was; an old playbook opens and is repeated. Two paths from their sentence and all four old
+  rows were walked to the signature and the signed build-up page in a browser (31 December 2026).
 - `places/unfinished.test.tsx`: the unfinished build-ups on every project's page and the newest on
   Home, resumed, discarded from the list, from its own page and from a project's Build-up phase, and the signed build-up
   in that phase with no "no build-up on record" after signing. The fake lists what the daemon lists
   (the unsigned ones), so the old phase fails these.
-- `journey/files.test.tsx`: only the names the window does not already hold are asked for, a picture
-  the project holds replaces its plate, and a file that is not a picture, a build-up with no project or
-  a refusal all leave plates. `tests/test_space_file.py`: a file comes back as its bytes with its media
+- `tests/test_space_file.py`: a file comes back as its bytes with its media
   type (`.webp` included), and only from its own project while its bytes are kept.
 - A browser walk of all five paths, start to signature, at 1280 × 720, 1366 × 768, 1440 × 900 and
   1920 × 1080, against a real daemon on loopback for the project the signature creates: no text under

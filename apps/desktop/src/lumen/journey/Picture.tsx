@@ -305,7 +305,7 @@ function ProfileSection({ b }: { b: BuildUp }) {
         {plan.budget.terms.map((x) => `${termName(x.term)} ${x.value}`).join(" + ")}
         {plan.budget.raw !== plan.budget.ceiling ? ` = ${plan.budget.raw} · ${t("journey.budget.capped")}` : ""}
       </p>
-      <p className="jr-muted">{t("journey.profile.intake", { intake: t(`journey.intake.${plan.intake}` as MessageKey), archetype: t(`journey.archetype.${plan.archetype}` as MessageKey) })}</p>
+      <p className="jr-muted">{t("journey.profile.drawn", { archetype: t(`journey.archetype.${plan.archetype}` as MessageKey) })}</p>
     </section>
   );
 }

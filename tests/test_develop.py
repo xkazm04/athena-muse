@@ -197,7 +197,7 @@ def test_a_project_built_up_follows_its_answer_about_after_delivery(
         assert "Ledger: read access" in v["close"]["revoke"]
         answer = signature(client, space, "reuse").json()
         book = answer["playbook"]
-        assert book["intake"] == "calibrate" and book["questions"][0].get("material") is None
+        assert book["intake"] == "calibrate"
         assert book["answers"] == [  # under the playbook's own ids
             {"question": "q1", "values": ["o1"], "source": "you", "at": book["made"]}
         ]
@@ -231,9 +231,8 @@ def _buildup() -> BuildUp:
     plan: Any = {
         "questions": [
             {
-                "id": "goal", "module": "outcome", "kind": "calibrate", "ask": "Which month?", "why": "w",
+                "id": "goal", "module": "outcome", "kind": "choice", "ask": "Which month?", "why": "w",
                 "suggest": ["march"], "because": "b", "options": [{"value": "march", "label": "March"}],
-                "material": {"items": [{"id": "scan", "label": "Mara Lindqvist's receipt"}]},
             },
             {
                 "id": "method", "module": "method", "kind": "choice", "ask": "How?", "why": "w",
@@ -243,7 +242,7 @@ def _buildup() -> BuildUp:
     }  # fmt: skip
     answer: Any = {
         "question": "goal", "values": ["march"], "source": "you", "at": "2026-03-01T09:00:00Z",
-        "note": "Mara Lindqvist said March", "payload": {"marks": [{"item": "scan", "x": 0.1, "y": 0.2}]},
+        "note": "Mara Lindqvist said March",
     }  # fmt: skip
     return {"answers": [answer], "plan": plan}  # type: ignore[typeddict-item]
 

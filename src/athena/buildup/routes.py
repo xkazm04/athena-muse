@@ -104,7 +104,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             request.path_params["question"],
             values,
             note=note,
-            payload=body.get("payload"),
         )
         return JSONResponse(session.view(daemon, kept))
 

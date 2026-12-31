@@ -1,6 +1,6 @@
 // Small pieces the build-up's components share: a tile's drawing, the lock that marks what waits for a
 // signature, a source's mark, the reflow that animates parts into their new places, parts on their way
-// out, and a kind's keys.
+// out, and a question's keys.
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { PartGlyph, PartSourceKind } from "../../lib/contract";
@@ -96,14 +96,12 @@ export function useLeaving(parts: ShownPart[], preview: boolean, stilled: boolea
   return list;
 }
 
-/** A kind's keys while it is on the card. */
-export function useKindKeys(fn: KindKeys | null): void {
+/** A question's keys while it is on the card. */
+export function useKindKeys(fn: KindKeys): void {
   const ref = useRef(fn);
   ref.current = fn;
-  const on = fn !== null;
   useEffect(() => {
-    if (!on) return;
-    setKindKeys((e) => ref.current?.(e) ?? false);
+    setKindKeys((e) => ref.current(e));
     return () => setKindKeys(null);
-  }, [on]);
+  }, []);
 }

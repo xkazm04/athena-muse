@@ -1,5 +1,5 @@
-/* The canvas archetype (archetypes/Canvas.tsx): sources across the top, the board of candidates beside
-   its references, what you get below. The parts keep the blueprint's own looks (journey.css); this sheet
+/* The canvas archetype (archetypes/Canvas.tsx): sources across the top, the board of panels, what you get
+   below. The parts keep the blueprint's own looks (journey.css); this sheet
    places them. */
 
 [data-lumen] .jr-cv {
@@ -77,95 +77,13 @@
     gap: 6px;
   }
 
-  [data-lumen] .jr-cv[data-narrow] .jr-cv-board > .jr-tile:not(.jr-cv-cand) {
+  [data-lumen] .jr-cv[data-narrow] .jr-cv-board > .jr-tile {
     padding-block: 5px;
   }
 }
 
-[data-lumen] .jr-cv[data-board] .jr-cv-board {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-}
-
-[data-lumen] .jr-cv:not([data-narrow])[data-board] .jr-cv-board {
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
-}
-
-[data-lumen] .jr-cv:not([data-narrow]):not([data-board]) .jr-cv-board {
+[data-lumen] .jr-cv:not([data-narrow]) .jr-cv-board {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-[data-lumen] .jr-cv-cand {
-  grid-column: 1;
-  grid-row: span var(--refs, 1);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-block-size: 7.5rem;
-}
-
-[data-lumen] .jr-cv-board:not(:has(> :nth-child(2))) .jr-cv-cand {
-  grid-column: 1 / -1;
-}
-
-[data-lumen] .jr-cv-ths {
-  flex: 1;
-  min-block-size: 0;
-  display: flex;
-  gap: 6px;
-  align-items: stretch;
-}
-
-[data-lumen] .jr-cv-th {
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-[data-lumen] .jr-cv-th i {
-  position: relative;
-  flex: 1;
-  min-block-size: 3rem;
-  border-radius: var(--lm-r-xs);
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--lm-bp-line);
-  transition:
-    filter 0.4s var(--lm-ease),
-    box-shadow 0.4s var(--lm-ease);
-}
-
-[data-lumen] .jr-cv-th .jr-plate > b {
-  display: none;
-}
-
-[data-lumen] .jr-cv-th > b {
-  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--lm-bp-ink);
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-[data-lumen] .jr-cv-th[data-st="keep"] i {
-  box-shadow:
-    0 0 0 2px var(--lm-a1),
-    0 0 18px -4px var(--lm-a1);
-}
-
-[data-lumen] .jr-cv-th[data-st="keep"] > b {
-  color: var(--lm-a1);
-}
-
-[data-lumen] .jr-cv-th[data-st="borrow"] > b {
-  color: var(--lm-bp-new);
-}
-
-[data-lumen] .jr-cv-th[data-st="elsewhere"] i {
-  filter: saturate(0.3) brightness(0.6);
 }
 
 /* beside the question the sources and outputs keep one line each */
@@ -174,8 +92,9 @@
   display: none;
 }
 
+/* Nothing here moves on its own; what a preview changes is the blueprint's (journey.css). */
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] .jr-cv-th i {
-    transition: none;
+  [data-lumen] .jr-cv {
+    animation: none;
   }
 }

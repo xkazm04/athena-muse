@@ -1,6 +1,7 @@
 # 0098 - The showcase is a seeded folder on the scripted engine, not a separate front end
 
 Status: accepted
+Superseded in part by [ADR 0222](0222-every-question-is-asked-in-words.md): the kinds answered on material are gone.
 Date: 2026-12-22
 
 ## Context

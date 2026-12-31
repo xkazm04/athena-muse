@@ -1,6 +1,7 @@
 # 0092 - The build-up is Lumen's build stage: one question at a time beside a blueprint that redraws
 
 Status: accepted
+Superseded in part by [ADR 0222](0222-every-question-is-asked-in-words.md): the kinds answered on material are gone.
 Date: 2026-12-21
 
 ## Context
