@@ -11,8 +11,8 @@ completely from the code. A project has its own beginning on the Projects page.
 
 ## Decision
 
-- **The order** is: may she listen, the name, what she thinks with, the signature, then the short questions, and the end is
-  the app, at Home.
+- **The order** is: may she listen, the name, what she thinks with, the signature, who draws her
+  pictures, then the short questions, and the end is the app, at Home.
 - **What she thinks with is chosen from the makers' cards**: Claude, ChatGPT and Muse, each with its own mark, what is true
   about it on this computer, and one button for what it needs next: use the plan that is signed in, open the program's own
   sign-in (`POST /engines/{id}/sign_in`; Claude Code and Codex, never typed here), or set the program up. Beside it stands
@@ -45,6 +45,19 @@ completely from the code. A project has its own beginning on the Projects page.
   Where a project or the whole month has a limit, nothing is drawn with it, since no price can be held against the limit;
   `pictures_leonardo_month_max` ($5) stops the next picture, not the one that passes it.
 - It draws new pictures and changes none, so making an Athena, which begins its second picture from the first, says so.
+
+**Who draws is asked in the same way, right after her first thought**, and can wait.
+
+- Two cards, ChatGPT and Leonardo, one button each and one default. What was connected for her thinking counts already. The
+  default is `pictures_generator` and is kept at once, because the signature lies behind it; a choice of another day is not
+  touched. Who never signed is not asked.
+- **"Let her draw herself" is one press, and what is known of the price stands beside it before**: that it counts towards
+  the ChatGPT plan, the most it can be on an OpenAI key (est.), or that Leonardo names it afterwards. The button waits for
+  that answer of the daemon (`GET /meeting/drawing`).
+- The words of that picture are fixed and hold nothing of the person's (`meeting_words.HERSELF`), so no name goes to a
+  company the paper did not name. She stands beside the empty sheet while it is drawn, it can be stopped, and under the
+  finished picture stands who drew it, how long it took and what it cost. The last one is kept in the data folder
+  (`her-picture`), since it was paid for; it changes nothing about her form.
 
 ## Consequences
 

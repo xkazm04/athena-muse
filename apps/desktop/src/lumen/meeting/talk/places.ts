@@ -5,7 +5,7 @@
 import type { Line, Stage, StageGoals } from "../types";
 import type { Lay, ViewStore } from "../view";
 
-export type PlaceId = "theta" | "talk" | "ask" | "seats" | "name" | "sign" | "close" | "field" | "sleep" | "plate";
+export type PlaceId = "theta" | "talk" | "ask" | "seats" | "name" | "sign" | "close" | "field" | "sleep" | "plate" | "makers" | "portrait";
 
 interface Place {
   /** The height of the line, as a share of the window's. */
@@ -29,6 +29,10 @@ const PLACES: Record<PlaceId, Place> = {
   close: { line: 0.845, her: { eyeY: 0.385, zoom: 31, cutA: 0.79, cutB: 0.64 } },
   field: { line: 0.6, her: { eyeY: 0.268, zoom: 54, cutA: 0.55, cutB: 0.43 } },
   sleep: { line: 0.5, her: { eyeX: 0.5, eyeY: 0.262, zoom: 55, cutA: 0.496, cutB: 0.39 } },
+  /** The makers' cards stand in two rows: hers, and what they need. */
+  makers: { line: 0.625, her: { eyeY: 0.262, zoom: 54, cutA: 0.56, cutB: 0.436 } },
+  /** She stands beside a picture of herself. */
+  portrait: { line: 0.735, her: { eyeY: 0.3, zoom: 50, cutA: 0.665, cutB: 0.53 } },
   /** The whole blueprint. */
   plate: { line: 0.8, her: { eyeY: 0.36, zoom: 44, cutA: 0.74, cutB: 0.56 } },
 };

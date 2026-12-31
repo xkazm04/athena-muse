@@ -35,7 +35,8 @@ export type MarkId =
   | "dusk"
   | "day"
   | "sun"
-  | "talk";
+  | "talk"
+  | "brush";
 
 // ---------- words ----------
 
@@ -100,7 +101,7 @@ export interface Row {
 }
 
 /** Whoever makes a model she can think or draw with. */
-export type MakerId = "claude" | "chatgpt" | "muse";
+export type MakerId = "claude" | "chatgpt" | "muse" | "leonardo";
 
 /** A maker's card: what is true about it here, and one button that does all it needs. */
 export interface MakerView {
@@ -136,6 +137,22 @@ export interface KeyView {
   unsure: boolean;
 }
 
+/** "Let her draw herself", with what is known of the price before it is drawn. `ready`: it can be asked for. */
+export interface HerselfView {
+  does: string;
+  says: string;
+  problem: string;
+  ready: boolean;
+}
+
+/** A picture on the stage, beside her: an empty frame while it is drawn. `off`: it is on its way out. */
+export interface PictureView {
+  image: Blob | null;
+  /** Who drew it, how long that took, and what it cost. */
+  says: string;
+  off?: true;
+}
+
 /** An invitation being taken: the browser is out with it, or a typed code is being asked about. */
 export interface InviteView {
   waiting: boolean;
@@ -147,8 +164,9 @@ export type Deck =
   /** Cards that hang from the line. `chips` are one line of text each; `keys`: number keys choose them. */
   | { kind: "cards"; cards: readonly CardView[]; chips?: boolean; keys?: boolean }
   /** The makers, each with its own mark. Several can be connected, and one is the first. `more`: the quieter ways.
-   *  `go`: on with what is connected; empty until something is. `key`: its field, in the place of those two. */
-  | { kind: "makers"; makers: readonly MakerView[]; more: readonly CardView[]; go: string; key: KeyView | null }
+   *  `go`: on with what is connected; empty until something is. `key`: its field, in the place of those two.
+   *  `herself`: where they are asked who draws. */
+  | { kind: "makers"; makers: readonly MakerView[]; more: readonly CardView[]; go: string; key: KeyView | null; herself?: HerselfView | null }
   /** The five voices, chosen by ear. `on` is the one that is heard. */
   | { kind: "voices"; voices: readonly VoiceCard[]; on: VoiceId | null }
   /** Every form at once, chosen by eye. `tried` is on her way to the stage. */
@@ -242,6 +260,7 @@ export interface View {
   caption: Caption | null;
   heard: Heard | null;
   hanging: Hanging | null;
+  picture: PictureView | null;
   /** The pen lies on the line: it can be written on. `here`: no name of theirs waits there in dashes, so words say
    *  that this is the place. */
   pen: "on" | "here" | null;
@@ -293,6 +312,7 @@ export const FIRST_VIEW: View = {
   caption: null,
   heard: null,
   hanging: null,
+  picture: null,
   pen: null,
   naming: false,
   met: false,

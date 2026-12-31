@@ -7,7 +7,7 @@ import type {
   CandidateProbe,
   EngineId,
   EngineModels,
-  KeyProvider,
+  KeyOwner,
   KeyTried,
   LivePart,
   TrialView,
@@ -15,6 +15,9 @@ import type {
   LookBody,
   MeetingAnswer,
   MeetingAskBody,
+  MeetingDrawer,
+  MeetingDraws,
+  MeetingPicture,
   SettingsView,
   ToneBody,
   VoiceBody,
@@ -67,11 +70,19 @@ export interface Daemon {
   /** Opens the program's own sign-in in a window of its own. False when it did not open. */
   signIn(engine: EngineId): Promise<boolean>;
   /** A key is tried at its maker, and kept when it works there. One that nobody could try is held, and kept by `keepKey`. */
-  tryKey(provider: KeyProvider, key: string): Promise<KeyTried>;
+  tryKey(provider: KeyOwner, key: string): Promise<KeyTried>;
   keepKey(held: string): Promise<KeyTried>;
   /** An invitation to the free trial. `ask` opens its page in the browser and listens for it, until `unask`; `code` takes
    *  the one the page shows. With `left_usd` it was taken. */
   readonly trial: { read(): Promise<TrialView>; ask(): Promise<TrialView>; unask(): Promise<TrialView>; code(code: string): Promise<TrialView> };
+  /** Her pictures. `who`: who would draw now, and what is known of the price. `by`: this one from now on. `leonardo`:
+   *  its key is on this computer. `draw`: one of herself, in words that are always the same. */
+  readonly drawing: {
+    who(): Promise<MeetingDraws>;
+    by(who: Exclude<MeetingDrawer, "scripted" | "none">): Promise<void>;
+    leonardo(): Promise<boolean>;
+    draw(signal: AbortSignal): Promise<{ how: MeetingPicture; image: Blob }>;
+  };
   /** What may be spent in a month over everything; null when nothing was set. */
   cap(): Promise<number | null>;
   setCap(usd: number): Promise<void>;
@@ -165,6 +176,8 @@ export type DeckAct =
   | { do: "shut" }
   /** On, with what is connected. */
   | { do: "on" }
+  /** Let her draw herself. */
+  | { do: "self" }
   /** An invitation: open its page in the browser, or take the code that was typed. A program: open its sign-in. */
   | { do: "open" }
   | { do: "code"; code: string };

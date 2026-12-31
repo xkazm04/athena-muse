@@ -97,8 +97,15 @@ export async function look(m: Meet, id: EngineId): Promise<Now & { there: boolea
 }
 
 /** Shows what an engine needs, looks by itself until it is there, and comes back with it, or without.
- *  `looking`: it is being asked already. `open`: they pressed "Sign in", so the program's own sign-in opens at once. */
-export async function until(m: Meet, id: EngineId, pick: EnginePick, { looking = look(m, id), open = false } = {}): Promise<"there" | "back"> {
+ *  `looking`: it is being asked already. `open`: they pressed "Sign in", so the program's own sign-in opens at once.
+ *  `step`: what it is needed for; to draw, it can wait. */
+export async function until(
+  m: Meet,
+  id: EngineId,
+  pick: EnginePick,
+  { looking = look(m, id), open = false, step = "engine" }: { looking?: ReturnType<typeof look>; open?: boolean; step?: "engine" | "draw" } = {},
+): Promise<"there" | "back"> {
+  const thinks = step === "engine";
   let now = await m.run.keep(looking);
   if (now.there) return "there";
   const program = isProgram(id) ? PROGRAM[id] : t("meet.engine.local");
@@ -129,14 +136,12 @@ export async function until(m: Meet, id: EngineId, pick: EnginePick, { looking =
   };
   const words = t("meet.ready.words").split("|");
   const mine: Parameters<typeof m.asks.ask>[0] = {
-    step: "engine",
+    step,
     line: first === "out" ? "e.signin" : "e.get",
-    why: "y.e",
-    about: "mind",
     deck: deck(false),
-    choices: [{ id: "there", words }, ...others(pick)],
-    can: { later: false, decide: false },
-    need: "e.need",
+    choices: [{ id: "there", words }, ...(thinks ? others(pick) : [])],
+    ...(thinks ? { why: "y.e", about: "mind", need: "e.need" } : { why: "y.d" }),
+    can: { later: !thinks, decide: false },
     words(_text, x) {
       // "I'm signed in": she looks for herself
       if (x.kind === "yes" || (x.kind === "pick" && x.id === "there")) void check(true);

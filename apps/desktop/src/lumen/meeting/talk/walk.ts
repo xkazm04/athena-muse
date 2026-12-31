@@ -55,6 +55,9 @@ const BEHIND: Record<LabelId, StepId> = {
   hear: "hear",
 };
 
+/** Who draws is asked once her first message was signed: until then nothing of theirs has left this computer. */
+const canDraw = (m: Meet): boolean => !m.out.daemon.practice() && m.engine !== "scripted" && (m.her.awake || m.first.due);
+
 export function createWalk(m: Meet, steps: Steps): Walk {
   const { scene, page } = m.out;
   let here: StepId = m.kept.at;
@@ -68,7 +71,7 @@ export function createWalk(m: Meet, steps: Steps): Walk {
   function previous(step: StepId): StepId {
     const floor = at("engine");
     let i = at(step) - 1;
-    while (i > floor && (ORDER[i] === "sign" || (isShort(ORDER[i]!) && !m.her.can(ORDER[i] as ShortStep)))) i -= 1;
+    while (i > floor && (ORDER[i] === "sign" || (ORDER[i] === "draw" && !canDraw(m)) || (isShort(ORDER[i]!) && !m.her.can(ORDER[i] as ShortStep)))) i -= 1;
     return ORDER[Math.max(floor, i)]!;
   }
 
@@ -112,6 +115,7 @@ export function createWalk(m: Meet, steps: Steps): Walk {
         await m.first.bring(false);
         await m.mind.bringAll();
       }
+      if (step === "draw" && (m.kept.did.includes(step) || !canDraw(m))) continue;
       const end = await run(step);
       if (end === "back") {
         const to = previous(step);
@@ -162,7 +166,7 @@ export function createWalk(m: Meet, steps: Steps): Walk {
     m.places.drop(0);
     page.field.set("");
     page.field.blur();
-    m.view.setState({ mode: "talk", big: false, pen: null, naming: false, hint: "", blueprint: false, met: true });
+    m.view.setState({ mode: "talk", big: false, pen: null, naming: false, hint: "", blueprint: false, met: true, picture: null });
     m.mouth.off();
     m.her.unlit();
     m.her.names();

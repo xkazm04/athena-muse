@@ -21,7 +21,7 @@ const NONE: Asked["can"] = { back: false, later: false, skip: false, decide: fal
 const MOST: Asked["can"] = { back: true, later: true, skip: false, decide: true };
 const BACK: Asked["can"] = { ...NONE, back: true };
 
-const ORDER: readonly StepId[] = ["ears", "name", "engine", "sign", "pace", "voice", "light", "form", "manner", "candour", "hear", "summary"];
+const ORDER: readonly StepId[] = ["ears", "name", "engine", "sign", "draw", "pace", "voice", "light", "form", "manner", "candour", "hear", "summary"];
 /** One question, with everything before it settled. */
 const ask = (step: StepId, choices: readonly Choice[], more: Partial<Asked> = {}): Asked => ({
   step,
@@ -58,6 +58,10 @@ function questions() {
     /** The paper with her first message lies there, to be signed by hand. */
     paper: ask("sign", [], { can: BACK }),
     failed: ask("sign", [card("again", "meet.fail.again"), card("other", "meet.fail.other"), card("later", "meet.fail.later")], { suggested: "again", can: { ...NONE, decide: true } }),
+    draw: ask("draw", [card("chatgpt", "meet.engine.chatgpt"), card("leonardo", "meet.draw.leonardo"), card("self", "meet.draw.herself")], { suggested: "chatgpt" }),
+    /** The picture of her is being drawn, and then it stands beside her. */
+    drawing: ask("draw", [card("stop", "meet.draw.stop")], { can: NONE }),
+    drawn: ask("draw", [card("on", "meet.draw.on"), card("again", "meet.draw.again")], { suggested: "on", can: BACK }),
     pace: ask("pace", [card("ask", "meet.pace.ask"), card("auto", "meet.pace.auto")], { can: BACK }),
     voice: ask("voice", voices, { suggested: "af_heart" }),
     /** Emma has just spoken. */

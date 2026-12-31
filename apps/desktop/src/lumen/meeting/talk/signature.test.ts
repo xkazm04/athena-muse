@@ -317,6 +317,7 @@ describe("the first message", () => {
   it("goes on without the answer when it takes long, and wakes up when it is there", async () => {
     const room = await paper({ daemon: { think: 40_000 } });
     await room.key("Enter", 1300);
+    await room.undrawn();
     await room.asked("pace");
     expect(room.said).toEqual(expect.arrayContaining(["s.wait", "s.on"]));
     expect(room.kept.awake).toBe(false);

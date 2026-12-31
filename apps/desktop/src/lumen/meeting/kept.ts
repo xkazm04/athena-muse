@@ -14,6 +14,7 @@ export const ORDER = [
   "name",
   "engine", // what she thinks with; the only step nobody can skip
   "sign", // her first message, which goes out when you sign it, and her first thought
+  "draw", // who draws her pictures, and one of herself, for whoever wants it
   "pace", // the short questions, or she chooses
   "voice",
   "light",

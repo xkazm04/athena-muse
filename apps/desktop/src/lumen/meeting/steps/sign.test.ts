@@ -120,12 +120,21 @@ describe("an answer that came while the engine could not be stored", () => {
   });
 });
 
+/** From the short questions back to the engine: who draws stands between them. */
+async function back(room: Room): Promise<void> {
+  room.meeting.act("back");
+  await room.asked("draw", "leonardo");
+  room.meeting.act("back");
+  await room.asked("engine", "claude");
+}
+
 describe("a message that is still out", () => {
   /** Signed, and she goes on without the answer. */
   async function out(think = 600_000, how: How = {}): Promise<Room> {
     const room = await begun(both({ ...how, daemon: { think, ...how.daemon } }));
     await paper(room);
     await room.sign();
+    await room.undrawn();
     await room.asked("pace", "ask");
     return room;
   }
@@ -138,16 +147,16 @@ describe("a message that is still out", () => {
 
   it("is not signed twice by somebody who goes back and stays with the same engine", async () => {
     const room = await out();
-    room.meeting.act("back");
-    await room.asked("engine", "claude");
+    await back(room);
     await room.mind("claude");
+    await room.undrawn();
     await room.asked("pace", "ask");
     expect(room.daemon.told("send")).toHaveLength(1);
   });
 
   it("is called back when they want another mind, and when that is not sent, nothing wakes her", async () => {
     const room = await out(60_000);
-    room.meeting.act("back");
+    await back(room);
     await paper(room, "chatgpt");
     room.meeting.deck({ do: "other" });
     await room.asked("pace", "ask");
@@ -239,15 +248,16 @@ describe("another mind for somebody who is awake", () => {
   it("is asked about the same way for somebody who goes back to it", async () => {
     const room = await begun(awake("pace", ["engine"]));
     await room.asked("pace");
-    room.meeting.act("back");
+    await back(room);
     await paper(room, "chatgpt");
     room.meeting.deck({ do: "other" });
+    await room.undrawn();
     await room.asked("pace");
     expect(room.view.labels.mind.value).toBe("Claude");
     expect(room.said).not.toContain("s.asleep");
-    room.meeting.act("back");
-    await room.asked("engine", "claude");
+    await back(room);
     await room.mind("claude");
+    await room.undrawn();
     await room.asked("pace");
     expect(room.daemon.told("send")).toEqual([]);
   });

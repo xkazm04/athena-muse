@@ -37,6 +37,7 @@ describe("a whole meeting", () => {
     expect(room.kept.awake).toBe(true);
     expect(daemon.told("choose")).toEqual([{ engine: "claude_code" }]);
     // it asks nothing back: the setup goes on right after it
+    await room.undrawn();
     await room.asked("pace");
     await room.press("ask");
     await room.asked("voice");

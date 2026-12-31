@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../../locale/t";
 import { hung, quietMeeting } from "../testing/hands";
-import type { Deck, Hanging as Hung, KeyView, MakerView } from "../view";
+import type { Deck, Hanging as Hung, HerselfView, KeyView, MakerView } from "../view";
 import { Hanging } from "./Hanging";
 
 function show(deck: Deck, more: Partial<Hung> = {}, keys = false) {
@@ -300,7 +300,7 @@ describe("an invitation", () => {
 });
 
 describe("the makers", () => {
-  const maker = (id: MakerView["id"], more: Partial<MakerView> = {}): MakerView => ({
+  const maker = (id: Exclude<MakerView["id"], "leonardo">, more: Partial<MakerView> = {}): MakerView => ({
     id,
     mark: id === "claude" ? "claude" : id === "chatgpt" ? "openai" : "meta",
     title: { claude: "Claude", chatgpt: "ChatGPT", muse: "Muse" }[id],
@@ -348,6 +348,24 @@ describe("the makers", () => {
     expect(card("Claude").queryByText("Use my plan")).toBeNull();
     fireEvent.click(button("Go on with Claude"));
     expect(meeting.deck).toHaveBeenLastCalledWith({ do: "on" });
+  });
+
+  it("let her draw herself once the price is known, and say why not when nobody can", () => {
+    const drawers = (herself: Partial<HerselfView>): Deck => ({
+      ...(makers({ on: true, main: true }, "Go on with ChatGPT") as Extract<Deck, { kind: "makers" }>),
+      more: [],
+      herself: { does: "Let her draw herself", says: "", problem: "", ready: false, ...herself },
+    });
+    const { meeting, now } = show(drawers({}));
+    expect(button("Let her draw herself").disabled).toBe(true);
+    expect(screen.queryByRole("group", { name: "Quieter ways" })).toBeNull();
+    now(drawers({ says: "Counts towards my ChatGPT plan", ready: true }));
+    expect(screen.getByRole("button", { name: "Let her draw herself", description: "Counts towards my ChatGPT plan" })).toBeTruthy();
+    fireEvent.click(button("Let her draw herself"));
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "self" }]]);
+    now(drawers({ problem: "Pictures are off here." }));
+    expect(screen.getByText("Pictures are off here.").className).toBe("lm-mt-problem");
+    expect(button("Let her draw herself").disabled).toBe(true);
   });
 
   it("take a key as it was typed, and it leaves the page in the same moment", () => {

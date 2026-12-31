@@ -39,7 +39,7 @@ export const daemon: Daemon = {
     await useMain.getState().loadEngine();
   },
   signIn: async (engine) => (await api.signInEngine(engine)).started,
-  tryKey: (provider, key) => api.tryKey({ provider, kind: "model" }, key),
+  tryKey: (provider, key) => api.tryKey({ provider, kind: provider === "leonardo" ? "drawing" : "model" }, key),
   keepKey: (held) => api.keepKey(held),
   trial: {
     read: () => api.trial(),
@@ -50,6 +50,17 @@ export const daemon: Daemon = {
     },
     unask: () => api.unaskTrial(),
     code: (code) => api.trialCode(code),
+  },
+  drawing: {
+    who: () => api.meetingDraws(),
+    async by(who) {
+      await api.setUsageSetting("pictures_generator", who);
+    },
+    leonardo: async () => (await api.keys()).keys.some((k) => k.provider === "leonardo" && k.source !== "absent" && k.source !== "locked"),
+    async draw(signal) {
+      const how = await api.drawInMeeting(signal);
+      return { how, image: await api.meetingPicture(signal) };
+    },
   },
   cap: async () => (await api.globalSpend()).month_usd ?? null,
   async setCap(usd) {

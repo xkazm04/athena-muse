@@ -5,10 +5,12 @@ import type {
   CandidateProbe,
   EngineId,
   EngineOption,
-  KeyProvider,
+  KeyOwner,
   KeyTried,
   LiveStatus,
   MeetingAnswer,
+  MeetingDraws,
+  MeetingPicture,
   SettingsView,
   TrialView,
   VoiceStatus,
@@ -108,6 +110,11 @@ export interface SmallDaemon extends Daemon {
   spent: number | null;
   /** What a maker says to the next key. */
   key: Pick<KeyTried, "check" | "kept" | "why" | "held">;
+  /** Who draws, as the settings have it, and whether Leonardo's key is here. */
+  draws: MeetingDraws;
+  leonardo: boolean;
+  /** So long a picture takes, and what is said of it. */
+  drawn: MeetingPicture;
   /** How the free trial stands. A service for it is there once `engines` has one. */
   trial_: TrialView;
   /** The browser came back with this. */
@@ -154,7 +161,8 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
     if (e.readiness !== "ready" && e.readiness !== "simulated") return e.reason ?? "Not here.";
     return e.sign_in === "signed_out" ? (e.sign_in_reason ?? "Signed out.") : null;
   };
-  const sealed = (provider: KeyProvider): void => {
+  const sealed = (provider: KeyOwner): void => {
+    if (provider === "leonardo") return void (d.leonardo = true);
     const id: EngineId = provider === "anthropic" ? "claude_api" : provider === "openai" ? "openai_api" : "muse";
     d.view = { ...d.view, engines: d.view.engines.map((e) => (e.id === id ? { ...e, readiness: "ready", reason: undefined } : e)) };
   };
@@ -169,6 +177,22 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
     practising: false,
     spent: null,
     key: { check: "works", kept: true },
+    draws: { by: "none", why: "Nobody was chosen to draw." },
+    leonardo: false,
+    drawn: { engine: "codex", ms: 41_000, simulated: false, mime: "image/png" },
+    drawing: {
+      who: async () => d.draws,
+      async by(who) {
+        await on("drawer", who);
+        d.draws = who === "openai" ? { by: who, usd: 0.06 } : { by: who };
+        d.drawn = { ...d.drawn, engine: who === "openai" ? "openai_api" : who, ...(who === "openai" ? { usd: 0.05, usd_estimated: true } : who === "leonardo" ? { usd: 0.02, usd_estimated: false } : {}) };
+      },
+      leonardo: async () => d.leonardo,
+      async draw(signal) {
+        await on("draw", d.draws.by, d.drawn.ms, signal);
+        return { how: d.drawn, image: new Blob(["a picture"], { type: "image/png" }) };
+      },
+    },
     trial_: NO_TRIAL,
     tellTrial(trial) {
       d.trial_ = { ...NO_TRIAL, ...trial };
@@ -213,15 +237,15 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
     },
     async tryKey(provider, key) {
       await on("tryKey", { provider, letters: key.length });
-      const tried = { provider, kind: "model" as const, ...d.key };
+      const tried = { provider, kind: provider === "leonardo" ? ("drawing" as const) : ("model" as const), ...d.key };
       if (tried.kept) sealed(provider);
       return tried;
     },
     async keepKey(held) {
       await on("keepKey", held);
-      const { provider } = d.told<{ provider: KeyProvider }>("tryKey").at(-1)!;
+      const { provider } = d.told<{ provider: KeyOwner }>("tryKey").at(-1)!;
       sealed(provider);
-      return { provider, kind: "model", check: "unchecked", kept: true };
+      return { provider, kind: provider === "leonardo" ? "drawing" : "model", check: "unchecked", kept: true };
     },
     trial: {
       read: async () => d.trial_,

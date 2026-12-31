@@ -768,6 +768,11 @@
   padding: calc(14 * var(--lm-mt-u)) calc(20 * var(--lm-mt-u));
 }
 
+/* two of them are as wide as three: the price of a picture stands in one line under them */
+[data-lumen] .lm-mt-makers[data-wide] .lm-mt-maker {
+  inline-size: calc(436 * var(--lm-mt-u));
+}
+
 [data-lumen] .lm-mt-maker__head {
   display: flex;
   align-items: center;
@@ -875,6 +880,22 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+[data-lumen] .lm-mt-makers__self {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-mt-makers__self p {
+  margin: 0;
+  max-inline-size: 26em;
+}
+
+[data-lumen] .lm-mt-makers :is(.lm-mt-makers__foot, .lm-mt-makers__more)[hidden] {
+  display: none;
 }
 
 [data-lumen] .lm-mt-more {

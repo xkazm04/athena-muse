@@ -4,6 +4,28 @@
 import type { Table } from "./asked";
 
 export const ENGINE: Table = {
+  draw: `
+    chatgpt: ChatGPT | use chatgpt | let chatgpt draw them | openai, please | the first one
+    leonardo: Leonardo | I'll take Leonardo | use leonardo | the second one | I have a Leonardo key
+    self: draw yourself | draw a picture of yourself | let her draw herself
+    show self: show me a selfie
+    no: no | no thanks
+    later: later | maybe later | not sure yet
+    skip: skip | skip this
+    back: go back
+    decide: you choose
+    yes: yes
+    many light=night: make it dark
+  `,
+  drawing: `
+    stop: stop | stop it | cancel | never mind
+    wait: hold on
+  `,
+  drawn: `
+    again: draw another one | another one | once more | try again
+    on: lovely | that's you | beautiful
+    yes: yes | go on
+  `,
   engine: `
     chatgpt: chatgpt instead of claude | change claude to chatgpt | ChatGPT, not Claude | الثاني | option b
     chatgpt 0.7: wait, the second one | I have ChatGPT Plus | claude... no wait... chatgpt | chatgpt, I already pay for it | chatgpt because I have a subscription

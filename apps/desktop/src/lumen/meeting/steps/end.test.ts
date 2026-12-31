@@ -166,6 +166,7 @@ describe("a meeting without the first message", () => {
     await room.type("yes");
     await room.sign();
     await room.until(() => room.kept.awake, "her eyes");
+    await room.undrawn();
     await room.until(() => room.page.ended !== null, "the end");
     expect(room.page.ended).toBe("home");
     expect(room.kept.done).toBe(true);

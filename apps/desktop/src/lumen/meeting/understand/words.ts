@@ -115,11 +115,22 @@ const SIGN = table({
   later: "go on without, continue without, without it, =without",
 });
 
+/** Who draws, and herself; then what is asked under the picture and while it is drawn. */
+const DRAW = table({
+  chatgpt: "chatgpt, gpt, openai, codex, let chatgpt draw, let chatgpt draw them, تشات جي بي تي, شات جي بي تي",
+  leonardo: "leonardo, leonardo ai, let leonardo draw, let leonardo draw them, da vinci, ليوناردو",
+  self: "draw yourself, draw a picture of yourself, draw you, paint yourself, a picture of you, a picture of yourself, a portrait, self portrait, a selfie, =draw, =draw it, =draw one, ارسمي نفسك, ارسمي صورتك, صوره لك, =ارسمي",
+  again: "again, once more, one more, another, another one, a different one, try again, مره اخرى, صوره اخرى, واحده اخرى",
+  on: "=lovely, =beautiful, =nice, =that's you, =looks good, =i like it, =perfect, =جميل, =رائع",
+  stop: "stop, stop it, stop drawing, cancel, never mind, توقفي, الغاء, اوقفي",
+});
+
 const OTHER: Partial<Record<StepId, Ways>> = {
   ears: EARS,
   name: NAME,
   engine: ENGINE,
   sign: SIGN,
+  draw: DRAW,
   pace: PACE,
   voice: VOICE,
   light: LIGHT,
@@ -139,6 +150,7 @@ export const otherWays = (step: StepId, id: string): readonly Way[] => OTHER[ste
  */
 const MISHEARD: Partial<Record<StepId, Ways>> = {
   engine: table({ claude: "cloud, clod, clawed, claud, klaus, clot, clots", chatgpt: "=chat, jack gpt, jpt", key: "=a king, a kee", local: "discomputer, dis computer" }),
+  draw: table({ chatgpt: "=chat, jack gpt, jpt", leonardo: "leonard, leo nardo, lenardo, leonardo's" }),
   form: table({
     ink: "in, inc, =think, link, in k, ing, anchor, inkhoo",
     sky: "skye, ski, disci, disciple",
@@ -166,6 +178,7 @@ export const misheardWays = (step: StepId, id: string): readonly Way[] => MISHEA
 export const STEP_NAMES: ReadonlyMap<StepId, readonly Way[]> = new Map([
   ["name", ways("name, my name, اسمي")],
   ["engine", ways("engine, mind, model, brain, provider, المحرك")],
+  ["draw", ways("pictures, images, illustrations, who draws, who paints, الصور, من يرسم")],
   ["voice", ways("voice, voices, accent, الصوت, صوتك")],
   ["light", ways("light, lights, colours, colour, theme, background, brightness, الاضاءه, الالوان, الضوء")],
   ["form", ways("form, shape, look, looks, appearance, face, figure, body, الشكل, شكلك, مظهرك")],

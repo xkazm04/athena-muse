@@ -22,8 +22,12 @@ across it, above it her, below it the person. The window's first picture is that
   key, masked and tried at its maker at once ([keys](keys.md)); a refused one says so and is not kept. Several can be
   connected, one is the default, and "Go on" leads to the signature. Named aloud or typed, a maker is connected and taken in one
   step. A model on this computer and, where there is a service for it, [an invitation](trial.md) stand quieter below.
+- **Who draws her pictures is asked next, in the same way**: ChatGPT, on the plan or a key that may be connected already, or
+  Leonardo on a key of its own. One is the default. "Let her draw herself" is one press; what is known of the price stands
+  beside it first. The picture comes on the stage next to her, with who drew it, how long that took and what it cost, and she
+  can be asked for another one. All of it can be left for later ([who draws](think-lab.md)).
 - **One question at a time.** May she listen, a name, then what she thinks with. After the first
-  message come six short ones: her voice (five, by ear), her light (night, dusk, day, or by the clock), her form (ten,
+  message and who draws come six short ones: her voice (five, by ear), her light (night, dusk, day, or by the clock), her form (ten,
   all at once, by eye), how she puts things (a point between plain and kind, short and full, heard as an example that
   changes with it), what she does when she thinks they are wrong, and how the two talk from tomorrow. A
   [twin](lumen-twins.md) is no part of it since 2026-12-30: it belongs to a project (ADR 0210).
@@ -88,6 +92,7 @@ question that is gone is dropped when it is read.
 | The words of an answer | Nowhere, unless they are a question for her engine. |
 | The first message | To the engine, when it is signed: the words on the paper and one fixed instruction. No name. |
 | A question for her mind | To the same engine: the words, the name they gave, and an account of the meeting so far. |
+| A picture of herself | An order in fixed words, with nothing of the person's in it, to whoever was chosen to draw. The last picture stays in the data folder on this computer; one of Leonardo's also in the person's library there. |
 | Her engine's answers | They stand in the window while the meeting lasts, and are not kept. |
 | An invitation | Taken on a page in the browser, or by a code. The pass that comes rests sealed on this computer. What is said on it goes through our service to Anthropic; the paper says so ([the free trial](trial.md)). |
 | A key | To its company, to be tried, and then into the daemon's own store on this computer. It is never shown again. |
@@ -116,7 +121,7 @@ question that is gone is dropped when it is read.
 light, before the daemon has answered.
 
 The daemon side: `POST /engines/{id}/probe` takes the words that are signed (`text`), `POST /engines/{id}/sign_in` opens the
-own sign-in of Claude Code or Codex in a window of its own, `POST /meeting/ask` answers a question,
+own sign-in of Claude Code or Codex in a window of its own, `POST /meeting/ask` answers a question, `/meeting/drawing` says what a picture of her would cost and draws it,
 `/voice/live` keeps the files a window hears with, `/settings/person` keeps the name, `/settings/look` the form and the
 clock. Its
 sentences come as codes, so the meeting is whole in Arabic.
@@ -146,6 +151,12 @@ Under Arabic she writes every line and is silent, and her ears are not offered: 
 To try it: `pnpm -C apps/desktop app:empty`, or `app:empty:browser` beside an open app ([dev modes](dev-modes.md)).
 
 ## Verified
+
+On 2026-12-31, on the same computer, headless in Edge, with a stand-in daemon in the window and with nothing sent to any
+maker: the engine and who draws, by hand, with one and with all makers connected, a refused key and a picture (a stand-in),
+at 1440 × 900 by night and at 1280 × 720 by day, at dusk with the largest letters, and in Arabic. Whole meetings without a
+window, by hand and by word (`testing/room.ts`), and one unbroken by hand in that window, from the first touch to Home. Leonardo only against a stand-in server that answers as its documentation
+says.
 
 On 2026-12-27, when the meeting still asked what is on their mind and made a page of it (it went on 2026-12-31, ADR 0229), on
 one Windows computer (ARM64), in Edge 159 without a window: the version of the engine that the app's own
@@ -195,6 +206,8 @@ window had there too.
   native speaker has read the Arabic.
 - **The app's own window**, and the installed app: not opened. Nor a weaker graphics card, a computer on its battery, or
   another browser.
+- **A picture on a real plan or key.** No picture of her was drawn by ChatGPT or Leonardo for this, and no key of Leonardo's
+  was ever tried.
 - **Which forms stay.** All fourteen are offered until the owner cuts some.
 - **Memory.** Hearing and the quick voice together take about 2 GB while the meeting is open (0.8 GB in the window, 1.15 GB on
   the graphics card; 2.4 GB for a moment while they load). A computer that reports less

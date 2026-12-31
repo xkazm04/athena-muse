@@ -212,6 +212,12 @@ export async function meet(how: How = {}) {
       if (its()) meeting.deck({ do: "on" });
       await pass(STEP_MS);
     },
+    /** Nobody draws, for now. */
+    async undrawn() {
+      await room.asked("draw", "leonardo");
+      meeting.act("later");
+      await pass(STEP_MS);
+    },
     /** A key goes down and up again after so long; `held`: in between it repeats, as a keyboard does. */
     async key(key: string, ms = 60, held = false) {
       const e = (type: string, repeat = false) => new KeyboardEvent(type, { key, cancelable: true, repeat });

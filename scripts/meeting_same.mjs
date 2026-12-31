@@ -230,6 +230,28 @@ const STEPS = {
     await p.pass(1500);
     await p.take("thinks");
   },
+  async draw(p) {
+    await p.begin();
+    await p.click("[data-card='chatgpt'] .lm-mt-go");
+    await p.pass(4000);
+    await p.take("plan");
+    await p.click("[data-card='leonardo'] .lm-mt-go");
+    await p.pass(4000);
+    for (const said of ["refused", "both"]) {
+      await p.click("#lm-mt-key");
+      await p.type("not-a-key");
+      await p.key("Enter");
+      await p.pass(4000);
+      await p.take(said);
+    }
+    await p.click("[data-card='self']");
+    await p.pass(9000);
+    await p.take("draws");
+    await p.until("document.querySelector('.lm-mt-portrait[data-here]')", 40_000);
+    await p.until(ASKS, 40_000);
+    await p.pass(3000);
+    await p.take("drawn");
+  },
   async pace(p) {
     await p.begin();
   },
@@ -292,6 +314,8 @@ async function open(browser, url, [width, height]) {
   const send = (method, params) => browser.send(method, params, sessionId);
   const said = [];
   const off = browser.on((m) => {
+    // she is missing on every picture then, and the page goes on without her
+    if (m.sessionId === sessionId && m.method === "Runtime.consoleAPICalled" && /the stage|left/.test(m.params.args[0]?.value ?? "")) said.push(m.params.args.map((a) => a.value ?? a.description).join(" "));
     if (m.sessionId === sessionId && m.method === "Runtime.exceptionThrown") said.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
   });
   for (const d of ["Page", "Runtime"]) await send(`${d}.enable`);

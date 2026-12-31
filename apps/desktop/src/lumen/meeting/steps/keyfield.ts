@@ -2,16 +2,16 @@
 // that works is kept, a refused one is not, and one that nobody could try may be kept anyway. It is handed on and
 // forgotten here.
 
-import { KEY_HOSTS, type KeyProvider, type KeyTried } from "../../../lib/contract";
+import { KEY_HOSTS, type KeyOwner, type KeyTried } from "../../../lib/contract";
 import { t } from "../../locale/t";
 import { keyIn } from "../../shell/keys/shape";
 import type { Meet } from "../talk/meet";
 import type { KeyView, MakerId } from "../view";
 
-export interface KeyField {
+export interface KeyField<Id extends MakerId> {
   readonly view: KeyView | null;
   /** Whose key it takes. Null: nobody said, and its shape tells. */
-  open(maker: MakerId | null): void;
+  open(maker: Id | null): void;
   shut(): void;
   give(key: string): Promise<void>;
   anyway(): Promise<void>;
@@ -19,18 +19,18 @@ export interface KeyField {
 
 /** `of`: whose key a card takes, and what its maker is called where keys are given. `changed`: something shows
  *  differently. `kept`: that maker's key is sealed on this computer. `whose`: the shape did not tell. */
-export function keyField(
+export function keyField<Id extends MakerId>(
   m: Meet,
-  how: { makers: readonly MakerId[]; of(id: MakerId): { provider: KeyProvider; name: string }; changed(): void; kept(id: MakerId): void; whose(): void },
-): KeyField {
+  how: { makers: readonly Id[]; of(id: Id): { provider: KeyOwner; name: string }; changed(): void; kept(id: Id): void; whose(): void },
+): KeyField<Id> {
   const { daemon } = m.out;
-  let now: { maker: MakerId | null; busy: boolean; problem: string; held: string } | null = null;
+  let now: { maker: Id | null; busy: boolean; problem: string; held: string } | null = null;
   const put = (next: Partial<NonNullable<typeof now>>) => {
     if (now) now = { ...now, ...next };
     how.changed();
   };
 
-  async function through(id: MakerId, ask: () => Promise<KeyTried>): Promise<void> {
+  async function through(id: Id, ask: () => Promise<KeyTried>): Promise<void> {
     if (!now || now.busy) return;
     put({ maker: id, busy: true, problem: "" });
     try {

@@ -6,69 +6,21 @@
 // Nothing is chosen in the settings here. That happens with the first message, once it is signed and an
 // answer has come back (steps/sign.ts), so nobody ends up with an engine that does not work.
 
-import type { EngineId, KeyProvider } from "../../../lib/contract";
+import type { EngineId } from "../../../lib/contract";
 import { wholeUsdOf } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
-import type { CardView, Deck, MakerView } from "../view";
+import type { CardView, Deck } from "../view";
 import { enginePickOf, isMaker, onKey, type EnginePick, type MakerPick } from "../talk/her";
 import { stepChoices } from "../talk/choices";
 import type { LineId, Meet, Question, StepEnd } from "../talk/meet";
 import { choicesOf } from "./common";
 import { keyField } from "./keyfield";
-import { invitation, isProgram, localModel, look, MARK, PROGRAM, read, until, type Program } from "./needs";
-
-const MAKER: Record<MakerPick, { plan: Program; key: EngineId; provider: KeyProvider }> = {
-  claude: { plan: "claude_code", key: "claude_api", provider: "anthropic" },
-  chatgpt: { plan: "codex", key: "openai_api", provider: "openai" },
-  muse: { plan: "muse_code", key: "muse", provider: "meta" },
-};
-const MAKERS = Object.keys(MAKER) as MakerPick[];
-const isPlan = (id: EngineId): boolean => isProgram(id);
+import { invitation, localModel, look, MARK, PROGRAM, read, until, type Program } from "./needs";
+import { cardOf, hasKey, isPlan, MAKER, MAKERS, wayOf } from "./ways";
 
 export const CAPS = [5, 10, 20, 50] as const;
 const CAP_FIRST = 10;
 const CAP_MAX = 999;
-
-// ---------- what each maker needs here ----------
-
-type Way =
-  /** It can be used as it is. */
-  | { do: "use"; engine: EngineId }
-  /** Its program, or a sign-in, is still missing. */
-  | { do: "get"; engine: EngineId; gone: boolean }
-  | { do: "key" }
-  | { do: "none" };
-
-function wayOf(m: Meet, id: MakerPick): Way {
-  const { plan, key } = MAKER[id];
-  const at = read(m, plan).state;
-  const its = read(m, key).state;
-  if (at === "ready") return { do: "use", engine: plan };
-  if (its === "ready") return { do: "use", engine: key };
-  if (at !== "closed") return { do: "get", engine: plan, gone: at === "missing" };
-  return { do: its === "nokey" ? "key" : "none" };
-}
-
-const hasKey = (m: Meet, id: MakerPick): boolean => read(m, MAKER[id].key).state === "ready";
-const takesKey = (m: Meet, id: MakerPick): boolean => read(m, MAKER[id].key).state !== "closed";
-
-function subOf(m: Meet, id: MakerPick): MessageKey {
-  const now = m.minds[id];
-  if (now) return isPlan(now) ? "meet.maker.on.plan" : "meet.maker.on.key";
-  const way = wayOf(m, id);
-  if (way.do === "none") return "meet.engine.closed";
-  if (way.do === "key") return "meet.engine.key.sub";
-  if (way.do === "use") return isPlan(way.engine) ? "meet.engine.plan.ready" : "meet.maker.key.here";
-  return way.gone ? "meet.engine.plan.get" : read(m, way.engine).state === "out" ? "meet.engine.plan.out" : "meet.engine.plan.unknown";
-}
-
-function doesOf(m: Meet, id: MakerPick): MessageKey {
-  if (m.minds[id]) return "meet.maker.default.make";
-  const way = wayOf(m, id);
-  if (way.do === "key" || way.do === "none") return "meet.maker.key.give";
-  if (way.do === "use") return isPlan(way.engine) ? "meet.maker.plan.use" : "meet.maker.key.use";
-  return way.gone ? "meet.maker.get" : read(m, way.engine).state === "out" ? "meet.maker.signin" : "meet.maker.plan.use";
-}
 
 /** The model that goes with an engine: the one its card named, or the one it runs with in the settings already. */
 async function modelFor(m: Meet, id: EngineId): Promise<string> {
@@ -188,30 +140,8 @@ export const engine = (m: Meet) => {
     main ??= id;
   }
 
-  function maker(id: MakerPick, pick: EnginePick | undefined): MakerView {
-    const now = m.minds[id];
-    const closed = !now && wayOf(m, id).do === "none";
-    const beside = (): string => {
-      if (closed || !takesKey(m, id)) return "";
-      if (now) return t(isPlan(now) ? "meet.maker.key.instead" : "meet.maker.key.other");
-      if (wayOf(m, id).do === "key") return "";
-      return t(hasKey(m, id) ? "meet.maker.key.mine" : "meet.maker.key.or");
-    };
-    return {
-      id,
-      mark: MARK[id],
-      title: t(`meet.engine.${id}`),
-      sub: t(subOf(m, id)),
-      on: now !== undefined,
-      main: id === main,
-      suggested: !main && id === pick,
-      does: closed || id === main ? "" : t(doesOf(m, id)),
-      beside: beside(),
-      busy: asking === id,
-      asked: field.view?.maker === id,
-      closed,
-    };
-  }
+  const maker = (id: MakerPick, pick: EnginePick | undefined) =>
+    cardOf(m, id, m.minds[id], { main: id === main, suggested: !main && id === pick, busy: asking === id, asked: field.view?.maker === id });
 
   function deck(): Deck {
     const pick = best(m, local !== "");
@@ -403,7 +333,7 @@ export const engine = (m: Meet) => {
 
   return async (): Promise<StepEnd> => {
     m.view.setState({ mode: "talk", big: false, met: true });
-    m.places.go("ask");
+    m.places.go("makers");
     m.her.names();
     scene.stage.rise(false);
     if (!daemon.settings()) await m.run.keep(daemon.read().catch(() => null));

@@ -29,6 +29,7 @@ import { Hanging } from "./Hanging";
 import { Labels } from "./Labels";
 import { useView } from "./part";
 import { createPage, dress } from "./place";
+import { Portrait } from "./Portrait";
 import { Foot, Top } from "./Strips";
 import { Words } from "./Words";
 import "./meeting.css";
@@ -166,6 +167,7 @@ export function MeetingPage() {
   const ears = useView(view, (v) => v.ears.at);
   const byKeys = useView(view, (v) => v.keys);
   const blueprint = useView(view, (v) => v.blueprint);
+  const pictured = useView(view, (v) => v.picture !== null);
 
   /** The hand is on something of its own, not on the ground where the line is. */
   const apart = (e: PointerEvent) => (e.target as Element).closest("[data-apart]") !== null;
@@ -189,6 +191,7 @@ export function MeetingPage() {
       data-ears={ears}
       data-keys={byKeys ? "" : undefined}
       data-blueprint={blueprint ? "" : undefined}
+      data-pictured={pictured ? "" : undefined}
       data-calm={motionStilled() ? "" : undefined}
       style={heights}
       onPointerMove={(e) => meeting?.hands.move(e.clientX, e.clientY, apart(e), e.buttons > 0)}
@@ -202,6 +205,7 @@ export function MeetingPage() {
       <Fore view={view} />
       <Labels view={view} meeting={meeting} host={labels} wires={wires} />
       <div ref={string} className="lm-mt-string" aria-hidden="true" />
+      <Portrait view={view} />
       <Words view={view} meeting={meeting} scene={made?.scene ?? null} root={root} />
       <Hanging view={view} meeting={meeting} scene={made?.scene ?? null} calm={motionStilled()} />
       <PenField view={view} meeting={meeting} />

@@ -14,6 +14,8 @@ import { MeetingPage } from "../src/lumen/meeting/page/Meeting";
 import { engines, settings, smallDaemon } from "../src/lumen/meeting/testing/daemon";
 import type { Light } from "../src/lumen/meeting/types";
 import { useMain } from "../src/main/store";
+/** What stands in for a picture she drew: one of her forms, as it was tried out. */
+import drawn from "../../../docs/concepts/athenas/emirates/pictures/battoulah.webp?url";
 
 const asked = new URLSearchParams(location.search);
 const at = (asked.get("at") ?? "ears") as StepId;
@@ -26,7 +28,7 @@ const kept: Kept = {
   at,
   ...(far("engine") ? { name: "Tomas" } : {}),
   did: (["voice", "light", "form", "manner", "candour", "hear"] as const).filter((s) => ORDER.indexOf(s) < ORDER.indexOf(at)),
-  awake: far("pace"),
+  awake: far("draw"),
 };
 
 const letters = (asked.get("letters") ?? "standard") as TypeScale;
@@ -40,6 +42,9 @@ small.tryKey = (provider, key) =>
   tryKey(provider, key).finally(() => {
     small.key = { check: "works", kept: true };
   });
+small.drawn = { ...small.drawn, ms: 12_000 };
+const { draw } = small.drawing;
+Object.assign(small.drawing, { draw: async (signal: AbortSignal) => ({ ...(await draw(signal)), image: await (await fetch(drawn)).blob() }) });
 Object.assign(small.live_.ears, { state: "ready" });
 // the same calls the app's own page makes, answered here
 Object.assign(daemon, small, { settings: () => small.view });

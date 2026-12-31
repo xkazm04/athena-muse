@@ -41,6 +41,10 @@ export const ASKED: Table = {
     ask change: Can I stop it later? | Can I turn it off? | Can I change it later? | Can I undo this?
     back: Can I use something else? | Can I use another one?
   `,
+  draw: `
+    ask change: Can I change it later?
+    ask why: Why? | Why do you need this?
+  `,
   hear: `
     ask listen: Do you listen all the time? | Is there a wake word? | Do you wake up by yourself?
     ask theirs: What is OpenAI doing with my voice?

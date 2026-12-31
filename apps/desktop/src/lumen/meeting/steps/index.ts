@@ -3,6 +3,7 @@
 import type { Meet } from "../talk/meet";
 import type { Steps } from "../talk/walk";
 import { candour } from "./candour";
+import { draw } from "./draw";
 import { ears } from "./ears";
 import { engine } from "./engine";
 import { form } from "./form";
@@ -21,6 +22,7 @@ export const steps = (m: Meet): Steps => ({
   name: name(m),
   engine: engine(m),
   sign: sign(m),
+  draw: draw(m),
   pace: pace(m),
   voice: voice(m),
   light: light(m),

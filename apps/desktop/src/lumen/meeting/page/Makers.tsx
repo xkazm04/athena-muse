@@ -5,7 +5,7 @@
 import { useRef, useState } from "react";
 import { t } from "../../locale/t";
 import type { Meeting } from "../talk";
-import type { Deck, Hanging, KeyView, MakerView } from "../view";
+import type { Deck, Hanging, HerselfView, KeyView, MakerView } from "../view";
 import { stateOf, touch } from "./Cards";
 import { Mark } from "./marks";
 import { dirFor, nth, useReady } from "./part";
@@ -110,20 +110,36 @@ function Maker({ maker, i, hanging, meeting }: { maker: MakerView; i: number; ha
   );
 }
 
+/** She draws herself, once: what is known of the price stands beside the button that asks for it. */
+function Herself({ its, meeting }: { its: HerselfView; meeting: Meeting | null }) {
+  const words = its.problem || its.says;
+  return (
+    <div className="lm-mt-makers__self">
+      <button type="button" className="lm-mt-go" data-card="self" disabled={!its.ready} aria-describedby="lm-mt-self-says" onClick={() => meeting?.deck({ do: "self" })}>
+        {its.does}
+      </button>
+      <p id="lm-mt-self-says" className={its.problem ? "lm-mt-problem" : "lm-mt-card__sub"} role="status" dir={dirFor(words)}>
+        {words}
+      </p>
+    </div>
+  );
+}
+
 export function Makers({ deck, hanging, meeting }: { deck: MakersDeck; hanging: Hanging; meeting: Meeting | null }) {
   return (
-    <div className="lm-mt-makers">
+    <div className="lm-mt-makers" data-wide={deck.herself !== undefined ? "" : undefined}>
       <div className="lm-mt-makers__row">
         {deck.makers.map((maker, i) => (
           <Maker key={maker.id} maker={maker} i={i} hanging={hanging} meeting={meeting} />
         ))}
       </div>
-      <div className="lm-mt-card lm-mt-makers__foot" style={nth(deck.makers.length)}>
+      <div className="lm-mt-card lm-mt-makers__foot" style={nth(deck.makers.length)} hidden={!deck.key && !deck.more.length && !deck.go}>
         {deck.key ? (
           <KeyField key={deck.key.maker} its={deck.key} down={hanging.at === "down"} meeting={meeting} />
         ) : (
           <>
-            <div className="lm-mt-makers__more" role="group" aria-label={t("meet.maker.more")}>
+            {deck.herself ? <Herself its={deck.herself} meeting={meeting} /> : null}
+            <div className="lm-mt-makers__more" role="group" aria-label={t("meet.maker.more")} hidden={!deck.more.length}>
               {deck.more.map((c) => (
                 <button
                   key={c.id}

@@ -4,6 +4,22 @@
 import type { Table } from "./asked";
 
 export const ARABIC: Table = {
+  draw: `
+    chatgpt: الأول | ChatGPT
+    leonardo: ليوناردو | Leonardo | الثاني
+    self: ارسمي نفسك | ارسمي صورتك
+    no: لا | لا شكرا
+    later: لاحقا
+    yes: نعم
+  `,
+  drawing: `
+    stop: توقفي | إيقاف
+  `,
+  drawn: `
+    again: مرة أخرى | صورة أخرى
+    on: جميل
+    yes: نعم
+  `,
   form: `
     all: الكل | أريني الكل | كلها
     ask: هل الزجاج بطيء؟ | هل يمكنني رؤية الحجر؟ | ما هذه؟
