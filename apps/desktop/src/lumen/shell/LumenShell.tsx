@@ -16,7 +16,8 @@ import { useKept } from "../avatar/now";
 import { useTried } from "../avatar/tried";
 import { worn } from "../avatar/worn";
 import { persistToSettings, setPrefsPersist, useLightBy } from "../prefs";
-import { ServiceLine } from "../service/ServiceLine";
+import { Notices } from "../notices/Notices";
+import { Telling } from "../notices/Telling";
 import "../stages";
 import { wornBy } from "../theme/character";
 import { LumenContext, type LumenFrame } from "./api";
@@ -404,7 +405,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           onBlueprintKey={pressBlueprint}
         />
         <Waiting key={`waiting:${locale}`} />
-        <ServiceLine />
+        <Telling />
+        <Notices />
         <main ref={stageRef} key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined} data-own={paged ? "" : undefined} data-entrance={whoBringsIn(owner, at)}>
           {whole ? null : <Head stepper={stepper} fallback={fallback} look={project ? <ProjectChips project={project} /> : null} />}
           <div className="lm-stage__body">

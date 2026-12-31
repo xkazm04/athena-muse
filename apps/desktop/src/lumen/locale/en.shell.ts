@@ -25,7 +25,6 @@ export const shell = {
   "chip.simulated.title": "Her replies come from a scripted engine, not from a model. In a sample world everything else is made up too.",
   "update.out": "Athena {version} is out",
   "update.open": "Open its page in your browser",
-  "update.away": "Put the notice of version {version} away",
   "chip.blueprint": "Blueprint",
   "chip.blueprint.title": "Show how each panel was put together",
   "chip.blueprint.key": "Show the whole blueprint (B)",

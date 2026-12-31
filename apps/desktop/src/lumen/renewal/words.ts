@@ -5,12 +5,10 @@ import { clockOf } from "../locale/format";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 
-/** While she waits, with the time by which she starts again when there is one: the whole sentence, or (`short`) what a bar
- *  with less room says of it. */
-export const readyWords = (v: RenewalView, short = false): string => {
+/** While she waits, with the time by which she starts again when there is one. */
+export const readyWords = (v: RenewalView): string => {
   const time = v.until ? clockOf(v.until) : "";
-  const key = short ? "renewal.ready.short" : "renewal.ready";
-  return time ? t(`${key}.until`, { time }) : t(key);
+  return time ? t("renewal.ready.until", { time }) : t("renewal.ready");
 };
 
 const FEW = { trying: ["renewal.says.trying", "renewal.says.trying.some"], failed: ["renewal.says.failed", "renewal.says.failed.some"] } as const;

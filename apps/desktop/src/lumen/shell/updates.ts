@@ -1,19 +1,23 @@
-// Whether a newer Athena is out (ADR 0184): what the daemon knows of it, read once for the bar's line and for
+// Whether a newer Athena is out (ADR 0184): what the daemon knows of it, read once for its notice and for
 // Settings, and again when the window's event stream says it moved. The window asks nobody itself. The version whose
-// line was put away is kept on this computer, so the next one is told again.
+// notice was put away is kept on this computer, so the next one is told again.
 
+import { useEffect } from "react";
 import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { UpdateView } from "../../lib/contract";
 import { localKey } from "../../lib/local";
 import { createMirror } from "../../lib/mirror";
+import { openExternal } from "../../lib/windows";
 import { useMain } from "../../main/store";
+import { t } from "../locale/t";
+import { useNotice } from "../notices/store";
 import { reasonOf, type Read } from "../settings/reads";
 
 const AWAY_KEY = "athena.lumen.update.away";
 
 export interface Updates extends Read<UpdateView> {
-  /** The version whose line was put away. */
+  /** The version whose notice was put away. */
   away: string | null;
 }
 
@@ -55,6 +59,28 @@ export function putAway(version: string): void {
   } catch {
     // put away until the window closes
   }
+}
+
+/** A newer Athena is out: one press opens the release's page in the person's browser, and dismissed it is not told again
+ *  for that version. */
+export function useUpdateNotice(): void {
+  const found = useUpdates((s) => s.value);
+  const away = useUpdates((s) => s.away);
+  useEffect(followUpdates, []);
+  const { latest, url } = found ?? {};
+  useNotice(
+    found?.state === "newer" && latest && url && latest !== away
+      ? {
+          id: "update",
+          about: latest,
+          kind: "news",
+          urgency: "soon",
+          words: () => t("update.out", { version: latest }),
+          acts: [{ label: () => t("update.open"), run: () => openExternal(url), then: "rests" }],
+          whenGone: (why) => why === "dismissed" && putAway(latest),
+        }
+      : null,
+  );
 }
 
 export function resetUpdates(): void {

@@ -90,7 +90,7 @@ A person can forget about a project's page and still not miss what stands on it.
 - **After weeks away** today's things stand first, then one: "60 things have passed their day, in 5 projects. Shall we
   go through them together?" They come one after the other, the latest first, each with its answers and "Next one".
   What lies behind for more than 28 days is left to its page.
-- **The corner over the page says the same** ([Due](page-of-her-own.md)), by the same rule (`called.things`).
+- **"Due" over the page says the same** ([Due](page-of-her-own.md)), by the same rule (`called.things`).
 
 Read over the 105 kept sets of the study on their own day and 1, 7 and 21 days later, without anything being done
 (420 days, by `own/calls.py`, 29 December 2026): on 250 Home says nothing of the project; on the other 170 it has 225

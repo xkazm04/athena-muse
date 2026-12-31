@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { AppEvent, Fill, OwnSet, PageAtWork, PageFinding, PageRun, PageVersion, PageView } from "../../lib/contract";
 import { setLocale } from "../locale/t";
+import { Notices } from "../notices/Notices";
+import { resetNotices, useNotices } from "../notices/store";
 import type { CheckingProps } from "./frame/checks/Checking";
 import { Making } from "./Making";
 import { Page } from "./Page";
@@ -52,6 +54,7 @@ const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeA
 beforeEach(() => {
   setLocale("en");
   localStorage.clear();
+  resetNotices();
   Object.assign(trial, { now: null });
   Object.assign(inside, { busy: false, opened: 0 });
   vi.useFakeTimers({ now: new Date("2027-01-11T10:00:00Z") });
@@ -199,20 +202,30 @@ describe("the line over it", () => {
     await pass(10);
     expect(screen.getAllByRole("button", { name: "Go on" })).toHaveLength(1);
   });
-  it("takes no room from a page of hers: one word in the corner, which unfolds for a while and by a press", async () => {
-    render(page({ ...plain, version, run: run({ step: "trying" }) }));
+  it("takes no room from a page of hers: it is a notice, which waits in the bar after a while", async () => {
+    const told = () => document.querySelector(".lm-notices .lm-nt__words")?.textContent ?? "";
+    const over = () => <>{page({ ...plain, version, run: run({ step: "trying" }) })}<Notices /></>;
+    const { rerender } = render(over());
     await pass(10);
-    const word = screen.getByRole("button", { name: "At work" });
-    expect(word.getAttribute("aria-expanded")).toBe("true");
-    expect(word.closest(".lm-own__more")).not.toBeNull();
+    expect(told()).toMatch(/still going through it/);
+    expect(document.querySelector(".lm-making")).toBeNull();
     await pass(15_000);
-    expect(word.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(word);
-    expect(screen.getByText(/still going through it/)).toBeTruthy();
-    cleanup();
-    render(page({ ...plain, version, run: run({ step: "trying" }) }));
+    expect(told()).toBe("");
+    expect(useNotices.getState().rows).toHaveLength(1);
+    // the same work goes on: its next step is no news
+    rerender(<>{page({ ...plain, version, run: run({ step: "mending" }) })}<Notices /></>);
     await pass(10);
-    expect(screen.getByRole("button", { name: "At work" }).getAttribute("aria-expanded")).toBe("false"); // it was said once
+    expect(told()).toBe("");
+    rerender(<>{page({ ...plain, version, run: run({ step: "done" }) })}<Notices /></>);
+    await pass(10);
+    expect(told()).toMatch(/found nothing to put right/);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    cleanup();
+    expect(useNotices.getState().rows).toHaveLength(0);
+    render(over());
+    await pass(10);
+    expect(told()).toBe(""); // it was said once
+    expect(useNotices.getState().rows).toHaveLength(1);
   });
   it("tells at most three things, what matters most first, and never calls checked what nobody tried", () => {
     const no = (check: string): PageFinding => ({ check, ok: "no" }), open = (check: string): PageFinding => ({ check, ok: "not_tried" });

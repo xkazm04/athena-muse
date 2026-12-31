@@ -35,44 +35,18 @@
   line-height: 1.45;
 }
 
-/* what Athena is doing takes the place of "Versions" and holds the way there */
-[data-lumen] .lm-making-over[data-step] ~ [data-versions] {
-  display: none;
+/* what is due, under its word in the corner; large words of the page would shine through */
+[data-lumen] .lm-own__due > .lm-pop {
+  inset-block-start: calc(100% + 2px);
+  inline-size: min(calc(400px + 26 * var(--fs-grow)), calc(100vw - 2 * var(--lm-gutter)));
+  max-inline-size: none;
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
 }
 
-/* over a page of hers it takes no room: one word in the corner, and what it says under that */
-[data-lumen] .lm-making-over > div {
-  position: absolute;
-  inset-block-start: calc(100% - 8px);
-  inset-inline-end: 0;
-  z-index: var(--lm-z-pop);
-  inline-size: min(400px, calc(100vw - 2 * var(--lm-gutter)));
-}
-
-[data-lumen] .lm-making-over > div[hidden] {
-  display: none;
-}
-
-[data-lumen] .lm-making-over .lm-making {
-  justify-content: start;
-  padding: 12px 16px;
-  border: 1px solid var(--lm-line3);
-  border-radius: var(--lm-r-sm);
-  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2); /* large words of a page would shine through */
-  box-shadow: var(--lm-shadow-pop);
-  color: var(--lm-ink);
-  white-space: normal;
-}
-
-/* what is due, in the same place */
 [data-lumen] .lm-nears {
   display: grid;
   margin: 0;
-  padding: 8px 6px;
-  border: 1px solid var(--lm-line3);
-  border-radius: var(--lm-r-sm);
-  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
-  box-shadow: var(--lm-shadow-pop);
+  padding: 0;
   font-size: var(--lm-fs-ui);
   line-height: 1.4;
   list-style: none;
@@ -254,7 +228,7 @@
   inset-inline: auto var(--lm-gutter);
 }
 
-[data-lumen] :is(.lm-own__name, .lm-own__more, .lm-making-over) > button {
+[data-lumen] :is(.lm-own__name, .lm-own__more, .lm-own__due) > button {
   overflow: hidden;
   padding: 8px 0;
   border: 0;
@@ -267,17 +241,17 @@
   cursor: pointer;
 }
 
-[data-lumen] :is(.lm-own__name, .lm-own__more, .lm-making-over) > button:hover {
+[data-lumen] :is(.lm-own__name, .lm-own__more, .lm-own__due) > button:hover {
   color: var(--lm-ink);
 }
 
 /* On a ground that is the project's own the window's words stand in its full ink: the quieter one is made for the window's
    ground, and falls to 3.4 to 1 on the darkest a day may have (theme.py). A press is told by the line under it */
-[data-lumen] .lm-own[data-worn] :is(.lm-own__name, .lm-own__more, .lm-making-over) > button {
+[data-lumen] .lm-own[data-worn] :is(.lm-own__name, .lm-own__more, .lm-own__due) > button {
   color: var(--lm-ink);
 }
 
-[data-lumen] .lm-own[data-worn] :is(.lm-own__name, .lm-own__more, .lm-making-over) > button:hover {
+[data-lumen] .lm-own[data-worn] :is(.lm-own__name, .lm-own__more, .lm-own__due) > button:hover {
   text-decoration: underline;
   text-underline-offset: 5px;
 }

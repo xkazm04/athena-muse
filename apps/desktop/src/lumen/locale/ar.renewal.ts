@@ -56,9 +56,6 @@ export const renewal = {
 
   "renewal.ready": "نسخة أحدث من Athena جاهزة. ستبدأ من جديد عندما ينتهي هذا العمل، ثم تواصله.",
   "renewal.ready.until": "نسخة أحدث من Athena جاهزة. ستبدأ من جديد عندما ينتهي هذا العمل، أو في {time}، ثم تواصله.",
-  "renewal.ready.short": "نسخة أحدث من Athena جاهزة",
-  "renewal.ready.short.until": "تبدأ نسخة أحدث من Athena قبل {time}",
   "renewal.done": "جدّدت Athena نفسها",
   "renewal.open": "افتحه في الإعدادات",
-  "renewal.away": "أخفِ هذا السطر",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

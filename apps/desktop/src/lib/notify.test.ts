@@ -155,10 +155,10 @@ describe("the usage notifier", () => {
     expect(plugin.sendNotification).not.toHaveBeenCalled();
   });
 
-  it("shows with focus too, since it is told once and no window shows it", async () => {
+  it("is not told with focus: the window tells it itself", async () => {
     focus = true;
     await notifyUsage(told);
-    expect(plugin.sendNotification).toHaveBeenCalledTimes(1);
+    expect(plugin.sendNotification).not.toHaveBeenCalled();
   });
 
   it("does nothing outside the app", async () => {

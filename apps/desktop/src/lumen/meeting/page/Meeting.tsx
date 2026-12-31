@@ -9,6 +9,7 @@ import { standOf } from "../../athenas/known";
 import { applyLocale, getLocale, setLocale, t } from "../../locale/t";
 import { resolvePrefs, useLocalPrefs } from "../../prefs";
 import { firstPicture } from "../../service/first";
+import { Notices } from "../../notices/Notices";
 import { Waiting } from "../../settings/devices/Waiting";
 import { engineInForce } from "../../setup/daemon";
 import { WindowControls } from "../../shell/WindowControls";
@@ -220,6 +221,7 @@ export function MeetingPage() {
       <Foot view={view} meeting={meeting} live={made?.live ?? null} field={field} />
       <Hint view={view} />
       <Waiting />
+      <Notices alone />
       <WindowControls />
     </main>
   );
