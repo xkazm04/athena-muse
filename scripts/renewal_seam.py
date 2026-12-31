@@ -419,7 +419,6 @@ def main() -> int:
         seam.make()
         seam.open()
         seam.up(seam.head)
-        seam.agree()
         for name in opts.only.split(","):
             WALKS[name](seam)
     except (TimeoutError, OSError, ValueError, KeyError, IndexError, RuntimeError) as wrong:
