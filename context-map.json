@@ -2289,6 +2289,7 @@
         "src/athena/vitals/room.py",
         "src/athena/codes/vitals.py",
         "scripts/load_report.py",
+        "scripts/several_try.py",
         "src/athena/vitals/probe.py",
         "src/athena/vitals/sampler.py",
         "src/athena/vitals/service.py",

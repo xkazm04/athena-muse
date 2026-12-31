@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -141,11 +140,11 @@ def view(daemon: Daemon, hours: int) -> LoadView:
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
-    async def load(request: Request) -> Response:
+    def load(request: Request) -> Response:
         asked = request.query_params.get("hours", str(HOURS))
         if not asked.isascii() or not asked.isdigit() or not 1 <= int(asked) <= HOURS_MAX:
             raise ApiError("bad_request", f"hours is a whole number from 1 to {HOURS_MAX}")
-        return JSONResponse(await run_in_threadpool(view, daemon, int(asked)))
+        return JSONResponse(view(daemon, int(asked)))
 
     own = daemon.room.service.routes() if daemon.room.service is not None else []
     return [Route(ROUTES["load"], load, methods=["GET"]), *own]
