@@ -12,7 +12,7 @@ import { Score } from "./Score";
 import { shapeOf } from "./waves";
 
 /** What a card tells the conversation about the hand. By keyboard it counts only while somebody goes by keys. */
-const touch = (meeting: Meeting | null, id: string) => ({
+export const touch = (meeting: Meeting | null, id: string) => ({
   onPointerEnter: () => meeting?.over(id),
   onPointerLeave: () => meeting?.over(null),
   onFocus: () => meeting?.view.getState().keys && meeting.over(id, true),
@@ -20,7 +20,7 @@ const touch = (meeting: Meeting | null, id: string) => ({
 });
 
 /** Its state on the page, as the stylesheet reads it. */
-const stateOf = (hanging: Hanging, id: string) => ({
+export const stateOf = (hanging: Hanging, id: string) => ({
   "data-card": id,
   "data-took": hanging.took === id ? "" : undefined,
   "data-near": hanging.near === id ? "" : undefined,

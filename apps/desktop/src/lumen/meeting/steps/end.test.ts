@@ -151,7 +151,7 @@ describe("a meeting without the first message", () => {
   async function asleep(how: How = {}): Promise<Room> {
     const room = await begun(at("engine", { ...how, kept: { awake: false, did: [], ...how.kept } }));
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.hangs("paper");
     room.meeting.deck({ do: "other" });
     await room.asked("pace");

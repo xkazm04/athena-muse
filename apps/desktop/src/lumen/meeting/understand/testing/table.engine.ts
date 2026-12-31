@@ -9,6 +9,7 @@ export const ENGINE: Table = {
     chatgpt 0.7: wait, the second one | I have ChatGPT Plus | claude... no wait... chatgpt | chatgpt, I already pay for it | chatgpt because I have a subscription
     claude: claude of course | no, claude | hello, I'd like claude please | Claude | it's claude then
     claude 0.7: first claude, later chatgpt | claude now, chatgpt later | claude today, maybe chatgpt tomorrow | I'll take claude, it's free | I don't care, claude
+    muse: muse | Meta's one | muse, please | use muse code
     key: I have a key | a key from openai | an anthropic key | openai key | no, a key
     local: run it locally | my computer | the private one | run it on this computer | the one on this computer
     local 0.7: this computer, because it's private | this computer because nothing leaves it
@@ -117,34 +118,6 @@ export const ENGINE: Table = {
     repeat: this computer | ollama | ollama is not running
     wait: it's downloading
     said: there's no ollama here
-  `,
-  whoseKey: `
-    anthropic: anthropic | claude | from anthropic | the first | the first one | it's a claude key | it's from anthropic
-    openai: openai | chatgpt | the second | it's from openai | the one I use for chatgpt | the one from openai
-    no: neither
-    back: I don't have one | I don't have a key | another one | another engine | I don't have any
-    later: I don't know
-    repeat: both
-    ask claude: what is anthropic?
-    ask key: how do I get one? | where do I find it? | what is a key?
-    ask which: which one is better?
-    said: mine | it's mine | my own | google
-  `,
-  keyWaits: `
-    chatgpt: chatgpt
-    claude: claude | no key, just claude | then claude
-    local: this computer
-    keep: keep it
-    no: no | I don't have a key | no key | I have no key
-    yes: yes | okay
-    back: back | another one | something else
-    later: later
-    repeat: a key | it's a claude key | the key is from claude | my key is on this computer | I have the key on this computer | it's from claude | from openai
-    skip: next
-    wait: not yet | let me find it
-    ask key: where do I find it? | what is a key? | how do I get a key? | what do I do? | I lost my key
-    said: done | ready | use the one that's there | use claude without a key | I pasted it | I'll paste it | paste | it's in my clipboard
-    nothing: the first one
   `,
   cap: `
     1: one dollar

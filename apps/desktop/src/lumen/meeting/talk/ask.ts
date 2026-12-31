@@ -62,10 +62,11 @@ export function createAsks(m: Meet): Asks {
     hang: (now) => m.view.setState({ hanging: now as Hanging | null }),
     cards(deck) {
       if (deck.kind === "cards") return deck.cards.map((c) => c.id);
+      if (deck.kind === "makers") return [...deck.makers, ...deck.more].map((c) => c.id);
       if (deck.kind === "voices") return deck.voices.map((v) => v.id);
       return deck.kind === "seats" ? deck.forms.map((f) => f.id) : [];
     },
-    closed: (deck, id) => deck.kind === "cards" && !!deck.cards.find((c) => c.id === id)?.closed,
+    closed: (deck, id) => (deck.kind === "cards" ? deck.cards : deck.kind === "makers" ? [...deck.makers, ...deck.more] : []).some((c) => c.id === id && c.closed),
     numbered: (deck) => deck.kind !== "cards" || !!deck.keys,
     // under the row of her forms it bends by itself, seat by seat
     bends: (deck) => deck?.kind === "seats",

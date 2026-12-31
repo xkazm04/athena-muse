@@ -253,7 +253,7 @@ describe("a question to her", () => {
   it("is answered at the paper, too, with the two ways to sign", async () => {
     const room = await begun({ kept: { ...known, at: "engine" } });
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.hangs("paper");
     await room.type("how do I sign?");
     expect(last(room)).toBe("s.how");
@@ -432,7 +432,7 @@ describe("a long silence", () => {
   it("is only given time where neither can be offered: they sign in somewhere else meanwhile", async () => {
     const room = await begun({ kept: { ...known, at: "engine" }, daemon: { view: settings(engines({ claude_code: { sign_in: "signed_out" } })) } });
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.until(() => room.said.at(-1) === "e.signin", "the way in");
     await room.pass(40_000);
     expect(["g.idle", "g.wait"].filter((x) => room.said.includes(x))).toEqual(["g.wait"]);

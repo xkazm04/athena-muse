@@ -23,7 +23,10 @@ export function atHome(languages: readonly string[], zone: string): boolean {
 }
 
 export function createPage(root: HTMLElement, input: () => HTMLInputElement | null): Page {
-  const cards = () => [...root.querySelectorAll<HTMLElement>('.lm-mt-deck[data-hang="down"] [data-card]')].filter((c) => c.tabIndex >= 0 || c.closest(".lm-seats"));
+  const cards = () => [...root.querySelectorAll<HTMLElement>('.lm-mt-deck[data-hang="down"] [data-card]')]
+      // a maker's card is no button itself: what it does is
+      .map((c) => (c.matches(".lm-mt-maker") ? (c.querySelector<HTMLElement>(":is(button, input):enabled") ?? c) : c))
+      .filter((c) => c.tabIndex >= 0 || c.closest(".lm-seats"));
   return {
     size: () => ({ w: root.clientWidth || innerWidth, h: root.clientHeight || innerHeight }),
     box(card) {

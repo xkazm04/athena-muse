@@ -8,6 +8,7 @@ import type {
   EngineId,
   EngineModels,
   KeyProvider,
+  KeyTried,
   LivePart,
   TrialView,
   LiveStatus,
@@ -24,13 +25,13 @@ import type { MessageKey } from "../../locale/t";
 import type { Kept, StepId } from "../kept";
 import type { Asked, Choice, Meaning } from "../understand";
 import type { Box, LabelId, Light, Live, Scene, Sound, VoiceId } from "../types";
-import type { Deck, Invite, Note, ViewStore } from "../view";
+import type { Deck, Invite, MakerId, Note, ViewStore } from "../view";
 import type { Asks } from "./ask";
 import type { Cast } from "./cast";
 import type { Ears } from "./ears";
 import type { First } from "./first";
 import type { Hearing } from "./hear";
-import type { EnginePick, Her, HearPick } from "./her";
+import type { EnginePick, Her, HearPick, MakerPick } from "./her";
 import type { Lights } from "./lights";
 import type { Mind } from "./mind";
 import type { Places } from "./places";
@@ -63,7 +64,11 @@ export interface Daemon {
   models(engine: EngineId): Promise<EngineModels | null>;
   /** `insist`: also where a project would like to look at it first. */
   choose(engine: EngineId, how: { model: string; insist: boolean }): Promise<void>;
-  saveKey(provider: KeyProvider, key: string): Promise<void>;
+  /** Opens the program's own sign-in in a window of its own. False when it did not open. */
+  signIn(engine: EngineId): Promise<boolean>;
+  /** A key is tried at its maker, and kept when it works there. One that nobody could try is held, and kept by `keepKey`. */
+  tryKey(provider: KeyProvider, key: string): Promise<KeyTried>;
+  keepKey(held: string): Promise<KeyTried>;
   /** An invitation to the free trial. `ask` opens its page in the browser and listens for it, until `unask`; `code` takes
    *  the one the page shows. With `left_usd` it was taken. */
   readonly trial: { read(): Promise<TrialView>; ask(): Promise<TrialView>; unask(): Promise<TrialView>; code(code: string): Promise<TrialView> };
@@ -150,9 +155,17 @@ export type DeckAct =
   /** Look again whether the engine can think now; take another one, or do not send it. */
   | { do: "check" }
   | { do: "other" }
+  /** The way beside a maker's button: the field for its key, open or shut. */
+  | { do: "beside"; maker: MakerId }
   /** A key was typed, whole. It is handed on and forgotten here. */
   | { do: "save"; key: string }
-  /** An invitation: open its page in the browser, or take the code that was typed. */
+  /** Nobody could try it, and it is kept all the same. */
+  | { do: "anyway" }
+  /** No key now. */
+  | { do: "shut" }
+  /** On, with what is connected. */
+  | { do: "on" }
+  /** An invitation: open its page in the browser, or take the code that was typed. A program: open its sign-in. */
   | { do: "open" }
   | { do: "code"; code: string };
 
@@ -252,6 +265,8 @@ export interface Meet {
   keep(patch: Partial<Kept>): void;
   /** The engine she thinks with, as chosen here or found in force; null while there is none. */
   engine: EngineId | null;
+  /** What was connected here for each maker. `engine` is the one that comes first among them. */
+  readonly minds: Partial<Record<MakerPick, EngineId>>;
   /** The model that was named with it, "" for the engine's own: what the card says is what answers. */
   model: string;
   /** The voice of this meeting. */

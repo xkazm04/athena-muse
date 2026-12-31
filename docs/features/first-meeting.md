@@ -17,8 +17,12 @@ across it, above it her, below it the person. The window's first picture is that
 - **The cards speak the language of the line.** On each stands the line in small: what she does is above it, in her colour,
   and what the person does is below it, in theirs. Speaking is a wave, writing is dashes, and what nobody has decided is a
   dashed line.
-- **One question at a time.** May she listen, a name, then what she thinks with: a plan, a key, a model on
-  this computer, or, where there is a service for it, [an invitation](trial.md). After the first
+- **What she thinks with hangs there as the makers' cards**: Claude, ChatGPT and Muse with their own marks. One button on each
+  does what it needs: use the plan that is signed in, open that program's own sign-in, or say how it gets here. Beside it is a
+  key, masked and tried at its maker at once ([keys](keys.md)); a refused one says so and is not kept. Several can be
+  connected, one is the default, and "Go on" leads to the signature. Named aloud or typed, a maker is connected and taken in one
+  step. A model on this computer and, where there is a service for it, [an invitation](trial.md) stand quieter below.
+- **One question at a time.** May she listen, a name, then what she thinks with. After the first
   message come six short ones: her voice (five, by ear), her light (night, dusk, day, or by the clock), her form (ten,
   all at once, by eye), how she puts things (a point between plain and kind, short and full, heard as an example that
   changes with it), what she does when she thinks they are wrong, and how the two talk from tomorrow. A
@@ -86,7 +90,7 @@ question that is gone is dropped when it is read.
 | A question for her mind | To the same engine: the words, the name they gave, and an account of the meeting so far. |
 | Her engine's answers | They stand in the window while the meeting lasts, and are not kept. |
 | An invitation | Taken on a page in the browser, or by a code. The pass that comes rests sealed on this computer. What is said on it goes through our service to Anthropic; the paper says so ([the free trial](trial.md)). |
-| A key | Into the daemon's own store on this computer. It is never shown again, and goes to its company only. |
+| A key | To its company, to be tried, and then into the daemon's own store on this computer. It is never shown again. |
 | Her recorded voice, her ears | Files on this computer. Her ears (88 MB) and her quick voice (99 MB) are downloaded only after a yes to a card that names the size of both. Settings, How she is with you, **Downloaded voice files** deletes them after asking once more; the next welcome then asks before it downloads them again. |
 
 ## How it works
@@ -111,7 +115,8 @@ question that is gone is dropped when it is read.
 `main/firstRun.ts` decides when it opens. `service/first.ts` draws the first picture from what the window remembers of the
 light, before the daemon has answered.
 
-The daemon side: `POST /engines/{id}/probe` takes the words that are signed (`text`), `POST /meeting/ask` answers a question,
+The daemon side: `POST /engines/{id}/probe` takes the words that are signed (`text`), `POST /engines/{id}/sign_in` opens the
+own sign-in of Claude Code or Codex in a window of its own, `POST /meeting/ask` answers a question,
 `/voice/live` keeps the files a window hears with, `/settings/person` keeps the name, `/settings/look` the form and the
 clock. Its
 sentences come as codes, so the meeting is whole in Arabic.
@@ -123,6 +128,8 @@ python scripts/meeting_voice.py status      # which lines have to be recorded ag
 python scripts/meeting_voice.py make        # records them in five voices (needs the voice model, see the script)
 python scripts/meeting_voice.py check       # a recogniser listens to every clip
 ```
+
+A few new lines wait for a recorder and are said by her quick voice until then: `UNRECORDED` in `meeting/recorded.test.ts`.
 
 A change that should not be seen is held against pictures: `node scripts/meeting_same.mjs keep <folder>` before it and
 `compare <folder>` after it take every step by night, dusk and day at 1440x900 and 1280x720, and 1280x720 once in Arabic, with

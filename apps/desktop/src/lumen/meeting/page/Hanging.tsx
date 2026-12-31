@@ -6,7 +6,8 @@ import type { Hanging as Hung } from "../view";
 import type { Meeting } from "../talk";
 import { Cards, Voices } from "./Cards";
 import { Manner } from "./Manner";
-import { InviteIn, KeyIn, Ready } from "./Needs";
+import { Makers } from "./Makers";
+import { InviteIn, Ready } from "./Needs";
 import { Paper } from "./Paper";
 import { type Part, useView } from "./part";
 import { Row } from "./Row";
@@ -18,7 +19,7 @@ interface Around {
   calm: boolean;
 }
 
-function Inside({ hanging, down, meeting, scene, light, calm }: Around & { hanging: Hung; down: boolean }) {
+function Inside({ hanging, meeting, scene, light, calm }: Around & { hanging: Hung }) {
   const { deck } = hanging;
   switch (deck.kind) {
     case "cards":
@@ -33,8 +34,8 @@ function Inside({ hanging, down, meeting, scene, light, calm }: Around & { hangi
       return <Paper deck={deck} meeting={meeting} />;
     case "ready":
       return <Ready deck={deck} meeting={meeting} />;
-    case "key":
-      return <KeyIn deck={deck} down={down} meeting={meeting} />;
+    case "makers":
+      return <Makers deck={deck} hanging={hanging} meeting={meeting} />;
     case "invite":
       return <InviteIn deck={deck} meeting={meeting} />;
   }
@@ -58,7 +59,7 @@ function One({ hanging, ...around }: Around & { hanging: Hung }) {
       data-named={hanging.near !== null ? "" : undefined}
       data-stirred={hanging.stirred ? "" : undefined}
     >
-      <Inside hanging={hanging} down={at === "down"} {...around} />
+      <Inside hanging={hanging} {...around} />
     </div>
   );
 }

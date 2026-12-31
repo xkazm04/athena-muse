@@ -5,6 +5,8 @@ import type {
   CandidateProbe,
   EngineId,
   EngineOption,
+  KeyProvider,
+  KeyTried,
   LiveStatus,
   MeetingAnswer,
   SettingsView,
@@ -31,6 +33,8 @@ const option = (id: EngineId, over: Partial<EngineOption>): EngineOption => ({
 export const engines = (over: Partial<Record<EngineId, Partial<EngineOption>>> = {}): EngineOption[] => [
   option("claude_code", { sign_in: "signed_in", ...over.claude_code }),
   option("codex", { readiness: "not_installed", provider: "OpenAI", reason: "Codex is not installed: run `npm install -g @openai/codex`.", ...over.codex }),
+  option("muse_code", { readiness: "not_installed", provider: "Meta", reason: "Muse Code is not installed: put `muse` on PATH.", ...over.muse_code }),
+  option("muse", { readiness: "no_key", provider: "Meta", billing: "own_key", auth: "api_key", reason: "No Meta key is kept.", ...over.muse }),
   option("claude_api", { readiness: "no_key", billing: "own_key", auth: "api_key", reason: "No Anthropic key is kept.", ...over.claude_api }),
   option("openai_api", { readiness: "no_key", provider: "OpenAI", billing: "own_key", auth: "api_key", reason: "No OpenAI key is kept.", ...over.openai_api }),
   option("local", { readiness: "ready", provider: "This computer", destination: "device", billing: "none", auth: "none", ...over.local }),
@@ -102,6 +106,8 @@ export interface SmallDaemon extends Daemon {
   answer: string;
   practising: boolean;
   spent: number | null;
+  /** What a maker says to the next key. */
+  key: Pick<KeyTried, "check" | "kept" | "why" | "held">;
   /** How the free trial stands. A service for it is there once `engines` has one. */
   trial_: TrialView;
   /** The browser came back with this. */
@@ -148,6 +154,10 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
     if (e.readiness !== "ready" && e.readiness !== "simulated") return e.reason ?? "Not here.";
     return e.sign_in === "signed_out" ? (e.sign_in_reason ?? "Signed out.") : null;
   };
+  const sealed = (provider: KeyProvider): void => {
+    const id: EngineId = provider === "anthropic" ? "claude_api" : provider === "openai" ? "openai_api" : "muse";
+    d.view = { ...d.view, engines: d.view.engines.map((e) => (e.id === id ? { ...e, readiness: "ready", reason: undefined } : e)) };
+  };
   const d: SmallDaemon = {
     view: settings(),
     calls: [],
@@ -158,6 +168,7 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
     answer: "Only what you give me.",
     practising: false,
     spent: null,
+    key: { check: "works", kept: true },
     trial_: NO_TRIAL,
     tellTrial(trial) {
       d.trial_ = { ...NO_TRIAL, ...trial };
@@ -196,10 +207,21 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
       await on("choose", { engine: id, ...(model ? { model } : {}), ...(insist ? { insist } : {}) });
       d.view = { ...d.view, engine: id, choice: id, source: "setting", ...(model ? { choice_model: model } : {}) };
     },
-    async saveKey(provider, key) {
-      await on("saveKey", { provider, letters: key.length });
-      const id: EngineId = provider === "anthropic" ? "claude_api" : "openai_api";
-      d.view = { ...d.view, engines: d.view.engines.map((e) => (e.id === id ? { ...e, readiness: "ready", reason: undefined } : e)) };
+    async signIn(id) {
+      await on("signIn", id);
+      return true;
+    },
+    async tryKey(provider, key) {
+      await on("tryKey", { provider, letters: key.length });
+      const tried = { provider, kind: "model" as const, ...d.key };
+      if (tried.kept) sealed(provider);
+      return tried;
+    },
+    async keepKey(held) {
+      await on("keepKey", held);
+      const { provider } = d.told<{ provider: KeyProvider }>("tryKey").at(-1)!;
+      sealed(provider);
+      return { provider, kind: "model", check: "unchecked", kept: true };
     },
     trial: {
       read: async () => d.trial_,

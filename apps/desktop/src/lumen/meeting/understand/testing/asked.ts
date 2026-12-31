@@ -54,8 +54,6 @@ function questions() {
     claudeWaits: waiting("claude", [there]),
     chatgptWaits: waiting("chatgpt", [there]),
     localWaits: waiting("local", [there]),
-    whoseKey: ask("engine", [card("anthropic", "meet.engine.key.anthropic"), card("openai", "meet.engine.key.openai")], { can: BACK }),
-    keyWaits: waiting("key", []),
     cap: ask("engine", [5, 10, 20, 50].map(amount), { suggested: "20", can: { ...MOST, later: false } }),
     /** The paper with her first message lies there, to be signed by hand. */
     paper: ask("sign", [], { can: BACK }),

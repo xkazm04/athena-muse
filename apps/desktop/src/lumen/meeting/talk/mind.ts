@@ -59,7 +59,7 @@ const NOBODY_BEATS = 8;
 /** The name of an engine on the page. */
 export function engineName(id: EngineId): string {
   const pick = enginePickOf(id);
-  if (id === "openai_api") return t("meet.engine.key.openai");
+  if (id === "openai_api") return t("settings.key.provider.openai");
   if (id === "claude_api") return t("meet.engine.claude");
   if (id === "scripted") return t("meet.engine.simulated.name");
   if (id === "athena_trial") return t("meet.engine.invite.name");

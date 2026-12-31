@@ -168,7 +168,7 @@ export async function meet(how: How = {}) {
     /** What hangs there: the ids of the cards, voices or forms. */
     get cards(): string[] {
       const { deck } = room;
-      return deck?.kind === "cards" ? deck.cards.map((c) => c.id) : deck?.kind === "voices" ? deck.voices.map((v) => v.id) : deck?.kind === "seats" ? deck.forms.map((f) => f.id) : [];
+      return deck?.kind === "cards" ? deck.cards.map((c) => c.id) : deck?.kind === "makers" ? [...deck.makers, ...deck.more].map((c) => c.id) : deck?.kind === "voices" ? deck.voices.map((v) => v.id) : deck?.kind === "seats" ? deck.forms.map((f) => f.id) : [];
     },
     /** The words on the page right now. */
     get words(): string {
@@ -199,6 +199,17 @@ export async function meet(how: How = {}) {
     },
     async press(card: string) {
       meeting.press(card);
+      await pass(STEP_MS);
+    },
+    /** What she thinks with is taken by hand: a maker is connected, and they go on with it. */
+    async mind(id: string) {
+      await room.asked("engine", id);
+      await room.press(id);
+      const its = () => (room.deck?.kind === "makers" ? room.deck.makers.find((c) => c.id === id) : undefined);
+      await until(() => !its() || its()!.on, `${id}, connected`);
+      // another one was the default until now
+      if (its() && !its()!.main) await room.press(id);
+      if (its()) meeting.deck({ do: "on" });
       await pass(STEP_MS);
     },
     /** A key goes down and up again after so long; `held`: in between it repeats, as a keyboard does. */

@@ -4,6 +4,7 @@
 
 import { counts, expected, type Meaning } from "../understand";
 import { before, type StepId } from "../kept";
+import { keyIn } from "../../shell/keys/shape";
 import type { Expected } from "../types";
 import { answerTo } from "./answers";
 import { plainly, writes } from "./her";
@@ -372,9 +373,9 @@ export function createHearing(m: Meet): Hearing {
       if (!text) return;
       // a key that was pasted into the conversation is a key and nothing else: it is not remembered, not
       // understood, and never goes to an engine
-      if (KEY.test(text)) {
+      if (KEY.test(text) || keyIn(text)) {
         const deck = m.view.getState().hanging?.deck;
-        if (deck?.kind === "key" && !deck.busy) m.asks.now?.on?.({ do: "save", key: KEY.exec(text)![0] });
+        if (deck?.kind === "makers") m.asks.now?.on?.({ do: "save", key: keyIn(text)?.key ?? KEY.exec(text)?.[0] ?? "" });
         return;
       }
       m.mind.stir();

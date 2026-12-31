@@ -11657,6 +11657,7 @@ export const ROUTES = {
   // engines and the global cap (ADR 0083)
   engine_candidate_probe: "/engines/{id}/probe",
   engine_models: "/engines/{id}/models",
+  engine_sign_in: "/engines/{id}/sign_in",
   spend: "/spend",
   spend_projects: "/spend/projects",
   // connected apps (ADR 0068)

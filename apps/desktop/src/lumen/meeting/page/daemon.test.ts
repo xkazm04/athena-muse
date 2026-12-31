@@ -49,13 +49,17 @@ describe("what is chosen in the meeting", () => {
     expect(useLocalPrefs.getState().session).toEqual({});
   });
 
-  it("asks which engines can think after a key was sealed, and keeps the key nowhere", async () => {
-    vi.mocked(api.saveKey).mockResolvedValue({ engine: "claude_api", model: "", key: "vault", simulated: false } as unknown as EngineStatus);
-    vi.mocked(api.settings).mockResolvedValue(settings());
-    await daemon.saveKey("anthropic", "not-a-real-key");
-    expect(api.saveKey).toHaveBeenCalledWith("not-a-real-key", "anthropic");
-    expect(api.settings).toHaveBeenCalledOnce();
+  it("hands a key on to be tried, and keeps it nowhere", async () => {
+    vi.mocked(api.tryKey).mockResolvedValue({ provider: "anthropic", kind: "model", check: "works", kept: true });
+    await daemon.tryKey("anthropic", "not-a-real-key");
+    expect(api.tryKey).toHaveBeenCalledWith({ provider: "anthropic", kind: "model" }, "not-a-real-key");
     expect(JSON.stringify(useMain.getState()) + JSON.stringify({ ...localStorage })).not.toContain("not-a-real-key");
+  });
+
+  it("opens the program's own sign-in, and says whether it did", async () => {
+    vi.mocked(api.signInEngine).mockResolvedValue({ started: true, command: "codex login" });
+    expect(await daemon.signIn("codex")).toBe(true);
+    expect(api.signInEngine).toHaveBeenCalledWith("codex");
   });
 });
 

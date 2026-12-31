@@ -5,6 +5,7 @@
 //   node scripts/meeting_same.mjs keep    <folder>        before a change
 //   node scripts/meeting_same.mjs compare <folder>        after it: exit 1 and the names when a point has moved
 //   ... --only night,1280x720,candour                     some of them: lights, sizes, steps, en or ar
+//   ... --letters largest                             the text size (standard, large, largest)
 //   ... --port 1530                                       the dev server's port; a free one when it is left out
 //   ... --out <folder>                                    where `compare` writes the pictures that differ
 
@@ -198,20 +199,25 @@ const STEPS = {
     await p.pass(900);
     await p.take("written");
   },
-  async wish(p) {
-    await p.begin();
-    await p.over(".lm-mt-card:nth-child(2)");
-    await p.pass(700);
-    await p.take("over");
-  },
   async engine(p) {
     await p.begin();
-    await p.click("[data-card='key']");
-    await p.pass(9000);
+    await p.click("[data-card='claude'] .lm-mt-go");
+    await p.pass(4000);
+    await p.take("one");
+    await p.click("[data-card='muse'] .lm-mt-link");
+    await p.pass(5000);
     await p.take("key");
-    await p.click("[data-card='anthropic'], [data-card]");
-    await p.pass(6000);
-    await p.take("typed-in");
+    // the first key is refused here, the second one works (apps/desktop/bench/meeting-same.tsx)
+    for (const said of ["refused", "two"]) {
+      await p.click("#lm-mt-key");
+      await p.type("not-a-key");
+      await p.key("Enter");
+      await p.pass(4000);
+      await p.take(said);
+    }
+    await p.click("[data-card='chatgpt'] .lm-mt-go");
+    await p.pass(4000);
+    await p.take("three");
   },
   async sign(p) {
     await p.begin();
@@ -386,7 +392,7 @@ function handsOn(page, take) {
 }
 
 async function main() {
-  const { values: v, positionals: [what, folder] } = parseArgs({ allowPositionals: true, options: { only: { type: "string" }, port: { type: "string" }, out: { type: "string" }, pages: { type: "string", default: "3" } } });
+  const { values: v, positionals: [what, folder] } = parseArgs({ allowPositionals: true, options: { only: { type: "string" }, port: { type: "string" }, out: { type: "string" }, letters: { type: "string", default: "standard" }, pages: { type: "string", default: "3" } } });
   if (!["keep", "compare"].includes(what) || !folder) throw new Error("keep <folder> or compare <folder>");
   const only = v.only?.split(",") ?? [];
   const some = (all) => (all.some((x) => only.includes(x)) ? all.filter((x) => only.includes(x)) : all);
@@ -414,7 +420,7 @@ async function main() {
     const one = async (job, again = 0) => {
       const { size, light, step, locale } = job;
       const changed = [];
-      const page = await open(browser, `http://localhost:${port}/bench/meeting-same.html?at=${step}&light=${light}&locale=${locale}`, size.split("x").map(Number)).catch((e) => e);
+      const page = await open(browser, `http://localhost:${port}/bench/meeting-same.html?at=${step}&light=${light}&locale=${locale}&letters=${v.letters}`, size.split("x").map(Number)).catch((e) => e);
       if (page instanceof Error) {
         if (again < AGAIN) return one(job, again + 1);
         wrong++;

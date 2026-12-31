@@ -16,7 +16,7 @@ const known: Partial<Kept> = { name: "Alex" };
 async function paper(how: How = {}): Promise<Room> {
   const room = await begun({ ...how, kept: { ...known, at: "engine", ...how.kept } });
   await room.asked("engine", "claude");
-  await room.press("claude");
+  await room.mind("claude");
   await room.hangs("paper");
   await room.until(() => room.deck?.kind === "paper" && !room.deck.busy, "the whole paper");
   await room.quiet();
@@ -29,7 +29,7 @@ async function empty(): Promise<{ room: Room; fill: () => Promise<void> }> {
   const room = await begun({ kept: { ...known, at: "engine" } });
   const { preview } = room.daemon;
   await room.asked("engine", "claude");
-  await room.press("claude");
+  await room.mind("claude");
   room.daemon.preview = async (...a) => {
     if (a[1] !== undefined) await slow;
     return preview(...a);
@@ -213,7 +213,7 @@ describe("the first message", () => {
     const room = await begun({ kept: { ...known, at: "engine" } });
     const { preview } = room.daemon;
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     room.daemon.preview = async (...a) => {
       if (a[1] !== undefined) await slow;
       return preview(...a);
@@ -268,7 +268,7 @@ describe("the first message", () => {
   it("is not signed by their name while it is still being unrolled", async () => {
     const room = await begun({ kept: { ...known, at: "engine" } });
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.until(() => room.view.hanging?.deck.kind === "paper" && room.view.hanging.at === "up", "the paper on its way");
     await room.type("Alex");
     expect(await signed(room)).toBe(false);
@@ -369,14 +369,11 @@ describe("a key", () => {
 
   it("goes to the vault from its own field, and nowhere else", async () => {
     const room = await begun({ kept: { ...known, at: "engine" }, daemon: { view: settings(engines({ claude_code: { readiness: "not_installed" } })) } });
-    await room.asked("engine", "key");
-    await room.press("key");
-    await room.asked("engine", "anthropic");
-    await room.press("anthropic");
-    await room.hangs("key");
+    await room.asked("engine", "claude");
+    room.meeting.deck({ do: "beside", maker: "claude" });
     room.meeting.deck({ do: "save", key: KEY });
-    await room.asked("engine", "20");
-    expect(room.daemon.told("saveKey")).toEqual([{ provider: "anthropic", letters: KEY.length }]);
+    await room.until(() => room.deck?.kind === "makers" && room.deck.go !== "", "Claude");
+    expect(room.daemon.told("tryKey")).toEqual([{ provider: "anthropic", letters: KEY.length }]);
     expect(JSON.stringify([room.meanings, room.writes, room.view])).not.toContain("sk-ant");
   });
 });

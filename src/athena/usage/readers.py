@@ -147,6 +147,11 @@ def claude_env(folder: Path | None) -> dict[str, str]:
     return account_env(_without_token(cli.child_env()), folder)
 
 
+def codex_env() -> dict[str, str]:
+    """Codex's environment, as its engine's runs get it."""
+    return _without_token(codex.codex_env())
+
+
 def _without_token(env: dict[str, str]) -> dict[str, str]:
     """Less the daemon's own token, which neither program has a use for."""
     return {k: v for k, v in env.items() if k.upper() != "ATHENA_TOKEN"}
@@ -388,7 +393,7 @@ def _converse(call: CliCall) -> CliResult:
 
 def read_codex(run: Runner, program: str, stop: threading.Event) -> Reading:
     try:
-        done = ask(run, codex_argv(program), _without_token(codex.codex_env()), stop, _question())
+        done = ask(run, codex_argv(program), codex_env(), stop, _question())
     except EngineError:
         raise ReadFailure("no_answer", CODEX_SILENT) from None
     return parse_codex(next((a for a in map(_answer, done.stdout) if a is not None), None))

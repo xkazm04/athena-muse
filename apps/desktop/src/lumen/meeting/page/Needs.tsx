@@ -1,14 +1,13 @@
 // What an engine still needs before it can think: a program or a sign-in that only the person can take care of,
-// or a key that is typed by hand. A key is handed on as it was typed and forgotten here; the page never sees
-// it again.
+// or an invitation.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { t } from "../../locale/t";
 import { CODE_LIKE } from "../../trial/words";
 import type { Meeting } from "../talk";
 import type { Deck } from "../view";
 import { Mark } from "./marks";
-import { dirFor, nth, useReady } from "./part";
+import { dirFor, nth } from "./part";
 
 const COPIED_MS = 1800;
 
@@ -68,7 +67,12 @@ export function Ready({ deck, meeting }: { deck: Extract<Deck, { kind: "ready" }
         </div>
       ) : null}
       <div className="lm-mt-does">
-        <button type="button" className="lm-mt-go" disabled={deck.checking || deck.found} onClick={() => meeting?.deck({ do: "check" })}>
+        {deck.signs ? (
+          <button type="button" className="lm-mt-go" disabled={deck.found} onClick={() => meeting?.deck({ do: "open" })}>
+            {t("meet.ready.open")}
+          </button>
+        ) : null}
+        <button type="button" className="lm-mt-go" data-plain={deck.signs ? "" : undefined} disabled={deck.checking || deck.found} onClick={() => meeting?.deck({ do: "check" })}>
           {t("meet.ready.check")}
         </button>
         <button type="button" className="lm-mt-go" data-plain="" onClick={() => meeting?.deck({ do: "other" })}>
@@ -137,79 +141,6 @@ export function InviteIn({ deck, meeting }: { deck: Extract<Deck, { kind: "invit
         <button type="button" className="lm-mt-go" data-plain="" onClick={() => meeting?.deck({ do: "other" })}>
           {t("meet.ready.other")}
         </button>
-      </div>
-    </form>
-  );
-}
-
-const PROVIDER = { anthropic: "meet.engine.key.anthropic", openai: "meet.engine.key.openai" } as const;
-
-export function KeyIn({ deck, down, meeting }: { deck: Extract<Deck, { kind: "key" }>; down: boolean; meeting: Meeting | null }) {
-  const field = useRef<HTMLInputElement>(null);
-  // and ready again when one was refused
-  useReady(field, down && !deck.kept && !deck.busy);
-  const [some, setSome] = useState(false);
-  const provider = t(PROVIDER[deck.provider]);
-  const save = () => {
-    const key = field.current?.value.trim() ?? "";
-    if (!key || deck.busy) return;
-    // it leaves the page at the moment it is handed on, whatever becomes of it
-    field.current!.value = "";
-    setSome(false);
-    meeting?.deck({ do: "save", key });
-  };
-  return (
-    <form
-      className="lm-mt-card lm-mt-need"
-      data-need="key"
-      style={nth(0)}
-      autoComplete="off"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save();
-      }}
-    >
-      <header className="lm-mt-need__head">
-        <span className="lm-mt-card__mark">
-          <Mark id="key" />
-        </span>
-        <h2 className="lm-mt-card__title">
-          <label htmlFor="lm-mt-key">{deck.kept ? t("meet.key.other") : t("meet.key.label", { provider })}</label>
-        </h2>
-        {deck.kept ? <p className="lm-mt-need__state">{t("meet.key.kept")}</p> : null}
-      </header>
-      <input
-        ref={field}
-        id="lm-mt-key"
-        type="password"
-        className="lm-mt-need__key"
-        dir="ltr"
-        autoComplete="off"
-        spellCheck={false}
-        disabled={deck.busy}
-        aria-describedby="lm-mt-key-note"
-        onInput={(e) => setSome(e.currentTarget.value.trim() !== "")}
-      />
-      {deck.problem ? (
-        <p className="lm-mt-problem" role="alert" dir={dirFor(deck.problem)}>
-          {deck.problem}
-        </p>
-      ) : null}
-      <div className="lm-mt-does">
-        <button type="submit" className="lm-mt-go" disabled={deck.busy || !some}>
-          {deck.busy ? t("meet.key.saving") : t("meet.key.save")}
-        </button>
-        {deck.kept ? (
-          <button type="button" className="lm-mt-go" onClick={() => meeting?.deck({ do: "keep" })}>
-            {t("meet.key.keep")}
-          </button>
-        ) : null}
-        <button type="button" className="lm-mt-go" data-plain="" onClick={() => meeting?.deck({ do: "other" })}>
-          {t("meet.ready.other")}
-        </button>
-        <p id="lm-mt-key-note" className="lm-mt-card__sub">
-          {t("meet.key.note", { provider })}
-        </p>
       </div>
     </form>
   );

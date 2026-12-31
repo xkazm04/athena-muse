@@ -31,7 +31,7 @@ function long(over: { tone?: Partial<SettingsView["tone"]>; look?: Partial<Setti
 }
 const DUSK = new Date("2026-12-27T18:00:00");
 const written = (room: Room) => (["setLook", "setTone", "setVoice", "installVoice"] as const).flatMap((what) => room.daemon.told(what));
-const suggested = (room: Room) => (room.deck?.kind === "cards" ? room.deck.cards.filter((c) => c.suggested).map((c) => c.id) : []);
+const suggested = (room: Room) => (room.deck?.kind === "cards" || room.deck?.kind === "makers" ? (room.deck.kind === "cards" ? room.deck.cards : [...room.deck.makers, ...room.deck.more]).filter((c) => c.suggested).map((c) => c.id) : []);
 const values = (room: Room) => Object.fromEntries(Object.entries(room.view.labels).map(([id, l]) => [id, l.value]));
 
 describe("everything left to her", () => {

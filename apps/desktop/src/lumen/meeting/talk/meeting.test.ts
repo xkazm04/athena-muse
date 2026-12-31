@@ -27,7 +27,7 @@ describe("a whole meeting", () => {
     // she says herself that she only reads from a script so far, and nobody was asked to think
     expect(room.said).toContain("in.mind.l");
     expect(daemon.calls.map((c) => c.what)).toEqual(["setPerson"]);
-    await room.press("claude");
+    await room.mind("claude");
 
     await room.sign();
     expect(daemon.told("send")).toEqual([{ engine: "claude_code", text: t("meet.paper.wake") }]);

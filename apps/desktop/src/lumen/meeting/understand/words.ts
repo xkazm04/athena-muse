@@ -38,12 +38,10 @@ const NAME = table({
 const ENGINE = table({
   claude: "claude, anthropic, claude code, claude plan, كلود",
   chatgpt: "chatgpt, gpt, openai, codex, تشات جي بي تي, شات جي بي تي",
-  key: "a key, my key, api key, an api key, my own key, own key, anthropic key, claude key, openai key, chatgpt key, key from anthropic, key from claude, key from openai, key from chatgpt, =key, =api, =the key, =pay as you go, =pay per use, =pay by use, مفتاح, المفتاح",
+  muse: "muse, meta, meta ai, muse code, muse spark, ميوز, ميتا",
+  key: "a key, my key, api key, an api key, my own key, own key, anthropic key, claude key, openai key, chatgpt key, key from anthropic, key from claude, key from openai, key from chatgpt, meta key, muse key, key from meta, key from muse, =key, =api, =the key, =pay as you go, =pay per use, =pay by use, مفتاح, المفتاح",
   local: "this computer, my computer, my own computer, this machine, my machine, my laptop, this laptop, my mac, this mac, my pc, this pc, my own machine, my own laptop, my own pc, =the private one, =the most private, =the most private one, =the one that stays here, local, locally, local model, the local model, offline, =here, =right here, no cloud, without the internet, without internet, ollama, هذا الحاسوب, هذا الكمبيوتر, جهازي, محلي",
   invite: "an invitation, my invitation, the invitation, invitation, an invite, my invite, i was invited, i am invited, i'm invited, i've been invited, i got invited, =invited, =invite, invitation code, i have a code, =a code, =the code, =my code, free trial, the trial, a trial, =trial, دعوه, دعوتي, الدعوه, انا مدعو, التجربه المجانيه, رمز الدعوه",
-  // whose key it is
-  anthropic: "anthropic, claude, كلود",
-  openai: "openai, chatgpt, gpt",
   // something was missing, and is there now
   there: "=look again, =look, =look now, =check, =check again, =check now, =check it, =try again, =try it again, =try now, =refresh, =reload, =done, =did it, =i did, =i have, =i have it, =i already have it, =i have it already, =i've got it, =i did that, i'm done, =ready, i'm ready, =it's ready, signed in, i'm signed in, i am signed in, logged in, i'm logged in, i am logged in, =i'm in, =i am in, installed, downloaded, running, =it runs, =it works, =it works now, =it worked, =that worked, =there it is, =it's there, =it's here, =already there, =it's already there, =it's already here, =finished, =all set, i did it, =that's done",
 });

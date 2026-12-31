@@ -38,11 +38,9 @@ export const daemon: Daemon = {
     kept(await api.chooseEngine(engine, insist || undefined, model || undefined));
     await useMain.getState().loadEngine();
   },
-  async saveKey(provider, key) {
-    useMain.getState().setEngine(await api.saveKey(key, provider));
-    // which engines can think now stands in the settings
-    await useMain.getState().loadSettings();
-  },
+  signIn: async (engine) => (await api.signInEngine(engine)).started,
+  tryKey: (provider, key) => api.tryKey({ provider, kind: "model" }, key),
+  keepKey: (held) => api.keepKey(held),
   trial: {
     read: () => api.trial(),
     async ask() {

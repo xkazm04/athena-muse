@@ -26,6 +26,7 @@ Built 2026-12-22; over all of the person's computers since 2026-12-27. Decisions
   | `GET`, `POST /usage/settings` | every setting with its range and default; change one with `{key, value}`, null for the default |
   | `GET`, `POST /usage/accounts`, `DELETE /usage/accounts/{id}` | the Claude accounts |
   | `POST /usage/accounts/{id}/use`, `/sign_in` | make it the account of the next call; open Claude Code's own sign-in |
+  | `POST /engines/{id}/sign_in` | the same for this computer's own Claude Code or Codex, from the first meeting |
   | `/usage/admin-keys/{provider}` | save or remove an organisation's admin key without trying it; the person's way in is [`/key-add`](keys.md) |
 
 - **Reading a plan.** Claude Code answers `/usage` with no model call; Codex answers `account/rateLimits/read`. Each watched plan is read every `poll_min` (15 minutes), while Settings or an open project runs on its engine, or as the person set. Under local-only nothing is started.

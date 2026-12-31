@@ -9,6 +9,7 @@ import { t } from "../../locale/t";
 import type { CardView, Row } from "../view";
 import type { Sent } from "../talk/first";
 import type { Meet, StepEnd } from "../talk/meet";
+import { onKey } from "../talk/her";
 import { engineName } from "../talk/mind";
 import type { Paper } from "../talk/signature";
 import { choicesOf } from "./common";
@@ -20,7 +21,7 @@ function rowsOf(m: Meet, p: CandidateProbe, text: string): Row[] {
   const sent = worded(p.sent);
   const wrapped = sent.text.trim() === text.trim() ? "" : t("meet.paper.wrapped", { text: sent.text });
   // with this signature she thinks there from now on
-  const cap = m.cap && (p.engine === "claude_api" || p.engine === "openai_api") ? wholeUsdOf(m.cap) : "";
+  const cap = m.cap && onKey(p.engine) ? wholeUsdOf(m.cap) : "";
   // where a service of ours stands between, what it keeps is said here too, before anything goes
   const from = `meet.paper.from.words${cap ? ".cap" : sent.kept ? ".kept" : ""}` as const;
   return [

@@ -7,6 +7,7 @@ import { t, type MessageKey } from "../../locale/t";
 import { SHORT, type ShortStep } from "../kept";
 import type { LabelId } from "../types";
 import type { CardView } from "../view";
+import { onKey } from "../talk/her";
 import type { LineId, Meet, Question, StepEnd } from "../talk/meet";
 import { choicesOf } from "./common";
 import { solo } from "./stand";
@@ -28,7 +29,7 @@ export function sayings(m: Meet): { line: LineId; label?: LabelId }[] {
   const { picks } = m.her;
   const open = (s: ShortStep) => m.kept.later.includes(s);
   const all: { line: LineId; label?: LabelId }[] = [];
-  if (m.her.awake && picks.engine && picks.engine !== "simulated") all.push({ line: picks.engine === "key" && m.cap ? "z.e.key.cap" : (`z.e.${picks.engine}` as LineId), label: "mind" });
+  if (m.her.awake && picks.engine && picks.engine !== "simulated") all.push({ line: onKey(m.engine) ? (m.cap ? "z.e.key.cap" : "z.e.key") : (`z.e.${picks.engine}` as LineId), label: "mind" });
   all.push({ line: `z.o.${m.her.usual("manner")}` as LineId, label: "tone" });
   if (!open("candour")) all.push({ line: `z.c.${m.her.usual("candour")}` as LineId, label: "tone" });
   return all;

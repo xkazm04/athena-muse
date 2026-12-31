@@ -732,6 +732,8 @@ export const switchUsageAccount = async (id: string) =>
 /** Opens Claude Code's own sign-in for the account; the answer says whether it opened, and the command. */
 export const signInUsageAccount = (id: string) =>
   request<UsageSignIn>("POST", path(ROUTES.usage_account_sign_in, { id }));
+/** The same for a plan's program on this computer, by its engine. */
+export const signInEngine = (id: EngineId) => request<UsageSignIn>("POST", path(ROUTES.engine_sign_in, { id }));
 export const saveUsageAdminKey = (provider: UsageProvider, key: string) =>
   request<UsageView>("POST", path(ROUTES.usage_admin_key, { provider }), { key } satisfies UsageAdminKeyBody);
 export const deleteUsageAdminKey = (provider: UsageProvider) =>

@@ -2,12 +2,13 @@
 // notices by herself when it is there, and a key comes with a limit.
 
 import { describe, expect, it } from "vitest";
-import type { CandidateProbe, EngineOption } from "../../../lib/contract";
+import type { EngineOption } from "../../../lib/contract";
 import { t } from "../../locale/t";
+import type { MakerId, MakerView } from "../view";
 import type { Kept } from "../kept";
 import { engines, invited, settings, TAKEN } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
-import { commandsIn, stateOf } from "./engine";
+import { commandsIn, stateOf } from "./needs";
 
 const known: Partial<Kept> = { name: "Alex", at: "engine" };
 const OUT = { sign_in: "signed_out", sign_in_reason: "Claude Code is signed out: run `claude` and type `/login`." } as const;
@@ -17,14 +18,17 @@ const change = (room: Room, id: EngineOption["id"], over: Partial<EngineOption>)
   (room.daemon.view = { ...room.daemon.view, engines: room.daemon.view.engines.map((e) => (e.id === id ? { ...e, ...over } : e)) });
 const cards = (room: Room) => {
   const { deck } = room;
-  return deck?.kind === "cards" ? Object.fromEntries(deck.cards.map((c) => [c.id, c])) : {};
+  return Object.fromEntries((deck?.kind === "makers" ? [...deck.makers, ...deck.more] : []).map((c) => [c.id, c]));
 };
+const maker = (room: Room, id: MakerId) => cards(room)[id] as MakerView;
+const field = (room: Room) => (room.deck?.kind === "makers" ? room.deck.key : null);
+const connected = (room: Room, go: string) => room.until(() => room.deck?.kind === "makers" && room.deck.go === go, go);
 
 describe("the engine", () => {
   it.each([
     ["claude, which is signed in here", {}, null, "claude", "e.q"],
     ["ChatGPT, when Claude is not here", { claude_code: { readiness: "not_installed" }, codex: { readiness: "ready", sign_in: "signed_in" } }, null, "chatgpt", "e.q.gpt"],
-    ["a key that is kept here", { claude_code: OUT, openai_api: { readiness: "ready" } }, null, "key", "e.q.key"],
+    ["a key that is kept here", { claude_code: OUT, openai_api: { readiness: "ready" } }, null, "chatgpt", "e.q.key"],
     ["a model that runs here, when there is nothing else", { claude_code: OUT }, ["llama3.2"], "local", "e.q.local"],
     ["nothing, when nothing here can think", { claude_code: OUT }, null, undefined, "e.q.none"],
   ] as const)("she suggests %s", async (_what, over, local, pick, line) => {
@@ -40,10 +44,15 @@ describe("the engine", () => {
     await room.press("claude");
     await room.hangs("ready");
     expect(room.said.at(-1)).toBe("e.signin");
-    expect(room.deck).toMatchObject({ reason: OUT.sign_in_reason, commands: ["claude", "/login"], checking: false });
+    expect(room.deck).toMatchObject({ reason: OUT.sign_in_reason, commands: ["claude", "/login"], signs: true, checking: false });
+    expect(room.daemon.told("signIn")).toEqual(["claude_code"]); // "Sign in" opened it
     change(room, "claude_code", { sign_in: "signed_in", sign_in_reason: undefined });
-    await room.hangs("paper");
+    await connected(room, "Go on with Claude");
     expect(room.said).toContain("e.there");
+    expect(maker(room, "claude")).toMatchObject({ on: true, main: true, does: "" });
+    await room.until(() => room.said.at(-1) === "e.q.more", "what else");
+    await room.type("yes, go on");
+    await room.hangs("paper");
   });
 
   it("looks again when they say that they are done, and says so when it is not there yet", async () => {
@@ -67,13 +76,13 @@ describe("the engine", () => {
   });
 
   it("does not start when it is refused here, and says the daemon's reason", async () => {
-    const room = await begun(withEngines({ codex: { readiness: "refused", reason: "Only engines on this computer are allowed." } }));
+    const room = await begun(withEngines({ codex: { readiness: "refused", reason: "Only engines on this computer are allowed." }, openai_api: { readiness: "refused" } }));
     await room.asked("engine", "claude");
     expect(cards(room).chatgpt).toMatchObject({ closed: true });
     await room.press("chatgpt");
     expect(room.said.at(-1)).toBe("e.no");
     expect(room.view.note!.text).toBe("Only engines on this computer are allowed.");
-    expect(room.deck?.kind).toBe("cards");
+    expect(room.deck?.kind).toBe("makers");
   });
 
   it("on this computer needs a model, and she names the command that gets one", async () => {
@@ -98,16 +107,116 @@ describe("the engine", () => {
   });
 });
 
+describe("the makers", () => {
+  const TWO = { codex: { readiness: "ready", sign_in: "signed_in", reason: undefined } } as const;
+
+  it("say what is true about each here, and one button does the rest", async () => {
+    const room = await begun(withEngines({ codex: { readiness: "ready", ...OUT, reason: undefined } }));
+    await room.asked("engine", "claude");
+    expect(["claude", "chatgpt", "muse"].map((id) => maker(room, id as MakerId)).map((c) => [c.sub, c.does, c.beside])).toEqual([
+      ["My plan, signed in", "Use my plan", "or a key"],
+      ["My plan, one sign-in", "Sign in", "or a key"],
+      ["My plan. It isn't installed yet", "Set it up", "or a key"],
+    ]);
+    expect(room.cards).toEqual(["claude", "chatgpt", "muse", "local"]);
+    expect(room.deck).toMatchObject({ go: "" });
+  });
+
+  it("can be connected one after the other, and one of them is the default", async () => {
+    const room = await begun(withEngines(TWO));
+    await room.asked("engine", "claude");
+    await room.press("claude");
+    await connected(room, "Go on with Claude");
+    expect(room.said.at(-1)).toBe("e.claude.a");
+    await room.press("chatgpt");
+    await room.until(() => maker(room, "chatgpt").on, "ChatGPT");
+    expect(maker(room, "claude").main).toBe(true); // the first one stays it
+    expect(maker(room, "chatgpt")).toMatchObject({ main: false, does: "Make default" });
+    await room.press("chatgpt");
+    expect([maker(room, "claude").main, maker(room, "chatgpt").main]).toEqual([false, true]);
+    room.meeting.deck({ do: "on" });
+    await room.hangs("paper");
+    expect(room.view.labels.mind).toMatchObject({ value: "ChatGPT", mark: "openai" });
+    expect(room.daemon.told("choose")).toEqual([]); // nothing is in force before it is signed
+    await room.sign();
+    await room.until(() => room.kept.awake, "her eyes");
+    expect(room.daemon.told("choose")).toEqual([{ engine: "codex" }]);
+  });
+
+  it("are taken by a word at once, and she goes on", async () => {
+    const room = await begun(withEngines(TWO));
+    await room.asked("engine", "claude");
+    await room.type("ChatGPT, please");
+    await room.hangs("paper");
+    expect(room.said).toContain("e.chatgpt.a");
+  });
+
+  it("take a key that is tried at once, and it is typed on the card", async () => {
+    const room = await begun(withEngines({}));
+    await room.asked("engine", "claude");
+    room.meeting.deck({ do: "beside", maker: "muse" });
+    await room.pass(100);
+    expect(field(room)).toMatchObject({ maker: "muse", label: "My Meta key", note: expect.stringContaining("api.meta.ai") as string, problem: "" });
+    room.meeting.deck({ do: "save", key: "not-a-real-key" });
+    await connected(room, "Go on with Muse");
+    expect(room.daemon.told("tryKey")).toEqual([{ provider: "meta", letters: 14 }]);
+    expect(maker(room, "muse")).toMatchObject({ on: true, main: true, sub: "Connected, on my key" });
+    expect(field(room)).toBeNull();
+    room.meeting.deck({ do: "on" });
+    await room.asked("engine", "10"); // and what runs on a key has a limit
+    await room.press("10");
+    await room.hangs("paper");
+    expect(room.view.labels.mind.value).toBe("Muse, $10 a month");
+  });
+
+  it("keep no key that was refused, and one that nobody could try only when they say so", async () => {
+    const room = await begun(withEngines({ claude_code: OUT }));
+    await room.asked("engine", "claude");
+    room.meeting.deck({ do: "beside", maker: "claude" });
+    room.daemon.key = { check: "refused", kept: false };
+    room.meeting.deck({ do: "save", key: "wrong" });
+    await room.pass(100);
+    expect(maker(room, "claude")).toMatchObject({ on: false, asked: true });
+    expect(field(room)).toMatchObject({ busy: false, unsure: false, problem: "Anthropic refused it. It was not kept." });
+    room.daemon.key = { check: "unchecked", kept: false, why: "no_answer", held: "h1" };
+    room.meeting.deck({ do: "save", key: "perhaps" });
+    await room.pass(100);
+    expect(field(room)).toMatchObject({ unsure: true, problem: "It could not be checked. No answer came from Anthropic." });
+    room.meeting.deck({ do: "anyway" });
+    await connected(room, "Go on with Claude");
+    expect(room.daemon.told("keepKey")).toEqual(["h1"]);
+  });
+
+  it("take a key without a word on whose it is, and know it by its shape", async () => {
+    const room = await begun(withEngines({}));
+    await room.asked("engine", "claude");
+    await room.type("I have a key");
+    expect(field(room)).toMatchObject({ maker: null, label: "My key" });
+    expect(room.said.at(-1)).toBe("e.key.whose");
+    room.meeting.deck({ do: "save", key: "no-shape-she-knows" });
+    await room.pass(100);
+    expect(room.daemon.told("tryKey")).toEqual([]); // it goes to nobody while nobody said whose it is
+    await room.type("Meta");
+    expect(field(room)).toMatchObject({ maker: "muse" });
+    await room.type("no");
+    await room.type("a key");
+    // and one that is pasted at the foot goes into that field, unseen
+    await room.type(`sk-proj-${"a1B2".repeat(12)}`);
+    await connected(room, "Go on with ChatGPT");
+    expect(room.daemon.told("tryKey")).toMatchObject([{ provider: "openai" }]);
+  });
+});
+
 describe("the paper they sign", () => {
   it.each([
     ["a plan", {}, null, ["claude"], "I think with Claude. What you tell me goes there, with your name and what we said before, until you change it"],
-    ["a key", { claude_api: { readiness: "ready" } }, null, ["key", "20"], "I think with Claude on your key, up to $20 a month. What you tell me goes there, with your name and what we said before"],
+    ["a key", { claude_code: { readiness: "refused" }, claude_api: { readiness: "ready" } }, null, ["claude", "20"], "I think with Claude on your key, up to $20 a month. What you tell me goes there, with your name and what we said before"],
     ["a model here", { claude_code: OUT }, ["llama3.2"], ["local"], "I think with the model on this computer. What you tell me goes there, with your name and what we said before, until you change it"],
   ] as const)("says what goes to the engine from then on: %s", async (_what, over, local, presses, words) => {
     const room = await begun(withEngines(over, { local }));
     for (const id of presses) {
-      await room.asked("engine", id);
-      await room.press(id);
+      if (id === "claude") await room.mind(id);
+      else await room.asked("engine", id).then(() => room.press(id));
     }
     await room.hangs("paper");
     expect(room.deck?.kind === "paper" && room.deck.rows.at(-1)).toMatchObject({ term: "From then on", text: words });
@@ -116,8 +225,8 @@ describe("the paper they sign", () => {
 
 describe("a key of their own", () => {
   const toLimit = async (room: Room) => {
-    await room.asked("engine", "key");
-    await room.press("key");
+    await room.asked("engine", "claude");
+    await room.type("my own key");
     await room.asked("engine", "10");
   };
   const kept: How = withEngines({ claude_api: { readiness: "ready" } });
@@ -153,21 +262,6 @@ describe("a key of their own", () => {
     await room.asked("engine", "claude");
     expect(room.view.labels.mind.at).toBe("open");
   });
-
-  it("is looked at before it counts", async () => {
-    const room = await begun(withEngines({ claude_code: OUT }));
-    await room.asked("engine", "key");
-    await room.press("key");
-    await room.asked("engine", "openai");
-    await room.type("no");
-    expect(room.said.at(-1)).toBe("a.key");
-    await room.press("openai");
-    await room.hangs("key");
-    room.daemon.preview = async (engine) => ({ ok: false, engine, error: "That key was refused." }) as CandidateProbe;
-    room.meeting.deck({ do: "save", key: "sk-wrong" });
-    await room.pass(100);
-    expect(room.deck).toMatchObject({ kind: "key", problem: "That key was refused.", busy: false });
-  });
 });
 
 describe("an invitation", () => {
@@ -181,13 +275,13 @@ describe("an invitation", () => {
     return room;
   };
 
-  it("is a fifth card only where there is a service it can be taken to, and she does not push it", async () => {
+  it("is a way of its own only where there is a service it can be taken to, and she does not push it", async () => {
     const without = await begun(withEngines({}));
     await without.asked("engine", "claude");
-    expect(without.cards).toEqual(["claude", "chatgpt", "key", "local"]);
+    expect(without.cards).toEqual(["claude", "chatgpt", "muse", "local"]);
     const room = await begun(withOne());
     await room.asked("engine", "invite");
-    expect(room.cards).toEqual(["claude", "chatgpt", "key", "local", "invite"]);
+    expect(room.cards).toEqual(["claude", "chatgpt", "muse", "local", "invite"]);
     expect(cards(room).invite).toMatchObject({ title: "I have an invitation", mark: "theta", suggested: false });
   });
 

@@ -13,6 +13,16 @@ completely from the code. A project has its own beginning on the Projects page.
 
 - **The order** is: may she listen, the name, what she thinks with, the signature, then the short questions, and the end is
   the app, at Home.
+- **What she thinks with is chosen from the makers' cards**: Claude, ChatGPT and Muse, each with its own mark, what is true
+  about it on this computer, and one button for what it needs next: use the plan that is signed in, open the program's own
+  sign-in (`POST /engines/{id}/sign_in`; Claude Code and Codex, never typed here), or set the program up. Beside it stands
+  "or a key": one masked field under the cards, tried at the maker at once by the key desk (ADR 0223). A refused key is not
+  kept, and one that nobody could try only when the person says so. Whose key it is may stay unsaid: its shape tells.
+- **Several makers can be connected; the first is the default until another is made it.** By hand the cards stay until "Go
+  on with ...". By word it is one step: "ChatGPT" connects it, makes it the default and goes on. What was
+  connected beside the default is not in force anywhere by that: it is ready where the app offers a choice of engine.
+- **A model on this computer and an invitation stay**, quieter, in the row under the cards.
+- **A key brings its monthly limit with it**, as before, asked once on the way on, also when the key is not the default's.
 - **Nothing is made in the meeting.** The question about their mind, the page made of the answer, its picture in the corner
   and its opening at the end are gone, with everything that only served them: the picture that rose out of the lines
   (`stage/reliefs.ts`), the second kind of thought (`kind` of `POST /meeting/ask`), the `title` of

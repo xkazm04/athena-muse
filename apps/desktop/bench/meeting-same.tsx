@@ -1,16 +1,17 @@
 // The page of the first meeting with a small daemon in the window itself, so that nothing outside it decides what is
-// on a picture. In the address: `at` (a step), `light`, `locale`. What is here is made up, and no engine is asked.
+// on a picture. In the address: `at` (a step), `light`, `locale`, `letters`. What is here is made up, and no engine is asked.
 // The clock comes from scripts/meeting_same.mjs, which also says what is touched.
 
 import { createRoot } from "react-dom/client";
 import "../src/main/main.css";
 import "../src/lumen/theme/fonts.css";
+import type { TypeScale } from "../src/lib/contract";
 import { applyLocale, setLocale } from "../src/lumen/locale/t";
 import { FRESH, ORDER, writeKept, type Kept, type StepId } from "../src/lumen/meeting/kept";
 import { PALETTE_OF } from "../src/lumen/meeting/lights";
 import { daemon } from "../src/lumen/meeting/page/daemon";
 import { MeetingPage } from "../src/lumen/meeting/page/Meeting";
-import { settings, smallDaemon } from "../src/lumen/meeting/testing/daemon";
+import { engines, settings, smallDaemon } from "../src/lumen/meeting/testing/daemon";
 import type { Light } from "../src/lumen/meeting/types";
 import { useMain } from "../src/main/store";
 
@@ -28,17 +29,24 @@ const kept: Kept = {
   awake: far("pace"),
 };
 
-const view = settings();
-view.look = { ...view.look, palette: PALETTE_OF[light] } as typeof view.look;
+const letters = (asked.get("letters") ?? "standard") as TypeScale;
+const view = settings(engines({ codex: { readiness: "ready", sign_in: "signed_in", reason: undefined } }));
+view.look = { ...view.look, palette: PALETTE_OF[light], type_scale: letters } as typeof view.look;
 view.locale = { locale, dir: locale === "ar" ? "rtl" : "ltr" };
 if (far("sign")) Object.assign(view, { engine: "claude_code", choice: "claude_code", source: "setting" });
-const small = smallDaemon({ view });
+const small = smallDaemon({ view, key: { check: "refused", kept: false } });
+const { tryKey } = small;
+small.tryKey = (provider, key) =>
+  tryKey(provider, key).finally(() => {
+    small.key = { check: "works", kept: true };
+  });
 Object.assign(small.live_.ears, { state: "ready" });
 // the same calls the app's own page makes, answered here
 Object.assign(daemon, small, { settings: () => small.view });
 
 useMain.setState({ settings: view, loadSettings: async () => useMain.setState({ settings: small.view }) });
 document.documentElement.dataset.lumen = "";
+document.documentElement.dataset.typeScale = letters;
 writeKept(kept);
 
 setLocale(locale);

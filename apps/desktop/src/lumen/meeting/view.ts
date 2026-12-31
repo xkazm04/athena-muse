@@ -17,6 +17,7 @@ export { sentencesOf } from "../talk/words";
 export type MarkId =
   | "claude"
   | "openai"
+  | "meta"
   | "key"
   | "local"
   | "theta"
@@ -98,6 +99,43 @@ export interface Row {
   then?: boolean;
 }
 
+/** Whoever makes a model she can think or draw with. */
+export type MakerId = "claude" | "chatgpt" | "muse";
+
+/** A maker's card: what is true about it here, and one button that does all it needs. */
+export interface MakerView {
+  id: MakerId;
+  mark: MarkId;
+  title: string;
+  sub: string;
+  /** It is connected: she can use it. */
+  on: boolean;
+  /** The one she takes, unless somebody says otherwise. */
+  main: boolean;
+  /** What she would take, while nothing is connected. */
+  suggested: boolean;
+  /** What its button does; empty when there is nothing left to do. */
+  does: string;
+  /** The way beside it: its key. Empty where there is none. */
+  beside: string;
+  /** The program is being asked right now. */
+  busy: boolean;
+  /** The field for a key is open for this one. */
+  asked: boolean;
+  closed: boolean;
+}
+
+/** The field for a key, which is tried at once. `maker`: whose; null while nobody said. `unsure`: nobody could say
+ *  whether it works, and it may be kept anyway. */
+export interface KeyView {
+  maker: MakerId | null;
+  label: string;
+  note: string;
+  busy: boolean;
+  problem: string;
+  unsure: boolean;
+}
+
 /** An invitation being taken: the browser is out with it, or a typed code is being asked about. */
 export interface InviteView {
   waiting: boolean;
@@ -108,6 +146,9 @@ export interface InviteView {
 export type Deck =
   /** Cards that hang from the line. `chips` are one line of text each; `keys`: number keys choose them. */
   | { kind: "cards"; cards: readonly CardView[]; chips?: boolean; keys?: boolean }
+  /** The makers, each with its own mark. Several can be connected, and one is the first. `more`: the quieter ways.
+   *  `go`: on with what is connected; empty until something is. `key`: its field, in the place of those two. */
+  | { kind: "makers"; makers: readonly MakerView[]; more: readonly CardView[]; go: string; key: KeyView | null }
   /** The five voices, chosen by ear. `on` is the one that is heard. */
   | { kind: "voices"; voices: readonly VoiceCard[]; on: VoiceId | null }
   /** Every form at once, chosen by eye. `tried` is on her way to the stage. */
@@ -117,10 +158,9 @@ export type Deck =
   | { kind: "manner"; at: readonly [number, number]; on: string; held: boolean; title: string; sample: string }
   /** What goes out when you sign, whole. `busy`: it is still being put together. */
   | { kind: "paper"; rows: readonly Row[]; no: string; how: string; busy?: boolean; problem?: string }
-  /** What an engine still needs before it can think: said in the daemon's words, with the commands it names. */
-  | { kind: "ready"; mark: MarkId; title: string; reason: string; commands: readonly string[]; checking: boolean; found: boolean }
-  /** The key of a provider, typed by hand; it goes to the vault and is never read back. */
-  | { kind: "key"; provider: "anthropic" | "openai"; kept: boolean; busy: boolean; problem: string }
+  /** What an engine still needs before it can think: said in the daemon's words, with the commands it names.
+   *  `signs`: its own sign-in can be opened from here. */
+  | { kind: "ready"; mark: MarkId; title: string; reason: string; commands: readonly string[]; signs: boolean; checking: boolean; found: boolean }
   /** An invitation to the free trial, taken in the browser or by the code its page shows. */
   | ({ kind: "invite" } & InviteView);
 

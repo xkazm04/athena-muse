@@ -71,7 +71,7 @@ describe("somebody careful at the paper", () => {
   it("gets an answer to everything, and nothing they ask sends the message", async () => {
     const room = await begun({ kept: { name: "Alex", at: "engine" }, daemon: {} });
     await room.asked("engine");
-    await room.press("claude");
+    await room.mind("claude");
     await room.asked("sign");
     const asks: [string, string][] = [
       ["Who gets to see this?", "a.safe"],

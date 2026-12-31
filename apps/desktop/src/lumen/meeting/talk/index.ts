@@ -87,6 +87,7 @@ export function createMeeting(out: Outside, first: Start, write: (kept: Kept) =>
     engine: first.engine,
     model: "",
     voice: kept.voice ?? (isVoice(spoken) ? spoken : FIRST_VOICE),
+    minds: {},
     cap: null,
     sending: null,
     wants: {},

@@ -57,7 +57,7 @@ describe("skip the rest", () => {
     await room.pass(200);
     expect(room.said.at(-1)).toBe("e.need");
     await room.pass(6000);
-    await room.press("claude");
+    await room.mind("claude");
     await room.hangs("paper");
     await room.type("skip everything");
     await room.pass(8000);

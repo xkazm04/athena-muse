@@ -15,8 +15,7 @@ const both = (how: How = {}): How => ({ ...how, kept: { ...known, ...how.kept },
 const rows = (room: Room) => (room.deck?.kind === "paper" ? room.deck.rows : []);
 const whole = (room: Room) => room.until(() => room.deck?.kind === "paper" && !room.deck.busy, "the whole paper");
 async function paper(room: Room, engine = "claude"): Promise<void> {
-  await room.asked("engine", engine);
-  await room.press(engine);
+  await room.mind(engine);
   await room.hangs("paper");
   await whole(room);
 }
@@ -42,7 +41,7 @@ describe("the paper", () => {
       return { ...p, sent: { ...p.sent, to } };
     };
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.hangs("paper");
     room.meeting.act("back");
     await paper(room, "chatgpt");
@@ -57,7 +56,7 @@ describe("the paper", () => {
   it("names the model of this computer that will answer, and that one it is", async () => {
     const room = await begun({ kept: known, daemon: { view: settings(engines({ claude_code: { readiness: "not_installed" } })), local: ["qwen3:8b"] } });
     await room.asked("engine", "local");
-    expect(room.deck?.kind === "cards" && room.deck.cards.find((c) => c.id === "local")?.sub).toContain("qwen3:8b");
+    expect(room.deck?.kind === "makers" && room.deck.more.find((c) => c.id === "local")?.sub).toContain("qwen3:8b");
     await room.press("local");
     await room.hangs("paper");
     await room.sign();
@@ -101,7 +100,7 @@ describe("an answer that came while the engine could not be stored", () => {
     await room.press("other");
     delete room.daemon.refuse.choose;
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.until(() => room.kept.awake, "her eyes");
     expect(room.daemon.told("send")).toHaveLength(1);
   });
@@ -141,7 +140,7 @@ describe("a message that is still out", () => {
     const room = await out();
     room.meeting.act("back");
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.asked("pace", "ask");
     expect(room.daemon.told("send")).toHaveLength(1);
   });
@@ -248,7 +247,7 @@ describe("another mind for somebody who is awake", () => {
     expect(room.said).not.toContain("s.asleep");
     room.meeting.act("back");
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.asked("pace");
     expect(room.daemon.told("send")).toEqual([]);
   });
