@@ -11,7 +11,7 @@ import { Refusal } from "../../../parts";
 import { PutRight, Room } from "../../facts";
 import { Teach, Waiting } from "../../kit";
 import { layRows } from "../../model";
-import { useBox, Woven } from "../../scenes/Scenes";
+import { useBox, Woven } from "../Woven";
 import { dated } from "../../words";
 import { useAgreed, useManner } from "./how";
 import { Asks, Calls, KeptWays, Styles } from "./parts";

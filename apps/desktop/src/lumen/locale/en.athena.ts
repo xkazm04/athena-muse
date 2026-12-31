@@ -11,13 +11,23 @@ export const athena = {
   // her portrait
   "athena.places": "What this page holds",
   "athena.new": "We have only just begun. In the evening I write about the day, and what I learn of you stands here, for you to put right.",
-  // her days
-  // the four pictures that lead into it, each with one line
-  "athena.scene.day": "{day}: {words}",
-  "athena.scene.projects": { one: "{n} thing, {of}", other: "{n} things, {of}" },
-  "athena.scene.projects.of": { one: "for {n} project", other: "for {n} projects" },
-  "athena.scene.you": { one: "{n} thing", other: "{n} things" },
-  "athena.scene.us": { one: "{n} thing we agreed on", other: "{n} things we agreed on" },
+  "athena.say": "I know {n} things of you, and {always} we agreed on. Put me right where I am wrong.",
+  "athena.say.few": "This is how I see you and me. Put me right where I am wrong.",
+  // what there is in each of them, in a few words
+  "athena.count.projects": { one: "{n} thing, {of}", other: "{n} things, {of}" },
+  "athena.count.projects.of": { one: "for {n} project", other: "for {n} projects" },
+  "athena.count.you": { one: "{n} thing", other: "{n} things" },
+  "athena.count.us": { one: "{n} thing we agreed on", other: "{n} things we agreed on" },
+  // the ways one line leads into the four, while they are being tried
+  "athena.lead": "One line",
+  "athena.lead.draws": "It draws",
+  "athena.lead.parts": "It parts",
+  "athena.lead.words": "It is written",
+  // the four as they stand written in the line: one short word each
+  "athena.word.days": "Days",
+  "athena.word.projects": "Projects",
+  "athena.word.you": "You",
+  "athena.word.us": "Us",
   // the ways to show a part of the page, while they are being tried
   "athena.try.now": "As today",
   "athena.try.year": "The year",
@@ -27,6 +37,7 @@ export const athena = {
   "athena.try.agreement": "The paper",
   "athena.try.thread": "The thread",
   "athena.days": "The days",
+  // her days
   "athena.days.none": "I have done nothing yet.",
   "athena.days.last": { one: "I worked on {name}.", other: "I worked on {name}, and on {n} projects in all." },
   "athena.days.last.us": "I did something outside your projects.",

@@ -33,23 +33,20 @@ const came = (name: string) => playsOf(`${name}:not([data-left])`);
 const went = (name: string) => playsOf(`${name}[data-left]`);
 
 describe("from one place to another", () => {
-  it("takes the pictures away, and brings the part that was opened within a breath of it, and back", async () => {
+  it("takes the way in with it, and brings the part that was opened within a breath of it, and back", async () => {
     await opened("#athena");
     await go({ in: "you" });
-    for (const name of [".lm-ath-scenes", ".lm-ath-below"]) {
-      expect(went(name)).toHaveLength(1);
-      expect(went(name)[0]!.options).toMatchObject({ delay: 0, duration: 0.2 });
-    }
+    expect(went(".lm-ath-lead")).toHaveLength(1);
+    expect(went(".lm-ath-lead")[0]!.options).toMatchObject({ delay: 0, duration: 0.2 });
     expect(came(".lm-ath-whole")[0]!.options.delay).toBeCloseTo(0.08);
     for (const p of went("*")) await p.end();
     expect(document.querySelector("[data-left]")).toBeNull();
     plays.length = 0;
     await go({});
     expect(went(".lm-ath-whole")).toHaveLength(1);
-    const delays = [".lm-ath-scenes", ".lm-ath-below"].map((name) => came(name)[0]!.options.delay);
-    expect(delays[0]).toBeGreaterThan(0);
-    expect(delays[1]).toBeGreaterThanOrEqual(delays[0]!);
-    expect(delays[1]).toBeLessThan(0.4);
+    const { delay } = came(".lm-ath-lead")[0]!.options;
+    expect(delay).toBeGreaterThan(0);
+    expect(delay).toBeLessThan(0.4);
     expect(plays.some((p) => p.el.matches(".lm-her"))).toBe(false);
   });
 

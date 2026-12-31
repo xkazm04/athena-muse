@@ -1,4 +1,4 @@
-# 0228 - Athena's page is led into by pictures
+# 0228 - Athena's page is led into by one line, and each part has the page
 
 Status: variants are being tried
 Date: 2026-12-31
@@ -12,15 +12,24 @@ with her is for.
 
 ## Decision
 
-1. **Four pictures are the way in, over the whole page.** Her days are a range of months under her sky, what she
-   keeps for the projects a garden, what she knows of the person a head full of lights, the two of them two threads
-   that are one. They are drawn in code from what she has: a hill is what she did, a light is a page she wrote or a
-   thing she keeps. Each has its name and at most one line of words. They are of different sizes and shapes and take
-   their colours from the light that is chosen.
-2. **She stands in her corner here too**, by the question box, as on the pages beside this one.
+1. **One line leads into the four parts, and it is the line she stands on.** She is as large here as on Home, and says
+   one sentence. First, four pictures as large as the page led in (a range, a garden, a head, two threads), and she
+   stood in the corner. The owner turned them down on 2026-12-31: the page had lost quality, with four illustrations in
+   four boxes and nobody at home. Her portrait and her line are the ground again, and three ways of the line are being
+   tried (`places/athena/lines/registry.ts`), each drawn from what there is:
+   - **It draws**: without being lifted, the line becomes a sun with a ray for each of the last eleven days, a tree with
+     a bough for each project, a head with curls for what she knows, and a bow tied once more for each thing agreed on.
+   - **It parts**: under her it is a cord of four strands. They come apart, and on each stand a name, a sentence of now
+     and a light for each day, project, fact or agreement.
+   - **It is written**: four words stand in it, in the letters of the first meeting. One that is meant rises, and the
+     others give way.
+   What is pointed at, by hand or by keyboard, is lit, she looks there, and her sentence becomes the one of that part.
+   Hers is in her colour, the person's in theirs. The line is on one canvas that draws only while something moves.
+2. **She stands on that line on this page, and in her corner in each part**, by the question box, as on the pages beside
+   this one.
 3. **One part is one page**: its name, the way to the other three, and panels as large as the page.
 4. **Each part has a row of ways to be shown** in `places/athena/tries/registry.ts`, and all read and change the same
-   things. Where the app is developed, tabs choose between them; a build shows the first of each row.
+   things. Where the app is developed, tabs choose between them, and between the three lines; a build shows the first of each row.
    - *The days*: **the year** (twelve months side by side, a day as light as its work, the open day beside them),
      **the range** (time along the page, each project a ridge in it;
      where there is no room for all, the fullest and one for the others), **the table** (sorted, sieved and searched in
@@ -46,4 +55,5 @@ with her is for.
 - Once the owner has chosen, the ways that were not are removed with their strings and the tabs, and this record says
   which one it became.
 - What she let go is still shown for one project at a time, because the daemon has no list of it over all projects.
+- The pictures are removed with their strings; the hills and the threads that two of the parts use are in `tries/draw.ts`.
 - Not tried: a person's own two years. A made life of 275 days over two and a half years was.

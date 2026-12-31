@@ -72,8 +72,10 @@ again. A place's blueprint chip says nothing on it was composed for the person.
     without asking, the config shown once, notes, and revoking;
   - the engine it runs on: what Settings has, or one of its own with its own model;
   - erasing it on a hold, in the daemon's words for what goes; a project she is working in says so.
-- **Athena** (`#athena`). Four pictures as large as the page lead into its four parts
-  ([0228](../adr/0228-athenas-page-is-led-into-by-pictures.md)); each is drawn from what she has and says one line of it:
+- **Athena** (`#athena`). She stands on her line, as large as on Home, and that line leads into the four parts
+  ([0228](../adr/0228-athenas-page-is-led-into-by-pictures.md)). Three ways of it are being compared
+  (`places/athena/lines/registry.ts`): it draws four signs, it parts into four strands, or four words are written in it.
+  Each is drawn from what there is; the one pointed at is lit and she says its sentence. A build shows the first. The parts:
   - **her days** (`#athena/days`): a page she writes about a day, one line for each project with what she did there, why,
     what came of it and how it is taken back, what was said and decided, and what she tidied in her memory. A year of
     days, a range of projects over time and a table are being compared as the way to any other one;

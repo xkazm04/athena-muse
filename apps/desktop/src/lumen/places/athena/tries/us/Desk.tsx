@@ -9,7 +9,7 @@ import { type DialKey, DIALS, reply, toneName } from "../../../../setup/tone";
 import { Refusal } from "../../../parts";
 import { Always } from "../../facts";
 import { Teach, Waiting } from "../../kit";
-import type { At } from "../../scenes/draw";
+import type { At } from "../draw";
 import { useAgreed, useManner } from "./how";
 import { Asks, Calls, KeptWays, Styles } from "./parts";
 

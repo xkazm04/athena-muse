@@ -15,7 +15,7 @@ export const PAGES: Record<StageKey, Known> = {
   projects: { blueprint: "none", open: true, her: "seat", entrance: "parts" },
   many: { blueprint: "none", her: "corner", entrance: "parts" },
   project: { blueprint: "none", her: "corner", entrance: "parts" },
-  athena: { blueprint: "none", open: true, her: "corner", entrance: "parts" },
+  athena: { blueprint: "none", open: true, her: ({ step }) => (step ? "corner" : "seat"), entrance: "parts" },
   monitoring: { blueprint: "none", open: true, her: "seat", entrance: "parts" },
   // she is in the screens there, and nowhere else
   devices: { blueprint: "none", open: true, her: "none", entrance: "own" },

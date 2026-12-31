@@ -1101,6 +1101,41 @@
   font-size: var(--lm-fs-ath-row);
 }
 
+/* ---------- two threads that are one (Woven.tsx) ---------- */
+
+[data-lumen] .lm-ath-pic {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: none;
+}
+
+[data-lumen] .lm-ath-lights circle {
+  fill: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-lights circle:first-child {
+  fill: var(--lm-mt-you);
+  opacity: 0.2;
+}
+
+[data-lumen] .lm-ath-hair path {
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.35;
+}
+
+[data-lumen] .lm-ath-hair[data-whose="yours"] path {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-hair > .lm-ath-hair__over.lm-ath-hair__over {
+  stroke: var(--lm-mt-bg);
+  stroke-width: 15;
+  opacity: 0.78;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] :is(.lm-ath-back, .lm-ath-step, .lm-ath-spans button, .lm-ath-range .lm-ath-ridge__body, .lm-ath-shaped__hold circle:first-child) {
     transition: none;

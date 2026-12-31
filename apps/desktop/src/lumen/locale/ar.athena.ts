@@ -15,12 +15,23 @@ export const athena = {
   // her portrait
   "athena.places": "ما في هذه الصفحة",
   "athena.new": "لقد بدأنا للتو. في المساء أكتب عن اليوم، وما أعرفه عنك يظهر هنا لتصحّحه.",
-  // her days
-  "athena.scene.day": "{day}: {words}",
-  "athena.scene.projects": { zero: "لا شيء، {of}", one: "شيء واحد، {of}", two: "شيئان، {of}", few: "{n} أشياء، {of}", many: "{n} شيئًا، {of}", other: "{n} شيء، {of}" },
-  "athena.scene.projects.of": { zero: "بلا مشروع", one: "لمشروع واحد", two: "لمشروعين", few: "لـ{n} مشاريع", many: "لـ{n} مشروعًا", other: "لـ{n} مشروع" },
-  "athena.scene.you": { zero: "لا شيء", one: "شيء واحد", two: "شيئان", few: "{n} أشياء", many: "{n} شيئًا", other: "{n} شيء" },
-  "athena.scene.us": { zero: "لا شيء بعد", one: "شيء واحد اتفقنا عليه", two: "شيئان اتفقنا عليهما", few: "{n} أشياء اتفقنا عليها", many: "{n} شيئًا اتفقنا عليه", other: "{n} شيء اتفقنا عليه" },
+  "athena.say": "أعرف عنك {n} من الأشياء، واتفقنا على {always}. صحّح لي حيث أخطأت.",
+  "athena.say.few": "هكذا أراك وأراني. صحّح لي حيث أخطأت.",
+  // the ways one line leads into the four, while they are being tried
+  "athena.lead": "خط واحد",
+  "athena.lead.draws": "يرسم",
+  "athena.lead.parts": "يتفرّع",
+  "athena.lead.words": "مكتوب",
+  // the four as they stand written in the line: one short word each
+  "athena.word.days": "الأيام",
+  "athena.word.projects": "المشاريع",
+  "athena.word.you": "أنت",
+  "athena.word.us": "نحن",
+  // what there is in each of them, in a few words
+  "athena.count.projects": { zero: "لا شيء، {of}", one: "شيء واحد، {of}", two: "شيئان، {of}", few: "{n} أشياء، {of}", many: "{n} شيئًا، {of}", other: "{n} شيء، {of}" },
+  "athena.count.projects.of": { zero: "بلا مشروع", one: "لمشروع واحد", two: "لمشروعين", few: "لـ{n} مشاريع", many: "لـ{n} مشروعًا", other: "لـ{n} مشروع" },
+  "athena.count.you": { zero: "لا شيء", one: "شيء واحد", two: "شيئان", few: "{n} أشياء", many: "{n} شيئًا", other: "{n} شيء" },
+  "athena.count.us": { zero: "لا شيء بعد", one: "شيء واحد اتفقنا عليه", two: "شيئان اتفقنا عليهما", few: "{n} أشياء اتفقنا عليها", many: "{n} شيئًا اتفقنا عليه", other: "{n} شيء اتفقنا عليه" },
   "athena.try.now": "كما اليوم",
   "athena.try.year": "السنة",
   "athena.try.range": "الجبال",
@@ -29,6 +40,7 @@ export const athena = {
   "athena.try.agreement": "الورقة",
   "athena.try.thread": "الخيط",
   "athena.days": "الأيام",
+  // her days
   "athena.days.none": "لم أفعل شيئًا بعد.",
   "athena.days.last": { zero: "عملت على {name}.", one: "عملت على {name}.", two: "عملت على {name} وعلى مشروع آخر.", few: "عملت على {name}، وعلى {n} مشاريع في المجموع.", many: "عملت على {name}، وعلى {n} مشروعًا في المجموع.", other: "عملت على {name}، وعلى {n} مشروع في المجموع." },
   "athena.days.last.us": "فعلت شيئًا خارج مشاريعك.",

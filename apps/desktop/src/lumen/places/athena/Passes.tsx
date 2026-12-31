@@ -7,7 +7,7 @@ import { enter, leave } from "../../motion/move";
 import { tempoOf } from "../../motion/tokens";
 
 /** What stands on the page, in the order it comes in. */
-const PARTS = [".lm-ath-scenes", ".lm-ath-below", ".lm-ath-whole"];
+const PARTS = [".lm-ath-lead", ".lm-ath-whole"];
 /** The new words begin when the old ones are half gone (seconds). */
 const AFTER_THE_OLD = 0.08;
 /** Nothing here gives way to the side: each has the page for itself. */

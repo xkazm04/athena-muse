@@ -1,4 +1,4 @@
-// Athena's own page, over a made-up daemon (testing/life.ts): the four pictures that lead in, each part opened whole and left
+// Athena's own page, over a made-up daemon (testing/life.ts): the line that leads into the four parts, each part opened whole and left
 // again, how the two of them work together, the addresses there are and the ones there were, and a first evening. She is
 // there without being drawn (her/testing/quiet.ts).
 
@@ -26,8 +26,8 @@ tidy();
 const place = (name: string) => button(new RegExp(`^${name}`));
 const box = () => document.querySelector<HTMLTextAreaElement>(".lm-dock textarea, .lm-dock input");
 
-describe("the four pictures", () => {
-  it("say in one line what each part holds, and what the person can do", async () => {
+describe("the way into the four parts", () => {
+  it("says in a few words how much each part holds, and what the person can do", async () => {
     await open();
     expect(document.querySelector("h1")!.textContent).toBe("Athena");
     expect(place("The days").textContent).toContain("Something waits for you.");
@@ -37,11 +37,18 @@ describe("the four pictures", () => {
     expect(button("You have it wrong…")).toBeTruthy();
   });
 
-  it("has the first sentence of her newest page for the days, once nothing waits", async () => {
+  it("says over them what she says now of the one that is pointed at, by hand or by keyboard, once nothing waits", async () => {
     life.pages[0]!.page = `It snowed. ${"And then this and that happened. ".repeat(12)}`;
     life.did = life.did.filter((i) => i.outcome !== "waiting");
     await open();
-    expect(place("The days").textContent).toBe("The daysToday: It snowed.");
+    const says = () => document.querySelector(".lm-ath-says")!.textContent;
+    expect(place("The days").textContent).toBe("The daysTodayIt snowed."); // the sentence is in it for who does not see it above
+    expect(says()).toContain("Put me right where I am wrong.");
+    fireEvent.pointerEnter(place("The days"));
+    expect(says()).toBe("It snowed.");
+    fireEvent.pointerLeave(place("The days"));
+    act(() => place("The two of us").focus());
+    expect(says()).toBe("Write to me in short sentences.");
   });
 
   it("opens each whole, goes from one to another, and back with Escape to where one was", async () => {
@@ -65,7 +72,7 @@ describe("the four pictures", () => {
     await waitFor(() => expect(place("The days")).toBe(document.activeElement));
   });
 
-  it("has her in the corner by the question box, one of her, from Home and back", async () => {
+  it("has her standing on its line, one of her, and in the corner by the question box in each part", async () => {
     homeIs("near");
     vi.mocked(api.home).mockResolvedValue(aHome({}));
     await open();
@@ -73,6 +80,9 @@ describe("the four pictures", () => {
     await act(async () => useMain.getState().navigate({ view: "home" }));
     expect(her!.seat).toBe("home");
     await act(async () => useMain.getState().navigate({ view: "athena" }));
+    expect(document.querySelectorAll(".lm-her")).toHaveLength(1);
+    expect(her!.seat).toBe("home");
+    await click(place("The days"));
     expect(document.querySelectorAll(".lm-her")).toHaveLength(1);
     expect(her!.seat).toBe("corner");
   });
@@ -86,8 +96,10 @@ describe("the four pictures", () => {
   it("invites on a first evening, in each place", async () => {
     Object.assign(life, { pages: [], did: [], kept: [], gone: [], turns: [], cards: [], spaces: [] });
     await open();
-    expect(document.querySelector(".lm-ath-below")!.textContent).toContain("We have only just begun.");
-    expect(place("The days").textContent).toContain("I have done nothing yet.");
+    const says = () => document.querySelector(".lm-ath-says")!.textContent;
+    expect(says()).toContain("We have only just begun.");
+    fireEvent.pointerEnter(place("The days"));
+    expect(says()).toContain("I have done nothing yet.");
     expect(button("Remember that…")).toBeTruthy();
     await click(place("What I know of you"));
     expect(await screen.findByText(/^I know nothing of you yet\. Tell me one thing/)).toBeTruthy();
