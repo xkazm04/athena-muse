@@ -151,6 +151,7 @@ def _lines(text: str) -> list[str]:
 
 class _Told:
     def __init__(self, daemon: Daemon, now: datetime) -> None:
+        self.daemon = daemon
         self.now = self.then = now
         self.draw = random.Random(SEED)
         self.memory = Memory(daemon.store, now=lambda: self.then)
@@ -175,8 +176,9 @@ class _Told:
 
     def changed(self, space: str, old: str, text: str) -> None:
         """It was another thing before, until a while after that was kept."""
-        self.then = min(self.now, self.then + timedelta(days=self.draw.randint(1, 40)))
-        self.memory.supersede(space, old, text, source=Source(by="person"))
+        self.then += (self.now - self.then) * self.draw.random() * 0.9
+        new = self.memory.supersede(space, old, text, source=Source(by="person")).row["id"]
+        self.daemon.store.run("UPDATE memory SET created = ? WHERE id = ?", (clock.iso(self.then), new))
 
 
 def put(
