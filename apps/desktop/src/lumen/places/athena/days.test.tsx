@@ -1,20 +1,22 @@
 // A day on Athena's page, over a made-up daemon (testing/life.ts): it opens on today, her page first and what was done
 // gathered by project; what one line opens, what was said and decided on it, a day without a page, the way to other days by
-// the keys, the wheel and the river of weeks, and two years of days.
+// the keys and in each of the three ways to show them (tries/days), and two years of days.
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
 import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
 import { setLocale } from "../../locale/t";
-import { useSheet } from "../../shell/state";
+import { usePoint, useSheet } from "../../shell/state";
 import { runTurn } from "../../shell/turn";
 import { useNeeds } from "../../needs/store";
 import { useHere } from "../../shell/words";
 import { dayAfter } from "./model";
 import { resetAthena } from "./store";
+import { ridgesOf } from "./tries/days/Range";
+import { choose } from "./tries/pick";
 import { at, begin, button, click, did, fact, FLAT, flat, h2, life, open, page, press, read, site, tells, turn, type } from "./testing/life";
 
 vi.mock("../../../lib/api");
@@ -27,7 +29,10 @@ tidy();
 
 const lines = () => [...document.querySelectorAll(".lm-ath-group__line")].map((l) => [l.querySelector("b")!.textContent, l.querySelector(":scope > span")?.textContent?.replaceAll("\u00a0", " ")]);
 const line = (name: string) => within(screen.getByRole("list", { name: "What was done, project by project" })).getByRole("button", { name: new RegExp(`^${name}`) });
-const onRiver = (name: RegExp) => within(screen.getByRole("group", { name: "The days" })).getByRole("button", { name });
+const cell = (day: string) => document.querySelector<HTMLElement>(`.lm-ath-year [data-day="${day}"]`)!;
+/** Shows the days another way than a build does. */
+const shown = (id: string) => act(async () => choose("days", id));
+afterEach(() => shown("year"));
 
 describe("a day", () => {
   it("opens on today: her page, then one line for each project, what waits for the person first", async () => {
@@ -224,9 +229,8 @@ describe("what was said on a day", () => {
     expect(await screen.findByText("One more thing")).toBeTruthy();
   });
 
-  it("is found by its words on any day, from over the weeks", async () => {
+  it("is found by its words on any day, beside the year", async () => {
     await open("#athena/days");
-    await click(button("The weeks"));
     const find = screen.getByRole("searchbox", { name: "Find what we said, on any day" });
     await type(find, "nothing like it");
     expect(await screen.findByText("We said nothing like that.")).toBeTruthy();
@@ -237,7 +241,7 @@ describe("what was said on a day", () => {
 });
 
 describe("the way to another day", () => {
-  it("goes by the arrows, by its words and by the wheel, and never past today", async () => {
+  it("goes by the arrows and by its words, and never past today", async () => {
     await open("#athena/days");
     expect((button("Day after") as HTMLButtonElement).disabled).toBe(true);
     await press("ArrowRight");
@@ -247,10 +251,8 @@ describe("the way to another day", () => {
     await click(button("Day before"));
     expect(h2()).toBe("Saturday, December 26");
     expect(screen.getByText("Thursday's guests are six.")).toBeTruthy();
-    await act(async () => void fireEvent.wheel(document.querySelector(".lm-ath-field")!, { deltaY: 120 }));
-    expect(h2()).toBe("Sunday, December 27");
     await press("ArrowLeft", { shiftKey: true });
-    expect(h2()).toBe("Sunday, December 20");
+    expect(h2()).toBe("Saturday, December 19");
   });
 
   it("goes the other way in Arabic", async () => {
@@ -259,39 +261,101 @@ describe("the way to another day", () => {
     await press("ArrowRight");
     expect(window.location.hash).toBe("#athena/days/2026-12-27");
   });
+});
 
-  it("is the overview when the weeks are drawn wide: her sentence of each day, and a press on one opens it", async () => {
+describe("the year", () => {
+  it("has a button for every day up to today, says what is on it, and opens it beside the year", async () => {
     await open("#athena/days");
-    await click(button("The weeks"));
-    expect([...document.querySelectorAll(".lm-ath-told")].map((p) => p.textContent)).toEqual(["The bank's letter came, and two of seven flats are left.", "Thursday's guests are six."]);
-    // only the marks that are in the window are named
-    expect([...document.querySelectorAll(".lm-ath-marks > span")].map((c) => c.textContent)).toEqual(["waits for you", "wrote a page", "learned of you"]);
-    await press("ArrowLeft");
-    await press("ArrowLeft");
-    expect(document.activeElement).toBe(onRiver(/^Saturday, December 26\. Flat in Vinohrady\. wrote a page\. learned of you$/));
-    // the marks are named once
-    expect(document.querySelectorAll(".lm-ath-field .lm-ath-over-day .lm-ath-mark")).toHaveLength(0);
-    expect(document.querySelectorAll('.lm-ath-col[tabindex="0"]')).toHaveLength(1);
-    await click(document.activeElement!);
+    expect(document.querySelectorAll(".lm-ath-year button[data-day]")).toHaveLength(362);
+    expect(cell("2026-12-28").getAttribute("aria-current")).toBe("date");
+    expect(cell("2026-12-28").hasAttribute("data-waits")).toBe(true);
+    expect(cell("2026-12-26").getAttribute("aria-label")).toMatch(/^December 26, 2026\. .*wrote a page$/);
+    expect(document.querySelectorAll('.lm-ath-year [data-day][tabindex="0"]')).toHaveLength(1);
+    await act(async () => void fireEvent.pointerOver(cell("2026-12-26")));
+    expect(document.querySelector(".lm-ath-foot")!.textContent).toContain("Thursday's guests are six.");
+    await click(cell("2026-12-26"));
     expect(h2()).toBe("Saturday, December 26");
+    await press("ArrowUp");
+    expect(h2()).toBe("Saturday, December 19");
   });
 
-  it("goes back in time with the wheel there, says which weeks these are, and comes back to today", async () => {
-    life.kept.push(fact("old", "You sing.", { created: new Date(2024, 5, 1).toISOString() }));
+  it("goes to the years before as far as there is something, and is on the year of the day that is opened", async () => {
+    life.kept.push(fact("old", "You sing.", { created: new Date(2024, 5, 1, 12).toISOString() }));
     await open("#athena/days");
-    await click(button("The weeks"));
-    const stands = () => document.querySelector(".lm-ath-over p span")!.textContent;
-    const was = stands();
-    await act(async () => void fireEvent.wheel(document.querySelector(".lm-ath-field")!, { deltaY: -800 }));
-    expect(stands()).not.toBe(was);
-    // the arrows begin with what is in the window then
-    await press("ArrowLeft");
-    const day = document.activeElement?.getAttribute("data-day");
-    expect(day! < "2026-12-01").toBe(true);
-    await click(button("Back to today"));
-    expect(stands()).toBe(was);
+    expect((button("Year after") as HTMLButtonElement).disabled).toBe(true);
+    await click(button("Year before"));
+    await click(button("Year before"));
+    expect(document.querySelector(".lm-ath-year h3")!.textContent).toBe("2024");
+    await waitFor(() => expect((button("Year before") as HTMLButtonElement).disabled).toBe(true));
+    await click(cell("2024-06-01"));
+    expect(window.location.hash).toBe("#athena/days/2024-06-01");
+    expect(document.querySelector(".lm-ath-year h3")!.textContent).toBe("2024");
+  });
+
+  it("puts a day beside the question box, for the person to ask about it", async () => {
+    await open("#athena/days/2026-12-26");
+    await click(button("Ask about this day"));
+    expect(usePoint.getState().refs.map((r) => r.label)).toEqual(["Saturday, December 26, 2026"]);
+  });
+});
+
+describe("the table", () => {
+  const rows = () => [...document.querySelectorAll<HTMLElement>(".lm-ath-table tr[data-day]")].map((r) => r.dataset.day);
+  const head = (name: string) => screen.getByRole("combobox", { name });
+  beforeEach(() => shown("table"));
+
+  it("has a row for each day there is something of, and is sorted and sieved in its own head", async () => {
+    await open("#athena/days");
+    expect(rows()).toEqual(["2026-12-28", "2026-12-27", "2026-12-26"].filter((d) => rows().includes(d)));
+    expect(rows()[0]).toBe("2026-12-28");
+    const all = rows();
+    await click(button("Day"));
+    expect(rows()).toEqual([...all].reverse());
+    await act(async () => void fireEvent.change(head("What came of it"), { target: { value: "waiting" } }));
+    expect(rows()).toEqual(["2026-12-28"]);
+    await act(async () => void fireEvent.change(head("What came of it"), { target: { value: "" } }));
+    await type(screen.getByRole("searchbox", { name: "Find a day by its words" }), "guests");
+    await waitFor(() => expect(rows()).toEqual(["2026-12-26"]));
+  });
+
+  it("opens a day under its row, and closes it again", async () => {
+    await open("#athena/days");
+    await click(document.querySelector('[data-day="2026-12-26"]')!);
+    expect(h2()).toBe("Saturday, December 26");
+    expect(document.querySelector('[data-day="2026-12-26"] + .lm-ath-table__open')).toBeTruthy();
     await press("Escape");
-    expect(h2()).toBe("Monday, December 28");
+    expect(document.querySelector(".lm-ath-day")).toBeNull();
+    expect(window.location.hash).toBe("#athena/days");
+  });
+});
+
+describe("the range", () => {
+  it("has each project as a ridge with its name, says how far back it looks, and opens a day", async () => {
+    await shown("range");
+    await open("#athena/days");
+    expect(document.querySelector(".lm-ath-day")).toBeNull();
+    // a life of a few days is not put at the end of an empty year
+    expect(button("Three months").getAttribute("aria-pressed")).toBe("true");
+    await click(button("A year"));
+    expect(button("A year").getAttribute("aria-pressed")).toBe("true");
+    await act(async () => useMain.getState().navigate({ view: "athena", in: "days", id: "2026-12-26" }));
+    await read();
+    expect(h2()).toBe("Saturday, December 26");
+    await press("Escape");
+    expect(document.querySelector(".lm-ath-day")).toBeNull();
+  });
+
+  it("puts what she did into steps up to today, the project she was at last in front", () => {
+    const sums = [
+      { day: "2026-12-28", projects: [{ space_id: "a", ok: 1, waiting: 1 }] },
+      { day: "2026-12-20", projects: [{ space_id: "a", ok: 1 }, { space_id: "b", ok: 5 }] },
+      { day: "2026-12-16", projects: [{ space_id: "b", failed: 1 }] },
+      { day: "2026-12-14", projects: [{ space_id: "c", ok: 9 }] },
+    ];
+    const ridges = ridgesOf(sums, "2026-12-15", 2, 7);
+    expect(ridges.map((r) => [r.space, r.did, r.waits])).toEqual([["b", [6, 0], []], ["a", [1, 2], [1]]]);
+    // a press on a week opens the day of it on which most was done
+    expect(ridges[0]!.day[0]).toBe("2026-12-20");
   });
 });
 
@@ -308,7 +372,7 @@ describe("her page of a day", () => {
 });
 
 describe("two years of days", () => {
-  it("are read as far back as one goes, and only what is in the window is drawn", async () => {
+  it("are read as far back as one goes, and one year of them is drawn", async () => {
     const back = (n: number) => dayAfter("2026-12-28", -n);
     const noon = (n: number) => new Date(`${back(n)}T12:00:00`).toISOString();
     life.pages = Array.from({ length: 730 }, (_, i) => ({ day: back(i), page: `Day ${i} in one breath.\n\nAnd the rest of it.`, at: noon(i), projects: [] }));
@@ -316,13 +380,13 @@ describe("two years of days", () => {
     await open("#athena/days");
     expect(screen.getByText("Day 0 in one breath.")).toBeTruthy();
     const first = vi.mocked(api.journal).mock.calls.length;
-    expect(first).toBeLessThan(6);
-    expect(document.querySelectorAll(".lm-ath-col").length).toBeLessThan(120);
-    // an address of long ago is read back to, and the river with it
+    expect(first).toBeLessThan(10);
+    expect(document.querySelectorAll(".lm-ath-year [data-day]").length).toBeLessThan(367);
+    // an address of long ago is read back to, and its year with it
     await act(async () => useMain.getState().navigate({ view: "athena", in: "days", id: back(700) }));
     await read();
     await waitFor(() => expect(screen.getByText("Day 700 in one breath.")).toBeTruthy());
-    await waitFor(() => expect(document.querySelector(`.lm-ath-col[data-day="${back(700)}"]`)?.hasAttribute("data-page")).toBe(true));
-    expect(document.querySelectorAll(".lm-ath-col").length).toBeLessThan(120);
+    await waitFor(() => expect(cell(back(700)).hasAttribute("data-page")).toBe(true));
+    expect(document.querySelectorAll(".lm-ath-year [data-day]").length).toBeLessThan(367);
   });
 });

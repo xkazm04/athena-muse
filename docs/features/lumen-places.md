@@ -72,14 +72,16 @@ again. A place's blueprint chip says nothing on it was composed for the person.
     without asking, the config shown once, notes, and revoking;
   - the engine it runs on: what Settings has, or one of its own with its own model;
   - erasing it on a hold, in the daemon's words for what goes; a project she is working in says so.
-- **Athena** (`#athena`). She herself, as large as at Home, with four places that each say one sentence of now:
+- **Athena** (`#athena`). Four pictures as large as the page lead into its four parts
+  ([0228](../adr/0228-athenas-page-is-led-into-by-pictures.md)); each is drawn from what she has and says one line of it:
   - **her days** (`#athena/days`): a page she writes about a day, one line for each project with what she did there, why,
-    what came of it and how it is taken back, what was said and decided, and what she tidied in her memory. A line of days
-    leads to any other one;
+    what came of it and how it is taken back, what was said and decided, and what she tidied in her memory. A year of
+    days, a range of projects over time and a table are being compared as the way to any other one;
   - **what she keeps for the projects** (`#athena/projects`, `#projects/<id>/memory`): each project with a mark for each
     fact; one opened has its facts, exchanges, and whether core's facts reach it;
   - **what she knows of you** (`#athena/you`, `#projects/core`): what core keeps, and what a paired computer holds otherwise;
-  - **how the two of you work** (`#athena/us`): what always holds, how she writes, what she never does without a signature.
+  - **how the two of you work** (`#athena/us`): what always holds, how she writes, what she never does without a signature;
+    a desk, a paper and a thread are being compared. A build shows the first of each (`places/athena/tries/registry.ts`).
   A fact shows where it came from and what held before; its words are edited in place, it is forgotten on a hold and
   restored within a day, made core or moved into a project, and one line says what was done and takes it back.
 - **Monitoring** (`#monitoring`). Every account she thinks with is a lane in time. The monthly subscriptions stand on one

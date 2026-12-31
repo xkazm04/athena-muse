@@ -15,7 +15,7 @@ interface Tab {
   go: () => void;
 }
 
-function Tabs({ of, tabs }: { of: MessageKey; tabs: Tab[] }) {
+export function Tabs({ of, tabs }: { of: MessageKey; tabs: Tab[] }) {
   return (
     <div className="lm-tries" data-lumen="">
       <div className="lm-try" data-lm-sheet="" data-apart="" role="tablist" aria-label={t(of)}>

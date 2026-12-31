@@ -292,10 +292,10 @@ describe("what she keeps for the projects", () => {
 });
 
 describe("400 facts", () => {
-  it("in core stand forty at a time, are found by words, and the portrait counts them all", async () => {
+  it("in core stand forty at a time, are found by words, and the picture counts them all", async () => {
     life.kept = Array.from({ length: 400 }, (_, i) => fact(`m${i}`, `Thing ${i} of yours.`, { created: new Date(Date.parse(at(28, 9)) - i * 3_600_000).toISOString() }));
     await open("#athena");
-    expect(button(/^What I know of you/).textContent).toContain("the newest of 400 things");
+    expect(button(/^What I know of you/).textContent).toContain("400 things");
     await click(button(/^What I know of you/));
     await waitFor(() => expect(known()).toHaveLength(40));
     await click(button("360 more"));

@@ -1,4 +1,4 @@
-// Athena's own page, over a made-up daemon (testing/life.ts): her portrait with its four places, each opened whole and left
+// Athena's own page, over a made-up daemon (testing/life.ts): the four pictures that lead in, each part opened whole and left
 // again, how the two of them work together, the addresses there are and the ones there were, and a first evening. She is
 // there without being drawn (her/testing/quiet.ts).
 
@@ -26,26 +26,22 @@ tidy();
 const place = (name: string) => button(new RegExp(`^${name}`));
 const box = () => document.querySelector<HTMLTextAreaElement>(".lm-dock textarea, .lm-dock input");
 
-describe("the portrait", () => {
-  it("says one sentence of now in each of its four places, and what the person can do", async () => {
+describe("the four pictures", () => {
+  it("say in one line what each part holds, and what the person can do", async () => {
     await open();
     expect(document.querySelector("h1")!.textContent).toBe("Athena");
-    const days = place("The days").textContent;
-    // her page in one breath: what stands before the first empty line
-    expect(days).toContain("The bank's letter came, and two of seven flats are left.");
-    expect(days).not.toContain("You asked");
-    expect(days).toContain("Something waits for you.");
-    expect(place("What I know of you").textContent).toContain("The deposit worries you.");
-    expect(place("What I keep for your projects").textContent).toContain("It has no lift.");
-    expect(place("What I keep for your projects").textContent).toContain("Flat in Vinohrady");
-    expect(place("The two of us").textContent).toContain("Write to me in short sentences.");
-    expect(document.querySelector(".lm-home__say")!.textContent).toContain("Put me right where I am wrong.");
+    expect(place("The days").textContent).toContain("Something waits for you.");
+    expect(place("What I know of you").textContent).toContain("2 things");
+    expect(place("What I keep for your projects").textContent).toContain("1 thing, for 1 project");
+    expect(place("The two of us").textContent).toContain("1 thing we agreed on");
+    expect(button("You have it wrong…")).toBeTruthy();
   });
 
-  it("takes the first sentence of a page that begins at length", async () => {
+  it("has the first sentence of her newest page for the days, once nothing waits", async () => {
     life.pages[0]!.page = `It snowed. ${"And then this and that happened. ".repeat(12)}`;
+    life.did = life.did.filter((i) => i.outcome !== "waiting");
     await open();
-    expect(place("The days").textContent).toMatch(/^The daysIt snowed\.Today/);
+    expect(place("The days").textContent).toBe("The daysToday: It snowed.");
   });
 
   it("opens each whole, goes from one to another, and back with Escape to where one was", async () => {
@@ -69,7 +65,7 @@ describe("the portrait", () => {
     await waitFor(() => expect(place("The days")).toBe(document.activeElement));
   });
 
-  it("has her from Home with it: no corner takes her on the way", async () => {
+  it("has her in the corner by the question box, one of her, from Home and back", async () => {
     homeIs("near");
     vi.mocked(api.home).mockResolvedValue(aHome({}));
     await open();
@@ -78,7 +74,7 @@ describe("the portrait", () => {
     expect(her!.seat).toBe("home");
     await act(async () => useMain.getState().navigate({ view: "athena" }));
     expect(document.querySelectorAll(".lm-her")).toHaveLength(1);
-    expect(her!.seat).toBe("home");
+    expect(her!.seat).toBe("corner");
   });
 
   it("puts the beginning of a sentence into the question box, for the person to end", async () => {
@@ -90,7 +86,7 @@ describe("the portrait", () => {
   it("invites on a first evening, in each place", async () => {
     Object.assign(life, { pages: [], did: [], kept: [], gone: [], turns: [], cards: [], spaces: [] });
     await open();
-    expect(document.querySelector(".lm-home__say")!.textContent).toMatch(/^We have only just begun\./);
+    expect(document.querySelector(".lm-ath-below")!.textContent).toContain("We have only just begun.");
     expect(place("The days").textContent).toContain("I have done nothing yet.");
     expect(button("Remember that…")).toBeTruthy();
     await click(place("What I know of you"));
@@ -105,13 +101,13 @@ describe("the portrait", () => {
     vi.mocked(api.journal).mockRejectedValue(new DaemonError(500, "bad_request", "The journal is broken."));
     await open();
     expect(place("The days").textContent).toContain("The journal is broken.");
-    expect(place("What I know of you").textContent).toContain("The deposit worries you.");
+    expect(place("What I know of you").textContent).toContain("2 things");
   });
 
   it("wears the light the person chose, and speaks their language", async () => {
     await open();
     await act(async () => setLocale("ar"));
-    expect(place("ما أعرفه عنك").textContent).toContain("The deposit worries you.");
+    expect(place("ما أعرفه عنك").textContent).toContain("شيئان");
   });
 });
 

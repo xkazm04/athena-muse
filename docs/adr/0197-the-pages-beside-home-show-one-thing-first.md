@@ -1,6 +1,7 @@
 # 0197 - The pages beside Home each show one thing first
 
-Status: accepted; §5 amended by [0211](0211-a-page-beside-home-stands-in-what-she-is-made-of.md) on 2026-12-30 (she is in the screens of the devices, not beside them); by [0214](0214-home-is-two-pages-and-the-bar-lists-by-name.md) on 2026-12-31 (the threads of Settings are cards)
+Status: accepted; §5 amended by [0211](0211-a-page-beside-home-stands-in-what-she-is-made-of.md) on 2026-12-30 (she is in the screens of the devices, not beside them); by [0214](0214-home-is-two-pages-and-the-bar-lists-by-name.md) on 2026-12-31 (the threads of Settings are cards); §3 by
+[0228](0228-athenas-page-is-led-into-by-pictures.md) on 2026-12-31 (four pictures lead in, being tried)
 Date: 2026-12-29
 
 ## Context
