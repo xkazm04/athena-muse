@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any, cast, get_args
 from athena import engine as engine_mod
 from athena.calls import call_measured, first_object
 from athena.connectors._fence import wrap_untrusted
-from athena.contracts import CodingAgent, SwarmReview, SwarmVerdict
+from athena.contracts import CodingAgent, SecondReader, SwarmReview, SwarmVerdict
 from athena.engine import EngineError
 from athena.keys import KeyStore
 from athena.openwork import reader
@@ -157,17 +157,25 @@ _MAKERS = {
 
 @dataclass(frozen=True)
 class Apart:
-    """Work that somebody of another maker is to read: who made it, the project's agents, and whether one of
-    them is signed in here."""
+    """Work that somebody of another maker is to read: who made it, the project's agents, whether one of them
+    is signed in here, and who the project names to read, whatever its agents (ADR 0235)."""
 
     made_by: CodingAgent
     agents: Sequence[CodingAgent]
     signed_in: Callable[[CodingAgent], bool]
+    reader: SecondReader | None = None
 
 
 def of_another_maker(daemon: Daemon, engine: Engine, apart: Apart) -> Engine | None:
     """The project's agent of the other maker, where its own `engine` is of the one that made the work. None
     when there is no need of one, or none can. It gets no tools, as nobody here does."""
+    if (named := apart.reader) is not None and apart.signed_in(named["agent"]):
+        try:
+            return engine_mod.one_of(
+                daemon, KeyStore(daemon.data_dir), named["agent"], named.get("model", "")
+            )
+        except EngineError as e:
+            log.info("the reader this project names cannot read now (%s)", type(e).__name__)
     maker = _MAKERS[apart.made_by]
     if _MAKERS.get(engine.id) != maker:
         return None

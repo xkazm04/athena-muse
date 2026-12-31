@@ -548,6 +548,7 @@ export const openwork = {
   "openwork.how.setup": "الإعداد قبل التشغيل",
   "openwork.how.setup.none": "لا شيء: تُستخدم النسخة الجديدة كما هي.",
   "openwork.how.setup.add": "إضافة أمر إعداد",
+  "openwork.how.reader": "يقرؤه قارئ ثانٍ",
   "openwork.how.checks": "فحوص يجب أن يجتازها التشغيل",
   "openwork.how.checks.none": "لا شيء: تنظر في كل جزء بنفسك.",
   "openwork.how.checks.own": "اختباراته الخاصة، عندما تصبح لديه",

@@ -163,6 +163,16 @@ _SETTINGS: dict[str, dict[str, Any]] = {
         _text("One command", COMMAND_MAX),
         12,
     ),
+    "second_reader": _one_of(
+        "Who reads each finished piece beside the project's own model and builds nothing. nobody: the "
+        "project's own model reads it",
+        "codex",
+        "claude_code",
+        "nobody",
+    ),
+    "second_reader_model": _text(
+        "The model the second reader reads with. Left out, that agent's usual one", MODEL_LONG
+    ),
     "own_tests": _flag("With no checks named: the tests that the folder's own files name have to pass"),
     "night": _one_of(
         "written: she works on queued goals only. picks: she picks goals from the top herself. approves: she "

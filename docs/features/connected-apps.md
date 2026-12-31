@@ -42,6 +42,7 @@ what the window's routes call and are refused the same.
   `goes_in` or `goes_in_and_sent`, for the branch the folder has open and that branch's own address. When it cannot, the rest
   is saved and the answer says why.
 - **`model`** is the first agent's (`opus`, `sonnet`), and she thinks with it in that project too. Without one it is the agent's usual one.
+- **`second_reader`** (`codex`, `claude_code`, `nobody`) with `second_reader_model` reads each finished piece and builds nothing ([ADR 0235](../adr/0235-a-project-names-who-reads-and-who-builds.md)).
 - **`project_show`** names the last six runs too: what each came to, which checks failed, and why one waits or failed.
 - **On two computers:** `project_share` here, `project_take` there with the folder's path there. The path may differ; the
   repository may not. Commands and agents come along, the two consents do not.

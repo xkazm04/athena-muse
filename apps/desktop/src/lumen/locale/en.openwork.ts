@@ -421,6 +421,7 @@ export const openwork = {
   "openwork.how.setup": "Setup before a run",
   "openwork.how.setup.none": "None: the fresh copy is used as it is.",
   "openwork.how.setup.add": "Add a setup command",
+  "openwork.how.reader": "A second one reads it",
   "openwork.how.checks": "Checks a run must pass",
   "openwork.how.checks.none": "None: you look at each piece.",
   "openwork.how.checks.own": "Its own tests, once it has some",

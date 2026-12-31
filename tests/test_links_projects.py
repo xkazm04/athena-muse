@@ -15,6 +15,7 @@ from athena.contracts import AgentRun, LinkTool
 from athena.link_bridge import Bridge
 from athena.links import cli, offer
 from athena.openwork import facts, store
+from athena.runs import reading
 from athena.runs.service import run_model
 from athena.usage.params import BY_KEY
 from both_pair_kit import Pair, pair
@@ -158,6 +159,35 @@ def test_the_model_that_builds_is_the_projects_own(home: Home, repo: Path) -> No
     refusal(tool(client, token, "project_configure", space_id=space, model="two words"))
     refusal(tool(client, token, "project_configure", space_id=space, agents=[], model="opus"))
     assert store.roadmap(daemon, space)["agents"] == ["claude_code"], "all of it or nothing"
+
+
+def test_who_reads_is_named_apart_from_who_builds(
+    home: Home, repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, client = home
+    token, project = added(home, repo, agents=["claude_code"], sandbox="where_possible", model="opus")
+    space = project["id"]
+    configure = lambda **a: tool(client, token, "project_configure", space_id=space, **a)  # noqa: E731
+    now = shown(configure(second_reader="codex", second_reader_model="gpt-6.3-astra"))["settings"]
+    assert now["second_reader"] == {"agent": "codex", "model": "gpt-6.3-astra"}
+    assert now["agents"] == ["claude_code"] and "second_reader" not in store.way(daemon, space)
+
+    class Known:
+        id = "claude_code"
+
+    asked: list[tuple[Any, ...]] = []
+    monkeypatch.setattr(reading.engine_mod, "one_of", lambda _d, _k, *who: asked.append(who) or who)
+    road = store.roadmap(daemon, space)
+
+    def reads(signed_in: bool) -> Any:
+        apart = reading.Apart("claude_code", road["agents"], lambda _: signed_in, road.get("second_reader"))
+        return reading.of_another_maker(daemon, Known(), apart)  # type: ignore[arg-type]
+
+    assert reads(True) == ("codex", "gpt-6.3-astra") and reads(False) is None and len(asked) == 1
+    for wrong in ({"second_reader": "muse"}, {"second_reader_model": "x"}):
+        refusal(configure(**wrong))
+    refusal(configure(second_reader="codex", second_reader_model="two words"))
+    assert shown(configure(second_reader="nobody"))["settings"]["second_reader"] is None
 
 
 def test_the_app_hears_why_a_piece_waits(home: Home, repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:

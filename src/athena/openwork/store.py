@@ -32,6 +32,7 @@ from athena.contracts import (
     NightReport,
     Priority,
     Roadmap,
+    SecondReader,
 )
 from athena.errors import ApiError
 from athena.openwork.facts import reads_as_run, runs_tests
@@ -128,6 +129,8 @@ def _view(folder: str, body: dict[str, Any]) -> Roadmap:
         out["refills"] = True
     if body.get("open_agents"):
         out["open_agents"] = True
+    if body.get("second_reader"):
+        out["second_reader"] = body["second_reader"]
     if folder:
         out["folder"] = folder
     if body.get("simulated"):
@@ -610,6 +613,17 @@ def _one(value: Any, allowed: tuple[str, ...], where: str) -> str:
     return cast("str", value)
 
 
+def _reader(value: Any) -> SecondReader:
+    from athena.spaces import model_word  # here: spaces is built on the store, which this module serves
+
+    if not isinstance(value, dict) or set(value) - {"agent", "model"} or value.get("agent") not in AGENTS:
+        raise _bad(f"second_reader names an agent, {' or '.join(AGENTS)}, and may name its model")
+    out: SecondReader = {"agent": value["agent"]}
+    if model := model_word(value.get("model", "")):
+        out["model"] = model
+    return out
+
+
 def _commands(value: Any, where: str) -> list[str]:
     if not isinstance(value, list) or len(value) > CHECKS_MAX:
         raise _bad(f"{where} is a list of at most {CHECKS_MAX} commands")
@@ -627,7 +641,7 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
     """The person's change: an omitted part stays, a list given replaces the list."""
     daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
     daemon.spaces.ensure_open(space_id, "nothing starts in it")
-    unknown = set(body) - {*empty(), "own_tests", "open_agents", "refills"}
+    unknown = set(body) - {*empty(), "own_tests", "open_agents", "refills", "second_reader"}
     if unknown:
         raise _bad(f"a roadmap has no {str(sorted(unknown)[0])[:40]}")
     with daemon.store.tx():
@@ -680,6 +694,11 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
             elif not kept.get("refills"):  # given anew: she looks at once, and the day's number stands
                 kept["refills"] = True
                 kept[_REFILL] = {k: v for k, v in kept.get(_REFILL, {}).items() if k in ("day", "wrote")}
+        if "second_reader" in body:
+            if body["second_reader"] is None:
+                kept.pop("second_reader", None)
+            else:
+                kept["second_reader"] = _reader(body["second_reader"])
         # Commands that are none of its tests stand in for them, and so does none once the last is taken away.
         asked = body.get("own_tests") and not kept["checks"]
         if (had or kept["checks"]) and not asked and not any(map(runs_tests, kept["checks"])):

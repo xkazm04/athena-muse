@@ -599,6 +599,15 @@ export function HowSummary({ plan, puts = null, plans = false, settings }: { pla
           <dd>{oneLines(plan.setup)}</dd>
         </>
       ) : null}
+      {plan.second_reader ? (
+        <>
+          <dt>{t("openwork.how.reader")}</dt>
+          <dd>
+            {agentName(plan.second_reader.agent)}
+            {plan.second_reader.model ? <bdi> {plan.second_reader.model}</bdi> : null}
+          </dd>
+        </>
+      ) : null}
       <dt>{t("openwork.how.checks")}</dt>
       <dd>{plan.checks.length ? oneLines(plan.checks) : plan.own_tests ? t("openwork.how.checks.own") : t("openwork.how.checks.none")}</dd>
     </dl>

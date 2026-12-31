@@ -1869,8 +1869,9 @@ class Runs:
             stop = LocalOnly(daemon.settings)
             return agent.sign_in_refusal(program, daemon.usage.accounts.programs.run, stop) is None
 
-        names = openwork.roadmap(daemon, run.space_id)["agents"]
-        return reading.asking(daemon, run.space_id, reading.Apart(run.body["agent"], names, signed_in))
+        road = openwork.roadmap(daemon, run.space_id)
+        apart = reading.Apart(run.body["agent"], road["agents"], signed_in, road.get("second_reader"))
+        return reading.asking(daemon, run.space_id, apart)
 
     def _mend(
         self,

@@ -48,7 +48,7 @@ export function useRoadmap(id: string, updated: string): RoadmapHandle {
       setRefusal("");
       setSaving(true);
       const n = ++turn.current;
-      if (now) setLoad((l) => (l.state === "ready" ? { state: "ready", data: { ...l.data, ...body } } : l));
+      if (now) setLoad((l) => (l.state === "ready" ? { state: "ready", data: { ...l.data, ...body, second_reader: body.second_reader === undefined ? l.data.second_reader : (body.second_reader ?? undefined) } } : l));
       try {
         const data = await api.changeRoadmap(id, body);
         if (n === turn.current) setLoad({ state: "ready", data });

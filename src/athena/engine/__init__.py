@@ -700,12 +700,12 @@ def why_not(daemon: Daemon, keys: KeyStore, engine_id: EngineId) -> str | None:
     return _reason(engine_id, keys, from_setting=False, local_only=daemon.settings.local_only())
 
 
-def one_of(daemon: Daemon, keys: KeyStore, engine_id: EngineId) -> Engine:
+def one_of(daemon: Daemon, keys: KeyStore, engine_id: EngineId, named: str = "") -> Engine:
     """This very engine, for a tool the person gave it (who searches the web, who draws), under the same
     rules as any other. Its model is the one chosen with it in Settings, else its own default: never a
-    model named for another engine."""
+    model named for another engine. `named`: the model the person chose for this tool."""
     chosen = daemon.settings
-    model = chosen.engine_model() if known(chosen.engine_choice()) == engine_id else ""
+    model = named or (chosen.engine_model() if known(chosen.engine_choice()) == engine_id else "")
     return build_engine(
         keys,
         stored=engine_id,

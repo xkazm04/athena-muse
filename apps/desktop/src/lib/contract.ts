@@ -4541,6 +4541,12 @@ export interface PutsInBody {
   open?: boolean;
 }
 
+export interface SecondReader {
+  agent: CodingAgent;
+  /** omitted: the agent's usual one */
+  model?: string;
+}
+
 /** GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important. */
 export interface Roadmap {
   priorities: Priority[];
@@ -4571,6 +4577,11 @@ export interface Roadmap {
   open_agents?: boolean;
   /** She writes further goals of the first priority when few are left (ADR 0216). Omitted when not. */
   refills?: boolean;
+  /**
+   * Who reads finished work beside the project's own model, and builds nothing for it (ADR 0235).
+   * Omitted: the project's agent of the other maker, when it has one.
+   */
+  second_reader?: SecondReader;
   /** its priorities and goals were written by the scripted engine */
   simulated?: boolean;
   /**
@@ -4596,6 +4607,8 @@ export interface RoadmapBody {
   own_tests?: boolean;
   open_agents?: boolean;
   refills?: boolean;
+  /** null: nobody of its own any more */
+  second_reader?: SecondReader | null;
 }
 
 export interface RunCheck {

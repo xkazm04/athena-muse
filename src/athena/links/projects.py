@@ -12,7 +12,7 @@ from contextlib import suppress
 from typing import TYPE_CHECKING, Any, cast
 
 from athena.buildup import adopt
-from athena.contracts import BRIEF_MAX, Roadmap
+from athena.contracts import BRIEF_MAX, Roadmap, SecondReader
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.links import offer
@@ -143,6 +143,7 @@ def shown(daemon: Daemon, space_id: str) -> dict[str, Any]:
             "sandbox": _sandbox_of(road),
             "setup": road["setup"],
             "checks": road["checks"],
+            "second_reader": road.get("second_reader"),
             "own_tests": bool(road.get("own_tests")),
             "night": road["autonomy"],
             "further_goals": bool(road.get("refills")),
@@ -161,6 +162,12 @@ def shown(daemon: Daemon, space_id: str) -> dict[str, Any]:
         if both.get("folder_missing"):
             out["folder_missing_here"] = True
     return out
+
+
+def _reader(named: SecondReader | None) -> str:
+    if named is None:
+        return "nobody named"
+    return named["agent"] + (f" on {named['model']}" if "model" in named else "")
 
 
 def _words(p: dict[str, Any]) -> str:
@@ -184,6 +191,7 @@ def _words(p: dict[str, Any]) -> str:
         f"Agents: {', '.join(s['agents']) or 'none'}{f', on {s["model"]}' if s['model'] else ''}; {box}",
         f"Setup: {'; '.join(s['setup']) or 'none'}",
         f"Checks: {'; '.join(s['checks']) or ('its own tests' if s['own_tests'] else 'none')}",
+        f"Read by a second one: {_reader(s['second_reader'])}",
         f"At night: {s['night']}. Further goals by herself: {'yes' if s['further_goals'] else 'no'}",
         f"Finished work {way}.",
     ]
@@ -265,6 +273,13 @@ def add(daemon: Daemon, link: Held, args: dict[str, Any]) -> dict[str, Any]:
 
 def _road(args: dict[str, Any]) -> dict[str, Any]:
     body = {its: args[ours] for ours, its in _AS_IT_IS.items() if ours in args}
+    if "second_reader" in args:
+        who, model = args["second_reader"], args.get("second_reader_model")
+        body["second_reader"] = (
+            None if who == "nobody" else {"agent": who} | ({"model": model} if model else {})
+        )
+    elif "second_reader_model" in args:
+        raise ApiError("bad_request", "second_reader_model goes with second_reader")
     return {**body, **SANDBOX[args["sandbox"]]} if "sandbox" in args else body
 
 

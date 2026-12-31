@@ -434,6 +434,11 @@ class PutsInBody(TypedDict):
     open: NotRequired[bool]  # also for work done without a sandbox: read and ticked by itself
 
 
+class SecondReader(TypedDict):
+    agent: CodingAgent
+    model: NotRequired[str]  # omitted: the agent's usual one
+
+
 class Roadmap(TypedDict):
     """GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important."""
 
@@ -456,6 +461,9 @@ class Roadmap(TypedDict):
     open_agents: NotRequired[bool]
     #: She writes further goals of the first priority when few are left (ADR 0216). Omitted when not.
     refills: NotRequired[bool]
+    #: Who reads finished work beside the project's own model, and builds nothing for it (ADR 0235).
+    #: Omitted: the project's agent of the other maker, when it has one.
+    second_reader: NotRequired[SecondReader]
     simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
     #: A project kept from a need has no folder: she drafts its first roadmap from what was said in it
     #: (POST /spaces/{id}/roadmap/draft). True while she is; the project changes when she is done.
@@ -478,6 +486,7 @@ class RoadmapBody(TypedDict):
     own_tests: NotRequired[bool]
     open_agents: NotRequired[bool]
     refills: NotRequired[bool]
+    second_reader: NotRequired[SecondReader | None]  # null: nobody of its own any more
 
 
 class RunCheck(TypedDict):
