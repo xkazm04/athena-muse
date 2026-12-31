@@ -862,15 +862,6 @@
   flex: 1;
 }
 
-/* A registered kind takes the room it needs. */
-[data-lumen] .jr-kbody {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-block-size: 0;
-}
-
 [data-lumen] .jr-ready h3 {
   font-size: var(--fs-lg);
 }

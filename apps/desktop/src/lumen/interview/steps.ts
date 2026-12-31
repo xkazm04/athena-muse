@@ -12,9 +12,9 @@ const STOPS = [3, 9] as const;
 /** So many words more than the option they picked, and they told something beside it. */
 const BESIDE = 3;
 
-/** This build-up is a talk. Work in a folder, a question with material to touch, and one that is signed are not. */
+/** This build-up is a talk. Work in a folder and one that is signed are not. */
 export const talks = (b: BuildUp | null | undefined): boolean =>
-  !!b && b.state !== "signed" && !onboards(b) && !b.place && !b.plan?.questions.some((q) => q.material);
+  !!b && b.state !== "signed" && !onboards(b) && !b.place;
 
 export const openQuestion = (b: BuildUp): Question | undefined => (b.plan && b.current ? b.plan.questions.find((q) => q.id === b.current) : undefined);
 

@@ -7,6 +7,9 @@ Use is its signed blueprint, below. It needs an ADR number, which the Director a
 
 ## What it does
 
+- **The runner stands still since the talk came.** It presses the older question card, and a build-up now begins and is asked
+  as [a talk](interview.md): a run on 31 December 2026 stopped at the first sentence. What stands below is how it walked before;
+  `tests/test_buildup_golden.py` still takes all 50 paths from the sentence to the workspace over the routes.
 - **The runner** (`scripts/golden/`, see its README). It walks each golden path through the real app in
   Chromium, on a fresh daemon and data folder:
   1. the sentence on `#start`;
@@ -253,7 +256,7 @@ Those were fixed after this walk, and five of the paths were walked again.
 **What the measures suggest** (proposals; the formula is unchanged).
 - **The budget never binds.** In every golden plan the plan has no more questions than its budget. 228
   were asked against 318 (median 75 % of the budget). Only 7 paths reached their budget exactly.
-- **The budget by intake.** Calibrate (86 %) and pick (81 %) use most of their budget. Sort (64 %),
+- **The budget by intake,** measured before every question was asked in words (ADR NEXT-up). Calibrate (86 %) and pick (81 %) use most of their budget. Sort (64 %),
   import (66 %) and converse (68 %) use the least, as if their material answers part of what would
   otherwise be asked. Worth testing with a real engine: a mode term in the budget, such as -1 for sort
   and import.

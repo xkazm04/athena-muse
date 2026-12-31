@@ -6,8 +6,8 @@ simulated, on a data folder of their own.
   signals as fourteen days of readings; the streams' gates as promises; the sync work as open issues;
   Mara's mail and what she asked; two promises waiting for a signature; two days of what she tidied in
   her memory by herself.
-- Eldervale (simulated), in its build-up: golden path 2 read and waiting at its first question, the pick
-  intake drawing Noor's three frames, which the project holds as files.
+- Eldervale (simulated), in its build-up: golden path 2 read and waiting at its first question, with
+  Noor's three frames, which the project holds as files.
 - Papertrail (simulated), delivered: golden path 3 signed three weeks back, its three signed cards run
   with their receipts, a year of drafted scans month by month, the reader's confidence on the scans the
   person checked and the wrong amounts caught; Develop has an outcome with receipts.

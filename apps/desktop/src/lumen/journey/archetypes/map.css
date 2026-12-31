@@ -1,5 +1,5 @@
 /* The map archetype (archetypes/Map.tsx): sources on top, the place and the panels it becomes, then what
-   you get as a timeline. The map drawing itself is styled with the place intake (kinds/place.css). */
+   you get as a timeline. */
 
 [data-lumen] .jr-mapa {
   position: relative;
@@ -60,19 +60,6 @@
 [data-lumen] .jr-mapa__place .jr-gl {
   position: absolute;
   inset: 0;
-}
-
-[data-lumen] .jr-mapa__place[data-state="ghost"] .jr-mapa__bm {
-  opacity: 0.45;
-}
-
-[data-lumen] .jr-mapa__q {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font: 300 var(--lm-fs-stat) / 1 var(--lm-sans);
-  color: var(--lm-bp-key);
 }
 
 [data-lumen] .jr-mapa__pl {

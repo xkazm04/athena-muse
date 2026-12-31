@@ -11,10 +11,7 @@ wire carries it, or the problems in a developer's words for one repair round. On
   colour it carried;
 - an evidence option whose sources Athena can already read from a connected account becomes required:
   read, not asked;
-- the questions stand in module order, each `when` naming an earlier question; then the questions of the
-  intake's own kind (a pick, a calibrate, a sort or a place) lead, in their order, as the prototype starts
-  with them: the person answers by looking at the material first. One whose `when` names a question
-  that would then follow it keeps its place (`intake_first`).
+- the questions stand in module order, each `when` naming an earlier question.
 
 What the daemon then decides without asking (the questions beyond the budget, a question every one of
 whose options is read from a connected account) `Read.decided` names; the session answers those itself.
@@ -64,7 +61,6 @@ LINES_MAX = 8  # gates, locks, done
 TEXT_MAX = 240  # a why, a because, a statement, a says, a line
 SHORT_MAX = 40  # a short name, a scale's end, a domain
 READING_MAX = 400  # her narration of how she read it
-MATERIAL_MAX = 24
 #: FRAMEWORK §2's scales: (low, high) for each number.
 SCALES = {
     "stakes": (0, 3),
@@ -302,43 +298,6 @@ def _option(raw: Any, where: str, parts: set[str]) -> dict[str, Any]:
     return out
 
 
-def _material(raw: Any, where: str) -> dict[str, Any]:
-    if not isinstance(raw, dict) or not isinstance(raw.get("items"), list):
-        raise _Bad(f"{where} must be an object with a list of items")
-    if not 1 <= len(raw["items"]) <= MATERIAL_MAX:
-        raise _Bad(f"{where}.items holds 1 to {MATERIAL_MAX} items")
-    items = []
-    for i, it in enumerate(raw["items"]):
-        w = f"{where}.items[{i}]"
-        if not isinstance(it, dict):
-            raise _Bad(f"{w} must be an object")
-        item: dict[str, Any] = {
-            "id": _id(it.get("id"), f"{w}.id"),
-            "label": _text(it.get("label"), f"{w}.label", TEXT_MAX),
-        }
-        for k in ("detail", "file", "group"):
-            if it.get(k) is not None:
-                item[k] = _text(it[k], f"{w}.{k}", TEXT_MAX)
-        if isinstance(it.get("fields"), dict):
-            item["fields"] = {
-                str(k)[:SHORT_MAX]: _text(v, f"{w}.fields", TEXT_MAX) for k, v in it["fields"].items()
-            }
-        if isinstance(it.get("at"), list) and all(isinstance(x, int | float) for x in it["at"]):
-            item["at"] = [float(x) for x in it["at"][:2]]
-        items.append(item)
-    out: dict[str, Any] = {"items": items}
-    for k in ("buckets", "verdicts"):
-        if raw.get(k) is not None:
-            out[k] = (
-                [_text(x, f"{where}.{k}[]", SHORT_MAX) for x in raw[k][:LINES_MAX]]
-                if isinstance(raw[k], list)
-                else []
-            )
-    if isinstance(raw.get("extra"), dict):
-        out["extra"] = raw["extra"]
-    return out
-
-
 def _question(raw: Any, where: str, parts: set[str]) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise _Bad(f"{where} must be an object")
@@ -378,8 +337,7 @@ def _question(raw: Any, where: str, parts: set[str]) -> dict[str, Any]:
     values = [o["value"] for o in opts]
     if len(set(values)) != len(values):
         raise _Bad(f"{where}.options: each value once")
-    material = _material(raw["material"], f"{where}.material") if raw.get("material") is not None else None
-    several = rules.many(kind, material)  # a multi, a sort, or an intake drawing a multi
+    several = kind == "multi"
     suggest = raw.get("suggest")
     if isinstance(suggest, str):
         suggest = [suggest]
@@ -396,8 +354,6 @@ def _question(raw: Any, where: str, parts: set[str]) -> dict[str, Any]:
     out["options"] = opts
     if raw.get("when") is not None:
         out["when"] = _conditions(raw["when"], f"{where}.when")
-    if material is not None:
-        out["material"] = material
     return out
 
 
@@ -505,18 +461,6 @@ def _readable(part: dict[str, Any], connected: list[str]) -> str | None:
     return None
 
 
-def intake_first(questions: list[dict[str, Any]], intake: str) -> list[dict[str, Any]]:
-    """The questions with those of the intake's own kind first, each kept in order; a question of that
-    kind leads only when every question its `when` names leads before it, so each `when` still names an
-    earlier question. Pure; a plan with no question of that kind keeps its order."""
-    lead: list[dict[str, Any]] = []
-    for q in questions:
-        if q["kind"] == intake and all(c["question"] in {x["id"] for x in lead} for c in q.get("when", [])):
-            lead.append(q)
-    led = {q["id"] for q in lead}
-    return lead + [q for q in questions if q["id"] not in led]
-
-
 def spread(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The questions with at most IN_A_ROW for bare facts one after the other, as long as there is another
     that may come between: asked for nothing but figures, a person fills in a form."""
@@ -604,7 +548,6 @@ def read(
                 locks.append(o["locked"])
     budget = rules.budget(prof)
     develop = _develop(d["_develop"], rules.develop_path(prof))
-    intake = rules.intake(prof, d["_intake"])
     plan: dict[str, Any] = {
         "title": d["title"],
         **({"title_key": d["title_key"]} if "title_key" in d else {}),
@@ -612,9 +555,9 @@ def read(
         **({"domain": d["domain"]} if "domain" in d else {}),
         "profile": prof,
         "budget": budget,
-        "intake": intake,
+        "intake": rules.intake(prof, d["_intake"]),
         "archetype": rules.archetype(prof, d["_archetype"]),
-        "questions": spread(intake_first(d["questions"], intake)),
+        "questions": spread(d["questions"]),
         "parts": d["parts"],
         "gates": d["gates"],
         "locks": locks[: LINES_MAX * 2],

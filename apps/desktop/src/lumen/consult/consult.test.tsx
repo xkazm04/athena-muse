@@ -19,6 +19,8 @@ import { aside, thinking, verdict } from "./words";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
+// the stage asks where a folder is set up; here it asks a golden plan's questions, which are else a talk
+vi.mock("../interview/steps", async (real) => ({ ...(await real<typeof import("../interview/steps")>()), talks: () => false }));
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 

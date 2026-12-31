@@ -37,8 +37,6 @@ export class FakeError extends Error {
 export interface FakeOptions {
   plans?: readonly BuildUpPlan[];
   sentences?: readonly string[];
-  /** The questions are a talk (lumen/interview). Without it the first one has something to touch, so the stage asks. */
-  talk?: boolean;
   /** Words she narrates while she reads. */
   reading?: string;
 }
@@ -131,14 +129,13 @@ export class FakeEngine {
     const ev: BuildUpEvent[] = [{ type: "start", turn_id: turn, engine: b.engine, simulated: true, seq: ++seq }];
     const words = (s: string) => s.split(/(?<= )/).forEach((delta) => ev.push({ type: "text", delta, turn_id: turn, seq: ++seq }));
     if (!b.plan) {
-      const read = planFor(b.sentence, this.opts.plans, this.opts.sentences);
-      const plan = this.opts.talk ? read : { ...read, questions: read.questions.map((q, i) => (i ? q : { ...q, material: q.material ?? { items: [] } })) };
+      const plan = planFor(b.sentence, this.opts.plans, this.opts.sentences);
       words(this.opts.reading ?? `I can already picture part of it. ${plan.questions.length} questions fill in the rest; hover an option to preview it.`);
       b = this.put({ ...b, plan }, null);
     } else if (body.question && body.text) {
       const q = this.question(b, body.question);
       words(`I read that as ${q.options.find((o) => o.value === q.suggest[0])?.label ?? q.suggest[0]}, and keep your words with it.`);
-      b = this.answered(b, q, q.suggest, "note", { note: body.text });
+      b = this.answered(b, q, q.suggest, "note", body.text);
     } else if (body.profile) {
       words("I read it again with that correction, and kept the answers that still fit.");
       b = this.put({ ...b, plan: { ...b.plan, profile: body.profile } }, null);
@@ -154,19 +151,19 @@ export class FakeEngine {
   answer(id: string, question: string, body: AnswerBody): BuildUp {
     const b = this.open(id);
     const q = this.question(b, question);
-    return this.answered(b, q, body.values, "you", body.note ? { note: body.note, payload: body.payload } : { payload: body.payload });
+    return this.answered(b, q, body.values, "you", body.note);
   }
 
   decide(id: string, question: string): BuildUp {
     const b = this.open(id);
     const q = this.question(b, question);
-    return this.answered(b, q, q.suggest, "athena", {});
+    return this.answered(b, q, q.suggest, "athena");
   }
 
   notSure(id: string, question: string): BuildUp {
     const b = this.open(id);
     const q = this.question(b, question);
-    return this.answered(b, q, q.suggest, "assumed", {});
+    return this.answered(b, q, q.suggest, "assumed");
   }
 
   rest(id: string): BuildUp {
@@ -174,7 +171,7 @@ export class FakeEngine {
     for (;;) {
       const q = this.next(b);
       if (!q) return b;
-      b = this.answered(b, q, q.suggest, "athena", {});
+      b = this.answered(b, q, q.suggest, "athena");
     }
   }
 
@@ -224,11 +221,11 @@ export class FakeEngine {
     return b.plan ? (questionsNow(b.plan, a).find((q) => !(q.id in a)) ?? null) : null;
   }
 
-  private answered(b: BuildUp, q: Question, values: string[], source: AnswerSource, extra: Pick<Answer, "note" | "payload">): BuildUp {
+  private answered(b: BuildUp, q: Question, values: string[], source: AnswerSource, note?: string): BuildUp {
     const plan = b.plan!;
     const before = new Set(b.blueprint.parts.filter((p) => p.state !== "ghost").map((p) => p.id));
     const had = answersOf(b);
-    const mine: Answer = { question: q.id, values: [...values], source, at: AT, ...(extra.note ? { note: extra.note } : {}), ...(extra.payload ? { payload: extra.payload } : {}) };
+    const mine: Answer = { question: q.id, values: [...values], source, at: AT, ...(note ? { note } : {}) };
     const list = [...b.answers.filter((a) => a.question !== q.id), mine];
     const keep = pruned(plan, Object.fromEntries(list.map((a) => [a.question, a.values])));
     const answers = plan.questions.map((x) => list.find((a) => a.question === x.id && x.id in keep)).filter((a): a is Answer => !!a);

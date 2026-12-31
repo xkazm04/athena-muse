@@ -5837,22 +5837,11 @@ export type QuestionModule =
   | "budget"
   | "after";
 /**
- * The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
- * resolves to the question's options (their effects are the blueprint's); its stage is `material` and
- * what the person did there is the answer's `payload`. `words` asks for what only the person knows (days,
- * amounts, how many in all): it changes what is counted and not the blueprint, its options are quick
- * answers and may be none, nothing is suggested, and an answer without a value has its `note`.
+ * `words` asks for what only the person knows (days, amounts, how many in all): it changes what is counted
+ * and not the blueprint, its options are quick answers and may be none, nothing is suggested, and an answer
+ * without a value has its `note`.
  */
-export type QuestionKind =
-  | "choice"
-  | "multi"
-  | "scale"
-  | "assume"
-  | "words"
-  | "pick"
-  | "calibrate"
-  | "sort"
-  | "place";
+export type QuestionKind = "choice" | "multi" | "scale" | "assume" | "words";
 /** what Athena reads, a panel of the workspace, what you get */
 export type PartRole = "source" | "tile" | "output";
 export type PartSourceKind = "app" | "file" | "mail" | "web" | "device" | "you";
@@ -6010,63 +5999,6 @@ export interface QuestionOption {
   changes?: PartChange[];
 }
 
-/**
- * One thing a registered kind puts on the stage: a candidate to pick, a sample to correct, a card to
- * sort, a place to confirm.
- */
-export interface MaterialItem {
-  id: string;
-  label: string;
-  detail?: string;
-  /** a project file it shows (a scan, a frame), by name */
-  file?: string;
-  /** the bucket a card starts in, the set a candidate belongs to */
-  group?: string;
-  /** what Athena read on a sample, by field */
-  fields?: Record<string, string>;
-  /** a place: latitude and longitude, or x and y on a plan */
-  at?: number[];
-}
-
-/**
- * What a question of a registered kind needs on the stage. Typed for pick, calibrate, sort and
- * place; `extra` carries what a project's own kind adds.
- */
-export interface KindMaterial {
-  items: MaterialItem[];
-  /** sort: the buckets, in order */
-  buckets?: string[];
-  /** pick: the verdicts offered ("keep", "borrow", "not here") */
-  verdicts?: string[];
-  extra?: Record<string, unknown>;
-}
-
-/** A point the person marked on an item: the part of a frame that works, a pin on a plan. */
-export interface MaterialMark {
-  item: string;
-  /** 0 to 1 across the item */
-  x: number;
-  y: number;
-  note?: string;
-}
-
-/** What the person did in a registered kind, beside the option it came to. */
-export interface KindPayload {
-  /** sort: item ids in order */
-  order?: string[];
-  /** sort: item ids by bucket */
-  buckets?: Record<string, string[]>;
-  /** pick: a verdict by candidate */
-  verdicts?: Record<string, string>;
-  /** pick, place */
-  marks?: MaterialMark[];
-  /** calibrate: by sample, by field, the right value */
-  corrections?: Record<string, Record<string, string>>;
-  /** calibrate, scale: where on the trade-off, 0 to 1 */
-  point?: number;
-  extra?: Record<string, unknown>;
-}
-
 /** Something the person had already said that this question rests on, so they see they were heard. */
 export interface QuestionHeard {
   what: string;
@@ -6106,8 +6038,6 @@ export interface Question {
   options: QuestionOption[];
   /** asked only while this holds */
   when?: Condition[];
-  /** a registered kind's stage */
-  material?: KindMaterial;
   heard?: QuestionHeard[];
 }
 
@@ -6193,7 +6123,6 @@ export interface Answer {
   source: AnswerSource;
   /** the person's own words */
   note?: string;
-  payload?: KindPayload;
   at: string;
 }
 
@@ -6514,7 +6443,6 @@ export interface BuildUpFolderBody {
 export interface AnswerBody {
   values: string[];
   note?: string;
-  payload?: KindPayload;
 }
 
 /**

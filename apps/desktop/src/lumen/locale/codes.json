@@ -1781,7 +1781,7 @@
     ]
   },
   "develop.left.notes": {
-    "en": "Your notes on each answer, and what you marked on the samples.",
+    "en": "Your notes on each answer.",
     "slots": []
   },
   "develop.left.people": {

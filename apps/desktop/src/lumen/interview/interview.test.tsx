@@ -84,7 +84,7 @@ beforeEach(() => {
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
-  fake = wireEngine(new FakeEngine({ talk: true, plans: [PLAN], sentences: [SAID] }));
+  fake = wireEngine(new FakeEngine({ plans: [PLAN], sentences: [SAID] }));
 });
 afterEach(() => {
   cleanup();
@@ -193,7 +193,7 @@ describe("a paper that proposes a twin", () => {
   const WHY = "It would write to the parents who still owe a lesson.";
   beforeEach(() => useTwinOut.setState({ of: new Set() }));
   async function paper(): Promise<void> {
-    fake = wireEngine(new FakeEngine({ talk: true, plans: [{ ...PLAN, twin: { why: WHY, channels: ["gmail", "whatsapp"] } }], sentences: [SAID] }));
+    fake = wireEngine(new FakeEngine({ plans: [{ ...PLAN, twin: { why: WHY, channels: ["gmail", "whatsapp"] } }], sentences: [SAID] }));
     await asked();
     await press("That is enough");
   }
@@ -275,16 +275,15 @@ describe("the room", () => {
 });
 
 describe("a question as a step of the talk", () => {
-  const b = (over: Partial<BuildUp> = {}): BuildUp => ({ ...new FakeEngine({ talk: true, plans: [PLAN], sentences: [SAID] }).read(SAID), ...over });
+  const b = (over: Partial<BuildUp> = {}): BuildUp => ({ ...new FakeEngine({ plans: [PLAN], sentences: [SAID] }).read(SAID), ...over });
   const two = q({ options: [{ value: "a", label: "Every week" }, { value: "b", label: "Once a month" }], suggest: ["a"] });
 
   it("says what she heard, and what the answer changes", () => {
     expect(stepOf(b({ says: "You teach 19 pupils." }), FEE)).toMatchObject({ says: "You teach 19 pupils.", ask: FEE.ask, changes: FEE.why, answer: { as: "words" } });
   });
-  it("stays on the stage where something is to be touched, and once it is signed", () => {
+  it("is a talk until it is signed", () => {
     expect(talks(b())).toBe(true);
     expect(talks(b({ state: "signed" }))).toBe(false);
-    expect(talks(b({ plan: { ...PLAN, questions: [{ ...two, material: { items: [] } }] } }))).toBe(false);
   });
   it("sends the whole sentence when it told more than what was chosen", () => {
     expect(actOf(two, { value: { as: "one", id: "a" }, by: "hand" })).toEqual({ do: "pick", values: ["a"] });

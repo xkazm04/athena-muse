@@ -13,7 +13,8 @@ as a static page) side by side in Chromium, at 1280 × 720, 1366 × 768, 1440 ×
 same project open in both:
 
 - **Setup:** hello, engine, tone, twin (gone since 2026-12-30), ready, and the Look menu.
-- **Build-up:** a question card in each intake (interview, pick, calibrate with its samples, sort,
+- **Build-up** (its picture questions went with [ADR NEXT-up](../adr/NEXT-up-every-question-is-asked-in-words.md); what this page says
+  of pick, calibrate, sort and place is how it was): a question card in each intake (interview, pick, calibrate with its samples, sort,
   place with its map), the blueprint whole, the Ready card with the blueprint in its wing. Build-ups were
   started on the showcase daemon from the golden walks' sentences.
 - **Use,** for each showcase project (Relay, Eldervale, Papertrail, Forma, Vinohrady): L0, L1 on one
@@ -192,7 +193,7 @@ Each is a matter of taste or of a decision already pending, judged on both scree
   daemon words them ("Person: ... Athena: ..."), struck through while switched off.
 - **Header placement.** Open, the island covers the head's stepper and tools at 1280 and 1366 (already
   the polish track's owner item).
-- **The build-up's first question.** Built (approved; the differences track): the plan's questions of
+- **The build-up's first question.** Built, and gone again with the picture questions (ADR NEXT-up): the plan's questions of
   the intake's own kind lead, as the prototype starts with them ([buildup.md](buildup.md), Decisions).
   Was: the outcome first in calibrate, the scope first in place (pick and sort led already).
 - **Replies pop-over and the sheet.** With the sheet open, the Replies pop-over draws under it: the

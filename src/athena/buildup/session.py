@@ -14,7 +14,6 @@ and what follows is a folder's onboarding (adopt.py), or a plan that promises no
 
 from __future__ import annotations
 
-import json
 import logging
 import typing
 from collections.abc import Iterable, Iterator, Mapping
@@ -22,7 +21,7 @@ from typing import Any, cast
 
 from athena import admission
 from athena import engine as engine_mod
-from athena.buildup import behind, reading, rules
+from athena.buildup import behind, reading
 from athena.buildup import blueprint as bp
 from athena.buildup import plan as plans
 from athena.buildup.store import BuildUps, Kept, brief_of
@@ -41,7 +40,6 @@ from athena.contracts import (
     BuildUpPlan,
     BuildUpSigned,
     EngineId,
-    KindPayload,
     PlanTwin,
     Profile,
     Question,
@@ -64,7 +62,6 @@ if typing.TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 NOTE_MAX = 600  # the person's own words on an answer
-PAYLOAD_MAX = 20_000  # what a registered kind sends, as JSON
 MORE_MAX = 2  # questions her reading of somebody's own words may add to one talk
 CHUNK_WORDS = 4  # her narration streams a few words at a time
 
@@ -298,29 +295,6 @@ def _settled(
         pruned += more
 
 
-def _takes(question: Question, payload: KindPayload) -> bool:
-    """Whether what the person did on the stage still speaks of this question: it has material, and every
-    item, bucket and verdict the payload names is still there."""
-    material = question.get("material")
-    if material is None:
-        return False
-    items = {i["id"] for i in material["items"]} | {o["value"] for o in question["options"]}
-    buckets = payload.get("buckets", {})
-    verdicts = payload.get("verdicts", {})
-    named = [
-        *payload.get("order", []),
-        *(x for held in buckets.values() for x in held),
-        *verdicts,
-        *(m["item"] for m in payload.get("marks", [])),
-        *payload.get("corrections", {}),
-    ]
-    return (
-        set(named) <= items
-        and set(buckets) <= set(material.get("buckets") or ("must", "nice", "off"))
-        and set(verdicts.values()) <= set(material.get("verdicts") or ("keep", "borrow", "elsewhere"))
-    )
-
-
 def _apply_plan(kept: Kept, result: plans.Read, keep: list[str], engine: Engine) -> str:
     """The new plan in place; answers that still fit carry over, a grown project's kept answers come from
     its earlier round, and what Athena decides without asking is answered. Answers her summary."""
@@ -329,9 +303,6 @@ def _apply_plan(kept: Kept, result: plans.Read, keep: list[str], engine: Engine)
     for a in _answers(kept):  # a plan written again (a corrected profile): what still fits stays
         q = bp.question_of(plan, a["question"])
         if q is not None and reading.check_values(q, a["values"]) is None:
-            payload = a.get("payload")
-            if payload is not None and not _takes(q, payload):
-                a = cast("Answer", {k: v for k, v in a.items() if k != "payload"})
             answers.append(a)
     memory = {a["question"]: a for a in cast("list[Answer]", kept.get("memory", []))}
     for qid in keep:
@@ -342,16 +313,7 @@ def _apply_plan(kept: Kept, result: plans.Read, keep: list[str], engine: Engine)
             and qid not in {a["question"] for a in answers}
             and reading.check_values(q, earlier["values"]) is None
         ):
-            payload = earlier.get("payload")
-            answers.append(
-                _answer(
-                    qid,
-                    list(earlier["values"]),
-                    "memory",
-                    note=earlier.get("note"),
-                    payload=payload if payload is not None and _takes(q, payload) else None,
-                )
-            )
+            answers.append(_answer(qid, list(earlier["values"]), "memory", note=earlier.get("note")))
     answers, _ = _settled(plan, answers, result.decided)
     kept.update(plan=plan, answers=answers, decided=dict(result.decided), engine=engine.id)
     kept["simulated"] = engine.simulated
@@ -599,51 +561,6 @@ def _told(daemon: Daemon, buildup_id: str, question_id: str, text: str, read: re
 # --- answering -----------------------------------------------------------------------------------------
 
 
-def _payload(raw: Any) -> KindPayload:
-    """What the person did in a registered kind, in its typed fields (and `extra`), at most PAYLOAD_MAX."""
-    if not isinstance(raw, dict):
-        raise ApiError("bad_request", "send the payload as an object")
-    if len(json.dumps(raw)) > PAYLOAD_MAX:
-        raise ApiError("bad_request", f"the payload is at most {PAYLOAD_MAX} characters as JSON")
-    for k, v in raw.items():
-        if not _payload_field(str(k), v):
-            raise ApiError("bad_request", f"the payload's {str(k)[:32]} is not one this answer takes")
-    return cast("KindPayload", raw)
-
-
-def _texts(v: Any) -> bool:
-    return isinstance(v, list) and all(isinstance(x, str) for x in v)
-
-
-def _fraction(v: Any) -> bool:
-    return isinstance(v, int | float) and not isinstance(v, bool) and 0 <= v <= 1
-
-
-def _payload_field(key: str, v: Any) -> bool:
-    """Whether `v` is a KindPayload field of that name, of its type."""
-    if key == "order":
-        return _texts(v)
-    if key == "buckets":
-        return isinstance(v, dict) and all(_texts(x) for x in v.values())
-    if key == "verdicts":
-        return isinstance(v, dict) and all(isinstance(x, str) for x in v.values())
-    if key == "marks":
-        return isinstance(v, list) and all(
-            isinstance(m, dict)
-            and isinstance(m.get("item"), str)
-            and _fraction(m.get("x"))
-            and _fraction(m.get("y"))
-            for m in v
-        )
-    if key == "corrections":
-        return isinstance(v, dict) and all(
-            isinstance(x, dict) and all(isinstance(y, str) for y in x.values()) for x in v.values()
-        )
-    if key == "point":
-        return _fraction(v)
-    return key == "extra" and isinstance(v, dict)
-
-
 def _open(kept: Kept) -> BuildUpPlan:
     plan = _plan(kept)
     if kept["state"] == "signed":
@@ -661,7 +578,6 @@ def answer(
     *,
     source: AnswerSource = "you",
     note: str | None = None,
-    payload: Any = None,
 ) -> Kept:
     """Answers or changes one question (`values` None takes Athena's suggestion), prunes the answers
     whose question no longer applies, and keeps what changed in `last`."""
@@ -678,7 +594,7 @@ def answer(
             chosen = bp.suggested(question)
         else:
             chosen = list(dict.fromkeys(values))
-            if rules.takes_many(question):
+            if question["kind"] == "multi":
                 chosen += [
                     o["value"] for o in question["options"] if o.get("required") and o["value"] not in chosen
                 ]
@@ -687,13 +603,7 @@ def answer(
             raise ApiError("bad_request", why)
         if note is not None and (not isinstance(note, str) or len(note) > NOTE_MAX):
             raise ApiError("bad_request", f"your own words are at most {NOTE_MAX} characters")
-        given = _answer(
-            question_id,
-            chosen,
-            source,
-            note=" ".join(note.split()) if note else None,
-            payload=_payload(payload) if payload is not None else None,
-        )
+        given = _answer(question_id, chosen, source, note=" ".join(note.split()) if note else None)
         after, pruned = _settled(plan, bp.with_answer(before, given), kept.get("decided", {}))
         kept["last"] = bp.change(plan, before, after, question_id, pruned)
         kept["answers"] = after

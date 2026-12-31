@@ -384,7 +384,7 @@ class Talk(NamedTuple):
 def words_messages(
     question: Question, suggest: list[str], text: str, locale: Locale = "en", talk: Talk | None = None
 ) -> list[dict[str, Any]]:
-    many = "one or more values" if rules.takes_many(question) else "exactly one value"
+    many = "one or more values" if question["kind"] == "multi" else "exactly one value"
     if question["kind"] == "words":
         many = "one value or none"
     lines = [
@@ -465,7 +465,7 @@ def check_values(question: Question, values: list[str]) -> str | None:
             return f"{v[:32]} is not one of the options"
         if "locked" in by_value[v]:
             return str(by_value[v]["locked"])
-    if not rules.takes_many(question) and len(values) != 1:
+    if question["kind"] != "multi" and len(values) != 1:
         return "choose exactly one option"
     if len(set(values)) != len(values):
         return "choose each option once"
@@ -514,7 +514,7 @@ def _chosen(question: Question, raw: Any) -> list[str]:
     values = list(dict.fromkeys(v for v in raw if isinstance(v, str))) if isinstance(raw, list) else []
     there = {o["value"] for o in question["options"] if "locked" not in o}
     values = [v for v in values if v in there]
-    if values and rules.takes_many(question):
+    if values and question["kind"] == "multi":
         values += [o["value"] for o in question["options"] if o.get("required") and o["value"] not in values]
     return values if check_values(question, values) is None else []
 

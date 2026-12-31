@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import AnswerSource, EngineId, Phrase, RecordKind
 from athena.contracts.own import OwnSet
@@ -50,12 +50,10 @@ QuestionModule = Literal[
     "budget",
     "after",
 ]
-#: The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
-#: resolves to the question's options (their effects are the blueprint's); its stage is `material` and
-#: what the person did there is the answer's `payload`. `words` asks for what only the person knows (days,
-#: amounts, how many in all): it changes what is counted and not the blueprint, its options are quick
-#: answers and may be none, nothing is suggested, and an answer without a value has its `note`.
-QuestionKind = Literal["choice", "multi", "scale", "assume", "words", "pick", "calibrate", "sort", "place"]
+#: `words` asks for what only the person knows (days, amounts, how many in all): it changes what is counted
+#: and not the blueprint, its options are quick answers and may be none, nothing is suggested, and an answer
+#: without a value has its `note`.
+QuestionKind = Literal["choice", "multi", "scale", "assume", "words"]
 PartRole = Literal["source", "tile", "output"]  # what Athena reads, a panel of the workspace, what you get
 PartSourceKind = Literal["app", "file", "mail", "web", "device", "you"]
 #: A tile's drawing (the glyph library of the prototype's journey.js, viewBox 120 x 64).
@@ -166,50 +164,6 @@ class QuestionOption(TypedDict):
     changes: NotRequired[list[PartChange]]
 
 
-class MaterialItem(TypedDict):
-    """One thing a registered kind puts on the stage: a candidate to pick, a sample to correct, a card to
-    sort, a place to confirm."""
-
-    id: str
-    label: str
-    detail: NotRequired[str]
-    file: NotRequired[str]  # a project file it shows (a scan, a frame), by name
-    group: NotRequired[str]  # the bucket a card starts in, the set a candidate belongs to
-    fields: NotRequired[dict[str, str]]  # what Athena read on a sample, by field
-    at: NotRequired[list[float]]  # a place: latitude and longitude, or x and y on a plan
-
-
-class KindMaterial(TypedDict):
-    """What a question of a registered kind needs on the stage. Typed for pick, calibrate, sort and
-    place; `extra` carries what a project's own kind adds."""
-
-    items: list[MaterialItem]
-    buckets: NotRequired[list[str]]  # sort: the buckets, in order
-    verdicts: NotRequired[list[str]]  # pick: the verdicts offered ("keep", "borrow", "not here")
-    extra: NotRequired[dict[str, Any]]
-
-
-class MaterialMark(TypedDict):
-    """A point the person marked on an item: the part of a frame that works, a pin on a plan."""
-
-    item: str
-    x: float  # 0 to 1 across the item
-    y: float
-    note: NotRequired[str]
-
-
-class KindPayload(TypedDict):
-    """What the person did in a registered kind, beside the option it came to."""
-
-    order: NotRequired[list[str]]  # sort: item ids in order
-    buckets: NotRequired[dict[str, list[str]]]  # sort: item ids by bucket
-    verdicts: NotRequired[dict[str, str]]  # pick: a verdict by candidate
-    marks: NotRequired[list[MaterialMark]]  # pick, place
-    corrections: NotRequired[dict[str, dict[str, str]]]  # calibrate: by sample, by field, the right value
-    point: NotRequired[float]  # calibrate, scale: where on the trade-off, 0 to 1
-    extra: NotRequired[dict[str, Any]]
-
-
 class QuestionHeard(TypedDict):
     """Something the person had already said that this question rests on, so they see they were heard."""
 
@@ -240,7 +194,6 @@ class Question(TypedDict):
     because: str  # why Athena suggests it
     options: list[QuestionOption]
     when: NotRequired[list[Condition]]  # asked only while this holds
-    material: NotRequired[KindMaterial]  # a registered kind's stage
     heard: NotRequired[list[QuestionHeard]]
 
 
@@ -306,7 +259,6 @@ class Answer(TypedDict):
     values: list[str]  # option values; one but for multi
     source: AnswerSource
     note: NotRequired[str]  # the person's own words
-    payload: NotRequired[KindPayload]
     at: str
 
 
@@ -565,7 +517,6 @@ class AnswerBody(TypedDict):
 
     values: list[str]
     note: NotRequired[str]
-    payload: NotRequired[KindPayload]
 
 
 class BuildUpSignBody(TypedDict):

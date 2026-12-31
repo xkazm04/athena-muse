@@ -355,7 +355,6 @@ every file) passed before this was committed.
 | routine | مهمة دورية |
 | connector / connected app / agent | موصل / تطبيق متصل / وكيل |
 | this computer / Kept on this computer | هذا الحاسوب / محفوظ على هذا الحاسوب |
-| intake: interview / pick / calibrate / sort / place | مقابلة / الاختيار من أمثلة / تصحيح عينات / فرز ما يهم / التحديد على خريطة |
 | archetypes: flow / pipeline / matrix / canvas / map / ledger / timeline | تدفق / خط مراحل / مصفوفة / لوحة رسم / خريطة / دفتر / خط زمني |
 | Try again / Back / Close / Send / Change / Start / Cancel / Save | إعادة المحاولة / رجوع / إغلاق / إرسال / تغيير / البدء / إلغاء / حفظ |
 | home | الرئيسية |
@@ -392,7 +391,6 @@ every file) passed before this was committed.
   - The `two` forms of `use.kinds.*` are plural rather than dual, because the dual of some kinds reads
     stiffly.
   - `journey.bp.panels` gives "2 لوحتان" where the count is shown beside the noun.
-  - Nouns a model returns for calibrate samples have only one/other forms (`calibrate.tsx`).
 - **Samples to localise.**
   - Prices are given in dirhams (درهم), where the English sample used Kč.
   - The rain sample in the tone step.
