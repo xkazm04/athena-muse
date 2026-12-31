@@ -3,9 +3,8 @@
 `POST /mcp` speaks JSON-RPC 2.0, one message per request (MCP's Streamable HTTP transport with JSON
 replies only). The bearer is a lease, never the daemon's token: a lease names one project, the tools
 it may see, and when it ends. A turn on an engine that calls tools itself (Claude Code with tools on)
-mints one for the length of the turn and hears every line and card through the lease's sink;
-`POST /mcp/lease` mints one for any other client (the scripted session, a later agent): a plain
-lease, listed by id and revocable at once, whose next call is then refused.
+mints one for the length of the turn and hears every line and card through the lease's sink; an agent
+the person connects to a project holds one until it ends or is taken back (agents/store.py).
 
 The class comes from the catalog, never from the caller: an AUTO tool runs and answers; a GATED one
 files a card and answers `structuredContent: {pending: {card_id}, said}` (`said`: the answer's words,
@@ -28,7 +27,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from athena import admission, mcp_views
-from athena.contracts import CATALOG, VERSION, ActionName, LeaseScope
+from athena.contracts import CATALOG, VERSION, ActionName
 from athena.errors import ApiError
 
 if TYPE_CHECKING:
@@ -124,7 +123,7 @@ class Lease:
     sink: Sink | None = None
     cards: list[str] = field(default_factory=list)
     # An outside agent's lease (spark agent-leases): its row, the person's name for it, the name its
-    # host announced at `initialize`, and its unattended calls. None on a turn's or a plain lease.
+    # host announced at `initialize`, and its unattended calls. None on a turn's lease.
     lease_id: str | None = None
     label: str | None = None
     client: str | None = None
@@ -133,12 +132,6 @@ class Lease:
     # and the memories the person left out of that turn, which its recall does not find (ADR 0048).
     turn_id: str | None = None
     hidden: frozenset[str] = frozenset()
-    # A plain lease (`POST /mcp/lease`, an outside host): its id, to list and revoke it, and when it was
-    # minted. None on a turn's or an agent's lease.
-    plain_id: str | None = None
-    created: str = ""
-    # What a plain lease reaches (ADR 0060): the project's tools, or the report tools alone.
-    scope: LeaseScope = "project"
     # A turn's lease, in a turn a connected app asked for: its cards say who asks and count against the
     # app's limits, core's facts stay out of its recall, and disconnecting the app stops its tools.
     by_app: Asked | None = None
@@ -162,19 +155,13 @@ class Leases:
         ceiling: Ceiling | None = None,
         turn_id: str | None = None,
         hidden: frozenset[str] = frozenset(),
-        plain: bool = False,
-        scope: LeaseScope = "project",
         by_app: Asked | None = None,
     ) -> Lease:
         ttl = max(1.0, min(ttl, LEASE_TTL_MAX_S))
-        minted = datetime.now(UTC)
-        expires = (minted + timedelta(seconds=ttl)).isoformat(timespec="seconds")
+        expires = (datetime.now(UTC) + timedelta(seconds=ttl)).isoformat(timespec="seconds")
         lease = Lease(secrets.token_urlsafe(32), space_id, self._clock() + ttl, expires, tools, sink)
         lease.lease_id, lease.label, lease.ceiling, lease.turn_id = lease_id, label, ceiling, turn_id
-        lease.hidden, lease.scope, lease.by_app = hidden, scope, by_app
-        lease.created = minted.isoformat(timespec="seconds")
-        if plain:
-            lease.plain_id = "pls_" + secrets.token_hex(6)
+        lease.hidden, lease.by_app = hidden, by_app
         with self._lock:
             now = self._clock()
             for token in [t for t, held in self._held.items() if held.expires_at <= now]:
@@ -210,30 +197,8 @@ class Leases:
             now = self._clock()
             return [h for h in self._held.values() if h.lease_id is not None and h.expires_at > now]
 
-    def plain(self, space_id: str) -> list[Lease]:
-        """Every live plain lease of a project, newest first."""
-        with self._lock:
-            now = self._clock()
-            held = [
-                h
-                for h in self._held.values()
-                if h.plain_id is not None and h.space_id == space_id and h.expires_at > now
-            ]
-        return sorted(held, key=lambda h: h.expires_at, reverse=True)
-
-    def revoke_plain(self, space_id: str, plain_id: str) -> Lease | None:
-        """Ends one plain lease of a project at once: its next call is refused. None when no live one
-        has that id there."""
-        with self._lock:
-            now = self._clock()
-            for token, held in list(self._held.items()):
-                if held.plain_id == plain_id and held.space_id == space_id and held.expires_at > now:
-                    del self._held[token]
-                    return held
-        return None
-
     def drop_space(self, space_id: str) -> list[Lease]:
-        """Drops every lease of a project, an agent's, an outside host's or a turn's (it was closed or
+        """Drops every lease of a project, an agent's or a turn's (it was closed or
         erased); answers the ones dropped."""
         with self._lock:
             gone = [h for h in self._held.values() if h.space_id == space_id]
@@ -287,7 +252,7 @@ def _offered(daemon: Daemon, lease: Lease) -> list[dict[str, Any]]:
     """What the lease may see: a chat turn's tools and the project's view tools, narrowed to the
     lease's own names when it has them (a turn's lease names its chat tools, never a view). An agent's
     lease also has its own tools (card_status, the notes); no other lease ever does. Only the lease of a
-    turn the person asked for has the usage tools: not an agent's, a plain one, or an app's turn."""
+    turn the person asked for has the usage tools: not an agent's or an app's turn."""
     from athena.report import chat as report_parts
 
     hers = lease.turn_id is not None and lease.lease_id is None and lease.by_app is None

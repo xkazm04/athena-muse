@@ -61,7 +61,6 @@
       ],
       "file_paths": [
         "src/athena/busy.py",
-        "src/athena/composer.py",
         "src/athena/contracts/conversation.py",
         "src/athena/contracts/stream.py",
         "src/athena/conversation.py",
@@ -95,7 +94,7 @@
         "src/athena/turn.py",
         "src/athena/routes_turn.py"
       ],
-      "api_surface": "/engine /engine/key /engine/probe /run /turns/{id}/stop"
+      "api_surface": "/engine /engine/key /run /turns/{id}/stop"
     },
     {
       "id": "partner",
@@ -315,6 +314,7 @@
         "src/athena/tidy/write.py",
         "tests/memory_kit.py",
         "tests/taint_kit.py",
+        "tests/review_kit.py",
         "tests/test_delivery_review.py",
         "tests/test_erase_complete.py",
         "tests/test_erase_finishes.py",
@@ -663,7 +663,6 @@
         "src/athena/replay/redact.py",
         "src/athena/replay/routes.py",
         "src/athena/replay/run.py",
-        "src/athena/replay/savings.py",
         "tests/replay_kit.py",
         "tests/test_contract_replay.py",
         "tests/test_replay_examples.py",
@@ -673,7 +672,7 @@
         "tests/test_replay_redact.py",
         "tests/test_replay_rules.py",
         "tests/test_replay_run.py",
-        "tests/test_replay_savings.py"
+        "tests/test_report_marker.py"
       ],
       "entry_points": [
         "src/athena/replay/__init__.py"
@@ -1082,7 +1081,6 @@
         "apps/desktop/src/lumen/pages/Say.tsx",
         "apps/desktop/src/lumen/pages/say.test.tsx",
         "apps/desktop/src/lumen/pages/Take.tsx",
-        "apps/desktop/src/lumen/pages/Under.tsx",
         "apps/desktop/src/lumen/pages/Versions.tsx",
         "apps/desktop/src/lumen/pages/Whence.tsx",
         "apps/desktop/src/lumen/pages/beside.ts",
@@ -1125,7 +1123,6 @@
         "scripts/frame_fixture.py",
         "scripts/frame_stage.mjs",
         "scripts/own_speed.py",
-        "scripts/papers_twice.py",
         "scripts/whole_way.mjs",
         "scripts/whole_way.py",
         "scripts/whole_way/canoe.json",
@@ -1156,7 +1153,7 @@
         "src/athena/fill/view.py",
         "src/athena/fill/witness.py",
         "src/athena/intake/__init__.py",
-        "src/athena/intake/compare.py",
+        "src/athena/intake/days.py",
         "src/athena/intake/draw.py",
         "src/athena/intake/kinds.py",
         "src/athena/intake/look.py",
@@ -1225,10 +1222,8 @@
         "src/athena/pages/near.py",
         "src/athena/pages/plain.py",
         "src/athena/pages/promise.py",
-        "src/athena/pages/read.py",
         "src/athena/pages/routes.py",
         "src/athena/pages/run.py",
-        "src/athena/pages/says.py",
         "src/athena/pages/show.py",
         "src/athena/pages/stand.md",
         "src/athena/pages/stand.py",
@@ -1448,7 +1443,7 @@
         "src/athena/spaces.py",
         "src/athena/store.py"
       ],
-      "api_surface": "/cards /conversation /decisions/{card_id} /events /home /ledger /receipts /settings/active-space /spaces /spaces/{id} /spaces/{id}/core-recall /spaces/{id}/draft /spaces/{id}/forgotten /spaces/{id}/forgotten/{mem_id}/restore /spaces/{id}/memory /spaces/{id}/memory/{mem_id} /spaces/{id}/memory/{mem_id}/core /spaces/{id}/memory/{mem_id}/move /spaces/{id}/pending /spaces/{id}/phase /spaces/{id}/receipts /spaces/{id}/spend /status"
+      "api_surface": "/cards /conversation /decisions/{card_id} /events /home /ledger /receipts /settings/active-space /spaces /spaces/{id} /spaces/{id}/core-recall /spaces/{id}/forgotten /spaces/{id}/forgotten/{mem_id}/restore /spaces/{id}/memory /spaces/{id}/memory/{mem_id} /spaces/{id}/memory/{mem_id}/core /spaces/{id}/memory/{mem_id}/move /spaces/{id}/pending /spaces/{id}/phase /spaces/{id}/receipts /spaces/{id}/spend /status"
     },
     {
       "id": "develop-after-delivery",
@@ -1635,6 +1630,7 @@
       ],
       "file_paths": [
         "apps/desktop/src/lumen/openwork/WorkStage.tsx",
+        "apps/desktop/src/lumen/openwork/choose.tsx",
         "apps/desktop/src/lumen/openwork/data.ts",
         "apps/desktop/src/lumen/openwork/helping.tsx",
         "apps/desktop/src/lumen/openwork/idea.test.tsx",
@@ -2244,7 +2240,7 @@
         "src/athena/agents/__init__.py",
         "src/athena/links/__init__.py"
       ],
-      "api_surface": "/mcp/lease"
+      "api_surface": "/mcp"
     },
     {
       "id": "devices-and-people",
@@ -2520,6 +2516,8 @@
       ],
       "file_paths": [
         "apps/desktop/src/lumen/settings/accounts.tsx",
+        "apps/desktop/src/lumen/settings/connect.test.tsx",
+        "apps/desktop/src/lumen/settings/connect.tsx",
         "apps/desktop/src/lumen/settings/data.test.tsx",
         "apps/desktop/src/lumen/settings/data.tsx",
         "apps/desktop/src/lumen/settings/devices/MessageBox.tsx",
@@ -2549,7 +2547,6 @@
         "apps/desktop/src/lumen/settings/echo.ts",
         "apps/desktop/src/lumen/settings/links.tsx",
         "apps/desktop/src/lumen/settings/look.tsx",
-        "apps/desktop/src/lumen/settings/manner.tsx",
         "apps/desktop/src/lumen/settings/parts.tsx",
         "apps/desktop/src/lumen/settings/people/files.ts",
         "apps/desktop/src/lumen/settings/people/item.tsx",
@@ -2572,6 +2569,7 @@
         "apps/desktop/src/lumen/renewal/words.ts",
         "apps/desktop/src/lumen/settings/version.tsx",
         "apps/desktop/src/lumen/settings/voice.tsx",
+        "apps/desktop/src/lumen/settings/voicefiles.tsx",
         "apps/desktop/src/lumen/both/Both.tsx",
         "apps/desktop/src/lumen/both/Folder.tsx",
         "apps/desktop/src/lumen/both/OfferCard.tsx",
@@ -3327,6 +3325,8 @@
         "apps/desktop/src/lumen/places/fit.test.tsx",
         "apps/desktop/src/lumen/places/home.test.tsx",
         "apps/desktop/src/lumen/places/load.ts",
+        "apps/desktop/src/lumen/places/monitoring/Accounts.test.tsx",
+        "apps/desktop/src/lumen/places/monitoring/Accounts.tsx",
         "apps/desktop/src/lumen/places/monitoring/Computer.tsx",
         "apps/desktop/src/lumen/places/monitoring/load.test.tsx",
         "apps/desktop/src/lumen/places/monitoring/load.ts",
@@ -3548,8 +3548,6 @@
         "apps/desktop/src/lib/perFrame.ts",
         "apps/desktop/src/lib/pictures.test.tsx",
         "apps/desktop/src/lib/pictures.ts",
-        "apps/desktop/src/lib/regions.test.ts",
-        "apps/desktop/src/lib/regions.ts",
         "apps/desktop/src/lib/relay.ts",
         "apps/desktop/src/lib/time.ts",
         "apps/desktop/src/lib/vitals.ts",

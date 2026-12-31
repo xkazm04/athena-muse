@@ -28,7 +28,7 @@ Decision: [ADR 0051](../adr/0051-checks-admit-they-were-asleep-and-reconcile-on-
   1. Waiting signed twin sends that went unconfirmed are looked for in the conversation and in Sent mail. Found, the card ends approved ("It had gone already...") and nothing is sent again; otherwise the card waits as it was.
   2. The twins' routines run first on the next tick, due or not. Their missions read their conversations again and settle an automatic send whose answer never came before anything else.
   3. The windows hear `woke`, and each routine that missed runs is sent again.
-- **On the wire.** `Routine.asleep` (`since`, `until`, `why`, `missed`) for a day after waking. `GET /status` answers `DaemonStatus`: the host's last start and heartbeat, and the newest spans with a plain line. The spans stay out of an export.
+- **On the wire.** `Routine.asleep` (`since`, `until`, `why`, `missed`) for a day after waking. Its row on the project's page says it in one line for that day: when, how many runs, and "checked again since" once a run after waking looked. `GET /status` answers `DaemonStatus`: the host's last start and heartbeat, and the newest spans with a plain line. The spans stay out of an export.
 - **Code.** `src/athena/wake.py` (`slept`, `missed`, `Wake`, `record`, `status`), `routines/host.py` (`on_start`, `after_wait`, `woke`, the tick's first routines), `twins/missions.py` (`recheck`, `recheck_all`), `gate.py` (`settle`), `routines/store.py` (`asleep` on the routine).
 - **Tests.** `tests/test_wake.py`:
   - the rules with pinned clocks: sleep on either kind of clock, in the middle of a long tick, a clock set back, the threshold, the slots inside a span;
@@ -77,7 +77,7 @@ A project gets a default routine for the kinds of record it keeps. A build-up ke
 ## Open
 
 - No window shows `last_success` yet.
-- No window shows a routine's `asleep` line or the daemon's status yet.
+- No window shows the daemon's status yet.
 - A send found on waking keeps its first receipt `unknown`; its card says it went.
 
 ## A schedule's page that cannot be read

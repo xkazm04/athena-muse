@@ -10,7 +10,6 @@ describe("api paths", () => {
     expect(await called(api.engine)).toMatchObject({ method: "GET", url: "/engine" });
     expect(await called(() => api.saveKey("k"))).toMatchObject({ method: "POST", url: "/engine/key", body: { key: "k" } });
     expect(await called(api.deleteKey)).toMatchObject({ method: "DELETE", url: "/engine/key" });
-    expect(await called(api.probe)).toMatchObject({ method: "POST", url: "/engine/probe" });
     expect(await called(api.spaces)).toMatchObject({ url: "/spaces" });
   });
 

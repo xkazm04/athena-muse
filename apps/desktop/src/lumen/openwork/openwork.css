@@ -519,6 +519,10 @@
   min-inline-size: 0;
 }
 
+[data-lumen] .ow-adopt > button {
+  align-self: flex-start;
+}
+
 /* Where an idea is built: its name and its folder side by side where there is room, the folder wider. */
 [data-lumen] .ow-place {
   display: flex;

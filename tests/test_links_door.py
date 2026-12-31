@@ -31,7 +31,7 @@ def test_only_a_links_own_token_opens_the_door_and_it_opens_nothing_else(
     space, _ = spaces(daemon)
     link_id, token = linked(client, daemon)
     daemon.mcp_url = "http://127.0.0.1:9/mcp"
-    lease = client.post("/mcp/lease", json={"space_id": space}).json()["token"]
+    lease = daemon.mcp.mint(space).token
     agent = client.post(f"/spaces/{space}/agents", json={"label": "Agent"}).json()["token"]
     others = ("t", lease, agent, "", link_id, f"{link_id}.", f"{link_id}.wrong", token[:-1], "é.x")
     for other in others:
@@ -136,7 +136,7 @@ def test_a_refusal_does_not_say_whether_the_project_exists(client: TestClient, d
     assert [p["id"] for p in tool(client, token, "projects_list")["structuredContent"]["projects"]] == [space]
 
 
-def test_the_report_shows_what_the_person_shares(
+def test_the_report_is_shown_whole(
     client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from athena import mcp_views
@@ -152,9 +152,6 @@ def test_the_report_shows_what_the_person_shares(
     shown = mcp_views.call(daemon, channel, "show_report")
     assert text(whole) == text(shown) and "Views" in text(whole)
     assert data(whole).keys() == shown["structuredContent"].keys()
-    mcp_views.set_share(daemon, channel, {"blocks": ["who"]})
-    part = tool(client, token, "show_report", space_id=channel)
-    assert [b["id"] for b in part["structuredContent"]["blocks"]] == ["who"]
 
 
 def test_a_card_is_told_only_to_the_link_that_caused_it(client: TestClient, daemon: Daemon) -> None:

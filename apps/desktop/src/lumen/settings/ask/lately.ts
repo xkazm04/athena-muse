@@ -23,8 +23,8 @@ const KEY = "athena.lumen.settings.seen";
 export const LATELY_MS = 14 * 86_400_000;
 export const LATELY_MAX = 12;
 
-/** What is only told as "changed": their values hold what a person wrote, or where something lies. */
-const UNSAID = new Set(["name", "folder"]);
+/** What is only told as "changed": their values hold where something lies. */
+const UNSAID = new Set(["folder"]);
 const mark = (c: Control): string | null => (c.raw === null ? null : UNSAID.has(c.id) ? digest(c.raw) : c.raw);
 /** Not the words themselves, only whether they are the same. */
 function digest(text: string): string {

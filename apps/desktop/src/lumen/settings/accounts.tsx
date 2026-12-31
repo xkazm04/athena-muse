@@ -3,13 +3,13 @@
 // to connect. A credential is sealed by the daemon and never comes back: a row says whether one is kept,
 // for which account, and when it was last checked. Writing (sending) stays off until a twin needs it.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
-import type { ConnectBody, Connection, ConnectorKind } from "../../lib/contract";
-import { wordsOf } from "../locale/said";
+import type { Connection, ConnectorKind } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
 import { Brand, Glyph } from "../setup/marks";
-import { Field, Refused, when } from "./parts";
+import { ACCOUNT, ConnectForm } from "./connect";
+import { Refused, when } from "./parts";
 import { createRead, panelState, useWrites } from "./reads";
 import type { ItemDef } from "./types";
 
@@ -18,13 +18,7 @@ export const useConnections = createRead(async () => {
   return Array.isArray(list) ? list : [];
 });
 
-export const NAME: Record<ConnectorKind, MessageKey> = {
-  gmail: "settings.accounts.gmail",
-  notion: "settings.accounts.notion",
-  outlook: "settings.accounts.outlook",
-  slack: "settings.accounts.slack",
-  whatsapp: "settings.accounts.whatsapp",
-};
+export const NAME = ACCOUNT;
 const HOW: Record<ConnectorKind, MessageKey> = {
   gmail: "settings.accounts.how.gmail",
   notion: "settings.accounts.how.notion",
@@ -37,7 +31,6 @@ export const STATUS: Record<Connection["status"], [MessageKey, "good" | "warn" |
   needs_sign_in: ["settings.accounts.needsSignIn", "warn"],
   disconnected: ["settings.accounts.disconnected", undefined],
 };
-const KEY_KINDS: readonly ConnectorKind[] = ["notion", "slack"];
 
 function Mark({ kind }: { kind: ConnectorKind }) {
   if (kind === "gmail" || kind === "outlook" || kind === "slack") return <Brand id={kind} />;
@@ -83,23 +76,8 @@ export function AccountRow({ c }: { c: Connection }) {
   const writes = useWrites();
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [flow, setFlow] = useState<{ state: string; detail: string; url?: string }>({ state: "idle", detail: "" });
   const [word, tone] = STATUS[c.status];
   const reread = () => useConnections.getState().load();
-  const connect = (body: ConnectBody) =>
-    void writes.run("connect", async () => {
-      setFlow({ state: "waiting", detail: "" });
-      let f = await api.connect(c.kind, body);
-      const until = Date.now() + 180_000;
-      while (f && (f.state === "waiting" || f.state === "exchanging") && Date.now() < until) {
-        setFlow({ state: f.state, detail: wordsOf(f, "detail") ?? "", url: f.url });
-        await new Promise((r) => setTimeout(r, 1000));
-        f = await api.connectFlow(c.kind);
-      }
-      setFlow({ state: f?.state ?? "failed", detail: (f && wordsOf(f, "detail")) ?? "" });
-      await reread();
-      if (f?.state === "done") setOpen(false);
-    });
   const act = (key: string, go: () => Promise<Connection>) =>
     void writes.run(key, async () => {
       await go();
@@ -152,82 +130,17 @@ export function AccountRow({ c }: { c: Connection }) {
           </div>
         </div>
       ) : null}
-      {open ? (
+      {open && c.kind !== "whatsapp" ? (
         <div className="lm-st-item__more">
-          {c.guide ? <pre className="lm-st-code">{c.guide}</pre> : null}
-          <ConnectForm kind={c.kind} busy={writes.busy === "connect"} onConnect={connect} />
-          {flow.state === "waiting" || flow.state === "exchanging" ? (
-            <p className="lm-st-hint" role="status">
-              {flow.state === "exchanging" ? t("settings.accounts.exchanging") : t("settings.accounts.waiting")}
-              {flow.url ? (
-                <>
-                  {" "}
-                  <a className="lm-link" href={flow.url} target="_blank" rel="noreferrer">
-                    {t("settings.accounts.openPage")}
-                  </a>
-                </>
-              ) : null}
-            </p>
-          ) : null}
-          {flow.state === "failed" ? <Refused reason={flow.detail || t("settings.accounts.failed")} what={t(NAME[c.kind])} /> : null}
-          {flow.state === "done" ? <p className="lm-st-ok">{t("settings.accounts.done")}</p> : null}
+          <ConnectForm kind={c.kind} conn={c} reread={reread} onDone={() => setOpen(false)} />
         </div>
       ) : null}
-      {writes.refused.connect || writes.refused.check || writes.refused.disconnect ? (
+      {writes.refused.check || writes.refused.disconnect ? (
         <div className="lm-st-item__more">
-          <Refused reason={writes.refused.connect ?? writes.refused.check ?? writes.refused.disconnect} what={t(NAME[c.kind])} />
+          <Refused reason={writes.refused.check ?? writes.refused.disconnect} what={t(NAME[c.kind])} />
         </div>
       ) : null}
     </li>
-  );
-}
-
-/** What each kind asks for: a key, or the person's own app's client (the secret only Google asks for). */
-function ConnectForm({ kind, busy, onConnect }: { kind: ConnectorKind; busy: boolean; onConnect: (body: ConnectBody) => void }) {
-  const [key, setKey] = useState("");
-  const [client, setClient] = useState("");
-  const [secret, setSecret] = useState("");
-  const secretInput = (value: string, set: (v: string) => void): ((p: { id: string }) => ReactNode) =>
-    function SecretInput(p) {
-      return <input {...p} className="lm-st-input" data-mono="" type="password" autoComplete="off" spellCheck={false} value={value} disabled={busy} onChange={(e) => set(e.target.value)} />;
-    };
-  const submit = () => {
-    if (KEY_KINDS.includes(kind)) onConnect({ key: key.trim() });
-    else if (kind === "outlook") onConnect(client.trim() ? { client_id: client.trim() } : {});
-    else onConnect(client.trim() || secret.trim() ? { client_id: client.trim(), client_secret: secret.trim() } : {});
-    setKey("");
-    setSecret("");
-  };
-  return (
-    <form
-      className="lm-st-sec"
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-    >
-      {KEY_KINDS.includes(kind) ? (
-        <Field label={t("settings.accounts.key", { name: t(NAME[kind]) })} hint={t("settings.accounts.never")}>
-          {secretInput(key, setKey)}
-        </Field>
-      ) : (
-        <>
-          <Field label={t("settings.accounts.clientId")} hint={t(kind === "outlook" ? "settings.accounts.clientId.outlook" : "settings.accounts.clientId.gmail")}>
-            {(p) => <input {...p} className="lm-st-input" data-mono="" autoComplete="off" spellCheck={false} value={client} disabled={busy} onChange={(e) => setClient(e.target.value)} />}
-          </Field>
-          {kind === "gmail" ? (
-            <Field label={t("settings.accounts.clientSecret")} hint={t("settings.accounts.never")}>
-              {secretInput(secret, setSecret)}
-            </Field>
-          ) : null}
-        </>
-      )}
-      <div className="lm-st-acts">
-        <button type="submit" className="lm-btn lm-st-mini" data-primary="" disabled={busy || (KEY_KINDS.includes(kind) && !key.trim())}>
-          {busy ? t("settings.accounts.connecting") : KEY_KINDS.includes(kind) ? t("settings.accounts.checkKey") : t("settings.accounts.signIn", { name: t(NAME[kind]) })}
-        </button>
-      </div>
-    </form>
   );
 }
 

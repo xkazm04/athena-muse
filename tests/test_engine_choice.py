@@ -156,11 +156,9 @@ def test_every_route_asks_the_one_choice_function(
     monkeypatch.setattr(engine_mod, "choose", spy)
     assert client.get("/engine").json()["engine"] == "scripted"
     assert len(asked) == 1
-    assert client.post("/engine/probe").json()["ok"] is True
-    assert len(asked) == 3  # the row's engine, then the build
     resp = client.post("/run", json={"text": "hello", "space_id": ""})
-    assert resp.status_code == 200 and len(asked) == 4
-    assert asked == ["", "", "", ""]  # nothing chosen in Settings yet
+    assert resp.status_code == 200 and len(asked) == 2
+    assert asked == ["", ""]  # nothing chosen in Settings yet
 
 
 def test_routes_name_no_engine_of_their_own() -> None:
@@ -175,8 +173,6 @@ def test_a_bad_engine_name_is_a_plain_words_answer(
     resp = client.get("/engine")
     assert resp.status_code >= 400
     assert "ATHENA_ENGINE must be one of" in resp.json()["reason"]
-    probe = client.post("/engine/probe").json()
-    assert probe["ok"] is False and "ATHENA_ENGINE" in probe["error"]
     run = client.post("/run", json={"text": "hello", "space_id": ""})
     assert run.json()["error"] == "engine_unavailable"
 
@@ -256,20 +252,16 @@ def test_a_blocked_choice_stops_every_surface_with_its_reason(
     run = client.post("/run", json={"text": "hello", "space_id": ""})
     assert run.status_code == 503
     assert run.json() == {"error": "engine_unavailable", "reason": view["blocked"]}
-    probe = client.post("/engine/probe").json()
-    assert probe == {"ok": False, "error": view["blocked"]}
     space_id = project(use_sql_records(daemon))  # another surface: the report's compose
     report = client.post(f"/spaces/{space_id}/report/compose")
     assert report.status_code == 503 and report.json()["reason"] == view["blocked"]
 
 
-def test_a_missing_cli_probe_is_recorded_against_the_chosen_engine(
+def test_a_missing_program_is_said_and_nothing_runs(
     monkeypatch: pytest.MonkeyPatch, client: TestClient
 ) -> None:
     monkeypatch.setenv("ATHENA_ENGINE", "claude_code")
     on_path(monkeypatch)
-    probe = client.post("/engine/probe").json()
-    assert probe == {
-        "ok": False,
-        "error": "Claude Code is not installed: put `claude` on PATH, or set another ATHENA_ENGINE",
-    }
+    run = client.post("/run", json={"text": "hello", "space_id": ""}).json()
+    assert run["error"] == "engine_unavailable"
+    assert run["reason"].startswith("Claude Code is not installed: put `claude` on PATH")

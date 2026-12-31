@@ -93,7 +93,6 @@ def test_an_unknown_settings_engine_stops_the_turn_and_is_kept(
     view = client.get("/settings").json()  # Settings still answers, and shows why
     assert view["blocked"] == reason and view["source"] == "setting" and "choice" not in view
     assert client.get("/engine").json()["blocked"] == reason
-    assert client.post("/engine/probe").json() == {"ok": False, "error": reason}
     assert daemon.settings.engine_choice() == "gemini"  # kept, never rewritten
 
     # Choosing a known engine in Settings is how the person moves on.

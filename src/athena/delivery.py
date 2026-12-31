@@ -1,5 +1,5 @@
 """The review at delivery: what a delivered project would keep in memory, and the person's call on each
-(`GET/POST /spaces/{id}/review`).
+(read and signed at `/spaces/{id}/develop`).
 
 The twin's keep-or-drop slip, for a project: each of its facts (newest first, up to REVIEW_FACTS_MAX)
 and its newest exchanges (REVIEW_EPISODES), each with where it came from (ADR 0039), a suggestion and

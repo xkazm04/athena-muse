@@ -1994,7 +1994,7 @@ export interface KeepDecision {
 }
 
 /**
- * GET /spaces/{id}/review, once the project is delivered: its facts (newest first, at most
+ * What a delivered project keeps, on its next page (`/develop`): its facts (newest first, at most
  * REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each; and the
  * decisions it carries (answers, cards, rules), each worded by the window as a decision.
  */
@@ -2009,8 +2009,8 @@ export interface KeepReview {
 }
 
 /**
- * POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day,
- * ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
+ * The person's calls on it, inside the one signature (`/develop`). `drop` goes to the trash (restorable
+ * for a day, ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
  * `drop` names decisions too (KeepDecision.id, never a fixed one): a dropped answer is forgotten.
  */
 export interface KeepBody {
@@ -2646,6 +2646,8 @@ export interface UsageAccount {
   state: UsageAccountState;
   /** Athena made the folder, and removes it with the account */
   own_folder: boolean;
+  /** Claude Code's own sign-in is open for it, and has not ended yet */
+  signing_in?: boolean;
   folder?: string;
   email?: string;
   plan?: string;
@@ -2711,7 +2713,7 @@ export interface UsageNotice {
 /**
  * On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
  * `start`. A window drawing a turn refuses an event of another turn, or one at or below the last
- * `seq` it applied (`regions.turn_late`). The daemon always sends both; a window reads them as
+ * `seq` it applied. The daemon always sends both; a window reads them as
  * optional, so a recorded event without them still reads.
  */
 export interface TurnStamp {
@@ -2743,17 +2745,6 @@ export interface Focus {
   kind: FocusKind;
   /** with `project` only */
   space_id?: string;
-}
-
-/** GET /partner. */
-export interface PartnerView {
-  /**
-   * What the talk was last about, while that still holds (the setting partner_focus_minutes); omitted
-   * when nothing was said lately, or she was not sure.
-   */
-  focus?: Focus;
-  /** the day's opening was said */
-  opened_today: boolean;
 }
 
 /**
@@ -2873,7 +2864,7 @@ export interface Category {
   projects: number;
 }
 
-/** GET /categories: the most projects first. */
+/** How the projects are grouped, the most projects first: what she reads before she names one. */
 export interface CategoryList {
   categories: Category[];
   /** projects without a reading, closed ones not counted */
@@ -6982,8 +6973,6 @@ export const QUESTION_MAX = 120;
 export const REJECTIONS_KEPT = 20;
 /** unpinned report versions kept per project beside the pinned ones (ADR 0045) */
 export const VERSIONS_KEPT = 10;
-/** the shape of `GET /export/layouts`: layouts and preferences only (report.md) */
-export const LAYOUTS_SCHEMA = 1;
 // Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
 
 /** Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it. */
@@ -7148,7 +7137,7 @@ export interface OverviewYours {
 
 /**
  * The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind
- * `overview` (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404.
+ * `overview` (BlockValue.overview).
  */
 export interface OverviewSpec {
   kind: OverviewKind;
@@ -7920,70 +7909,6 @@ export interface PinPartBody {
   part_id: string;
 }
 
-/**
- * What an outside host may see of a project's report through `show_report`, as the person chose.
- * Until they choose (`chosen` false), the whole report is shared, as ADR 0021 shows it.
- */
-export interface HostShare {
-  chosen: boolean;
-  /** block ids shared, in no order; the report's order is kept */
-  blocks: string[];
-  /** by block id: the only record fields its rows may show */
-  fields: Record<string, string[]>;
-  /**
-   * ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
-   * from the host until chosen again
-   */
-  changed: string[];
-}
-
-export interface HostShareBody {
-  blocks: string[];
-  fields?: Record<string, string[]>;
-}
-
-export interface LayoutsManifest {
-  format: "athena-layouts";
-  /** LAYOUTS_SCHEMA */
-  schema: number;
-  /** the daemon's VERSION */
-  version: string;
-  /** ISO 8601 UTC */
-  exported: string;
-  left_out: ExportLeftOut[];
-}
-
-/** How the person likes Athena to look and speak, and nothing else. */
-export interface LayoutsPreferences {
-  look: Look;
-  manner: Manner;
-}
-
-/** One project's report as a layout: no figure, no record's own words, no title or callout. */
-export interface ProjectLayout {
-  id: string;
-  name: string;
-  /** the kinds the project keeps */
-  kinds: RecordKind[];
-  /** the layout Athena starts from, never arranged */
-  default: boolean;
-  /** emptied (`report.patterns.empty`) */
-  spec: ReportSpec;
-  /** block ids pinned, of the parts the layout carries */
-  pinned: string[];
-  patterns: ReportPattern[];
-}
-
-/**
- * GET /export/layouts: the person's layouts and preferences to take along, with no record value and
- * no private field (no brief, memory, conversation, record or key). The full bundle is GET /export.
- */
-export interface LayoutsExport {
-  manifest: LayoutsManifest;
-  preferences: LayoutsPreferences;
-  projects: ProjectLayout[];
-}
-
 export interface ForgetSourceBody {
   origin: RecordOrigin;
 }
@@ -8041,11 +7966,6 @@ export interface ReportRejection {
   reasons: string[];
   /** the question it named, when it named one in words */
   question?: string;
-}
-
-export interface ReportRejectionList {
-  /** newest first, at most REJECTIONS_KEPT */
-  rejections: ReportRejection[];
 }
 
 /**
@@ -8120,35 +8040,8 @@ export interface HostReport {
 
 /** memories one turn may leave out of her instructions (ADR 0048) */
 export const RECALL_EXCLUDE_MAX = 50;
-/** references one composer selection keeps (ADR 0050) */
-export const SELECTION_MAX = 24;
-/** characters of one selected reference */
-export const SELECTION_REF_MAX = 120;
 /** `app` = a connected app asked it (a link, spark llm-tooling-wiring): never the person's words. */
 export type Role = "person" | "athena" | "app";
-
-/**
- * GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what
- * they have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty
- * words and selection, without `updated`, when nothing is kept.
- */
-export interface ComposerDraft {
-  space_id: string;
-  /** at most TEXT_MAX */
-  text: string;
-  /** references the window made (a record, a block, a card), at most SELECTION_MAX */
-  selection: string[];
-  updated?: string;
-}
-
-/**
- * POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out. No words and nothing
- * selected clears the draft.
- */
-export interface ComposerDraftBody {
-  text?: string;
-  selection?: string[];
-}
 
 // Every stored part carries `at_ms` (ADR 0024): milliseconds from the turn's start to the part's first
 // event, timed by the daemon. Omitted on parts stored before moments were kept.
@@ -8978,8 +8871,8 @@ export interface LinkConfig {
 //
 // The MCP server's protocol (ADR 0015): `POST /mcp` takes one JSON-RPC 2.0 message per request
 // (Streamable HTTP, JSON replies only, no SSE); a request gets one JSON-RPC response, a notification
-// gets 202 and no body. The bearer is an MCP lease (`POST /mcp/lease`, or minted by a turn), never
-// the daemon's token: a lease names one project and expires. Methods: `initialize`, `ping`,
+// gets 202 and no body. The bearer is an MCP lease (minted by a turn, or for an agent the person
+// connected), never the daemon's token: a lease names one project and expires. Methods: `initialize`, `ping`,
 // `tools/list`, `tools/call`. A gated call answers `structuredContent: {pending: {card_id}, said}`
 // (`said`: the answer's words again, since a host may give its model that part alone) and
 // runs once, when the person signs; nothing else a caller sends can run it.
@@ -9092,8 +8985,6 @@ export interface FilePart {
   at: string;
   place: FilePlace;
   text: string;
-  /** what a second reading of the picture has for this line, where it differs */
-  other?: string;
   /** a table's line: the column and the words of each */
   cells?: string[][];
 }
@@ -9110,46 +9001,6 @@ export interface FileRead {
 
 export interface FileList {
   files: FileItem[];
-}
-/**
- * ADR 0060: what a plain lease reaches. `project`: every tool the project offers an outside host;
- * `report`: the report tools alone (`show_report`), narrowed by the share.
- */
-export type LeaseScope = "project" | "report";
-
-export interface McpLeaseAsk {
-  space_id: string;
-  /** absent is `project` */
-  scope?: LeaseScope;
-}
-
-export interface McpLease {
-  url: string;
-  token: string;
-  space_id: string;
-  expires: string;
-  /** `pls_...`: names the lease to list and revoke it; never its token */
-  id: string;
-  scope: LeaseScope;
-}
-
-/**
- * A live plain lease (`POST /mcp/lease`) on a project: an outside host reading it through Athena's
- * MCP server. Listed so the person can revoke it; the token is never shown again.
- */
-export interface PlainLease {
-  id: string;
-  space_id: string;
-  created: string;
-  expires: string;
-  /** the name its host announced at `initialize`, once it did */
-  client?: string;
-  scope: LeaseScope;
-}
-
-export interface PlainLeaseList {
-  /** newest first */
-  leases: PlainLease[];
 }
 
 // --- a project shared with other people (ADR 0066, docs/features/people.md) -----------------------
@@ -9576,7 +9427,7 @@ export interface FindsNotice {
  * once per put, or once per project at the end of a batch such as a routine's run; or, once, the
  * revisions of a source the person forgot were removed, ADR 0045).
  * ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
- * after the change; a window refuses one older than the revision it drew last (`regions.late`).
+ * after the change; a window refuses one older than the revision it drew last.
  * ADR 0084: twin_changed: `twin_id`; receipt_filed: `space_id`, `receipt`; spend_changed: `space_id`
  * (a project's spend or limits), or none (the cap over every project); memory_changed: `space_id`
  * (the person changed what that project remembers);
@@ -9752,11 +9603,9 @@ export interface Fill {
 // === src/athena/contracts/home.py
 // Group `home`: everything at one moment, for the page the window opens on (GET /home).
 
-/** What Home lists of each kind at most; the totals beside the lists count all of it. */
+/** What Home lists of each kind at most; `waits_total` counts all that waits. */
 export const HOME_WAITS_MAX = 12;
 export const HOME_MARKS_MAX = 12;
-/** How many days of work `days` goes back, today with them. */
-export const HOME_DAYS = 84;
 /** How far `next` looks ahead, and how far back `done` goes at most. */
 export const HOME_NEXT_DAYS = 7;
 export const HOME_BACK_DAYS = 28;
@@ -9965,32 +9814,10 @@ export interface HomeMark {
 }
 
 /**
- * How much was done in each project on each day: what was said, kept, run and signed there.
+ * GET /home?since=<ISO 8601>: everything at one moment, read together.
  *
- * What the person does with her counts each time: every message and every answer, every run on a goal, every
- * signature, every step in a Think lab, and what is kept, once for each minute something was kept in (a list
- * of twenty lines is one piece of work). What goes on without the person counts once on each day it did
- * something: a schedule by the pages it kept something from, a connected app by its questions, and each of a
- * twin, a routine, an agent and Athena herself by what it sent or read out in the world. So a schedule that
- * finds something every hour weighs less than one message and its answer, and never hides a day's work. In a
- * folder she looks after each minute counts in which a version was made or a file was changed (ADR 0189).
- */
-export interface HomeDays {
-  /** the last day, YYYY-MM-DD on this computer's clock; HOME_DAYS of them, this one with them */
-  until: string;
-  /**
-   * By project: `[days before until, how much]`, the oldest first. A day without anything is left out, and
-   * so is a project without a day. Core is "".
-   */
-  spaces: Record<string, number[][]>;
-}
-
-/**
- * GET /home?since=<ISO 8601>&seen=<ISO 8601>: everything at one moment, read together.
- *
- * `since` is the moment `done` goes back to; omitted, the beginning of this day. `seen` is the last moment
- * the person was here, as the window knows it, and `news` counts what came after it: a window shows half a
- * day also to who was away for an hour. Needs that are not kept yet are in it like projects.
+ * `since` is the moment `done` goes back to; omitted, the beginning of this day. Needs that are not kept
+ * yet are in it like projects.
  *
  * `done` and `next` list HOME_MARKS_MAX. Where there is more, each kind has its turn: the first of each, in
  * the order of time, then the second of each, and so on; so twenty schedules do not hide tomorrow's one
@@ -10016,17 +9843,10 @@ export interface HomeView {
   finds: HomeFind[];
   /** newest first */
   done: HomeMark[];
-  done_total: number;
-  /** By project, how much of `done` is hers and came after `seen`, listed or not. Empty without `seen`. */
-  news: Record<string, number>;
   /** the newest first; all of it */
   going: HomeMark[];
   /** the soonest first */
   next: HomeMark[];
-  next_total: number;
-  days: HomeDays;
-  /** when the first of all this began; omitted while there is nothing */
-  first?: string;
 }
 
 // === src/athena/contracts/keys.py
@@ -11484,53 +11304,6 @@ export interface ReplayHoldBody {
   bar?: number;
 }
 
-// --- what a reused report layout saves (docs/features/replay.md) ---------------------------------------
-
-/** the newest record changes a savings replay reads */
-export const SAVINGS_MAX = 200;
-/** every: compose at each change; reuse: compose only when the layout's inputs changed; fixed: the default */
-export type SavingsArmName = "every" | "reuse" | "fixed";
-
-export interface SavingsArm {
-  arm: SavingsArmName;
-  compositions: number;
-  /** est. from each prompt's size */
-  input_tokens: number;
-  /** est. from the size of the layout the composer last answered */
-  output_tokens: number;
-  /** changes whose view waited on a composition */
-  waits: number;
-  /** omitted when it waits on a composition no past one has timed */
-  to_view_p50_ms?: number;
-  to_view_total_ms?: number;
-}
-
-/**
- * GET /spaces/{id}/report/savings: three ways of keeping a report's layout, replayed over the
- * project's recorded record changes. Simulated: no composition is made; tokens are est. from the
- * prompts; `render_ms` is measured on this run; `compose_ms` on the project's past compositions.
- */
-export interface ReportSavings {
-  space_id: string;
-  simulated: boolean;
-  tokens_estimated: boolean;
-  changes: number;
-  /** the changes that moved the layout's inputs (a kind gained its first record) */
-  shapes: number;
-  /** when the first change replayed was recorded */
-  first?: string;
-  last?: string;
-  render_ms: number;
-  /** median of past compositions; omitted when none was timed */
-  compose_ms?: number;
-  past_compositions: number;
-  /** past compositions over the same layout inputs as the one before */
-  past_repeats: number;
-  /** their recorded tokens, in and out */
-  past_repeat_tokens?: number;
-  arms: SavingsArm[];
-}
-
 // === src/athena/contracts/routes.py
 // Group `platform`: every route's address.
 
@@ -11591,14 +11364,12 @@ export const ROUTES = {
   space_version_changes: "/spaces/{id}/versions/{version}/changes",
   space_version_file: "/spaces/{id}/versions/{version}/file",
   // ADR 0119: the conversation outside any project
-  partner: "/partner",
   partner_focus: "/partner/focus",
   partner_opening: "/partner/opening",
   space_partner_sight: "/spaces/{id}/partner-sight",
   // how each project stands in her reading, her journal, and what she did on her own (ADR 0197)
   space_reading: "/spaces/{id}/reading",
   space_reading_again: "/spaces/{id}/reading/again",
-  categories: "/categories",
   journal: "/journal",
   journal_day: "/journal/{day}",
   alone: "/alone",
@@ -11612,7 +11383,6 @@ export const ROUTES = {
   home_there: "/home/there",
   engine: "/engine",
   engine_key: "/engine/key",
-  engine_probe: "/engine/probe",
   // ADR 0223: a key through its own field. GET lists them; POST checks one and seals it, DELETE removes
   // it. `keep` seals one nobody could check; `close`: the person put the field away
   keys: "/keys",
@@ -11625,7 +11395,6 @@ export const ROUTES = {
   memory_core: "/spaces/{id}/memory/{mem_id}/core",
   space_core_recall: "/spaces/{id}/core-recall",
   space_phase: "/spaces/{id}/phase",
-  space_draft: "/spaces/{id}/draft",
   space_pending: "/spaces/{id}/pending",
   memory_item: "/spaces/{id}/memory/{mem_id}",
   memory_move: "/spaces/{id}/memory/{mem_id}/move",
@@ -11641,7 +11410,6 @@ export const ROUTES = {
   settings_memory: "/settings/memory",
   settings_manner: "/settings/manner",
   export: "/export",
-  export_layouts: "/export/layouts",
   active_space: "/settings/active-space",
   settings: "/settings",
   settings_look: "/settings/look",
@@ -11661,7 +11429,6 @@ export const ROUTES = {
   space_receipts: "/spaces/{id}/receipts",
   space_spend: "/spaces/{id}/spend",
   space_rules: "/spaces/{id}/rules",
-  space_review: "/spaces/{id}/review",
   space_retention: "/spaces/{id}/retention",
   events: "/events",
   twins: "/twins",
@@ -11717,18 +11484,15 @@ export const ROUTES = {
   browser_done: "/browser/done",
   browser_note: "/browser/note",
   mcp: "/mcp",
-  mcp_lease: "/mcp/lease",
   space_records: "/spaces/{id}/records",
   record: "/records/{id}",
   record_history: "/records/{id}/history",
   record_verdict: "/records/{id}/verdict",
   record_tick: "/records/{id}/tick",
-  space_kinds: "/spaces/{id}/kinds",
   space_report: "/spaces/{id}/report",
   space_report_compose: "/spaces/{id}/report/compose",
   space_report_pins: "/spaces/{id}/report/pins",
   space_report_elsewhere: "/spaces/{id}/report/elsewhere",
-  space_report_rejections: "/spaces/{id}/report/rejections",
   space_report_versions: "/spaces/{id}/report/versions",
   space_report_rollback: "/spaces/{id}/report/versions/{version}/rollback",
   space_report_spec: "/spaces/{id}/report/spec",
@@ -11736,9 +11500,6 @@ export const ROUTES = {
   space_report_evidence: "/spaces/{id}/report/evidence",
   space_records_forget: "/spaces/{id}/records/forget",
   space_report_pin_part: "/spaces/{id}/report/pin-part",
-  space_report_share: "/spaces/{id}/report/share",
-  space_leases: "/spaces/{id}/leases",
-  space_lease: "/spaces/{id}/leases/{lease_id}",
   space_routines: "/spaces/{id}/routines",
   routines: "/routines",
   routine: "/routines/{id}",
@@ -11755,7 +11516,6 @@ export const ROUTES = {
   space_replays: "/spaces/{id}/replays",
   replay: "/replays/{id}",
   space_replay_hold: "/spaces/{id}/replay-hold",
-  space_report_savings: "/spaces/{id}/report/savings",
   people_self: "/people/self",
   people_projects: "/people/projects",
   people_share: "/people/projects/{space_id}/share",
@@ -11900,7 +11660,6 @@ export const ROUTES = {
   space_item_detail: "/spaces/{id}/items/{record_id}/detail",
   space_item_choose: "/spaces/{id}/items/{record_id}/choose",
   space_picture: "/spaces/{id}/pictures/{picture_id}",
-  space_overview: "/spaces/{id}/overview",
   // a page of her own (wave 1); the shell alone asks for `page_shown`, with a ticket of `space_page_show`
   space_page: "/spaces/{id}/page",
   space_page_write: "/spaces/{id}/page/write",
@@ -11910,7 +11669,6 @@ export const ROUTES = {
   space_page_proposal: "/spaces/{id}/page/proposal",
   space_page_act: "/spaces/{id}/page/act",
   space_page_carry: "/spaces/{id}/page/carry",
-  space_page_says: "/spaces/{id}/page/says",
   space_page_changes: "/spaces/{id}/page/changes",
   space_page_undo: "/spaces/{id}/page/changes/{n}/undo",
   space_page_versions: "/spaces/{id}/page/versions",

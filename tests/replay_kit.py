@@ -23,7 +23,6 @@ from athena.replay import run as replays
 from athena.replay.examples import Drafted
 from athena.twins.rehearse import DRAFT_RULES
 from connectors_kit import conforms
-from report_kit import project, put, track
 
 GOAL = "Get Lumen Vale's yes to feature 'Glass Harbor'"
 ASKED = "Sounds great! What would I get out of it?"
@@ -172,18 +171,6 @@ def arms(monkeypatch: pytest.MonkeyPatch, **by_engine: ArmEngine | ScriptedEngin
     monkeypatch.setattr(engine_mod, "build_engine", build)
     monkeypatch.setattr(engine_mod, "runnable", lambda *_: True)
     monkeypatch.setattr(replays, "SPAWN", lambda fn: fn())
-
-
-def history(daemon: Daemon) -> str:
-    """Six record changes, oldest first; two give a kind its first record: track 1 and the first stat."""
-    sid = project(daemon)
-    for i in range(1, 4):
-        track(daemon, sid, i)  # recorded on 2 to 4 October
-    for day, value in ((5, 10), (6, 20)):
-        at = f"2026-10-0{day}T12:00:00Z"
-        put(daemon, sid, "stat", f"views@{at}", {"metric": "views", "value": value, "measured_at": at}, at)
-    track(daemon, sid, 8)  # 9 October
-    return sid
 
 
 def replay(client: TestClient, space_id: str, **body: Any) -> dict[str, Any]:

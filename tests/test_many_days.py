@@ -1,5 +1,5 @@
-"""The days somebody worked in a folder she looks after (ADR 0189): on Home as hills, in the talk for a month
-long ago, and for what comes again every year."""
+"""The days somebody worked in a folder she looks after (ADR 0189): in the talk for a month long ago,
+and for what comes again every year."""
 
 from __future__ import annotations
 
@@ -21,7 +21,6 @@ from athena.app import Daemon
 from athena.many import days, look, stand
 from athena.memory import Source
 from athena.partner import looks
-from athena.report import compute
 from many_round_kit import Reader, client, daemon, reader
 from store_kit import selects
 
@@ -53,18 +52,22 @@ def two(tmp_path: Path) -> Path:
     return top
 
 
-def _hills(client: TestClient) -> dict[str, list[list[int]]]:
-    told = client.get("/home").json()["days"]["spaces"]
-    return {name: told.get(s["id"], []) for name, s in rk.spaces(client).items()}
+def _kept(client: TestClient, daemon: Daemon) -> dict[str, dict[str, int]]:
+    """By project, the days kept of its folder and how much was done on each."""
+    rows = daemon.store.query("SELECT space_id, day, n FROM many_days ORDER BY day")
+    return {
+        name: {r["day"]: r["n"] for r in rows if r["space_id"] == s["id"]}
+        for name, s in rk.spaces(client).items()
+    }
 
 
-def test_a_folder_brings_its_days_with_it(client: TestClient, two: Path, reader: Reader) -> None:
+def test_a_folder_brings_its_days_with_it(
+    client: TestClient, daemon: Daemon, two: Path, reader: Reader
+) -> None:
     rk.signed(client, two)
-    until = compute.local_day(datetime.now(UTC))
-    hills = _hills(client)
-    ago = lambda n: (until - date.fromisoformat(_day(n))).days  # noqa: E731
-    assert hills["Alpha"] == [[ago(40), 1], [ago(39), 1], [ago(2), 1]]
-    assert [n for n, _ in hills["Book"]] == [ago(30), ago(5)]
+    kept = _kept(client, daemon)
+    assert kept["Alpha"] == {_day(n): 1 for n in (400, 40, 39, 2)}
+    assert list(kept["Book"]) == [_day(30), _day(5)]
     assert rk.spaces(client)["Alpha"]["looked"]["began"] == _day(400)
 
 
@@ -72,9 +75,9 @@ def test_home_opens_no_folder_and_reads_no_more_for_it(
     client: TestClient, daemon: Daemon, two: Path, reader: Reader
 ) -> None:
     rk.signed(client, two)
-    before = _hills(client)
+    before = client.get("/home").json()["done"]
     two.rename(two.parent / "gone")
-    assert _hills(client) == before
+    assert client.get("/home").json()["done"] == before
     with selects(daemon.store.db) as few:
         client.get("/home")
     _put(two.parent / "more" / "one", 3)
@@ -85,13 +88,13 @@ def test_home_opens_no_folder_and_reads_no_more_for_it(
     assert len(many) == len(few)
 
 
-def test_a_day_of_work_there_is_on_home_after_the_next_look(
-    client: TestClient, two: Path, reader: Reader
+def test_a_day_of_work_there_is_kept_after_the_next_look(
+    client: TestClient, daemon: Daemon, two: Path, reader: Reader
 ) -> None:
     rk.signed(client, two)
     (two / "book" / "Page 9.docx").write_text("new", encoding="utf-8")
     rk.again(client)
-    assert _hills(client)["Book"][-1] == [0, 1]
+    assert _kept(client, daemon)["Book"][_day(0)] == 1
 
 
 def test_what_goes_takes_its_days_along(

@@ -31,7 +31,7 @@ export function groupLine(g: Group, controls: readonly Control[]): string | null
     case "mind":
       return all({ engine: v("engine"), keys: controls.some((c) => c.id === "keys" && c.raw?.startsWith("0 ")) ? t("settings.st.keys.0") : v("keys") }, (p) => t("settings.st.mind", p));
     case "manner":
-      return all({ style: v("style"), speak: v("speak") }, (p) => t("settings.st.manner", p));
+      return all({ style: v("manner"), speak: v("speak") }, (p) => t("settings.st.manner", p));
     case "reach": {
       const accounts = controls.filter((c) => c.item === "accounts");
       const n = accounts.filter((c) => c.raw === "connected").length;

@@ -32,9 +32,7 @@ from athena.pages import (
     live,
     plain,
     promise,
-    read,
     run,
-    says,
     show,
     stand,
     store,
@@ -47,7 +45,7 @@ from pages_kit import ACT, Fake, project
 
 PARTS: list[ModuleType] = [
     *(can, carry, change, compose, edits, figures, fill, intake, kept, kinds, live, plain, promise),
-    *(read, run, says, show, stand, store, take, trade, versions, witness, workdays, write),
+    *(run, show, stand, store, take, trade, versions, witness, workdays, write),
 ]
 
 
@@ -134,7 +132,7 @@ def test_the_kept_project_goes_from_the_view_to_a_press_and_back(
 
 def test_nothing_of_a_page_is_kept_by_a_part_that_is_not_built(client: TestClient, daemon: Daemon) -> None:
     space = project(daemon)
-    for path, body in (("write", {}), ("says", {}), ("say", {"words": "It moved"})):
+    for path, body in (("write", {}), ("say", {"words": "It moved"})):
         assert client.post(f"/spaces/{space}/page/{path}", json=body).status_code == 200
     for table in (
         "own_kinds",

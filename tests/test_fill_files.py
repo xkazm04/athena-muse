@@ -145,10 +145,8 @@ def test_a_file_left_out_while_she_read_it_leaves_nothing(disk: Daemon, engine: 
 # --- whether a line says it -----------------------------------------------------------------------
 
 
-def says(kind: str, v: Any, text: str, order: str | None = None, other: str | None = None) -> bool:
+def says(kind: str, v: Any, text: str, order: str | None = None) -> bool:
     part: Any = {"at": "l1", "text": text}
-    if other is not None:
-        part["other"] = other
     item: Any = {"id": "fil_1"}
     if order:
         item["days"] = {"order": order}
@@ -188,8 +186,3 @@ def test_days_with_strokes_follow_the_order_of_the_file() -> None:
     assert says("day", "2027-02-03", "03/02/2027", "day_first")
     assert not says("day", "2027-02-03", "03/02/2027", "month_first")
     assert not says("day", "2027-02-03", "03/02/2027", "ask")  # the person is asked first
-
-
-def test_two_readings_of_a_picture_have_to_agree() -> None:
-    assert says("number", 7, "7 places", other="7 places")
-    assert not says("number", 7, "7 places", other="1 places")

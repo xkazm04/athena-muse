@@ -12,7 +12,7 @@ import { useMain } from "../../main/store";
 import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import { drill, openSheet, sign } from "../shell/state";
-import { ConnectForm, ImportChat } from "./connect";
+import { Connect, ImportChat } from "./connect";
 import { byHand, channelLevel, channelName, isWeb, levelName, levelSays, statusName, when } from "./format";
 import { Chip, Problem } from "./parts";
 import { change, keepTwin, useTwinsData } from "./store";
@@ -88,7 +88,7 @@ export function AddLine({ twinId, kind }: { twinId: string; kind: Addable }) {
           <Problem text={problem} />
         </>
       ) : (
-        <ConnectForm kind={kind} onDone={() => void add()} />
+        <Connect kind={kind} onDone={() => void add()} />
       )}
     </div>
   );
@@ -169,7 +169,7 @@ export function ChannelEditor({ twinId, kind }: { twinId: string; kind: ChannelK
           </div>
         ) : null}
       </dl>
-      {c.status === "needs_sign_in" && (kind === "gmail" || kind === "outlook") ? <ConnectForm kind={kind} /> : null}
+      {c.status === "needs_sign_in" && (kind === "gmail" || kind === "outlook") ? <Connect kind={kind} /> : null}
       {isWeb(kind) ? (
         <p className="lm-tw-note">{t("twins.level.web.says")}</p>
       ) : (

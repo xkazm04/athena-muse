@@ -23,7 +23,7 @@ from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.cli import CliCall, CliResult
 from athena.engine.scripted import ScriptedEngine
 from athena.errors import ApiError
-from athena.intake import compare, draw, look, reading
+from athena.intake import days, draw, look, reading
 from athena.spend import PICTURE_TOKENS, guess
 from athena.turn import execute
 from files_kit import by_place, read, unread
@@ -178,35 +178,6 @@ def test_a_look_that_fails_ends_the_looking(
     assert unread(item) == ["look_failed"] and len(calls) == 1 and by_place(found) == {"p1.1": "Words"}
 
 
-def test_two_readings_are_set_side_by_side(
-    daemon: Daemon, space: str, seen: list[tuple[bytes, str]], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    assert look.READ_TWICE is False  # off until it is measured on a real engine
-    answers = iter(["Dose 5 mg\nPaid 1,640.00\nRoom 4", "Dose 5mg\nPaid 1640.00\nRoom 9"])
-    monkeypatch.setattr(look, "READ_TWICE", True)
-    monkeypatch.setattr(
-        ScriptedEngine,
-        "see",
-        lambda *_: iter([TextDelta(next(answers)), Usage(input_tokens=1, output_tokens=1)]),
-    )
-    daemon.gate.resolve(admission.ask(daemon, space, look.source("scripted"))["id"], "approve")
-    item, found = read(daemon, space, "a.png", kit.png())
-    assert unread(item) == ["differs"]
-    assert [(p["text"], p.get("other")) for p in found] == [
-        ("Dose 5 mg", None),
-        ("Paid 1,640.00", None),
-        ("Room 4", "Room 9"),
-    ]
-
-
-def test_readings_that_differ_by_whole_lines() -> None:
-    assert compare.differing(["a", "b", "c"], ["a", "c"]) == {1: ""}
-    assert compare.differing(["a", "c"], ["a", "b", "c"]) == {0: "a / b"}
-    assert compare.differing(["a", "b1", "b2"], ["a", "x"]) == {1: "x", 2: ""}
-    assert compare.differing([], ["a"]) == {}
-    assert compare.differing(["Item  2 pcs"], ["item | 2 pcs"]) == {}
-
-
 # --- days ---------------------------------------------------------------------------------------------------
 
 
@@ -222,7 +193,7 @@ def test_readings_that_differ_by_whole_lines() -> None:
     ],
 )
 def test_a_day_with_slashes_is_never_guessed(lines: list[str], found: tuple[str, str] | None) -> None:
-    got = compare.days_in(lines)
+    got = days.days_in(lines)
     assert (tuple(got) if got is not None else None) == found
 
 

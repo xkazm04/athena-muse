@@ -91,7 +91,6 @@ export function FileText({ space, file, at }: { space: string; file: string; at?
             <li key={p.at} ref={it ? here : undefined} data-here={it ? "" : undefined} aria-current={it ? "location" : undefined}>
               <small>{placeWords(p.place)}</small>
               <span dir="auto">{p.text}</span>
-              {p.other ? <em dir="auto">{t("bring.text.other", { text: p.other })}</em> : null}
             </li>
           );
         })}

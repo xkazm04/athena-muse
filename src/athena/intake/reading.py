@@ -28,7 +28,7 @@ from athena.contracts import FileItem, FilePart, FileRead, Phrase
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.intake import look
-from athena.intake.compare import Days, DaysSeen
+from athena.intake.days import Days, DaysSeen
 from athena.intake.parts import PART_MAX
 from athena.keys import KeyStore
 from athena.runs.process import Program, watched
@@ -219,7 +219,7 @@ class _Looking:
         self.count = 0  # how many the file has, known before the first is looked at
         self.ask = ""
         self._ended: Phrase | None = None
-        self._smudged = self._differs = 0
+        self._smudged = 0
 
     def lines(self, found: dict[str, Any]) -> Iterator[FilePart]:
         if self._ended is not None or self._stop.is_set():
@@ -235,21 +235,16 @@ class _Looking:
         except EngineError as e:
             self._ended = look.failed(e)
             return
-        for n, line in enumerate(seen.lines):
+        for n, line in enumerate(seen):
             self._smudged += look.SMUDGE in line
             part: dict[str, Any] = {"at": f"{found['at']}{n + 1}", "place": {**found["place"], "line": n + 1}}
             part["text"] = line[:PART_MAX]
-            if n in seen.other:
-                self._differs += 1
-                part["other"] = seen.other[n][:PART_MAX]
             yield cast("FilePart", part)
 
     def said(self) -> list[Phrase]:
         out = [self._ended] if self._ended is not None else []
         if self._smudged:
             out.append(phrase("files.unread.smudged", n=self._smudged))
-        if self._differs:
-            out.append(phrase("files.unread.differs", n=self._differs))
         return out
 
 

@@ -9,8 +9,7 @@ is carried over by id, verbatim.
 Each composition's ledger row carries a layout marker, `layout:<asked|shape>:<key>`: what started it
 (the person, or a kind gaining or losing its records) and a key over what the layout depends on (the
 project's name and brief, the kinds it keeps, the kinds that hold records, the pins). The key does not
-change when only records change, so the ledger shows which compositions a reused layout would have
-spared (`athena.replay.savings`).
+change when only records change, so the ledger shows which compositions asked again for the same layout.
 
 A composition also keeps the design rules the model cannot change (ADR 0044): it names the one question
 the report answers, and its first part answers it. An answer that is not a report, shows nothing, or
@@ -48,7 +47,6 @@ from athena.contracts import (
     RecordKind,
     ReportEditBody,
     ReportRejection,
-    ReportRejectionList,
     ReportSpec,
     ReportVersionList,
     ReportView,
@@ -461,17 +459,6 @@ def _rejection(row: Any) -> ReportRejection:
     if row["question"]:
         out["question"] = row["question"]
     return out
-
-
-def rejections(daemon: Daemon, space_id: str) -> ReportRejectionList:
-    """The refused compositions of a project that keeps records, newest first (ADR 0044)."""
-    kinds_of(daemon, space_id)
-    rows = daemon.store.query(
-        "SELECT id, at, question, reasons FROM report_rejections WHERE space_id = ? "
-        "ORDER BY at DESC, rowid DESC LIMIT ?",
-        (space_id, REJECTIONS_KEPT),
-    )
-    return {"rejections": [_rejection(r) for r in rows]}
 
 
 def _refused_since_stored(daemon: Daemon, space_id: str) -> ReportRejection | None:

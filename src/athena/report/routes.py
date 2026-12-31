@@ -18,7 +18,6 @@ from athena.app import Daemon
 from athena.contracts import (
     ROUTES,
     ForgetSourceBody,
-    HostShareBody,
     PinPartBody,
     PinsBody,
     RecordKind,
@@ -122,10 +121,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         body = body_of(_body, request)
         return JSONResponse(evidence.evidence(daemon, request.path_params["id"], body))
 
-    def refused(request: Request) -> Response:
-        # ADR 0044: the compositions the door refused whole, and why.
-        return JSONResponse(compose.rejections(daemon, request.path_params["id"]))
-
     def pins(request: Request) -> Response:
         body = body_of(_body, request)
         return JSONResponse(compose.set_pins(daemon, request.path_params["id"], cast("PinsBody", body)))
@@ -134,27 +129,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         body = body_of(_body, request)
         return JSONResponse(layouts.pin_part(daemon, request.path_params["id"], cast("PinPartBody", body)))
 
-    def share(request: Request) -> Response:
-        space_id = request.path_params["id"]
-        if request.method == "GET":
-            return JSONResponse(mcp_views.share_of(daemon, space_id))
-        if request.method == "DELETE":
-            return JSONResponse(mcp_views.clear_share(daemon, space_id))
-        body = cast("HostShareBody", body_of(_body, request))
-        return JSONResponse(mcp_views.set_share(daemon, space_id, body))
-
-    def take_layouts(_: Request) -> Response:
-        return JSONResponse(layouts.export_layouts(daemon))
-
     return [
         Route(ROUTES["space_report"], report, methods=["GET"]),
         Route(ROUTES["space_report_pin_part"], pin_part, methods=["POST"]),
-        Route(ROUTES["space_report_share"], share, methods=["GET", "PUT", "DELETE"]),
-        Route(ROUTES["export_layouts"], take_layouts, methods=["GET"]),
         Route(ROUTES["space_report_compose"], compose_now, methods=["POST"]),
         Route(ROUTES["space_report_elsewhere"], elsewhere, methods=["GET"]),
         Route(ROUTES["space_report_pins"], pins, methods=["PUT"]),
-        Route(ROUTES["space_report_rejections"], refused, methods=["GET"]),
         Route(ROUTES["space_report_versions"], listed, methods=["GET"]),
         Route(ROUTES["space_report_rollback"], back, methods=["POST"]),
         Route(ROUTES["space_report_spec"], edited, methods=["PUT"]),

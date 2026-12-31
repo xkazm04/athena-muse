@@ -2989,15 +2989,6 @@
       "name"
     ]
   },
-  "files.unread.differs": {
-    "en": {
-      "one": "She read {n} line twice and it came out differently: look at the paper.",
-      "other": "She read {n} lines twice and they came out differently: look at the paper."
-    },
-    "slots": [
-      "n"
-    ]
-  },
   "files.unread.empty": {
     "en": "There are no words in it.",
     "slots": []
@@ -5005,10 +4996,6 @@
   },
   "refusals.doing.apps": {
     "en": "no app can be connected to it",
-    "slots": []
-  },
-  "refusals.doing.clients": {
-    "en": "no outside client can be given access to it",
     "slots": []
   },
   "refusals.doing.fact": {

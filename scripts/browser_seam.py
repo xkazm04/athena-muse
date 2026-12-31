@@ -41,6 +41,8 @@ IDENTIFIER = "ai.athena.meta.seam"
 FIXTURE_PORT = 8781
 DAEMON_PORT = 8782
 VITE_PORT = 1433
+PAGE_TOOLS = ["page_open", "page_read", "page_find", "page_wait", "page_click", "page_upload", "page_download",
+              "file_list"]  # fmt: skip
 
 
 def trusted(data: Path, origin: str, url: str) -> str:
@@ -165,8 +167,10 @@ def wait_wheel(seam: Seam, seen: list[dict[str, Any]], stop: threading.Event) ->
 def drive(seam: Seam, live_turn: bool, sid: str) -> dict[str, Any]:
     results: dict[str, Any] = {}
     origin = seam.fixture
-    _, lease = seam.http("POST", "/mcp/lease", {"space_id": sid})
-    seam.lease, seam.mcp_url = lease["token"], lease["url"]
+    # an agent the person connects, offered the page tools by name (an agent has none of them by itself)
+    agent = {"label": "Browser seam", "minutes": 60, "tools": PAGE_TOOLS}
+    _, made = seam.http("POST", f"/spaces/{sid}/agents", agent)
+    seam.lease, seam.mcp_url = made["token"], made["url"]
     init = seam.mcp(
         "initialize",
         {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "seam", "version": "0"}},

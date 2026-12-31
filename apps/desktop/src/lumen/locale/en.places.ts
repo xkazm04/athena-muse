@@ -170,6 +170,10 @@ export const places = {
   "places.rt.open": "Open {name}",
   "places.rt.spent": "{cost} est.",
   "places.rt.spent.under": "under $0.01 est.",
+  "places.rt.slept": "The computer slept {when}: {missed}",
+  "places.rt.stopped": "Athena was closed {when}: {missed}",
+  "places.rt.missed": { one: "{n} run missed", other: "{n} runs missed" },
+  "places.rt.checked": "{line}, checked again since",
   "places.rt.cut": "part of the page was not read",
 
   // sites

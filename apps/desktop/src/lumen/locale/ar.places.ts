@@ -300,6 +300,17 @@ export const places = {
   "places.rt.open": "فتح {name}",
   "places.rt.spent": "{cost} تقديرًا",
   "places.rt.spent.under": "أقل من $0.01 تقديرًا",
+  "places.rt.slept": "كان الحاسوب نائمًا {when}: {missed}",
+  "places.rt.stopped": "كانت Athena مغلقة {when}: {missed}",
+  "places.rt.missed": {
+    zero: "لم تفت أي مرة تشغيل",
+    one: "فاتت مرة تشغيل واحدة",
+    two: "فاتت مرتا تشغيل",
+    few: "فاتت {n} مرات تشغيل",
+    many: "فاتت {n} مرة تشغيل",
+    other: "فاتت {n} مرة تشغيل",
+  },
+  "places.rt.checked": "{line}، ثم فُحصت من جديد",
   "places.rt.cut": "لم يُقرأ جزء من الصفحة",
 
   // sites

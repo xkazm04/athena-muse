@@ -2,7 +2,7 @@
 // again, how the two of them work together, the addresses there are and the ones there were, and a first evening. She is
 // there without being drawn (her/testing/quiet.ts).
 
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
@@ -131,10 +131,38 @@ describe("the two of us", () => {
     await click(button("often"));
     expect(api.setManner).toHaveBeenCalledWith({ checkins: "often" });
     expect(button("often").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/^I open the day, may speak first a few times/)).toBeTruthy();
     screen.getByRole("slider", { name: /^Warmth/ }).focus();
     await press("Escape"); // leaves the dial, as everywhere (shell/keys.ts)
     await press("Escape");
     expect(window.location.hash).toBe("#athena");
+  });
+});
+
+describe("how she writes and what she calls the person", () => {
+  const kept = (over: object) => ({ ...useMain.getState().settings, person: { name: "" }, tone: { writing: CALM }, manner: { checkins: "off" }, ...over }) as never;
+
+  it("has the ready styles, stored as soon as one is chosen", async () => {
+    const straight = { warmth: 1, brevity: 4, challenge: 4, initiative: 2 };
+    vi.mocked(api.setTone).mockResolvedValue(kept({ tone: { writing: straight } }));
+    await open("#athena/us");
+    const styles = within(screen.getByRole("group", { name: "Ready styles" }));
+    await click(styles.getByRole("button", { name: "Straight talker" }));
+    expect(api.setTone).toHaveBeenCalledWith({ writing: straight });
+    expect(styles.getByRole("button", { name: "Straight talker" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("keeps the name she calls them by, says where it goes, and takes it away again", async () => {
+    vi.mocked(api.setPerson).mockImplementation(async (b) => kept({ person: { name: b.name } }));
+    await open("#athena/us");
+    const name = () => screen.getByRole("textbox", { name: "I call you" });
+    fireEvent.change(name(), { target: { value: " Alex " } });
+    expect(screen.getByText(/your twins, apps and routines never get it/)).toBeTruthy();
+    await click(button("Keep it like this"));
+    expect(api.setPerson).toHaveBeenLastCalledWith({ name: "Alex" });
+    fireEvent.change(name(), { target: { value: "" } });
+    await click(button("Keep it like this"));
+    expect(api.setPerson).toHaveBeenLastCalledWith({ name: "" });
   });
 });
 

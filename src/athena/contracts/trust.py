@@ -402,7 +402,7 @@ class KeepDecision(TypedDict):
 
 
 class KeepReview(TypedDict):
-    """GET /spaces/{id}/review, once the project is delivered: its facts (newest first, at most
+    """What a delivered project keeps, on its next page (`/develop`): its facts (newest first, at most
     REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each; and the
     decisions it carries (answers, cards, rules), each worded by the window as a decision."""
 
@@ -415,8 +415,8 @@ class KeepReview(TypedDict):
 
 
 class KeepBody(TypedDict):
-    """POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day,
-    ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
+    """The person's calls on it, inside the one signature (`/develop`). `drop` goes to the trash (restorable
+    for a day, ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
     `drop` names decisions too (KeepDecision.id, never a fixed one): a dropped answer is forgotten."""
 
     drop: NotRequired[list[str]]
@@ -937,6 +937,7 @@ class UsageAccount(TypedDict):
     active: bool
     state: UsageAccountState
     own_folder: bool  # Athena made the folder, and removes it with the account
+    signing_in: NotRequired[bool]  # Claude Code's own sign-in is open for it, and has not ended yet
     folder: NotRequired[str]
     email: NotRequired[str]
     plan: NotRequired[str]

@@ -24,7 +24,6 @@ CODES: dict[str, Entry] = {
     "refusals.doing.invite": "nobody new is invited to it",
     "refusals.doing.admit": "nobody new is let in",
     "refusals.doing.replay": "no replay runs in it",
-    "refusals.doing.clients": "no outside client can be given access to it",
     "refusals.doing.routines": "its routines do not run",
     "refusals.doing.fact": "no fact is kept in it; decline the card instead",
     "refusals.doing.read": "nothing is read for it",

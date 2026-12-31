@@ -22,7 +22,7 @@ vi.mock("../../../lib/api", async (real) => (await import("../../../testing/quie
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-const [DESK, FAMILY, PARTNERS] = FX.page.twins.map((row) => FX.details[row.id] ?? FX.setup.frames[2]!.twin);
+const [DESK, FAMILY, PARTNERS] = FX.page.twins.map((row) => FX.details[row.id] ?? FX.setup.asking);
 
 const PROPOSAL: Card = {
   id: "card_t",

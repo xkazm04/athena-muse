@@ -11,6 +11,7 @@ import { money } from "../../locale/cost";
 import { dateFormat, wholeUsdOf } from "../../locale/format";
 import { t } from "../../locale/t";
 import { addKey } from "../../shell/keys/store";
+import { Accounts } from "./Accounts";
 import { Chart } from "./Chart";
 import { useMoment } from "./clock";
 import { accountOf, callsOf, holdable, paidRows, sourceOf, tally, wholeOf } from "./model";
@@ -138,7 +139,10 @@ function Way({ way, mirror }: { way: UsageWay; mirror: boolean }) {
       </div>
 
       <div className="lm-monitoring__groups">
-        <Computers way={way} now={now} />
+        <div className="lm-monitoring__stack">
+          <Computers way={way} now={now} />
+          {mine && here ? <Accounts /> : null}
+        </div>
         <Uses way={way} now={now} />
         <Group
           title={t("monitoring.set")}

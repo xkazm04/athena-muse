@@ -150,7 +150,6 @@ def test_key_never_appears_in_responses_or_logs(client: TestClient, caplog: pyte
         bodies = [
             client.post("/engine/key", json={"key": secret}, headers=H).text,
             client.get("/engine", headers=H).text,
-            client.post("/engine/probe", headers=H).text,
             client.post("/run", json={"text": "hi", "space_id": ""}, headers=H).text,
             client.get("/ledger", headers=H).text,
             client.delete("/engine/key", headers=H).text,
@@ -159,15 +158,8 @@ def test_key_never_appears_in_responses_or_logs(client: TestClient, caplog: pyte
     assert secret not in caplog.text
 
 
-def test_probe_scripted_and_key_roundtrip(client: TestClient, daemon: Daemon) -> None:
+def test_key_roundtrip(client: TestClient, daemon: Daemon) -> None:
     assert client.get("/engine", headers=H).json()["key"] == "absent"
-    assert client.post("/engine/probe", headers=H).json() == {
-        "ok": True,
-        "model": "scripted",
-        "latency_ms": 0,
-    }
-    row = daemon.ledger.page(10)["rows"][0]
-    assert row["surface"] == "probe" and row["space_id"] == ""
     assert client.post("/engine/key", json={"key": "has space"}, headers=H).status_code == 400
     # This daemon has no data dir, so the key is kept in memory and says so (ADR 0033).
     assert client.post("/engine/key", json={"key": "k1"}, headers=H).json()["key"] == "memory"

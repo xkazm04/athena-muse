@@ -1,6 +1,6 @@
-"""One kept project of the study ("Five exams in four weeks", an invented student), which every part not built
-yet answers from, and which a test or a script can put in the place of every project's page (`stand_in`): her
-kinds, 31 records, figures, lists, a page and two sentences. Nothing it answers is about the project that
+"""One kept project of the study ("Five exams in four weeks", an invented student), which the engine that asks
+nobody answers from, and which a test or a script can put in the place of every project's page (`stand_in`):
+her kinds, 31 records, figures, lists, a page and two sentences. Nothing it answers is about the project that
 asks, so a view made of it is marked `simulated`."""
 
 from __future__ import annotations

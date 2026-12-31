@@ -99,7 +99,7 @@ def test_a_project_holds_at_most_so_many_live_agents(client: TestClient, daemon:
 
 def test_a_plain_lease_and_a_chat_turn_never_see_the_agent_tools(client: TestClient, daemon: Daemon) -> None:
     space = project(daemon)
-    token = client.post("/mcp/lease", json={"space_id": space}).json()["token"]
+    token = daemon.mcp.mint(space).token
     seen = names(client, token)
     assert not {"card_status", "note_add", "note_list", "agent_grant"} & set(seen)
     assert tool(client, token, "card_status", card_id="x")["isError"] is True

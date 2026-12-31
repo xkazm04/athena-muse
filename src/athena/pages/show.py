@@ -57,7 +57,7 @@ class _Lying:
 
 @dataclass(frozen=True)
 class Lived:
-    """How a project stands on one of the days a page is lived with (`live.after`)."""
+    """How a project stands on one of the days a page is lived with."""
 
     day: str
     records: list[PageRecord]

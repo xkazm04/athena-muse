@@ -27,15 +27,6 @@ class Focus(TypedDict):
     space_id: NotRequired[str]  # with `project` only
 
 
-class PartnerView(TypedDict):
-    """GET /partner."""
-
-    #: What the talk was last about, while that still holds (the setting partner_focus_minutes); omitted
-    #: when nothing was said lately, or she was not sure.
-    focus: NotRequired[Focus]
-    opened_today: bool  # the day's opening was said
-
-
 class FocusBody(TypedDict):
     """POST /partner/focus: the person says what an exchange was about. `turn_id` is either of its two
     turns; its memory moves with it. Answers her reply's Turn. 404 for a turn that is not in this

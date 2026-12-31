@@ -1,9 +1,9 @@
-"""The review at delivery (`GET/POST /spaces/{id}/review`): what a delivered project would keep, each
-memory with where it came from and a suggestion, the twin's keep-or-drop pattern; applying drops the
-chosen rows into the trash, moves chosen facts to core (never an exchange, ADR 0038) and keeps the
-rest. Every id is checked before anything changes. A call names the revision of the words reviewed
-(ADR 0058): words changed since, or no revision, are refused with the current review, and the whole
-decision applies in one transaction."""
+"""The review at delivery (`delivery.py`, asked by the signature at `/develop`): what a delivered project
+would keep, each memory with where it came from and a suggestion, the twin's keep-or-drop pattern;
+applying drops the chosen rows into the trash, moves chosen facts to core (never an exchange, ADR 0038)
+and keeps the rest. Every id is checked before anything changes. A call names the revision of the words
+reviewed (ADR 0058): words changed since, or no revision, are refused with the current review, and the
+whole decision applies in one transaction."""
 
 from __future__ import annotations
 
@@ -13,11 +13,10 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.contracts import REVIEW_EPISODES, ROUTES, MemoryRow
+from athena.contracts import REVIEW_EPISODES, MemoryRow
 from athena.delivery import EPISODE_REASON, FACT_REASONS, FACT_UNKNOWN, suggest
 from athena.memory import Source
-
-URL = ROUTES["space_review"]
+from review_kit import call, review
 
 
 def row(kind: str, by: str | None = None) -> MemoryRow:
@@ -56,19 +55,18 @@ def delivered(daemon: Daemon, client: TestClient) -> str:
     return space
 
 
-def reviewed(client: TestClient, space: str) -> dict[str, str]:
+def reviewed(daemon: Daemon, space: str) -> dict[str, str]:
     """Each listed memory's revision, as the person's window holds it after reading the review."""
-    items = client.get(URL.format(id=space)).json()["items"]
+    items = review(daemon, space).json()["items"]
     return {i["memory"]["id"]: i["rev"] for i in items}
 
 
 def test_the_review_waits_for_the_delivery(client: TestClient, daemon: Daemon) -> None:
     space = daemon.spaces.create({"name": "Album"})["id"]
-    for method in ("get", "post"):
-        refused = getattr(client, method)(URL.format(id=space), **({"json": {}} if method == "post" else {}))
+    for refused in (review(daemon, space), call(daemon, space, {})):
         assert refused.status_code == 400 and "deliver the project first" in refused.json()["reason"]
-    assert client.get(URL.format(id="core")).status_code == 400
-    assert client.get(URL.format(id="spc_000000000000")).status_code == 404
+    assert review(daemon, "").status_code == 400
+    assert review(daemon, "spc_000000000000").status_code == 404
 
 
 def test_the_review_lists_the_facts_then_the_newest_exchanges_with_where_they_came_from(
@@ -85,7 +83,7 @@ def test_the_review_lists_the_facts_then_the_newest_exchanges_with_where_they_ca
     client.post(f"/spaces/{space}/phase", json={"phase": "delivered"})
     client.post("/settings/memory", json={"episode_days": 90})
 
-    got = client.get(URL.format(id=space)).json()
+    got = review(daemon, space).json()
     assert (got["space_id"], got["facts"], got["episodes"], got["episode_days"]) == (
         space,
         2,
@@ -100,7 +98,7 @@ def test_the_review_lists_the_facts_then_the_newest_exchanges_with_where_they_ca
     assert (first["suggest"], first["reason"]) == ("keep", FACT_REASONS["athena"])
     assert {i["suggest"] for i in got["items"][2:]} == {"drop"}
     client.post("/settings/memory", json={"episode_days": None})
-    assert "episode_days" not in client.get(URL.format(id=space)).json()
+    assert "episode_days" not in review(daemon, space).json()
 
 
 def test_applying_drops_the_chosen_moves_facts_to_core_and_keeps_the_rest(
@@ -112,10 +110,8 @@ def test_applying_drops_the_chosen_moves_facts_to_core_and_keeps_the_rest(
     gone = daemon.memory.add(space, "The draft fee was 400")
     talk = daemon.memory.append_episode(space, "Person: the fee?\nAthena: 400")
 
-    revs = reviewed(client, space)
-    r = client.post(
-        URL.format(id=space), json={"drop": [gone["id"], talk["id"]], "core": [general["id"]], "revs": revs}
-    )
+    revs = reviewed(daemon, space)
+    r = call(daemon, space, {"drop": [gone["id"], talk["id"]], "core": [general["id"]], "revs": revs})
     assert r.status_code == 200, r.text
     applied = r.json()
     assert applied["dropped"] == [gone["id"], talk["id"]] and applied["made_core"] == [general["id"]]
@@ -159,7 +155,7 @@ def test_a_call_that_does_not_read_changes_nothing(
         "unknown": {"drop": [fact["id"], "mem_000000000000"]},
         "not a list": {"drop": fact["id"]},
     }
-    refused = client.post(URL.format(id=space), json=bodies[case])
+    refused = call(daemon, space, bodies[case])
     assert refused.status_code == status and said in refused.json()["reason"]
     assert daemon.memory.get(fact["id"])["space_id"] == space  # nothing was dropped first
     assert daemon.memory.get(talk["id"])["space_id"] == space
@@ -172,22 +168,22 @@ def test_a_closed_project_can_still_be_reviewed_and_a_grown_one_cannot(
     space = delivered(daemon, client)
     fact = daemon.memory.add(space, "Keep me")
     assert client.post(f"/spaces/{space}/phase", json={"phase": "closed"}).status_code == 200
-    revs = reviewed(client, space)
-    assert client.post(URL.format(id=space), json={"core": [fact["id"]], "revs": revs}).status_code == 200
+    revs = reviewed(daemon, space)
+    assert call(daemon, space, {"core": [fact["id"]], "revs": revs}).status_code == 200
     grown = delivered(daemon, client)
     client.post(f"/spaces/{grown}/phase", json={"phase": "active"})
-    assert client.get(URL.format(id=grown)).status_code == 400
+    assert review(daemon, grown).status_code == 400
 
 
 def test_each_item_carries_the_revision_of_its_words(client: TestClient, daemon: Daemon) -> None:
     space = delivered(daemon, client)
     fact = daemon.memory.add(space, "Mastering at -14 LUFS")
-    first = reviewed(client, space)[fact["id"]]
+    first = reviewed(daemon, space)[fact["id"]]
     assert len(first) == 16 and int(first, 16) >= 0
     daemon.memory.edit(space, fact["id"], "Mastering at -14 LUFS")  # the same words: nothing changed
-    assert reviewed(client, space)[fact["id"]] == first
+    assert reviewed(daemon, space)[fact["id"]] == first
     daemon.memory.edit(space, fact["id"], "Mastering at -9 LUFS")
-    assert reviewed(client, space)[fact["id"]] != first
+    assert reviewed(daemon, space)[fact["id"]] != first
 
 
 def test_a_call_on_words_changed_since_the_review_is_refused_with_the_current_review(
@@ -196,10 +192,10 @@ def test_a_call_on_words_changed_since_the_review_is_refused_with_the_current_re
     space = delivered(daemon, client)
     fact = daemon.memory.add(space, "Mastering at -14 LUFS")
     other = daemon.memory.add(space, "Lumen prefers WAV")
-    revs = reviewed(client, space)
+    revs = reviewed(daemon, space)
     daemon.memory.edit(space, fact["id"], "The client's home address is 12 Elm Street")  # after the review
 
-    refused = client.post(URL.format(id=space), json={"core": [fact["id"], other["id"]], "revs": revs})
+    refused = call(daemon, space, {"core": [fact["id"], other["id"]], "revs": revs})
     assert refused.status_code == 409
     said = refused.json()
     assert said["error"] == "review_stale" and said["stale"] == [fact["id"]]
@@ -210,9 +206,7 @@ def test_a_call_on_words_changed_since_the_review_is_refused_with_the_current_re
     assert daemon.memory.get(fact["id"])["space_id"] == space  # nothing went to core,
     assert daemon.memory.get(other["id"])["space_id"] == space  # not even the call that was current
 
-    again = client.post(
-        URL.format(id=space), json={"core": [fact["id"], other["id"]], "revs": reviewed(client, space)}
-    )
+    again = call(daemon, space, {"core": [fact["id"], other["id"]], "revs": reviewed(daemon, space)})
     assert again.status_code == 200 and again.json()["made_core"] == [fact["id"], other["id"]]
 
 
@@ -222,19 +216,19 @@ def test_a_call_without_its_revision_is_refused_with_the_current_review(
     space = delivered(daemon, client)
     fact = daemon.memory.add(space, "Mastering at -14 LUFS")
     for body in ({"drop": [fact["id"]]}, {"drop": [fact["id"]], "revs": {}}):
-        refused = client.post(URL.format(id=space), json=body)  # an older window sends no revision
+        refused = call(daemon, space, body)  # an older window sends no revision
         assert refused.status_code == 409 and refused.json()["stale"] == [fact["id"]]
         assert "read the review again" in refused.json()["reason"]
         assert [i["memory"]["id"] for i in refused.json()["review"]["items"]] == [fact["id"]]
     assert daemon.memory.get(fact["id"])["space_id"] == space
-    assert client.post(URL.format(id=space), json={}).status_code == 200  # calling nothing needs none
+    assert call(daemon, space, {}).status_code == 200  # calling nothing needs none
 
 
 @pytest.mark.parametrize("revs", ["not an object", {"mem_000000000001": 4}, ["mem_000000000001"]])
 def test_revisions_that_do_not_read_are_refused(client: TestClient, daemon: Daemon, revs: Any) -> None:
     space = delivered(daemon, client)
     fact = daemon.memory.add(space, "Keep me")
-    refused = client.post(URL.format(id=space), json={"drop": [fact["id"]], "revs": revs})
+    refused = call(daemon, space, {"drop": [fact["id"]], "revs": revs})
     assert refused.status_code == 400 and "revs" in refused.json()["reason"]
 
 
@@ -245,17 +239,14 @@ def test_a_decision_cut_off_halfway_changes_nothing(
     gone = daemon.memory.add(space, "The draft fee was 400")
     talk = daemon.memory.append_episode(space, "Person: the fee?\nAthena: 400")
     general = daemon.memory.add(space, "The person signs contracts on paper")
-    revs = reviewed(client, space)
+    revs = reviewed(daemon, space)
 
     def cut(*_args: Any) -> None:
         raise RuntimeError("cut off after the drops")
 
     monkeypatch.setattr(daemon.memory, "make_core", cut)
     with pytest.raises(RuntimeError):
-        client.post(
-            URL.format(id=space),
-            json={"drop": [gone["id"], talk["id"]], "core": [general["id"]], "revs": revs},
-        )
+        call(daemon, space, {"drop": [gone["id"], talk["id"]], "core": [general["id"]], "revs": revs})
     for row in (gone, talk, general):
         assert daemon.memory.get(row["id"])["space_id"] == space  # every row where it was
     assert daemon.store.query("SELECT 1 FROM memory_trash") == []

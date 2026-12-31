@@ -1,6 +1,6 @@
 # 0060 - A project admits work only while it is open, and a share holds its meaning
 
-Status: accepted
+Status: accepted; superseded in part by ADR 0224 (item 4: no share is chosen any more)
 Date: 2026-12-21
 
 ## Context

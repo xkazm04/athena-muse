@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, NotRequired, TypedDict
 
-from athena.contracts.base import ExportLeftOut, Phrase, RecordKind, StoredKind
-from athena.contracts.settings import Look, Manner
+from athena.contracts.base import Phrase, RecordKind, StoredKind
 from athena.contracts.trust import Card
 
 RECORDS_PAGE_MAX = 500  # records one list answers (business Phase 1)
@@ -33,7 +32,6 @@ EVIDENCE_MAX = 60  # records an answer about a figure lists, newest first; its t
 QUESTION_MAX = 120  # the one question a report answers (ADR 0044), words only
 REJECTIONS_KEPT = 20  # refused compositions kept per project, newest first (ADR 0044)
 VERSIONS_KEPT = 10  # unpinned report versions kept per project beside the pinned ones (ADR 0045)
-LAYOUTS_SCHEMA = 1  # the shape of `GET /export/layouts`: layouts and preferences only (report.md)
 # Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
 
 #: Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it.
@@ -173,7 +171,7 @@ class OverviewYours(TypedDict):
 
 class OverviewSpec(TypedDict):
     """The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind
-    `overview` (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404."""
+    `overview` (BlockValue.overview)."""
 
     kind: OverviewKind
     title: str
@@ -801,59 +799,6 @@ class PinPartBody(TypedDict):
     part_id: str
 
 
-class HostShare(TypedDict):
-    """What an outside host may see of a project's report through `show_report`, as the person chose.
-    Until they choose (`chosen` false), the whole report is shared, as ADR 0021 shows it."""
-
-    chosen: bool
-    blocks: list[str]  # block ids shared, in no order; the report's order is kept
-    fields: dict[str, list[str]]  # by block id: the only record fields its rows may show
-    #: ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
-    #: from the host until chosen again
-    changed: list[str]
-
-
-class HostShareBody(TypedDict):
-    blocks: list[str]
-    fields: NotRequired[dict[str, list[str]]]
-
-
-class LayoutsManifest(TypedDict):
-    format: Literal["athena-layouts"]
-    schema: int  # LAYOUTS_SCHEMA
-    version: str  # the daemon's VERSION
-    exported: str  # ISO 8601 UTC
-    left_out: list[ExportLeftOut]
-
-
-class LayoutsPreferences(TypedDict):
-    """How the person likes Athena to look and speak, and nothing else."""
-
-    look: Look
-    manner: Manner
-
-
-class ProjectLayout(TypedDict):
-    """One project's report as a layout: no figure, no record's own words, no title or callout."""
-
-    id: str
-    name: str
-    kinds: list[RecordKind]  # the kinds the project keeps
-    default: bool  # the layout Athena starts from, never arranged
-    spec: ReportSpec  # emptied (`report.patterns.empty`)
-    pinned: list[str]  # block ids pinned, of the parts the layout carries
-    patterns: list[ReportPattern]
-
-
-class LayoutsExport(TypedDict):
-    """GET /export/layouts: the person's layouts and preferences to take along, with no record value and
-    no private field (no brief, memory, conversation, record or key). The full bundle is GET /export."""
-
-    manifest: LayoutsManifest
-    preferences: LayoutsPreferences
-    projects: list[ProjectLayout]
-
-
 class ForgetSourceBody(TypedDict):
     origin: RecordOrigin
 
@@ -901,10 +846,6 @@ class ReportRejection(TypedDict):
     at: str
     reasons: list[str]  # plain words, one per broken rule or dropped part
     question: NotRequired[str]  # the question it named, when it named one in words
-
-
-class ReportRejectionList(TypedDict):
-    rejections: list[ReportRejection]  # newest first, at most REJECTIONS_KEPT
 
 
 class ShownBlocks(TypedDict):

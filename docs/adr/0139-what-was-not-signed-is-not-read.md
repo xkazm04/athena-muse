@@ -1,6 +1,6 @@
 # 0139 - What was not signed is not read, and a file is read whole
 
-Status: accepted
+Status: accepted; superseded in part by ADR 0224 (a picture is never read twice)
 Date: 2026-12-28
 
 ## Context

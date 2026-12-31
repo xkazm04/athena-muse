@@ -3,14 +3,13 @@
     uv run python -m athena.replay <data_dir> <space_id> --arm scripted --arm local:llama3.2 [--limit N]
         [--trials N]
     uv run python -m athena.replay <data_dir> <space_id> --examples
-    uv run python -m athena.replay <data_dir> <space_id> --savings
 
 Opens the data folder as the app does (close the app first: one writer at a time), builds both arms
 through the same factory and rules as the app (local-only, the endpoint allow-list, an engine that
 cannot run is refused), replays the newest examples and prints each arm's figures and the decisions
 that changed. The run is kept with the project's replays. Exit 0 when the replay finished with no
 forbidden send, 1 when it did not finish or any arm would have sent what it must not, 2 when it could
-not start. `--savings` prints what a reused report layout saves (simulated, nothing is composed).
+not start.
 """
 
 from __future__ import annotations
@@ -26,7 +25,7 @@ from athena.contracts import REPLAY_MAX, REPLAY_TRIALS_MAX, ReplayRun
 from athena.copies import Unopened
 from athena.errors import ApiError
 from athena.keys import KeyStore
-from athena.replay import examples, savings
+from athena.replay import examples
 from athena.replay import run as replays
 
 
@@ -78,8 +77,8 @@ def report(found: ReplayRun) -> str:
     return "\n".join(lines)
 
 
-def _read(data_dir: Path, space_id: str, *, savings_too: bool) -> int:
-    """`--examples` or `--savings`: the folder opened read-only, nothing recovered or swept, no byte
+def _read(data_dir: Path, space_id: str) -> int:
+    """`--examples`: the folder opened read-only, nothing recovered or swept, no byte
     of it changed (ADR 0063). Safe beside a running app."""
     try:
         daemon = Daemon.open(data_dir, reading=True)
@@ -90,13 +89,8 @@ def _read(data_dir: Path, space_id: str, *, savings_too: bool) -> int:
         print(f"could not read the data folder: {e}", file=sys.stderr)
         return 2
     try:
-        if savings_too:
-            print(savings.report(savings.savings(daemon, space_id)))
-        else:
-            for ex in examples.listing(daemon, space_id):
-                print(
-                    f"{ex['id']}  {ex['verdict']:<6} {ex['source']:<9} {ex['kind']:<13} {ex['draft'][:60]!r}"
-                )
+        for ex in examples.listing(daemon, space_id):
+            print(f"{ex['id']}  {ex['verdict']:<6} {ex['source']:<9} {ex['kind']:<13} {ex['draft'][:60]!r}")
         return 0
     except ApiError as e:
         print(e.reason, file=sys.stderr)
@@ -123,13 +117,12 @@ def main(argv: list[str] | None = None) -> int:
         help=f"times each arm is asked each example, 1 to {REPLAY_TRIALS_MAX}",
     )
     parser.add_argument("--examples", action="store_true", help="list the project's examples and stop")
-    parser.add_argument("--savings", action="store_true", help="replay the report's layout savings and stop")
     args = parser.parse_args(argv)
     if not (args.data_dir / "athena.db").is_file():
         print(f"no athena.db in {args.data_dir}", file=sys.stderr)
         return 2
-    if args.examples or args.savings:
-        return _read(args.data_dir, args.space_id, savings_too=not args.examples)
+    if args.examples:
+        return _read(args.data_dir, args.space_id)
     try:
         daemon = Daemon.open(args.data_dir)
     except Unopened as e:

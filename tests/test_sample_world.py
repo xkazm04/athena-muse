@@ -56,9 +56,8 @@ PAGES = {
         ("/home", "waits", 5),
         (f"/home?since={A_DAY_AGO}", "done", 5),
         ("/home", "next", 3),
-        ("/home", "days", 1),
     ],
-    "projects": [("/spaces", "spaces", 8), ("/categories", "categories", 5), ("/needs", "needs", 1)],
+    "projects": [("/spaces", "spaces", 8), ("/needs", "needs", 1)],
     "athena": [("/spaces/core/memory", "rows", 20), ("/journal", "days", 5), ("/alone", "items", 20)],
     "think lab": [
         ("/labs", "labs", 1),
@@ -118,6 +117,13 @@ def test_every_page_finds_something_there(world: World, page: str) -> None:
             begins = path[path.index("{") + 1 : path.index("}")]
             at = path.replace("{" + begins + "}", world.space(begins))
         assert _rows(world.get(at), way) >= least, (path, way)
+
+
+def test_the_channel_says_what_it_missed_while_the_computer_slept(world: World) -> None:
+    routines = world.get(f"/spaces/{world.space('Music')}/routines")["routines"]
+    slept = [r for r in routines if "asleep" in r]
+    assert slept and all(r["asleep"]["why"] == "slept" for r in slept)
+    assert any(r["last_run"]["started"] >= r["asleep"]["until"] for r in slept)  # and was checked again
 
 
 def test_the_others_were_asked_in_think_lab_and_in_a_build_up(world: World) -> None:

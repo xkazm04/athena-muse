@@ -10,7 +10,7 @@ from athena.app import Daemon
 from athena.contracts import AppEvent, RecordItem, RecordKind, StoredKind, Surface
 from athena.errors import ApiError
 from athena.records.kinds import KINDS
-from athena.usage.params import BY_KEY, Params
+from athena.usage.params import BY_KEY, PREFIX, Params
 
 
 def test_the_shared_kinds_stay_fifteen_and_a_row_may_be_one_of_the_projects_own() -> None:
@@ -59,3 +59,15 @@ def test_every_part_of_it_has_a_line_of_its_own_on_the_ledger() -> None:
     parts = {"stand", "page", "page_mend", "page_live", "page_read", "page_say", "page_carry", "page_says"}
     parts |= {"page_reread", "trade", "fill", "fill_read", "consult", "reading_file"}
     assert parts <= set(typing.get_args(Surface))
+
+
+def test_a_setting_that_did_nothing_is_gone_and_a_stored_one_harms_nothing(daemon: Daemon) -> None:
+    """Three switches of a page had no reader (ADR 0224); what a person had chosen there stays unread."""
+    gone = ("page_read", "page_says", "page_reread")
+    for key in gone:
+        daemon.settings.set(PREFIX + key, "false")
+    params = Params(daemon.settings)
+    assert not {row["key"] for row in params.list()} & set(gone)
+    for key in gone:
+        with pytest.raises(ApiError):
+            params.set(key, True)

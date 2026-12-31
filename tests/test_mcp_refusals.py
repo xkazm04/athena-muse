@@ -18,7 +18,7 @@ def _lease(client: TestClient, daemon: Daemon, access: str = "signed_in") -> tup
     daemon.mcp_url = URL
     space: str = daemon.spaces.create({"name": "Channel"})["id"]
     trust(daemon, space, ORIGIN, access)
-    token: str = client.post("/mcp/lease", json={"space_id": space}).json()["token"]
+    token: str = daemon.mcp.mint(space).token
     return space, token
 
 

@@ -26,14 +26,6 @@ GOAL = "Get Lumen Vale's yes to feature 'Glass Harbor'"
 URL = "http://127.0.0.1:9/mcp"
 
 
-def _plain(client: TestClient, daemon: Daemon, space_id: str) -> str:
-    daemon.mcp_url = URL
-    r = client.post("/mcp/lease", json={"space_id": space_id})
-    assert r.status_code == 200, r.text
-    token: str = r.json()["token"]
-    return token
-
-
 def _call(client: TestClient, token: str, name: str, **arguments: Any) -> Any:
     return rpc(client, token, "tools/call", {"name": name, "arguments": arguments})
 
@@ -41,12 +33,12 @@ def _call(client: TestClient, token: str, name: str, **arguments: Any) -> Any:
 # --- P2: erase revokes every lease --------------------------------------------------------------------
 
 
-def test_erasing_a_project_ends_its_plain_leases_too(client: TestClient, daemon: Daemon) -> None:
+def test_erasing_a_project_ends_every_lease_on_it(client: TestClient, daemon: Daemon) -> None:
     space = agent_project(daemon)
     agent = connect(client, space)["token"]
-    plain = _plain(client, daemon, space)
+    plain = daemon.mcp.mint(space).token
     other = daemon.spaces.create({"name": "Other"})["id"]
-    kept = _plain(client, daemon, other)
+    kept = daemon.mcp.mint(other).token
     assert client.delete(f"/spaces/{space}").status_code == 200
     for token in (agent, plain):
         assert rpc(client, token, "tools/list").status_code == 401
@@ -112,7 +104,6 @@ def test_a_closed_project_composes_no_report_and_its_report_still_reads(
     assert shaped == []
     assert client.get(f"/spaces/{sid}/report").status_code == 200
     assert client.get(f"/spaces/{sid}/retention").status_code == 200
-    assert client.get(f"/spaces/{sid}/report/share").status_code == 200
     assert sid in client.get("/export").text
 
 
@@ -122,13 +113,11 @@ def test_a_tool_call_is_admitted_again_at_dispatch(daemon: Daemon) -> None:
     closed = daemon.spaces.create({"name": "Closed"})["id"]
     erased = daemon.spaces.create({"name": "Erased"})["id"]
     revoked = daemon.spaces.create({"name": "Revoked"})["id"]
-    held = {s: daemon.mcp.mint(s, plain=True) for s in (closed, erased, revoked)}
+    held = {s: daemon.mcp.mint(s) for s in (closed, erased, revoked)}
     daemon.spaces.set_phase(closed, "delivered")
     daemon.spaces.set_phase(closed, "closed")
     daemon.spaces.erase(erased)
-    plain_id = held[revoked].plain_id
-    assert plain_id is not None
-    daemon.mcp.revoke_plain(revoked, plain_id)
+    daemon.mcp.drop(held[revoked].token)
     said = {
         closed: "This project is closed, so no tool runs in it",
         erased: "that project is not there",
@@ -142,10 +131,10 @@ def test_a_tool_call_is_admitted_again_at_dispatch(daemon: Daemon) -> None:
 
 def test_an_open_projects_lease_still_runs_its_tools(client: TestClient, daemon: Daemon) -> None:
     space = daemon.spaces.create({"name": "Open"})["id"]
-    token = _plain(client, daemon, space)
+    token = daemon.mcp.mint(space).token
     r = _call(client, token, "remember", text="Mara prefers calls after 10")
     assert r.status_code == 200 and r.json()["result"]["isError"] is False
-    # ADR 0064: admitted, and a plain lease's fact waits on the person's card
+    # ADR 0064: admitted, and a fact from a lease without a turn waits on the person's card
     card_id = r.json()["result"]["structuredContent"]["pending"]["card_id"]
     assert daemon.gate.get(card_id)["space_id"] == space and daemon.gate.get(card_id)["state"] == "waiting"
 

@@ -4,11 +4,10 @@ A project that is not there (erased, or never was) is refused `unknown_ref`; a c
 `space_closed`, naming what was refused. Core is always open. Reading what a project keeps, exporting
 it, correcting it and erasing it never come here: they stay open on a closed project.
 
-The doors: a turn (`turn.validate`), a signed card (`turn.execute`), a twin's mission, a routine run,
-an agent connecting and an outside host's lease check the phase on their own (ADR 0049). The doors
-added here: every MCP tool call, checked again at dispatch with its lease; a twin's rehearsal, its
-going live and every model call its routes make; and a report's composition, asked for or triggered
-by a change in its records.
+The doors: a turn (`turn.validate`), a signed card (`turn.execute`), a twin's mission, a routine run and
+an agent connecting check the phase on their own (ADR 0049). The doors added here: every MCP tool call,
+checked again at dispatch with its lease; a twin's rehearsal, its going live and every model call its
+routes make; and a report's composition, asked for or triggered by a change in its records.
 
 What a project may read is asked here too (ADR 0139): `may_read` is the one question for a file, a site,
 the open web, an account, another project and a picture an engine looks at. `tests/test_admission_reads.py`

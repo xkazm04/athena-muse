@@ -14,7 +14,7 @@ import { resetShell, useLayers } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
 import routinesFixture from "./routines.fixture.json";
-import { runLine } from "./routineWords";
+import { asleepLine, runLine } from "./routineWords";
 import { panel } from "../../../testing/hands";
 import { tidy } from "../../../testing/tidy";
 import { openShell } from "../../../testing/shell";
@@ -116,6 +116,25 @@ describe("what Athena does on her own, on a project's page", () => {
     );
     expect(said(base, { outcome: "ran", found: 3, kept: 1, cards: 2 })).toBe("ran: found 3, kept 1, 2 drafts for you");
     expect(said(base, { outcome: "failed" })).toBe("did not finish");
+  });
+
+  it("says for a day what it missed while the computer slept, and whether it was checked again", async () => {
+    const at = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
+    const base = byKind("stats");
+    const missed = (until: number, why: "slept" | "stopped" = "slept", n = 3): Routine => ({ ...base, asleep: { since: at(until + 6), until: at(until), why, missed: n } });
+    const when = (r: Routine) => new Intl.DateTimeFormat("en", { weekday: "short", hour: "2-digit", minute: "2-digit" }).formatRange(new Date(r.asleep!.since), new Date(r.asleep!.until));
+    expect(asleepLine(base, NOW)).toBe("");
+    const checked = missed(1); // its last run was twelve minutes ago
+    expect(asleepLine(checked, NOW)).toBe(`The computer slept ${when(checked)}: 3 runs missed, checked again since`);
+    const not = { ...missed(0.1, "stopped", 1) };
+    expect(asleepLine(not, NOW)).toBe(`Athena was closed ${when(not)}: 1 run missed`);
+    const refused = { ...checked, last_run: { ...base.last_run!, outcome: "skipped" as const } };
+    expect(asleepLine(refused, NOW)).not.toContain("checked");
+    expect(asleepLine(missed(24), NOW)).toBe("");
+
+    await open([checked, byKind("watch")]);
+    expect(within(rowOf(base.name)).getByText(/^The computer slept .*checked again since$/)).toBeTruthy();
+    expect(screen.getAllByText(/The computer slept/)).toHaveLength(1);
   });
 
   it("Pause and Resume send the routine's new state, and the daemon's answer replaces the row", async () => {

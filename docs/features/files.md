@@ -36,8 +36,6 @@
 - `Engine.see` is an optional ability like `search`: Claude Code and the Claude API have it, the scripted engine reads what an
   invented picture carries. Any other says so. **Neither real engine has been asked yet**; the forms are held by tests.
 - Pictures inside a Word file or beside the words of a page (a logo, a chart) are counted and not looked at.
-- **Read twice** (`intake.look.READ_TWICE`) is built and off. `scripts/papers_twice.py --engine claude_code` measures on twenty
-  invented papers what a second reading finds and what it costs.
 - **A day written 05/06/2026 stays as it is printed.** When another day in the file settles the order (25/06/2026) the file
   says so (`FileItem.days`); else the person is asked once, and a call is told to copy it as printed.
 

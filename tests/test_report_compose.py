@@ -81,7 +81,7 @@ def test_a_garbage_answer_keeps_the_last_good_spec(daemon: Daemon, answer: str) 
     assert len(_versions(daemon, sid)) == 1
     assert [b["id"] for b in compose.view(daemon, sid)["spec"]["blocks"]] == ["h", "q", "c"]
     # The refusal is kept with its reasons (ADR 0044).
-    assert len(compose.rejections(daemon, sid)["rejections"]) == 1
+    assert daemon.store.query("SELECT COUNT(*) AS n FROM report_rejections")[0]["n"] == 1
 
 
 def test_an_engine_failure_keeps_the_last_good_spec_and_is_ledgered(daemon: Daemon) -> None:

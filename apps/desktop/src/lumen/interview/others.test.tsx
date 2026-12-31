@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { SettingsView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
+import { isTauri, pickFolder } from "../../lib/windows";
 import { resetMain, useMain } from "../../main/store";
 import { aProject } from "../../testing/made";
 import { type MainState, openShell } from "../../testing/shell";
@@ -45,6 +46,32 @@ describe("the other ways to begin", () => {
     await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "Escape" }));
     expect(others()).toBeNull();
     expect(useMain.getState().route).toEqual({ view: "buildup", id: null });
+  });
+
+  it("take a folder from the system's own dialog into the field, and read it only when asked to", async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(pickFolder).mockResolvedValueOnce("D:\\code\\relay").mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("no dialog"));
+    await open();
+    const box = () => within(within(others()!).getByRole("region", { name: "Work on a folder" }));
+    const field = () => box().getByRole<HTMLInputElement>("textbox");
+    await click(box().getByRole("button", { name: "Choose folder" }));
+    expect(pickFolder).toHaveBeenCalledWith("Folder of a project");
+    expect(field().value).toBe("D:\\code\\relay");
+    expect(api.adoptFolder).not.toHaveBeenCalled();
+    // closed without one, or not opened at all: what stands there stays, and can be typed over
+    await click(box().getByRole("button", { name: "Choose folder" }));
+    await click(box().getByRole("button", { name: "Choose folder" }));
+    expect(field().value).toBe("D:\\code\\relay");
+    fireEvent.change(field(), { target: { value: "D:\\code\\forma" } });
+    await click(box().getByRole("button", { name: "Read it" }));
+    expect(api.adoptFolder).toHaveBeenCalledWith({ path: "D:\\code\\forma" });
+  });
+
+  it("have no such button in a browser, which has no such dialog", async () => {
+    vi.mocked(isTauri).mockReturnValue(false);
+    await open();
+    expect(within(others()!).queryByRole("button", { name: "Choose folder" })).toBeNull();
+    expect(within(others()!).getByRole("textbox", { name: "Folder of a project" })).toBeTruthy();
   });
 
   it("make an empty project by its name and open its page; a refusal stays by the field", async () => {

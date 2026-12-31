@@ -1,6 +1,6 @@
 # 0050 - Late results are refused by turn order and project revision, and a draft is kept per project
 
-Status: accepted
+Status: accepted; superseded in part by ADR 0224 (the window's rule and the draft kept by the daemon)
 Date: 2026-12-21
 
 ## Context

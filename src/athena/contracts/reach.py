@@ -388,8 +388,8 @@ class LinkConfig(TypedDict):
 #
 # The MCP server's protocol (ADR 0015): `POST /mcp` takes one JSON-RPC 2.0 message per request
 # (Streamable HTTP, JSON replies only, no SSE); a request gets one JSON-RPC response, a notification
-# gets 202 and no body. The bearer is an MCP lease (`POST /mcp/lease`, or minted by a turn), never
-# the daemon's token: a lease names one project and expires. Methods: `initialize`, `ping`,
+# gets 202 and no body. The bearer is an MCP lease (minted by a turn, or for an agent the person
+# connected), never the daemon's token: a lease names one project and expires. Methods: `initialize`, `ping`,
 # `tools/list`, `tools/call`. A gated call answers `structuredContent: {pending: {card_id}, said}`
 # (`said`: the answer's words again, since a host may give its model that part alone) and
 # runs once, when the person signs; nothing else a caller sends can run it.
@@ -488,7 +488,6 @@ class FilePart(TypedDict):
     at: str
     place: FilePlace
     text: str
-    other: NotRequired[str]  # what a second reading of the picture has for this line, where it differs
     cells: NotRequired[list[list[str]]]  # a table's line: the column and the words of each
 
 
@@ -504,41 +503,6 @@ class FileRead(TypedDict):
 
 class FileList(TypedDict):
     files: list[FileItem]
-
-
-#: ADR 0060: what a plain lease reaches. `project`: every tool the project offers an outside host;
-#: `report`: the report tools alone (`show_report`), narrowed by the share.
-LeaseScope = Literal["project", "report"]
-
-
-class McpLeaseAsk(TypedDict):
-    space_id: str
-    scope: NotRequired[LeaseScope]  # absent is `project`
-
-
-class McpLease(TypedDict):
-    url: str
-    token: str
-    space_id: str
-    expires: str
-    id: str  # `pls_...`: names the lease to list and revoke it; never its token
-    scope: LeaseScope
-
-
-class PlainLease(TypedDict):
-    """A live plain lease (`POST /mcp/lease`) on a project: an outside host reading it through Athena's
-    MCP server. Listed so the person can revoke it; the token is never shown again."""
-
-    id: str
-    space_id: str
-    created: str
-    expires: str
-    client: NotRequired[str]  # the name its host announced at `initialize`, once it did
-    scope: LeaseScope
-
-
-class PlainLeaseList(TypedDict):
-    leases: list[PlainLease]  # newest first
 
 
 # --- a project shared with other people (ADR 0066, docs/features/people.md) -----------------------

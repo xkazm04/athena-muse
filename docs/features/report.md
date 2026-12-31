@@ -12,7 +12,7 @@ Decision: [ADR 0044](../adr/0044-a-view-answers-one-question-and-opens-with-its-
   - none of its parts can be shown;
   - it names no question;
   - its first part is not an answer.
-- **Refusals are kept.** Each refusal keeps when it happened, the question it named and its reasons in plain words. The newest 20 per project are kept, readable at `GET /spaces/{id}/report/rejections`. The next composition is told the last refusal's reasons until a new version is stored.
+- **Refusals are kept.** Each refusal keeps when it happened, the question it named and its reasons in plain words. The newest 20 per project are kept, in the store alone. The next composition is told the last refusal's reasons until a new version is stored.
 - **Older reports.** A report stored before questions were kept has none and still reads as it was. The rules apply to new compositions only.
 - **The default layout** answers "Where does this project stand?" and opens with a count. In the music channel that is the followed creators, ahead of the queue.
 - **Pins.** A pinned block goes back near its old place, but never ahead of the answer.
@@ -103,7 +103,7 @@ Decision (ADR NEXT-r), replacing "two units give no value" (ADR 0046, and ADR 00
 - **Said the same everywhere.** The panel, a reply's part and what an outside host is told (`mcp_views._left_out`) all name what was left out. A panel with records but no figure says so, never "Nothing to count yet".
 - **Tests.** `tests/test_report_units.py`, `apps/desktop/src/lumen/use/units.test.tsx`.
 
-## Keep a reply's part, and take the layouts along
+## Keep a reply's part
 
 These build on ADR 0045's versions and empty patterns.
 
@@ -113,42 +113,20 @@ These build on ADR 0045's versions and empty patterns.
   - A part the report already shows is pinned where it stands, never shown twice.
   - The reply keeps the figures of its moment; the report counts now.
   - A reply of another project, a part it did not show, a kind no longer kept, or a full report is refused in plain words.
-- **Layouts and preferences to take along.** `GET /export/layouts` gives:
-  - the person's look and Athena's manner;
-  - for each project that keeps records, its report as a layout (emptied like a pattern: no title, no callout, no part whose filter names a record's own words), its pins among the parts carried, and its empty patterns.
-  - No figure, record, brief, memory, conversation or key is in it. The manifest says what was left out. The full bundle stays `GET /export`.
-- **Code.** `report/layouts.py` (`pin_part`, `export_layouts`), and `Conversation.get`.
+- **Code.** `report/layouts.py` (`pin_part`), and `Conversation.get`.
 - **Tests.** `tests/test_report_layouts.py` covers:
   - a reply's part pinned with a version, and the reply's figures kept;
   - a part already shown pinned in place;
-  - every refusal;
-  - a layouts export over planted record values, briefs and memory, none of which appears.
+  - every refusal.
 
 ## What an outside host may see
 
-This narrows ADR 0021's `show_report` and ADR 0015's plain leases.
+This narrows ADR 0021's `show_report`.
 
-- **The person chooses.** `PUT /spaces/{id}/report/share` with `{blocks, fields?}` names the parts an outside host may see, and for each one the only record fields its rows may show.
-  - Until they choose, the whole report is shared, as before.
-  - `GET` answers the choice; `DELETE` goes back to the whole report.
-  - A part added to the report later is not shared until it is chosen.
-  - The callout goes only with a callout part.
-  - A part not on the report, a field its rows do not read, or a field on a part not shared is refused in plain words.
-- **A share holds its meaning** ([ADR 0060](../adr/0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md)). Each chosen part is kept with what it meant when it was chosen: its kind, its binding and its settings (the fields its rows show, its stages and sides, its limit, bins and unit).
-  - A recompose, an edit, a rollback or a reused layout that changes any of these under the same id withholds the part from the host until the person chooses it again. A count recomposed as a list of titles no longer reaches the host as a list.
-  - A change of title or width keeps the share. A rollback to the layout it was chosen on shows it again.
-  - `GET` answers `changed`: the chosen parts withheld that way. A share kept before meanings were kept withholds every part until it is chosen again.
-- **What leaves.** `show_report`'s text and its structure carry only the chosen parts. A row shows only the chosen fields; a row left with none is dropped, and no record key stands in for it. The app's page about it (`/report/elsewhere`) shows the same. A figure carries the unit its records hold; the part's own unit word stands in only where they hold none (ADR 0060).
-- **Plain leases, revocable.** `POST /mcp/lease` now also answers the lease's `id` (`pls_...`).
-  - `GET /spaces/{id}/leases` lists a project's live plain leases (when made, when they end, the client's name once it said it), never a token.
-  - `DELETE /spaces/{id}/leases/{lease_id}` ends one at once; its next call is refused.
-  - A turn's or an agent's lease is not listed there; agents are revoked as before (ADR 0027).
-  - Erasing the project ends every lease on it, plain ones included ([ADR 0060](../adr/0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md)).
-  - **A report-only lease.** `POST /mcp/lease` with `scope: "report"` mints a lease offered `show_report` and nothing else: no records, no memory, no browser, no app. It is refused in a project that keeps no report. A lease without a scope is `project`, as before. Both answers and the list carry `scope`. An agent's lease is unchanged.
-  - A share narrows `show_report` alone: a `project` lease still reaches the project's records through its other tools (`record_list`), so a host meant to see only the report is given a report-only lease.
-- **Store.** One row per project in `report_shares`, erased with the project's records, carried in the bundle: block ids, field names and each part's meaning (`meaning`, its kind, binding and settings).
-- **Code.** `mcp_views.py` (`share_of`, `set_share`, `clear_share`, `shared`, `meaning`), `mcp.Leases.plain` and `revoke_plain`, and `routes_mcp.py`.
-- **Tests.** `tests/test_report_share.py`: the whole report until chosen; only chosen parts and fields reach the host and the app's page; a later part stays private; the refusals; erasure; a plain lease listed without its token and revoked at its next call; a turn's lease not listed. `tests/test_space_admission.py`: erase refuses an agent's and a plain lease at their next call, and writes nothing for the erased project. `tests/test_report_disclosure.py`: a shared count recomposed as a list under its id is withheld until chosen again; an edit that widens a part is withheld and a rollback to its chosen layout shows it again; a title change keeps the share; a share kept before meanings withholds every part; a report-only lease lists and runs only `show_report` (with nothing shared it reads no record); the scope refusals; the unit the records hold over the part's own word; both contracts carry the change.
+- **All or nothing.** An app that may read a project's reports gets the whole report; one that may not gets nothing. The choice of single parts and fields was in no window, and is gone ([ADR 0224](../adr/0224-what-nobody-used-is-gone.md)). The app's page about it (`/report/elsewhere`) shows the same. A figure carries the unit its records hold; the part's own unit word stands in only where they hold none (ADR 0060).
+- **Who holds a lease.** Her own turn, and an agent the person connected (ADR 0027). A lease for any other program, that only a script could ask for, is gone ([ADR 0224](../adr/0224-what-nobody-used-is-gone.md)). Erasing the project ends every lease on it.
+- **Code.** `mcp_views.py`, and `routes_mcp.py`.
+- **Tests.** `tests/test_report_share.py`: the whole report reaches the host, whatever an older version kept. `tests/test_space_admission.py`: erase refuses every lease on the project at its next call, and writes nothing for the erased project. `tests/test_report_disclosure.py`: the unit the records hold over the part's own word.
 
 ## Figures in panels
 
@@ -220,5 +198,4 @@ A signature used to compose the report over no records, after which the trigger 
 - Lumen's Use workspace shows the question, the versions, the marks, rollback, edit and reuse ([lumen-use.md](lumen-use.md)); the older report page is retired (ADR 0099). No screen lists the refusals (`/report/rejections`) yet.
 - The older report page draws `range`, `distribution` and `error_cost` as "This part could not be shown" until `Block.tsx` learns them; Lumen's Use workspace draws all three ([lumen-use.md](lumen-use.md)).
 - Versions a pin saved are never pruned.
-- The desktop has no screen yet to choose what an outside host sees, or to list and revoke plain leases; the routes are there.
 - Plain leases live in memory, as before: a restart ends them all, so none outlives the daemon to be listed.

@@ -686,16 +686,7 @@ def test_the_listings_stop_at_their_setting(daemon: Daemon, monkeypatch: pytest.
     assert spec is not None and len(spec.get("listings", [])) == 2
 
 
-# --- the route, and the fourth thread in a turn ---------------------------------------------------------
-
-
-def test_the_overview_route_answers_the_newest_drawn(client: TestClient, daemon: Daemon) -> None:
-    need, slots, shown = _wedding(daemon)
-    assert client.get(f"/spaces/{need}/overview").status_code == 404
-    assert client.get("/spaces/spc_none/overview").status_code == 404
-    spec = ov.draw(daemon, None, need, _context(WEDDING, slots, shown, Model()))  # type: ignore[arg-type]
-    r = client.get(f"/spaces/{need}/overview")
-    assert r.status_code == 200 and r.json() == spec
+# --- the fourth thread in a turn ---------------------------------------------------------
 
 
 class Drawing(Threaded):

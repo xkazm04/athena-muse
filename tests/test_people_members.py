@@ -740,7 +740,7 @@ def test_people_admit_is_never_offered_to_a_model_or_an_outside_client(
     assert "people_admit" not in {t["function"]["name"] for t in offered}
     assert "people_admit" not in json.dumps(offered)
 
-    token = client.post("/mcp/lease", json={"space_id": space}).json()["token"]
+    token = daemon.mcp.mint(space).token
     assert "people_admit" not in names(client, token)
     assert tool(client, token, "people_admit", share_id="shr_0", fp="x")["isError"] is True
     agent = client.post(f"/spaces/{space}/agents", json={"label": "C", "tools": ["people_admit"]})

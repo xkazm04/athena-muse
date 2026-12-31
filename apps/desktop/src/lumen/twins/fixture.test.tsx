@@ -66,10 +66,10 @@ describe("a project's twin on the daemon's own answers", () => {
   });
 
   it("a twin being set up asks her question from the frame the daemon answered, with its suggestions", async () => {
-    const frame = FX.setup.frames[2]!;
-    vi.mocked(api.twin).mockResolvedValue(frame.twin);
+    const asking = FX.setup.asking;
+    vi.mocked(api.twin).mockResolvedValue(asking);
     await open(PARTNERS!);
-    const ask = frame.twin.ask!;
+    const ask = asking.ask!;
     expect(await screen.findByText(ask.text, { selector: "p" })).toBeTruthy();
     for (const s of ask.suggestions) expect(within(panel("Her question")).getByRole("button", { name: s })).toBeTruthy();
   });
@@ -113,9 +113,9 @@ describe("a project's twin on the daemon's own answers", () => {
 
   it("its voice reads how it sounds now from the daemon's preview, simulated and saying what changed", async () => {
     vi.mocked(api.twin).mockResolvedValue(FX.setup.golive);
-    vi.mocked(api.twinPreview).mockResolvedValue(FX.previews[FX.setup.twinId]!);
+    vi.mocked(api.twinPreview).mockResolvedValue(FX.preview);
     await open(PARTNERS!, "/voice");
-    const preview = FX.previews[FX.setup.twinId]!;
+    const preview = FX.preview;
     const sounds = panel("How it sounds now");
     expect(await within(sounds).findByText(preview.inbound)).toBeTruthy();
     expect(within(sounds).getByText(/^\(Simulated\) Hello, thanks for writing!/)).toBeTruthy();

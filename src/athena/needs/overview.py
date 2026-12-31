@@ -37,14 +37,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict, cast
 from urllib.parse import urlsplit
 
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
-from starlette.routing import BaseRoute, Route
-
 from athena import language, money, web
 from athena.contracts import (
     OVERVIEW_TILES_MAX,
-    ROUTES,
     Block,
     BlocksPart,
     BlockValue,
@@ -58,7 +53,6 @@ from athena.contracts import (
     OverviewYours,
     TimelineStep,
 )
-from athena.errors import ApiError
 from athena.store import Store
 from athena.usage.params import Params
 
@@ -659,7 +653,7 @@ def _row(raw: Any, pages: list[web.Page]) -> ListingRow | None:
 
 
 def latest(daemon: Daemon, space_id: str) -> OverviewSpec | None:
-    """The newest overview drawn for this space; None when none was (GET /spaces/{id}/overview is 404)."""
+    """The newest overview drawn for this space; None when none was."""
     with _LOCK:
         drawn = DRAWN.get(daemon.store, {}).get(space_id)
     if drawn is not None:
@@ -672,20 +666,6 @@ def latest(daemon: Daemon, space_id: str) -> OverviewSpec | None:
             if value is not None and "overview" in value:
                 return value["overview"]
     return None
-
-
-def routes(daemon: Daemon) -> list[BaseRoute]:
-    """GET /spaces/{id}/overview: the newest drawn, or 404."""
-
-    def overview(request: Request) -> Response:
-        space_id = request.path_params["id"]
-        daemon.spaces.get(space_id)
-        spec = latest(daemon, space_id)
-        if spec is None:
-            raise ApiError("unknown_ref", "no overview was drawn for this page yet")
-        return JSONResponse(spec)
-
-    return [Route(ROUTES["space_overview"], overview, methods=["GET"])]
 
 
 # --- reading what a call answered -------------------------------------------------------------------------

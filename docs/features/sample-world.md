@@ -21,13 +21,13 @@ more in it. Everything is invented, every project's name says "(simulated)", and
 | Page | What is there |
 | --- | --- |
 | Home, Projects, Athena | the month: ten open projects, one need that waits, what she keeps, her days |
-| Music channel | records, a report, a talk with cards left to sign, routines, apps, a file |
+| Music channel | records, a report, a talk with cards left to sign, routines (the computer slept through runs, and the row says so for a day), apps, a file |
 | Twins | one live in Music channel, with drafts that wait and a signed limit for a week; one paused in Papertrail; one being set up in Choir bookings |
 | The studio's site | a night's work to sign, versions, two swarms, notes that agents left, an agent connected |
 | Papertrail | delivered: the outcome, what next, and a playbook kept from it |
 | Eva's exams | a page Athena wrote herself, with its days moved to today |
 | Think lab, Setup | a design with a question open, a build-up at its first question, each with three simulated opinions; a folder of old projects looked over |
-| Devices, Monitoring | four paired computers and a phone, a tablet that asks to be let in; five Claude plans, ChatGPT and Muse, an Anthropic key on each of five computers and one of OpenAI |
+| Devices, Monitoring | four paired computers and a phone, a tablet that asks to be let in; five Claude plans, ChatGPT and Muse, an Anthropic key on each of five computers and one of OpenAI; an account added there is signed in by itself after 12 seconds, and no window opens |
 | People, connected apps | friends, a shared project, an invitation each way; one app signed, one waiting |
 
 ## What it is made of

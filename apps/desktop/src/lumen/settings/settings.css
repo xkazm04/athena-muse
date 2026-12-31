@@ -544,6 +544,10 @@
 }
 
 /* text kept as it came: a folder, a config, a code */
+[data-lumen] .lm-st-code[data-wraps] {
+  white-space: pre-wrap;
+}
+
 [data-lumen] .lm-st-code {
   margin: 0;
   padding: 10px 12px;
@@ -633,59 +637,7 @@
   background: var(--lm-look-dune-b);
 }
 
-/* the manner's sample reply */
-[data-lumen] .lm-st-sample {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: var(--lm-r-md);
-  border: 1px solid var(--lm-line);
-  background: var(--lm-record-bg);
-}
-
-[data-lumen] .lm-st-sample small {
-  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
-  letter-spacing: var(--lm-track-tag);
-  text-transform: uppercase;
-  color: var(--lm-ink4);
-}
-
-[data-lumen] .lm-st-sample p {
-  margin: 0;
-  font-size: var(--lm-fs-read);
-  line-height: 1.55;
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-st-dials {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 22px;
-}
-
-[data-lumen] .lm-st-dial {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 10px;
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-st-dial input {
-  grid-column: 1 / -1;
-}
-
-[data-lumen] .lm-st-dial em {
-  font-style: normal;
-  color: var(--lm-ink);
-}
-
 @container lm-canvas (max-width: 1100px) {
-  [data-lumen] .lm-st-dials {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   [data-lumen] .lm-st-opts[data-cols="3"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

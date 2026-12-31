@@ -179,7 +179,7 @@ def test_a_closed_project_takes_no_agent_and_closing_revokes_the_live_ones(
     space = agent_project(daemon)
     made = connect(client, space)
     token = made["token"]
-    plain = client.post("/mcp/lease", json={"space_id": space}).json()["token"]
+    plain = daemon.mcp.mint(space).token
     assert rpc(client, token, "tools/list").status_code == 200
     phase(client, space, "delivered")
     assert rpc(client, token, "tools/list").status_code == 200  # delivered: access stands
@@ -190,6 +190,4 @@ def test_a_closed_project_takes_no_agent_and_closing_revokes_the_live_ones(
     assert lease["state"] == "ended"
     assert daemon.store.query("SELECT revoked FROM agent_leases WHERE id = ?", (lease["id"],))[0][0]
     r = client.post(f"/spaces/{space}/agents", json={"label": "Another"})
-    assert r.status_code == 409 and r.json()["error"] == "space_closed"
-    r = client.post("/mcp/lease", json={"space_id": space})
     assert r.status_code == 409 and r.json()["error"] == "space_closed"

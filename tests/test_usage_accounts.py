@@ -256,11 +256,25 @@ def test_the_sign_in_is_claude_codes_own(accounts: Accounts, claude: Claude, tmp
     assert call.argv == ["claude", "auth", "login"] and call.env["CLAUDE_CONFIG_DIR"] == str(tmp_path)
     claude.status[str(tmp_path)] = SIGNED_IN
     accounts.take_news()
+    assert [r.get("signing_in") for r in accounts.rows()] == [None, True]  # said while the window is open
     closed()  # the person finished there
     assert state(accounts, work["id"]) == "signed_in" and accounts.take_news()
+    assert not any("signing_in" in r for r in accounts.rows())
     claude.opens = False
     assert accounts.sign_in(DEFAULT_ID) == {"started": False, "command": "claude auth login"}
     assert "CLAUDE_CONFIG_DIR" not in claude.opened[-1][0].env
+    assert not any("signing_in" in r for r in accounts.rows())  # no window opened, so nothing is waited for
+
+
+def test_a_sign_in_given_up_is_told_and_changes_nothing_about_the_one_in_use(
+    accounts: Accounts, claude: Claude, tmp_path: Path
+) -> None:
+    work = add(accounts, "Work", tmp_path)
+    accounts.sign_in(work["id"])
+    claude.opened[-1][1]()  # closed with nobody signed in
+    [own, given_up] = accounts.rows()
+    assert own["active"] and not given_up["active"]
+    assert given_up["state"] == "signed_out" and "signing_in" not in given_up
 
 
 def test_the_command_by_hand_quotes_the_folder() -> None:

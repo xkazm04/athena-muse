@@ -46,7 +46,6 @@ export const bring = {
   "bring.text.lost": "This file was read again since, and the place is no longer there. This is its beginning.",
   "bring.text.before": "Show what stands before",
   "bring.text.after": "Show more",
-  "bring.text.other": "A second reading says: {text}",
   "bring.at.page": "page {n}",
   "bring.at.slide": "slide {n}",
   "bring.at.table": "table {n}",

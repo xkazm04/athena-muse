@@ -200,8 +200,8 @@ A turn is tainted once an answer from outside enters it: a page or a tab in her 
 from one of the project's apps, the project's records or the report parts in her reply. The door decides, never the words: every door but her own
 memory and the project's own changes (`recall`, `remember`, `forget`, `propose_brief`, `add_app`)
 taints, unless it filed a card instead of answering. Her own rounds and the turn's MCP lease share one
-taint. A `remember` no running turn of hers asks for fails closed: an outside agent's lease, a plain
-lease (`POST /mcp/lease`) or a lease that outlived its turn files the card too, naming who asked
+taint. A `remember` no running turn of hers asks for fails closed: an outside agent's
+lease or a lease that outlived its turn files the card too, naming who asked
 (`It came from an outside agent, and Athena cannot see what it read.`); an agent's signed fact is
 `by: agent`.
 
@@ -393,7 +393,7 @@ day) and is the last thing in her instructions, so what stands before it is the 
   taints (a page, the tabs, an app's answer, the records, the report parts, a door
   no list names), her own memory and the project's changes do not, nor a door that filed a card; the
   sources are named together; the turn's MCP lease shares the taint; a card signed after a close keeps
-  nothing and waits; a core fact is offered to paired computers only once signed. A plain lease, an
+  nothing and waits; a core fact is offered to paired computers only once signed. An
   outside agent's lease (its card says who asks; signed, the fact is the agent's) and a lease that
   outlived its turn file the card too (before: each kept the fact at once); the lease of a clean
   running turn keeps at once.
@@ -450,8 +450,6 @@ day) and is the last thing in her instructions, so what stands before it is the 
 - Moving a core fact into a project leaves the other computers' copies in their core.
 - Nothing writes `by: twin` yet; the field is ready for the first writer. A signed `remember` card
   (ADR 0064) is the first writer of `card_id`.
-- A host's signed fact on a plain lease is kept `by: athena`, as the lease's calls always were; it
-  names no host yet (ADR 0064).
 - Taint ends with its turn (ADR 0064): a page that gets her to repeat a fact in her reply can have a
   later turn keep it at once, through the history or an exchange recall finds. `read` does not travel
   to paired computers, and no window draws it yet.

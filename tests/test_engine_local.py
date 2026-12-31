@@ -186,7 +186,6 @@ def test_local_only_stops_a_chosen_cloud_engine_on_every_surface(
     assert client.get("/engine").json()["blocked"] == reason
     run = client.post("/run", json={"text": "hello", "space_id": ""})
     assert run.status_code == 503 and run.json() == {"error": "engine_unavailable", "reason": reason}
-    assert client.post("/engine/probe").json() == {"ok": False, "error": reason}
     space_id = project(use_sql_records(daemon))  # another surface: the report's compose
     report = client.post(f"/spaces/{space_id}/report/compose")
     assert report.status_code == 503 and report.json()["reason"] == reason

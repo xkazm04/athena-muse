@@ -27,7 +27,6 @@ import { useItems } from "../items";
 import { setLimit, useLabSettings } from "../lab";
 import { useLinks } from "../links";
 import { Swatch } from "../look";
-import { CHECKINS, Name, Style } from "../manner";
 import { when } from "../parts";
 import { inIt, useProjects } from "../people/item";
 import type { Item, ItemDef } from "../types";
@@ -35,6 +34,7 @@ import { QUIET, renews, says } from "../version";
 import { Renewal } from "../../renewal/Renewal";
 import { useRenewal } from "../../renewal/read";
 import { sideLine, VoiceSide } from "../voice";
+import { filesLine, useVoiceFiles, VoiceFiles, watchVoiceFiles } from "../voicefiles";
 import { CALM, toneName } from "../../setup/tone";
 import { lookNow, readUpdates, useUpdates } from "../../shell/updates";
 import { PALETTES, PALETTE_INFO, type Palette } from "../../theme/palette";
@@ -226,6 +226,8 @@ export function useSettings(): Settings {
   const renewal = useRenewal();
   const catalogue = useLabSettings();
   const voice = useVoiceStatus((s) => s.status);
+  const voiceFiles = useVoiceFiles((s) => filesLine(s.files, s.deleted));
+  useEffect(watchVoiceFiles, []);
   const accounts = useConnections((s) => s.value);
   const links = useLinks((s) => s.value);
   const shared = useProjects((s) => s.value);
@@ -289,28 +291,15 @@ export function useSettings(): Settings {
 
     const tone = view?.tone?.writing ?? CALM;
     const name = view?.person?.name ?? "";
+    // how the two of them speak stands on Athena's page alone (ADR 0224): found here, and changed there
     out.push(
-      make("manner", { id: "style", title: t("settings.t.style"), value: view ? toneName(tone) : null, raw: view ? JSON.stringify(tone) : null, way: panel(() => <Style />) }),
       make("manner", {
-        id: "name",
-        title: t("settings.manner.name"),
-        value: view ? name || t("settings.notTold") : null,
-        raw: view ? name : null,
+        id: "manner",
+        title: t("settings.t.manner"),
+        hint: t("settings.h.manner"),
+        value: view ? toneName(tone) : null,
         needs: view && !name ? { standing: "todo", why: t("settings.why.name") } : undefined,
-        way: panel(() => <Name />),
-      }),
-      make("manner", {
-        id: "checkins",
-        title: t("settings.t.checkins"),
-        hint: t("settings.manner.checkins.hint"),
-        value: view ? t(CHECKINS[view.manner.checkins][0]) : null,
-        raw: view?.manner.checkins ?? null,
-        way: {
-          kind: "choice",
-          value: view?.manner.checkins ?? "",
-          options: Object.entries(CHECKINS).map(([value, [label, hint]]) => ({ value, label: t(label), hint: t(hint) })),
-          set: async (v) => useMain.getState().putSettings(await api.setManner({ checkins: v as keyof typeof CHECKINS })),
-        },
+        way: { kind: "away", go: () => navigate({ view: "athena", in: "us" }) },
       }),
     );
     for (const side of ["speak", "hear"] as const) {
@@ -328,6 +317,8 @@ export function useSettings(): Settings {
         }),
       );
     }
+
+    if (voiceFiles) out.push(make("voice", { id: "voice_files", title: t("settings.t.voice_files"), hint: t("settings.voice.files.what"), value: voiceFiles, raw: voiceFiles, way: panel(() => <VoiceFiles />) }));
 
     for (const c of accounts ?? [])
       out.push(
@@ -419,7 +410,7 @@ export function useSettings(): Settings {
       if (detail && !out.some((c) => c.item === i.id)) out.push(make(i.id, { id: i.id, title: i.title, needs: missing(i.id), way: panel(detail) }));
     }
     return out;
-  }, [def, items, view, voice, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
+  }, [def, items, view, voice, voiceFiles, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
 
   const controls = useMemo(() => [...own, ...look, ...chosen], [own, look, chosen]);
   const problems = useMemo(() => {

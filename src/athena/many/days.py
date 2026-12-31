@@ -1,8 +1,8 @@
 """The days somebody worked in a folder (ADR 0189): from its versions, and where it has none from its files.
 Days and counts, no words. They are read during the look and when a folder changed, and kept (`many_days`), so
-that Home draws a project's hills and the talk answers for a month long ago without opening a folder.
+that the talk answers for a month long ago without opening a folder.
 
-A day counts each minute something was kept in, as the days of every other project do (`HomeDays`): fifty
+A day counts each minute something was kept in: fifty
 versions of one second, or a thousand files copied at once, are one piece of work."""
 
 from __future__ import annotations

@@ -69,6 +69,7 @@ class Accounts:
         self._changed = changed  # tells the windows at once, where it cannot wait for the next round
         self._writing = threading.Lock()  # one change of the list at a time; reading never waits for it
         self._looked: dict[str, datetime] = {}  # when each was last asked about; a new start asks again
+        self._signing: set[str] = set()  # those whose sign-in window is open now
         self._news = False  # something changed that no window was told of yet
 
     # --- what is known --------------------------------------------------------------------------------
@@ -86,7 +87,11 @@ class Accounts:
             "state": "unknown",
             "own_folder": False,
         }
-        return [_said(first, own), *(_said(_row(r, active), r) for r in others)]
+        found = [_said(first, own), *(_said(_row(r, active), r) for r in others)]
+        for account in found:
+            if account["id"] in self._signing:
+                account["signing_in"] = True
+        return found
 
     @staticmethod
     def _active_in(kept: list[sqlite3.Row]) -> str:
@@ -266,17 +271,22 @@ class Accounts:
         started = False
         if program is not None and not self.local_only.is_set() and (folder is None or folder.is_dir()):
             call = CliCall([program, "auth", "login"], None, claude_env(folder), Path.home())
+            self._signing.add(account_id)
             started = self.programs.launch(call, self._closed(account_id))
         if not started:
+            self._signing.discard(account_id)
             self._look(account_id)
             self._tell()
         return {"started": started, "command": by_hand(folder)}
 
     def _closed(self, account_id: str) -> Callable[[], None]:
         def closed() -> None:
-            with contextlib.suppress(ApiError):  # removed meanwhile
-                self._look(account_id)
-                self._tell()
+            try:
+                with contextlib.suppress(ApiError):  # removed meanwhile
+                    self._look(account_id)
+            finally:
+                self._signing.discard(account_id)
+            self._tell()
 
         return closed
 
@@ -301,6 +311,7 @@ class Accounts:
                 db.execute("DELETE FROM usage_sources WHERE id = ?", (source,))
                 db.execute("DELETE FROM usage_readings WHERE source = ?", (source,))
             self._looked.pop(account_id, None)
+            self._signing.discard(account_id)
 
     def _delete_folder(self, account_id: str, folder: Path) -> None:
         """Signs out there, then deletes the folder. A row is not proof of whose a folder is: only the one

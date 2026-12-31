@@ -337,7 +337,7 @@ class Agents:
 
     def close_space(self, space_id: str) -> int:
         """The project was closed: every live agent of it is revoked (its token dropped, its
-        unattended calls stopped, its row marked), and any other lease on it (an outside host's
+        unattended calls stopped, its row marked), and any other lease on it (a turn's
         view) ends too. Answers how many agents were revoked."""
         revoked = 0
         for lease in self._leases.drop_space(space_id):
@@ -354,7 +354,7 @@ class Agents:
 
     def forget_space(self, space_id: str) -> None:
         """The project is erased (its rows went with it): every lease on it ends, an agent's, an
-        outside host's plain lease and a turn's alike, and its agents' unattended calls stop (ADR 0060)."""
+        turn's too, and its agents' unattended calls stop (ADR 0060)."""
         for lease in self._leases.drop_space(space_id):
             if lease.lease_id is not None:
                 self._unwatch(lease.lease_id)

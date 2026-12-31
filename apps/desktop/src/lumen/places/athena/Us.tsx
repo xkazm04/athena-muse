@@ -6,7 +6,7 @@ import * as api from "../../../lib/api";
 import { type MannerCheckins, PERSON_NAME_MAX, TONE_DIAL_MAX, type WritingTone } from "../../../lib/contract";
 import { reasonOf, useMain } from "../../../main/store";
 import { t, wordsDir } from "../../locale/t";
-import { CALM, DIALS, reply, toneName } from "../../setup/tone";
+import { CALM, DIALS, PRESETS, presetOf, reply, toneName } from "../../setup/tone";
 import { Refusal } from "../parts";
 import { Always } from "./facts";
 import { Teach, Waiting } from "./kit";
@@ -38,7 +38,7 @@ const FIRSTS: readonly MannerCheckins[] = ["off", "sometimes", "often"];
 /** A dial that is still being moved is not stored at each step of it. */
 const SETTLES_MS = 450;
 
-/** How she writes: by its name, by what she would say, and by its four dials. What is moved is stored by itself. */
+/** How she writes: by its name, by what she would say, by the ready ones and by its four dials. What is moved is stored by itself. */
 export function Manner() {
   const view = useMain((s) => s.settings);
   const putSettings = useMain((s) => s.putSettings);
@@ -68,6 +68,23 @@ export function Manner() {
         <figcaption>{t("athena.us.when", { situation: t("setup.tone.situation") })}</figcaption>
         <blockquote aria-live="polite">{reply(d)}</blockquote>
       </figure>
+      <div className="lm-ath-styles" role="group" aria-label={t("athena.us.styles")}>
+        {PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="lm-ath-do"
+            aria-pressed={presetOf(d)?.id === p.id}
+            onClick={() => {
+              clearTimeout(timer.current);
+              setMoved({ ...p.d });
+              void store({ ...p.d });
+            }}
+          >
+            {t(p.name)}
+          </button>
+        ))}
+      </div>
       <div className="lm-ath-dials">
         {DIALS.map(({ k, label, words }) => (
           <label key={k}>
@@ -131,6 +148,7 @@ export function Ways() {
           </button>
         ) : null}
       </form>
+      {own !== null ? <p className="lm-ath-quiet">{t("athena.us.name.why")}</p> : null}
       <div role="group" aria-label={t("athena.us.first")}>
         <span>{t("athena.us.first")}</span>
         {FIRSTS.map((v) => (
@@ -139,6 +157,7 @@ export function Ways() {
           </button>
         ))}
       </div>
+      <p className="lm-ath-quiet">{t(`athena.us.first.is.${view.manner.checkins}`)}</p>
       <Refusal text={why} />
     </section>
   );

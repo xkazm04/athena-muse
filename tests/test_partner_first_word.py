@@ -434,10 +434,10 @@ def test_a_store_opened_only_to_read_is_never_written(
 
 def test_home_asks_for_the_opening_over_the_wire(daemon: Daemon, client: TestClient, at: Hands) -> None:
     made(daemon, "Garden")
-    assert client.get("/partner").json()["opened_today"] is False
+    assert opening.said_today(daemon) is False
     turn = client.post("/partner/opening").json()["turn"]
     assert (turn["space_id"], turn["role"]) == ("", "athena") and "answers" not in turn
-    assert client.get("/partner").json()["opened_today"] is True
+    assert opening.said_today(daemon) is True
     assert client.post("/partner/opening").json() == {}
 
 

@@ -15,9 +15,9 @@ A turn's taint lives while the turn runs, under the person's turn id it serves (
 her own rounds carry that id on their `Source`, and her MCP lease carries it as `Lease.turn_id`, so
 both read and raise the same taint.
 
-A `remember` that no running turn of hers asks for (an outside agent's lease, a plain lease an outside
-host asked for, a lease that outlived its turn) comes from words Athena cannot see, so it files the
-card too: it fails closed, and the card names who asked instead of what was read.
+A `remember` that no running turn of hers asks for (an outside agent's lease, a lease that outlived its
+turn, or one that names neither) comes from words Athena cannot see, so it files the card too:
+it fails closed, and the card names who asked instead of what was read.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ ASKED = "what {} asked"  # a connected app's question, by the person's name for 
 TOOL = "a tool's answer"  # any other door: it taints all the same (fail closed)
 #: Who asked, when no running turn of hers did: what it read is out of Athena's sight (ADR 0064).
 AGENT = "an outside agent"  # an agent's lease (ADR 0027): its own reading and other agents' notes
-HOST = "an outside host"  # a plain lease, `POST /mcp/lease`
+HOST = "an outside host"  # a lease that names no turn and no agent: none is minted so, and it fails closed
 ENDED = "a turn that has ended"  # a turn's lease, called after its turn ended
 UNSEEN = frozenset({AGENT, HOST, ENDED})
 #: How many sources a card names; the rest are counted.

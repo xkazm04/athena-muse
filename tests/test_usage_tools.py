@@ -150,7 +150,7 @@ def test_no_agent_and_no_outside_host_is_offered_any(client: TestClient, daemon:
     refused = client.post(f"/spaces/{space}/agents", json={"label": "C", "tools": ["usage_set"]})
     assert refused.status_code == 400
     tokens = [connect(client, space)["token"]]
-    tokens.append(client.post("/mcp/lease", json={"space_id": space}).json()["token"])
+    tokens.append(daemon.mcp.mint(space).token)
     for token in tokens:
         assert not NAMES & set(names(client, token))
         for name in NAMES:

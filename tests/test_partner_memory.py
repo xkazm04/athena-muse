@@ -185,12 +185,12 @@ def test_the_trash_an_edit_and_a_replacement_keep_a_facts_reach(daemon: Daemon) 
 def leased(client: TestClient, daemon: Daemon) -> Iterator[Any]:
     """`(name, arguments)` -> the text a host's own lease on core is answered with."""
     daemon.mcp_url = "http://127.0.0.1:9/mcp"
-    lease = client.post("/mcp/lease", json={"space_id": ""}).json()
+    token = daemon.mcp.mint("").token
 
     def call(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call"}
         body["params"] = {"name": name, "arguments": arguments}
-        head = {"Authorization": f"Bearer {lease['token']}"}
+        head = {"Authorization": f"Bearer {token}"}
         out: dict[str, Any] = client.post("/mcp", json=body, headers=head).json()["result"]
         return out
 

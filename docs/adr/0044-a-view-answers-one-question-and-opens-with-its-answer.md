@@ -1,6 +1,6 @@
 # 0044 - A view answers one question and opens with its answer
 
-Status: accepted
+Status: accepted; superseded in part by ADR 0224 (refusals are kept, no route lists them)
 Date: 2026-12-21
 
 ## Context

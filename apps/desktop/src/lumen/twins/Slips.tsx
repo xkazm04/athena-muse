@@ -11,7 +11,7 @@ import { reasonOf, useMain } from "../../main/store";
 import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import { openSheet, sign } from "../shell/state";
-import { ConnectForm } from "./connect";
+import { Connect } from "./connect";
 import { sayToTwin } from "./converse";
 import { byHand, channelName, day, isWeb, levelName } from "./format";
 import { Chip, Problem } from "./parts";
@@ -83,7 +83,7 @@ function ConnectSlip({ twin }: { twin: TwinDetail }) {
   const kind = twin.ask?.channel ?? "gmail";
   if (kind === "whatsapp") return <p className="lm-tw-note">{t("twins.slip.whatsapp")}</p>;
   const choice = twin.ask?.suggestions[0] ?? t("twins.connect.done", { name: channelName(kind) });
-  return <ConnectForm kind={kind} onDone={() => void sayToTwin(twin.id, { text: "", choice }, choice)} />;
+  return <Connect kind={kind} onDone={() => void sayToTwin(twin.id, { text: "", choice }, choice)} />;
 }
 
 /** A web channel has no sent mail: its voice comes from messages the person pastes, one at a time. */

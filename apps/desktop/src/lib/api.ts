@@ -85,7 +85,6 @@ import {
   type PasteBody,
   type PiecesBody,
   type PinsBody,
-  type Probe,
   type ProjectsAnswer,
   type ReadGrants,
   type ReadKind,
@@ -145,13 +144,10 @@ import {
   type Binding,
   type Evidence,
   type EvidenceBody,
-  type ComposerDraft,
-  type ComposerDraftBody,
   type CoreRecallBody,
   type Focus,
   type FocusBody,
   type OpeningAnswer,
-  type PartnerView,
   type SightBody,
   type DaemonStatus,
   type Envelope,
@@ -163,15 +159,8 @@ import {
   type ForgetSourceBody,
   type ForgottenList,
   type ForgottenRow,
-  type HostShare,
-  type HostShareBody,
   type InviteAnswer,
   type JudgedExample,
-  type KeepApplied,
-  type KeepBody,
-  type KeepReview,
-  type KindsBody,
-  type LayoutsExport,
   type LocalOnlyBody,
   type MannerBody,
   type MembersAnswer,
@@ -196,8 +185,6 @@ import {
   type PhaseAnswer,
   type PhaseBody,
   type PinPartBody,
-  type PlainLease,
-  type PlainLeaseList,
   type ReceiptPage,
   type RecordOrigin,
   type RemoveAnswer,
@@ -208,8 +195,6 @@ import {
   type ReplayRun,
   type ReportPatternList,
   type ReportEditBody,
-  type ReportRejectionList,
-  type ReportSavings,
   type ReportSpec,
   type ReportVersionList,
   type Retention,
@@ -291,7 +276,6 @@ import {
   type SeenBody,
   type AloneDays,
   type AloneList,
-  type CategoryList,
   type JournalDay,
   type JournalPages,
   type JournalRemoved,
@@ -337,7 +321,6 @@ import {
   type ChooseBody,
   type DetailStreamEvent,
   type ItemDetail,
-  type OverviewSpec,
   type RunWay,
   type RunWayBody,
   type Told,
@@ -362,7 +345,6 @@ import type {
   PageChange,
   PageCheckedBody,
   PageSaid,
-  PageSays,
   PageModeBody,
   PageProposalBody,
   PageShowBody,
@@ -411,14 +393,12 @@ export const tryKey = ({ kind, provider }: KeyRef, key: string) => request<KeyTr
 export const keepKey = (held: string) => request<KeyTried>("POST", ROUTES.keys_keep, { held } satisfies KeyKeepBody);
 export const closeKeys = () => request<{ ok: boolean }>("POST", ROUTES.keys_close);
 export const removeKey = ({ kind, provider }: KeyRef) => request<KeyList>("DELETE", path(ROUTES.key, { kind, provider }));
-export const probe = () => request<Probe>("POST", ROUTES.engine_probe);
 
 export const spaces = async () => (await request<SpaceList>("GET", ROUTES.spaces)).spaces;
-/** Everything at one moment, for the page the window opens on. `since`: what is told of what happened goes back to it;
- *  `seen`: when the person was last here. */
 /** Whether the project's page still holds that record ("kind:key"). */
 export const isOnPage = async (space_id: string, ref: string) => (await request<{ there: boolean }>("GET", ROUTES.home_there + query({ space_id, ref }))).there;
-export const home = (since?: string, seen?: string) => request<HomeView>("GET", ROUTES.home + query({ since, seen }));
+/** Everything at one moment, for the page the window opens on. `since`: what is told of what happened goes back to it. */
+export const home = (since?: string) => request<HomeView>("GET", ROUTES.home + query({ since }));
 export const createSpace = (draft: SpaceDraft) => request<SpaceSummary>("POST", ROUTES.spaces, draft);
 export const space = (id: string) => request<SpaceSummary>("GET", path(ROUTES.space, { id }));
 export const updateSpace = (id: string, patch: SpacePatch) =>
@@ -487,7 +467,6 @@ export const setCoreRecall = (spaceId: string, on: boolean) =>
   request<SpaceSummary>("POST", path(ROUTES.space_core_recall, { id: spaceId }), { on } satisfies CoreRecallBody);
 
 // The conversation outside any project (partner.md, ADR 0119).
-export const partner = () => request<PartnerView>("GET", ROUTES.partner);
 /** Say what an exchange was about: both its turns and its memory move. */
 export const setPartnerFocus = (turnId: string, focus: Focus) =>
   request<Turn>("POST", ROUTES.partner_focus, { turn_id: turnId, focus } satisfies FocusBody);
@@ -502,21 +481,12 @@ export const setPartnerSight = (spaceId: string, on: boolean) =>
 export const setPhase = (id: string, phase: SpacePhase) =>
   request<PhaseAnswer>("POST", path(ROUTES.space_phase, { id }), { phase } satisfies PhaseBody);
 export const retention = (id: string) => request<Retention>("GET", path(ROUTES.space_retention, { id }));
-/** What a delivered project would keep (ADR 0058: each item carries its `rev`). */
-export const review = (id: string) => request<KeepReview>("GET", path(ROUTES.space_review, { id: spaceRef(id) }));
-/** The person's calls; 409 `review_stale` when words changed since the review was read. */
-export const applyReview = (id: string, body: KeepBody) =>
-  request<KeepApplied>("POST", path(ROUTES.space_review, { id: spaceRef(id) }), body);
 export const pending = (id: string) => request<PendingView>("GET", path(ROUTES.space_pending, { id: spaceRef(id) }));
 export const spaceRules = (id: string) => request<SpaceRules>("GET", path(ROUTES.space_rules, { id: spaceRef(id) }));
 export const spaceSpend = (id: string) => request<SpendView>("GET", path(ROUTES.space_spend, { id }));
 /** A project's limits (ADR 0043): null clears one, an omitted one is kept. */
 export const setSpaceSpend = (id: string, body: SpendCapsBody) =>
   request<SpendView>("POST", path(ROUTES.space_spend, { id }), body);
-/** The composer's words and selection in a project (ADR 0050). */
-export const composerDraft = (id: string) => request<ComposerDraft>("GET", path(ROUTES.space_draft, { id: spaceRef(id) }));
-export const saveComposerDraft = (id: string, body: ComposerDraftBody) =>
-  request<ComposerDraft>("POST", path(ROUTES.space_draft, { id: spaceRef(id) }), body);
 
 // Receipts (ADR 0041): newest first, a page at a time; send a page's `next` as `before`.
 export interface ReceiptQuery {
@@ -673,9 +643,6 @@ export const spaceRecords = async (id: string, kind?: RecordKind) =>
 /** Every revision of one record, oldest first, with where each came from (ADR 0042). */
 export const recordHistory = async (recordId: string) =>
   (await request<RecordList>("GET", path(ROUTES.record_history, { id: recordId }))).records;
-/** The record kinds a project keeps, from the catalog. */
-export const setKinds = (id: string, kinds: RecordKind[]) =>
-  request<KindsBody>("PUT", path(ROUTES.space_kinds, { id }), { kinds } satisfies KindsBody);
 /** Forget one source's revisions, and the report's parts that read only it (ADR 0045). */
 export const forgetSource = (id: string, origin: RecordOrigin) =>
   request<SourceForgotten>("POST", path(ROUTES.space_records_forget, { id }), { origin } satisfies ForgetSourceBody);
@@ -691,23 +658,9 @@ export const reportPatterns = (id: string) => request<ReportPatternList>("GET", 
 /** The records behind a figure (ADR 0093): what a part's, a stage's or a side's binding reads now. */
 export const reportEvidence = (id: string, binding: Binding) =>
   request<Evidence>("POST", path(ROUTES.space_report_evidence, { id }), { binding } satisfies EvidenceBody);
-export const reportRejections = (id: string) =>
-  request<ReportRejectionList>("GET", path(ROUTES.space_report_rejections, { id }));
 /** A part she showed in a reply (ADR 0022), pinned onto the project's report. */
 export const pinPart = (id: string, body: PinPartBody) =>
   request<ReportView>("POST", path(ROUTES.space_report_pin_part, { id }), body);
-/** What an outside host may see of the report (ADR 0021): read, chosen, or back to the whole report. */
-export const reportShare = (id: string) => request<HostShare>("GET", path(ROUTES.space_report_share, { id }));
-export const setReportShare = (id: string, body: HostShareBody) =>
-  request<HostShare>("PUT", path(ROUTES.space_report_share, { id }), body);
-export const clearReportShare = (id: string) => request<HostShare>("DELETE", path(ROUTES.space_report_share, { id }));
-/** Three ways of keeping the layout replayed over the project's record changes (simulated). */
-export const reportSavings = (id: string) => request<ReportSavings>("GET", path(ROUTES.space_report_savings, { id }));
-/** An outside host's plain leases on a project (ADR 0021), newest first; revoking ends one at once. */
-export const spaceLeases = async (id: string) =>
-  (await request<PlainLeaseList>("GET", path(ROUTES.space_leases, { id }))).leases;
-export const revokeLease = (id: string, leaseId: string) =>
-  request<PlainLease>("DELETE", path(ROUTES.space_lease, { id, lease_id: leaseId }));
 
 // The drafts the person judged (ADR 0053) and the replays that set two engines side by side on them
 // (ADR 0054); a project may hold an engine switch until a replay passes (ADR 0055).
@@ -729,7 +682,6 @@ export const setReplayHold = (id: string, body: ReplayHoldBody) =>
 
 // Leaving with your data (export.md) and the daemon's own status (ADR 0051).
 export const exportAll = () => request<ExportBundle>("GET", ROUTES.export);
-export const exportLayouts = () => request<LayoutsExport>("GET", ROUTES.export_layouts);
 export const daemonStatus = () => request<DaemonStatus>("GET", ROUTES.status);
 
 // Routines (business Phase 2): what Athena does on her own in a project. A change answers the routine;
@@ -1270,8 +1222,6 @@ export const chooseItemOption = (spaceId: string, recordId: string, option: stri
 /** A picture's bytes, as kept (PictureRef.src names the route): drawn from an object URL, since the daemon wants its bearer. */
 export const spacePicture = (spaceId: string, pictureId: string, signal?: AbortSignal) =>
   requestBlob("GET", path(ROUTES.space_picture, { id: spaceId, picture_id: pictureId }), undefined, signal);
-/** The newest overview of a need's page; 404 (`DaemonError`) when none was drawn. */
-export const spaceOverview = (spaceId: string) => request<OverviewSpec>("GET", path(ROUTES.space_overview, { id: spaceId }));
 
 // A page of her own (docs/features/page-of-her-own.md). `page_shown` is the shell's alone. The kinds have no
 // route: they change in the interview and by what is typed under the page.
@@ -1294,7 +1244,6 @@ export const actOnPage = (id: string, body: PageActBody) => request<PageActed>("
 export const carryOnPage = (id: string, changes: number[]) =>
   request<PageCarried>("POST", path(ROUTES.space_page_carry, { id }), { changes } satisfies PageCarryBody);
 /** Her words of the day; the last ones again while nothing has moved. */
-export const pageSays = (id: string) => request<PageSays>("POST", path(ROUTES.space_page_says, { id }), {});
 /** What was done to the page, the newest first; `record` ("kind:key"): only what touched it. */
 export const pageChanges = async (id: string, record?: string) =>
   (await request<{ changes: PageChange[] }>("GET", path(ROUTES.space_page_changes, { id }) + query({ record }))).changes;
@@ -1338,7 +1287,6 @@ export const bringFile = (id: string, name: string, bytes: Blob) =>
 export const setReading = (spaceId: string, body: ReadingBody) => request<ReadingAnswer>("POST", path(ROUTES.space_reading, { id: spaceId }), body);
 export const dropReading = (spaceId: string) => request<ReadingAnswer>("DELETE", path(ROUTES.space_reading, { id: spaceId }));
 export const readAgain = (spaceId: string) => request<ReadingAnswer>("POST", path(ROUTES.space_reading_again, { id: spaceId }));
-export const categories = () => request<CategoryList>("GET", ROUTES.categories);
 const page = (before?: string, limit?: number, day?: string) => {
   const q = new URLSearchParams({ ...(before ? { before } : {}), ...(limit ? { limit: String(limit) } : {}), ...(day ? { day } : {}) }).toString();
   return q ? `?${q}` : "";

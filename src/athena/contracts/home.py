@@ -8,11 +8,9 @@ from athena.contracts.base import Phrase
 from athena.contracts.pages import PageRow
 from athena.contracts.routines import SkipReason
 
-#: What Home lists of each kind at most; the totals beside the lists count all of it.
+#: What Home lists of each kind at most; `waits_total` counts all that waits.
 HOME_WAITS_MAX = 12
 HOME_MARKS_MAX = 12
-#: How many days of work `days` goes back, today with them.
-HOME_DAYS = 84
 #: How far `next` looks ahead, and how far back `done` goes at most.
 HOME_NEXT_DAYS = 7
 HOME_BACK_DAYS = 28
@@ -166,29 +164,11 @@ class HomeMark(TypedDict):
     night: NotRequired[bool]  # a night's work, not something the person started
 
 
-class HomeDays(TypedDict):
-    """How much was done in each project on each day: what was said, kept, run and signed there.
-
-    What the person does with her counts each time: every message and every answer, every run on a goal, every
-    signature, every step in a Think lab, and what is kept, once for each minute something was kept in (a list
-    of twenty lines is one piece of work). What goes on without the person counts once on each day it did
-    something: a schedule by the pages it kept something from, a connected app by its questions, and each of a
-    twin, a routine, an agent and Athena herself by what it sent or read out in the world. So a schedule that
-    finds something every hour weighs less than one message and its answer, and never hides a day's work. In a
-    folder she looks after each minute counts in which a version was made or a file was changed (ADR 0189)."""
-
-    until: str  # the last day, YYYY-MM-DD on this computer's clock; HOME_DAYS of them, this one with them
-    #: By project: `[days before until, how much]`, the oldest first. A day without anything is left out, and
-    #: so is a project without a day. Core is "".
-    spaces: dict[str, list[list[int]]]
-
-
 class HomeView(TypedDict):
-    """GET /home?since=<ISO 8601>&seen=<ISO 8601>: everything at one moment, read together.
+    """GET /home?since=<ISO 8601>: everything at one moment, read together.
 
-    `since` is the moment `done` goes back to; omitted, the beginning of this day. `seen` is the last moment
-    the person was here, as the window knows it, and `news` counts what came after it: a window shows half a
-    day also to who was away for an hour. Needs that are not kept yet are in it like projects.
+    `since` is the moment `done` goes back to; omitted, the beginning of this day. Needs that are not kept
+    yet are in it like projects.
 
     `done` and `next` list HOME_MARKS_MAX. Where there is more, each kind has its turn: the first of each, in
     the order of time, then the second of each, and so on; so twenty schedules do not hide tomorrow's one
@@ -206,11 +186,5 @@ class HomeView(TypedDict):
     waits_in: dict[str, int]
     finds: list[HomeFind]  # the newest first; all of it, one for each project that has any
     done: list[HomeMark]  # newest first
-    done_total: int
-    #: By project, how much of `done` is hers and came after `seen`, listed or not. Empty without `seen`.
-    news: dict[str, int]
     going: list[HomeMark]  # the newest first; all of it
     next: list[HomeMark]  # the soonest first
-    next_total: int
-    days: HomeDays
-    first: NotRequired[str]  # when the first of all this began; omitted while there is nothing

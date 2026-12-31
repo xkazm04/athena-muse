@@ -25,10 +25,8 @@ handed over, and changed by words.
 - The rules (figures, lists, rhythms, what is asked about once) stand in one file, `pages/frame/rules.js`: its head says what
   each function takes and gives. The page loads it as it is; the daemon gives the same answers from Python. 105 kept
   projects of invented people (`tests/pages/cases/`) hold both to it.
-- Every part not built yet stands as a function with its final signature, and answers from one kept project of an
-  invented student (`pages/kept.py`), marked `simulated`. `git grep -n "W1\.[0-9]" src/athena` lists who builds which;
-  `routes_planned.PLANNED` keeps a line for each such route until then. The routes are real: `pages/routes.py` reads each
-  body whole, by its shape in the contract, before anything answers.
+- The routes are in `pages/routes.py`, which reads each body whole, by its shape in the contract, before anything answers.
+  The engine that asks nobody answers with one kept project of an invented student (`pages/kept.py`), marked `simulated`.
 - `pages/run.py` alone calls the steps, from the signature on, and keeps the run after each of them in `page_runs`
   (`pages/runs.py`). While the window tries a page nothing runs here; `POST /pages/runs` tells every window what there is to
   try and goes on with what the app was closed on. Why it goes this way:

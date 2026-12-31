@@ -33,11 +33,7 @@ def _kept(track: str, what: str, *methods: str) -> Planned:
     return Planned(methods or ("POST",), track, what, kept=True)
 
 
-PLANNED: dict[str, Planned] = {
-    # swarms (docs/concepts/swarms)
-    # a page of her own (wave 1)
-    "space_page_says": _kept("W1.3", "what she says on it today"),
-}
+PLANNED: dict[str, Planned] = {}
 
 
 def reason(key: str) -> str:

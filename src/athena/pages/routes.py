@@ -30,7 +30,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.fill import run as fill
 from athena.offloop import body_of
-from athena.pages import bodies, box, carry, change, find, offered, run, says, show, store, take, versions
+from athena.pages import bodies, box, carry, change, find, offered, run, show, store, take, versions
 from athena.pages.bodies import ABOUT_MAX, ROWS_MAX, NoBody, SayBody, WriteBody
 
 
@@ -107,11 +107,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if not 1 <= len(lines) <= ROWS_MAX or min(lines) < 1:
             raise ApiError("bad_request", "send the entries just made")
         return answer(carry.quietly, space_id, lines)
-
-    def said(request: Request) -> Response:
-        space_id = open_(request)
-        body_of(bodies.read, request, NoBody)
-        return answer(says.says, space_id)
 
     def changes(request: Request) -> Response:
         space_id, record = there(request), request.query_params.get("record")
@@ -230,7 +225,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         at("space_page_proposal", taken_or_left, "POST"),
         at("space_page_act", act, "POST"),
         at("space_page_carry", carried, "POST"),
-        at("space_page_says", said, "POST"),
         at("space_page_changes", changes, "GET"),
         at("space_page_find", found, "GET"),
         at("space_page_undo", undo, "POST"),

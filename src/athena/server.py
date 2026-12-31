@@ -59,7 +59,6 @@ from athena.many.checklist import Checklist
 from athena.needs import asks as need_asks
 from athena.needs import detail as need_detail
 from athena.needs import lifecycle as needs
-from athena.needs import overview as need_overview
 from athena.needs import routes as routes_needs
 from athena.openwork import routes as routes_openwork
 from athena.pages import routes as routes_pages
@@ -190,7 +189,6 @@ def create_app(
         *need_asks.routes(daemon),  # panel: a question's own thread
         *need_detail.routes(daemon),  # detail: the layer under a checklist line
         *pictures.routes(daemon),  # detail: a picture's bytes
-        *need_overview.routes(daemon),  # overview: the overview of a need's page
         *peer_wiring.install(daemon),
         *routes_pages.routes(daemon),  # a page of her own: the page, a press, filling it, a file brought
         *routes_planned.routes(),  # ADR 0080: last, so a built route always matches first

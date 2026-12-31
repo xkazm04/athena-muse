@@ -13,7 +13,7 @@ import { drill } from "../../shell/state";
 import type { PanelDef } from "../../shell/types";
 import { since } from "../load";
 import { Fit, Refusal } from "../parts";
-import { endOf, needsUrl, nextLine, runLine, spentLine, toneOf, URL_ASK } from "./routineWords";
+import { asleepLine, endOf, needsUrl, nextLine, runLine, spentLine, toneOf, URL_ASK } from "./routineWords";
 
 /** "12 minutes ago" and "next in 4 hours" move on by themselves. */
 export function useNow(): Date {
@@ -90,6 +90,7 @@ export function RoutineRow({ routine, now }: { routine: Routine; now: Date }) {
   const ask = needsUrl(routine) ? URL_ASK[routine.kind] : undefined;
   const spent = spentLine(run);
   const end = run?.outcome === "skipped" ? endOf(run.reason, routine.space_id) : null;
+  const asleep = asleepLine(routine, now);
   const urlId = `lm-pl-url-${routine.id}`;
 
   const doing = async (what: Exclude<Busy, null>, act: () => Promise<unknown>, fallback: string) => {
@@ -122,6 +123,7 @@ export function RoutineRow({ routine, now }: { routine: Routine; now: Date }) {
           {spent && busy !== "run" ? <span className="lm-pl-meta"> · {spent}</span> : null}
         </p>
         {busy !== "run" && run?.note ? <p className="lm-pl-note" dir="auto">{wordsOf(run, "note")}</p> : null}
+        {asleep ? <p className="lm-pl-note">{asleep}</p> : null}
         {busy !== "run" && end ? (
           <button type="button" className="lm-link" onClick={end.go}>
             {t(end.label)}

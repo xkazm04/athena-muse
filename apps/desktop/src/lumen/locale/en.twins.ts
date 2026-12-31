@@ -252,6 +252,7 @@ export const twins = {
   "twins.connect.again": "{name} asks you to sign in again.",
   "twins.connect.clientId": "Client id",
   "twins.connect.secret": "Client secret",
+  "twins.connect.kept": "Leave empty to use the one already kept.",
   "twins.connect.token": "User token",
   "twins.connect.token.placeholder": "xoxp-…",
   "twins.connect.key": "Key",

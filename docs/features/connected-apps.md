@@ -11,7 +11,7 @@ The person connects an app on this computer, such as Claude Desktop or ChatGPT, 
 | `projects_list` | the projects it reaches: id, name, state |
 | `cards_waiting` | what waits for a signature: id, project, the kind of thing; never what the card says |
 | `routines_list` | routines: id, name, project, on or paused, how the last run went, the next one |
-| `show_report` | a project's report, as the person shares it with outside hosts |
+| `show_report` | a project's report, all of it |
 | `ask_athena` | a real answer from her about one project, whole, with the ids of any cards |
 | `routine_run` | runs a routine that is on, and says how it went |
 | `project_propose` | asks for a new project: a card the person signs |
