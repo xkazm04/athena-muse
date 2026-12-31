@@ -139,6 +139,8 @@ export const settingsAsk = {
   "settings.t.speak": "Her voice",
   "settings.h.speak": "How loud she is, the volume of this computer decides.",
   "settings.f.speak": "voice loud louder quiet quieter volume sound mute silent aloud read out speak speaking hear her talk fast faster slow slower accent voices shout whisper",
+  "settings.t.voice_files": "Downloaded voice files",
+  "settings.f.voice_files": "delete remove voice files download space room disk free megabytes ears storage",
   "settings.t.hear": "Hearing you",
   "settings.f.hear": "microphone mic listen listening dictate dictation speak talk hold key hear me voice record",
   "settings.f.account.gmail": "mail mails email e-mail inbox message messages letters google read reading stop disconnect sign in",

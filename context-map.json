@@ -2539,6 +2539,7 @@
         "apps/desktop/src/lumen/renewal/words.ts",
         "apps/desktop/src/lumen/settings/version.tsx",
         "apps/desktop/src/lumen/settings/voice.tsx",
+        "apps/desktop/src/lumen/settings/voicefiles.tsx",
         "apps/desktop/src/lumen/both/Both.tsx",
         "apps/desktop/src/lumen/both/Folder.tsx",
         "apps/desktop/src/lumen/both/OfferCard.tsx",

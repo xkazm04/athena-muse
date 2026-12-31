@@ -92,7 +92,7 @@ stopped and thrown away before the new one is made.
 | What is on their mind, while she works on it | To the same engine, as any need does. The paper says so before it is signed ("From then on"). |
 | An invitation | Taken on a page in the browser, or by a code. The pass that comes rests sealed on this computer. What is said on it goes through our service to Anthropic; the paper says so ([the free trial](trial.md)). |
 | A key | Into the daemon's own store on this computer. It is never shown again, and goes to its company only. |
-| Her recorded voice, her ears | Files on this computer. Her ears (88 MB) and her quick voice (99 MB) are downloaded only after a yes to a card that names the size of both. |
+| Her recorded voice, her ears | Files on this computer. Her ears (88 MB) and her quick voice (99 MB) are downloaded only after a yes to a card that names the size of both. Settings, How she is with you, **Downloaded voice files** deletes them after asking once more; the next welcome then asks before it downloads them again. |
 
 ## How it works
 

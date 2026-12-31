@@ -34,6 +34,7 @@ import { QUIET, renews, says } from "../version";
 import { Renewal } from "../../renewal/Renewal";
 import { useRenewal } from "../../renewal/read";
 import { sideLine, VoiceSide } from "../voice";
+import { filesLine, useVoiceFiles, VoiceFiles, watchVoiceFiles } from "../voicefiles";
 import { CALM, toneName } from "../../setup/tone";
 import { lookNow, readUpdates, useUpdates } from "../../shell/updates";
 import { PALETTES, PALETTE_INFO, type Palette } from "../../theme/palette";
@@ -225,6 +226,8 @@ export function useSettings(): Settings {
   const renewal = useRenewal();
   const catalogue = useLabSettings();
   const voice = useVoiceStatus((s) => s.status);
+  const voiceFiles = useVoiceFiles((s) => filesLine(s.files, s.deleted));
+  useEffect(watchVoiceFiles, []);
   const accounts = useConnections((s) => s.value);
   const links = useLinks((s) => s.value);
   const shared = useProjects((s) => s.value);
@@ -314,6 +317,8 @@ export function useSettings(): Settings {
         }),
       );
     }
+
+    if (voiceFiles) out.push(make("voice", { id: "voice_files", title: t("settings.t.voice_files"), hint: t("settings.voice.files.what"), value: voiceFiles, raw: voiceFiles, way: panel(() => <VoiceFiles />) }));
 
     for (const c of accounts ?? [])
       out.push(
@@ -405,7 +410,7 @@ export function useSettings(): Settings {
       if (detail && !out.some((c) => c.item === i.id)) out.push(make(i.id, { id: i.id, title: i.title, needs: missing(i.id), way: panel(detail) }));
     }
     return out;
-  }, [def, items, view, voice, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
+  }, [def, items, view, voice, voiceFiles, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
 
   const controls = useMemo(() => [...own, ...look, ...chosen], [own, look, chosen]);
   const problems = useMemo(() => {

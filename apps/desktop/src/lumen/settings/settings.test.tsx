@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { CandidateProbe, Connection, EngineStatus, Link, SettingsView, SpaceSummary, VoiceStatus } from "../../lib/contract";
+import type { CandidateProbe, Connection, EngineStatus, Link, LiveStatus, SettingsView, SpaceSummary, VoiceStatus } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
@@ -18,7 +18,8 @@ import { paletteAt } from "../theme/clock";
 import { useConnections } from "./accounts";
 import { onSettingsEvent } from "./events";
 import { useLinks } from "./links";
-import { resetVoiceStatus, takeStatus, useVoiceStatus } from "../voice/status";
+import { resetVoiceStatus, takeStatus, useVoiceStatus, voiceEvent } from "../voice/status";
+import { useVoiceFiles } from "./voicefiles";
 import { lookAfter } from "./testing/look";
 import { option } from "./testing/option";
 
@@ -103,6 +104,7 @@ beforeEach(() => {
   resetTurn();
   for (const s of [useConnections, useLinks]) s.getState().reset();
   resetVoiceStatus();
+  useVoiceFiles.setState({ files: null, deleted: false });
   vi.mocked(daemon.getConnection).mockResolvedValue({ url: "http://127.0.0.1:1", token: "t" });
   vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
   vi.mocked(api.cards).mockResolvedValue([]);
@@ -289,6 +291,55 @@ describe("voice, accounts and apps", () => {
     await open("#settings/voice", "speak");
     await act(async () => onSettingsEvent({ type: "voice", voice: { ...voice, speak: { engine: "on_device", state: "ready", size_mb: 357 } } } as never));
     expect(screen.getByRole("button", { name: "Remove the download (357 MB)" })).toBeTruthy();
+  });
+
+  describe("the downloaded voice files", () => {
+    const part = (state: LiveStatus["ears"]["state"], size_mb: number) => ({ state, size_mb, offered: true });
+    const files = (ears: LiveStatus["ears"]["state"], quick = ears): LiveStatus => ({ ears: part(ears, 88), voice: part(quick, 99) });
+    const row = () => document.querySelector('[data-open="voice_files"]');
+    const press = async (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+
+    it("deletes both at their size, once it is said again, and says what is lost until then", async () => {
+      vi.mocked(api.liveStatus).mockResolvedValue(files("ready"));
+      vi.mocked(api.removeLive).mockResolvedValueOnce(files("absent", "ready")).mockResolvedValueOnce(files("absent"));
+      await open("#settings/voice", "voice_files");
+      await press("Delete 187 MB");
+      expect(screen.getByText(/^In the welcome she then cannot hear you/)).toBeTruthy();
+      expect(api.removeLive).not.toHaveBeenCalled();
+      await press("Keep them");
+      await press("Delete 187 MB");
+      await press("Delete them");
+      expect(vi.mocked(api.removeLive).mock.calls).toEqual([["ears"], ["voice"]]);
+      expect(screen.getByText("They are deleted. The welcome asks before it downloads them again.")).toBeTruthy();
+    });
+
+    it("never stops a download by deleting: one that began meanwhile is left alone, and one that runs offers no button", async () => {
+      vi.mocked(api.liveStatus).mockResolvedValueOnce(files("ready", "absent")).mockResolvedValue(files("ready", "installing"));
+      await open("#settings/voice", "voice_files");
+      await press("Delete 88 MB");
+      await press("Delete them");
+      expect(api.removeLive).not.toHaveBeenCalled();
+      expect(screen.getByText(/^They are being downloaded/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
+      await act(async () => voiceEvent({ type: "voice", live: files("ready") } as never));
+      expect(screen.getByRole("button", { name: "Delete 187 MB" })).toBeTruthy();
+    });
+
+    it("says why they were not deleted, and is not there where nothing was downloaded", async () => {
+      vi.mocked(api.liveStatus).mockResolvedValue(files("broken", "ready"));
+      const why = "Its files are in use, so they were not removed. Try again.";
+      vi.mocked(api.removeLive).mockRejectedValue(new DaemonError(503, "engine_unavailable", why));
+      await open("#settings/voice", "voice_files");
+      await press("Delete the files"); // a changed file has no size to name
+      await press("Delete them");
+      expect(screen.getByText(why)).toBeTruthy();
+      cleanup();
+      vi.mocked(api.liveStatus).mockResolvedValue(files("absent"));
+      useVoiceFiles.setState({ files: null, deleted: false });
+      await open("#settings/voice");
+      await waitFor(() => expect(document.querySelector('[data-open="speak"]')).toBeTruthy());
+      expect(row()).toBeNull();
+    });
   });
 
   it("reads the window's one voice: the dock's read is the one Settings shows, and a choice here is what the dock knows", async () => {
