@@ -81,6 +81,116 @@
   stroke-linejoin: round;
 }
 
+[data-lumen] .lm-small__mic {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  margin-inline-end: -8px;
+  border-radius: 13px;
+  color: var(--lm-mt-dim);
+  touch-action: none;
+}
+
+[data-lumen] .lm-small__mic:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-small__mic[aria-pressed="true"] {
+  color: var(--lm-mt-you);
+}
+
+/* as loud as it is, so wide */
+[data-lumen] .lm-small__mic[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transform: scale(calc(1 + var(--lm-small-level, 0) * 0.35));
+}
+
+[data-lumen] .lm-small__mic svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+/* ---------- her line, and what waits on it ---------- */
+
+[data-lumen] .lm-small__her {
+  position: relative;
+  z-index: var(--lm-z-in);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  block-size: 1px;
+  padding-inline: 16px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14%, var(--lm-mt-cool) 62%, transparent);
+}
+
+/* with nothing under it and nothing on it there is no line; with a bead alone it keeps a little room below */
+[data-lumen] .lm-small__her:last-child {
+  background: none;
+}
+
+[data-lumen] .lm-small__her[data-waits]:last-child {
+  margin-block: -3px 11px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14%, var(--lm-mt-cool) 62%, transparent);
+}
+
+[data-lumen] .lm-small__her button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+[data-lumen] .lm-small__her i {
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-small__her > i {
+  margin-inline: 6.5px;
+}
+
+[data-lumen] .lm-small__her button:hover i,
+[data-lumen] .lm-small__her [aria-current] i {
+  outline: 1.5px solid var(--lm-mt-you);
+  outline-offset: 2px;
+}
+
+[data-lumen] .lm-small__wait p {
+  margin: 2px 0;
+  font-size: var(--lm-fs-lead);
+  font-weight: 540;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-small__wait small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-small__wait small:first-child {
+  color: var(--lm-mt-you);
+}
+
 /* what a reader hears once she is done */
 [data-lumen] .lm-small__heard {
   position: absolute;
@@ -93,24 +203,13 @@
 /* ---------- under it, from her line down ---------- */
 
 [data-lumen] .lm-small__under {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-block-size: 0;
-  padding: 18px 22px 16px;
+  padding: 16px 22px 16px;
   overflow: auto;
   animation: lm-small-comes 0.28s ease-out both;
-}
-
-[data-lumen] .lm-small__under::before {
-  content: "";
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  block-size: 1px;
-  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14%, var(--lm-mt-cool) 62%, transparent);
-  opacity: 0.75;
 }
 
 @keyframes lm-small-comes {
@@ -127,7 +226,7 @@
 
 [data-lumen] .lm-small__under > .lm-small__words {
   flex: 0 1 auto;
-  min-block-size: calc(2 * 1.55em);
+  min-block-size: 1.55em;
   max-block-size: calc(6 * 1.55em);
   overflow: hidden;
   font-size: var(--lm-fs-lead);
@@ -216,6 +315,10 @@
   text-underline-offset: 0.22em;
 }
 
+[data-lumen] .lm-small__ways > .lm-small__look {
+  color: var(--lm-mt-on-you);
+}
+
 /* the way to all of it stands at the end */
 [data-lumen] .lm-small__ways > button:last-of-type:not(:first-child) {
   margin-inline-start: auto;
@@ -224,12 +327,17 @@
 [data-lumen] .lm-small__ways > .lm-small__about {
   max-inline-size: 45%;
   padding-inline: 11px;
-  overflow: hidden;
   border: 1px solid var(--lm-line3);
   border-radius: 99px;
+  color: var(--lm-mt-ink);
+}
+
+/* a long name ends in its own direction */
+[data-lumen] :is(.lm-small__about, .lm-small__choices button) bdi {
+  display: block;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--lm-mt-ink);
 }
 
 [data-lumen] .lm-small__sim {
@@ -247,11 +355,8 @@
 [data-lumen] .lm-small__choices button {
   max-inline-size: 100%;
   padding: 5px 12px;
-  overflow: hidden;
   border: 1px solid var(--lm-line2);
   border-radius: 99px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--lm-mt-ink);
 }
 

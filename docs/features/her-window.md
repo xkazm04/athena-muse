@@ -20,6 +20,13 @@ signature leads to the main window. It replaced a window with a book folded to o
   it for stands under her answer, and a press makes it another, just talking, or something new.
 - **Her answer shows its beginning,** about six lines, and *Open in the window* leads to all of it. What was asked stands faint in
   the line until something else is written. Figures and offers are named and stand in the main window. Simulated words say so.
+- **What waits is a bead on her line,** twelve at most, in Home's order and Home's words (`home/things.ts`, `home/words.ts`). The
+  first stands under it when the window comes, unless there is an answer. **Not now** keeps it quiet for the day and the window
+  too until it is called again; the bead stays, and tells it when it is pressed.
+- **Held, the shortcut listens,** if hearing is turned on (`voice/hold.ts`, the main window's own path). The window comes at
+  once; after 350 ms the shell tells the page that the keys are held, and again when they are let go. The microphone in the line
+  does the same under a hand. What was heard stands in the line and waits for Enter. With hearing off there is no microphone,
+  and why it could not hear is said with the way to Settings.
 - **Nothing is signed in it.** A card she filed shows its title and **Look at it**, which brings the main window to the front at
   that card (`open_in_main`, `lumen/shell/asked.ts`) and puts this one away. What crosses is an address: the kind, the project
   and the id.
@@ -42,7 +49,8 @@ The main window draws them this way too.
 
 ## Verified
 
-`lumen/small/small.test.tsx` (the line, a key, no service, the answer, the project, a card without a signature, when it goes),
+`lumen/small/small.test.tsx` (the line, a key, no service, the answer, the project, a card without a signature, what waits, the held shortcut, when it
+goes),
 `lumen/shell/around.test.ts`, `asked.test.tsx`, the tests in `src-tauri/src/small.rs`; `ui/markup.test.ts` and
 `ui/Prose.test.tsx` (each construct, literal fallbacks, streaming prefixes, inert HTML, the reveal and its calm rule),
 `lumen/partner/parts.test.ts` and `tests/test_turn_parts.py` (parts in the order they streamed, live and stored),

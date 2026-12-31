@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::webview::PageLoadEvent;
@@ -102,11 +103,98 @@ pub fn begin(app: &AppHandle, data_dir: &Path) {
     app.manage(Mutex::new(chord));
 }
 
-/// Any shortcut pressed is hers: the app asks the system for no other.
-pub fn pressed(app: &AppHandle, state: ShortcutState) {
-    if state == ShortcutState::Pressed {
-        toggle(app);
+/// So long is the shortcut down before it is held and not pressed.
+const HELD_MS: u64 = 350;
+/// A system that repeats a key that is held does it at least this often: later it is another press, and the release of
+/// the one before was missed.
+const AGAIN_MS: u128 = 900;
+
+/// The shortcut while it is down.
+#[derive(Default)]
+struct Down {
+    /// Which press this is, so a wait that belongs to an older one knows it.
+    n: u64,
+    last: Option<Instant>,
+    /// The person was in the window already when they pressed it.
+    was_in: bool,
+    /// Its page was told that it is held.
+    told: bool,
+}
+
+/// What letting go of the shortcut asks for.
+#[derive(Debug, PartialEq)]
+enum Up {
+    Nothing,
+    PutAway,
+    /// The page is told, and whether the person was in it before.
+    Tell(bool),
+}
+
+impl Down {
+    /// Which press this is; None when it is the last one, repeated by the system.
+    fn press(&mut self, now: Instant, was_in: bool) -> Option<u64> {
+        let again = self.last.is_some_and(|t| now.duration_since(t).as_millis() < AGAIN_MS);
+        self.last = Some(now);
+        if again {
+            return None;
+        }
+        (self.n, self.was_in, self.told) = (self.n + 1, was_in, false);
+        Some(self.n)
     }
+
+    /// Whether press `n` is still down after the wait: then it is held.
+    fn hold(&mut self, n: u64) -> bool {
+        self.told = self.n == n && self.last.is_some();
+        self.told
+    }
+
+    fn release(&mut self) -> Up {
+        if self.last.take().is_none() {
+            return Up::Nothing;
+        }
+        match (self.told, self.was_in) {
+            (true, was_in) => Up::Tell(was_in),
+            (false, true) => Up::PutAway,
+            (false, false) => Up::Nothing,
+        }
+    }
+}
+
+static DOWN_NOW: Mutex<Down> = Mutex::new(Down { n: 0, last: None, was_in: false, told: false });
+
+/// Tells its page that the shortcut is held, or was let go. A page that is still being made finds it kept.
+fn tell_hold(app: &AppHandle, on: bool, was: bool) {
+    if let Some(window) = app.get_webview_window(LABEL) {
+        let _ = window.eval(format!("window.athenaHeld={on};window.dispatchEvent(new CustomEvent('athena:hold',{{detail:{{on:{on},was:{was}}}}}))"));
+    }
+}
+
+/// Any shortcut pressed is hers: the app asks the system for no other. Pressed, it brings the window up, or puts it away
+/// once it is let go; held, her page listens for as long.
+pub fn pressed(app: &AppHandle, state: ShortcutState) {
+    let mut down = DOWN_NOW.lock().unwrap_or_else(|e| e.into_inner());
+    if state == ShortcutState::Released {
+        let up = down.release();
+        drop(down);
+        return match up {
+            Up::Nothing => {}
+            Up::PutAway => put_away(app),
+            Up::Tell(was) => tell_hold(app, false, was),
+        };
+    }
+    let was_in = worked_in(app);
+    let Some(n) = down.press(Instant::now(), was_in) else { return };
+    drop(down);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if !was_in {
+            summon(&app);
+        }
+        std::thread::sleep(Duration::from_millis(HELD_MS));
+        if DOWN_NOW.lock().unwrap_or_else(|e| e.into_inner()).hold(n) {
+            tell_hold(&app, true, was_in);
+        }
+    });
 }
 
 /// The shortcut of her small window, and whether another program has it.
@@ -147,8 +235,10 @@ static SUMMONING: Mutex<()> = Mutex::new(());
 const WIDTH: f64 = 688.0;
 /// Its upper edge stands so far down the screen.
 const DOWN: f64 = 0.2;
-/// It never takes more of the screen than this, whatever it has to say.
+/// The line never takes more of the screen than this, whatever it has to say.
 const MOST: f64 = 0.5;
+/// The room its shadow falls in, above and below together.
+const AROUND: f64 = 48.0;
 
 /// Where its upper left corner goes on a screen whose free part begins at `at` and is `size` large, in the screen's own pixels.
 fn corner(at: (i32, i32), size: (u32, u32), scale: f64) -> (i32, i32) {
@@ -190,7 +280,7 @@ pub fn small_height(window: WebviewWindow, height: f64) {
         return;
     }
     let screen = window.current_monitor().ok().flatten().map(|m| f64::from(m.work_area().size.height) / m.scale_factor());
-    let _ = window.set_size(LogicalSize::new(WIDTH, height.clamp(1.0, screen.unwrap_or(1000.0) * MOST)));
+    let _ = window.set_size(LogicalSize::new(WIDTH, height.clamp(1.0, screen.unwrap_or(1000.0) * MOST + AROUND)));
 }
 
 /// Brings it to the front. It is made the first time it is called for, so a day without it costs no page of its own,
@@ -209,6 +299,13 @@ fn summon(app: &AppHandle) {
                 // only its first load: a page that loads again leaves a window that was put away alone
                 if load.event() == PageLoadEvent::Finished && !shown.swap(true, Ordering::SeqCst) {
                     front(&window);
+                    // held since before there was a page to tell
+                    let down = DOWN_NOW.lock().unwrap_or_else(|e| e.into_inner());
+                    let (held, was_in) = (down.told && down.last.is_some(), down.was_in);
+                    drop(down);
+                    if held {
+                        tell_hold(window.app_handle(), true, was_in);
+                    }
                 }
             })
             .build()
@@ -218,23 +315,24 @@ fn summon(app: &AppHandle) {
     }
 }
 
-/// Puts it away when the person is in it, else brings it to the front: up, but behind their work, it is called for.
-pub fn toggle(app: &AppHandle) {
-    match app.get_webview_window(LABEL) {
-        Some(window) if WORKED_IN.load(Ordering::SeqCst) && window.is_visible().unwrap_or(false) => {
-            let _ = window.hide();
-        }
-        _ => {
-            let app = app.clone();
-            std::thread::spawn(move || summon(&app));
-        }
+/// The person is in it, not only is it up behind their work.
+fn worked_in(app: &AppHandle) -> bool {
+    WORKED_IN.load(Ordering::SeqCst) && app.get_webview_window(LABEL).is_some_and(|w| w.is_visible().unwrap_or(false))
+}
+
+fn put_away(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(LABEL) {
+        let _ = window.hide();
     }
 }
 
 /// Same as the shortcut, for a button in the main window.
 #[tauri::command]
 pub fn toggle_athena(app: AppHandle) {
-    toggle(&app);
+    if worked_in(&app) {
+        return put_away(&app);
+    }
+    std::thread::spawn(move || summon(&app));
 }
 
 /// So long at most is what one window hands the other.
@@ -255,9 +353,7 @@ pub fn open_in_main(app: AppHandle, what: String) -> Result<(), &'static str> {
     if let Some(main) = app.get_webview_window("main") {
         let _ = main.eval(word);
     }
-    if let Some(small) = app.get_webview_window(LABEL) {
-        let _ = small.hide();
-    }
+    put_away(&app);
     Ok(())
 }
 
@@ -300,6 +396,29 @@ mod tests {
         assert_eq!(corner((-2560, 0), (2560, 1400), 1.5), (-1796, 280));
         // and one that is narrower than the line
         assert_eq!(corner((0, 0), (600, 900), 1.0), (0, 180));
+    }
+
+    #[test]
+    fn a_shortcut_that_is_held_is_told_once_and_a_short_press_puts_away_what_they_were_in() {
+        let mut down = Down::default();
+        let t = Instant::now();
+        let ms = Duration::from_millis;
+        // a short press brings it, and another one puts it away
+        assert_eq!(down.press(t, false), Some(1));
+        assert_eq!(down.release(), Up::Nothing);
+        assert!(!down.hold(1));
+        assert_eq!(down.press(t + ms(200), true), Some(2));
+        assert_eq!(down.release(), Up::PutAway);
+        // held: what the system repeats is no press, and letting go ends it once
+        assert_eq!(down.press(t + ms(400), false), Some(3));
+        assert_eq!(down.press(t + ms(900), false), None);
+        assert!(down.hold(3));
+        assert_eq!(down.release(), Up::Tell(false));
+        assert_eq!(down.release(), Up::Nothing);
+        // the wait of an older press says nothing about this one, and a release that never came holds nobody up
+        assert_eq!(down.press(t + ms(3000), true), Some(4));
+        assert!(!down.hold(3));
+        assert_eq!(down.press(t + ms(6000), true), Some(5));
     }
 
     #[test]

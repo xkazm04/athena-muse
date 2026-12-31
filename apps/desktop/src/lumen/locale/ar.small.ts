@@ -20,6 +20,7 @@ export const small: Record<keyof typeof en, string> = {
   "small.say": "قل أي شيء",
   "small.open": "افتح في النافذة",
   "small.shown": "أرفقت بها أرقامًا، وتجدها في النافذة.",
+  "small.voice": "الصوت في الإعدادات",
   "small.unmet": "لم تتعارفا بعد. يبدأ ذلك في النافذة.",
   "small.meet": "تعرّف إلى Athena",
   "small.command": "تُضاف المفاتيح وتُزال في النافذة الرئيسية.",

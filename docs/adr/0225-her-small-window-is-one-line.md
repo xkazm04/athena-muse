@@ -24,6 +24,8 @@ answers: nothing of the old window stays, nothing is signed there, and the short
 4. **The project is not asked for.** Words go where the main window sends them outside any project.
 5. **It wears what the main window wears**: palette, colour, form, language and letters.
 
+6. **Pressed, the shortcut brings the window or puts it away; held, she listens** while hearing is on. Speaking never sends.
+
 ## Consequences
 
 - Amends [ADR 0108](0108-every-place-wears-the-light-the-person-chose.md), which left this window its own light or dark.

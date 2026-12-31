@@ -5,7 +5,8 @@ import type { MessageKey } from "../locale/en";
 import { clockOf, dateFormat } from "../locale/format";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
-import { isMany, type Moment, type Thing, type Wait } from "./model";
+import type { Moment } from "./model";
+import { isMany, type Thing, type Wait } from "./things";
 
 const DAY = 86_400_000;
 

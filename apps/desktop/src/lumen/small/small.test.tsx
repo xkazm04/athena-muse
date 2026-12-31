@@ -2,20 +2,26 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Card, EngineStatus, SettingsView, SpaceSummary, TurnEvent } from "../../lib/contract";
+import type { Card, EngineStatus, HomeView, HomeWait, SettingsView, SpaceSummary, TurnEvent, VoiceStatus } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import * as windows from "../../lib/windows";
+import { markSkipped } from "../../main/firstRun";
 import { t } from "../locale/t";
 import { resetTalk } from "../partner/live";
 import { useDrafts } from "../shell/drafts";
 import { useComing } from "../shell/turn";
+import { resetHold, setMicForTest } from "../voice/hold";
+import { useVoiceStatus } from "../voice/status";
 import { Small } from "./Small";
-import { ANSWER_STAYS_MS, comes, heard, putAway, resetSmall, useSmall } from "./store";
+import { ANSWER_STAYS_MS, comes, heard, putAway, resetSmall } from "./store";
 
 vi.mock("../../lib/windows", async (real) => ({ ...(await real<object>()), openInMain: vi.fn(), hideThisWindow: vi.fn(), smallHeight: vi.fn(), startDrag: vi.fn() }));
 
 const project = (id: string, name: string, used: string) => ({ id, name, brief: "", apps: [], hue: 0, created: used, updated: used, used, counts: { episodes: 0, facts: 0 } }) as unknown as SpaceSummary;
 const card = (id: string, state = "waiting") => ({ id, space_id: "spc_1", action: "send_mail", label: "Send the files to the printer", args: {}, state, created: "2026-12-31T08:00:00Z" }) as unknown as Card;
+const wait = (ref: string, title: string): HomeWait => ({ kind: "card", space_id: "spc_1", ref, title, since: "2026-12-30T08:00:00Z" }) as HomeWait;
+const home = (...waits: HomeWait[]) => ({ waits, waits_total: waits.length, waits_in: {}, finds: [], done: [], going: [], next: [] }) as unknown as HomeView;
+const voice = (engine: "off" | "local") => ({ hear: { engine, state: "ready" }, speak: { engine: "off", state: "ready" }, voices: [] }) as unknown as VoiceStatus;
 /** An engine that answers, so the two of them have met. */
 const ready = { provider: "simulated", simulated: true, ready: true } as unknown as EngineStatus;
 
@@ -24,11 +30,12 @@ let over: (() => void) | null = null;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem("athena.lumen.met", "1");
   vi.spyOn(daemon, "getConnection").mockResolvedValue({ base: "", token: "" } as never);
   vi.spyOn(api, "engine").mockResolvedValue(ready);
   vi.spyOn(api, "settings").mockResolvedValue({ look: { theme: "auto", type_scale: "standard", motion: "system", palette: "lumen" }, locale: { locale: "en" } } as unknown as SettingsView);
   vi.spyOn(api, "spaces").mockResolvedValue([project("spc_1", "Garden zine", "2026-12-30"), project("spc_2", "Taxes", "2026-12-31")]);
+  vi.spyOn(api, "home").mockResolvedValue(home());
+  vi.spyOn(api, "voiceStatus").mockResolvedValue(voice("off"));
   vi.spyOn(api, "cards").mockResolvedValue([card("c1")]);
   vi.spyOn(daemon, "streamRun").mockImplementation(async (_body, on) => {
     tell = on as (e: TurnEvent) => void;
@@ -40,6 +47,9 @@ afterEach(() => {
   over?.();
   tell = over = null;
   resetSmall();
+  resetHold();
+  setMicForTest(null);
+  useVoiceStatus.setState({ status: null, why: "", loaded: false });
   resetTalk();
   useDrafts.setState({ texts: {} });
   useComing.setState({ turns: {} });
@@ -178,9 +188,70 @@ describe("it goes", () => {
   });
 });
 
-it("where the two have not met, it leads to where they do", async () => {
+describe("what waits", () => {
+  beforeEach(() => void vi.mocked(api.home).mockResolvedValue(home(wait("c1", "Send the files to the printer"), wait("c2", "Order the paper"))));
+
+  it("is a bead on her line, the first of it told, and opened in the main window", async () => {
+    await open();
+    expect(within(screen.getByRole("group", { name: t("home.waits") })).getAllByRole("button")).toHaveLength(2);
+    expect(screen.getByText("Send the files to the printer")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /sign/i })).toBeNull();
+    await press("Look at it");
+    expect(windows.openInMain).toHaveBeenCalledWith({ thing: { kind: "card", space_id: "spc_1", ref: "c1" } });
+  });
+
+  it("is quiet for the day after not now: nothing more until it is called again, and then the next", async () => {
+    await open();
+    await press(t("home.do.later"));
+    expect(screen.queryByText("Send the files to the printer")).toBeNull();
+    expect(screen.queryByText("Order the paper")).toBeNull();
+    // the bead stays, and tells it when it is asked
+    await press("Send the files to the printer");
+    expect(screen.getByText("Send the files to the printer")).toBeTruthy();
+    await act(async () => (putAway(), comes()));
+    expect(screen.getByText("Order the paper")).toBeTruthy();
+  });
+
+  it("gives way to her answer", async () => {
+    await open();
+    await answered();
+    expect(screen.queryByText("Send the files to the printer")).toBeNull();
+    expect(document.querySelectorAll(".lm-small__her i")).toHaveLength(2);
+  });
+});
+
+describe("the shortcut, held", () => {
+  const hold = (on: boolean, was = false) => act(async () => void window.dispatchEvent(new CustomEvent("athena:hold", { detail: { on, was } })));
+
+  it("listens while the microphone is on, and what was heard waits for Enter", async () => {
+    vi.mocked(api.voiceStatus).mockResolvedValue(voice("local"));
+    vi.spyOn(api, "hear").mockResolvedValue({ heard: true, sound: true, text: "call the printer" } as never);
+    setMicForTest(async () => ({ stream: {}, stop: () => ({ chunks: [new Float32Array(16000)], hz: 16000 }), cancel: () => undefined }) as never);
+    await open();
+    fireEvent.change(line(), { target: { value: "Tomorrow" } });
+    await hold(true);
+    expect(line().placeholder).toBe(t("voice.hear.listening"));
+    await hold(false);
+    expect(line().value).toBe("Tomorrow call the printer");
+    expect(daemon.streamRun).not.toHaveBeenCalled();
+  });
+
+  it("does nothing while hearing is off, and puts away the window they were in when it is let go", async () => {
+    await open();
+    expect(screen.queryByRole("button", { name: t("voice.mic.label") })).toBeNull();
+    await hold(true, true);
+    expect(line().placeholder).toBe("Say anything");
+    await hold(false, true);
+    expect(windows.hideThisWindow).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("where the two have not met, it leads to where they do, and knows when they did", async () => {
+  vi.mocked(api.engine).mockResolvedValue({ engine: "muse", key: "absent" } as unknown as EngineStatus);
   await open();
-  act(() => useSmall.setState({ unmet: true }));
   await press("Meet Athena");
   expect(windows.openInMain).toHaveBeenCalledWith({ talk: true });
+  markSkipped();
+  await act(async () => comes());
+  expect(screen.queryByRole("button", { name: "Meet Athena" })).toBeNull();
 });

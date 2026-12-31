@@ -134,6 +134,7 @@ function About({ talk: { focus, turnId, running } }: { talk: Talk }) {
       </button>
       {open ? (
         <div
+          ref={(el) => el?.scrollIntoView?.({ block: "nearest" })}
           className="lm-small__choices"
           role="group"
           aria-label={t("partner.about.ask")}

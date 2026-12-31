@@ -1,6 +1,6 @@
-// What her small window asks the main one to open (ADR 0225): something that waits, at its own door, their talk
-// outside any project, or an item of Settings. The shell hands it over as an event (`src-tauri/src/small.rs`). It is only an address: nothing is
-// answered and nothing is signed by it.
+// What her small window asks the main one to open (ADR 0225): something that waits, at its own door, their talk outside
+// any project, or an item of Settings. The shell hands it over as an event (`src-tauri/src/small.rs`). It is only an
+// address: nothing is answered and nothing is signed by it.
 
 import { useEffect } from "react";
 import type { HomeWait } from "../../lib/contract";
