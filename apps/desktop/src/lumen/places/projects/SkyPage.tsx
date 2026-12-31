@@ -18,6 +18,7 @@ import { Later } from "../../motion/turns";
 import { onLetters } from "../../theme/letters";
 import { useHand } from "./hand";
 import type { Group, Item } from "./model";
+import { billedWord, inMoney, moneyOf, moneySum, useSpending } from "./money";
 import { draws, type Leader, type PaintPart, Painter } from "./paint";
 import { type Board, heardOf, Name, Portfolio, useTold } from "./Portfolio";
 import { byAge, type Cam, COUNTED, groundOf, inTime, isPlaces, lineOf, lookOf, nearOf, type NearPart, type Part, type Place, placesFor, saidBox, type Says, skyOf, standFor, talkCam, titleBox, type Wide, WHOLE, type Words, wordsIn } from "./sky";
@@ -170,7 +171,10 @@ const LAID = new Map<string, Part[]>();
 const LAID_MOST = 4;
 
 function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; onNear: (name: string | null) => void; sky: MutableRefObject<Painter | null> }) {
-  const { groups, w, h, mirror, lit, now, opened } = board;
+  const { w, h, mirror, lit, now, opened } = board;
+  const shown = useSpending((s) => s.shown);
+  const spent = useSpending((s) => s.by);
+  const groups = useMemo(() => (shown ? inMoney(board.groups, spent) : board.groups), [board.groups, shown, spent]);
   const [letters, grew] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onLetters(grew), []);
   const probe = useRef<HTMLSpanElement>(null);
@@ -187,12 +191,13 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
       for (const g of groups) for (const i of g.items) if (lit.has(i.id) && said.size < NAMES_MOST) said.set(i.id, 0);
       return said;
     }
-    for (const [n, i] of inTime(groups.flatMap((g) => g.items.filter((x) => x.life === "waits"))).entries()) said.set(i.id, n);
+    // while the sky shows what it all costs, everything that has a figure says it
+    for (const [n, i] of inTime(groups.flatMap((g) => g.items.filter((x) => (shown ? moneyOf(spent.get(x.id)) : x.life === "waits")))).entries()) said.set(i.id, n);
     return said;
-  }, [groups, lit]);
+  }, [groups, lit, shown, spent]);
 
   // where everything stands is worked out when a project comes, goes or waits, and not with every minute that passes
-  const shape = [w, h, mirror, places.map((p) => `${p.name}:${p.figure}`).join(), groups.map((g) => `${g.name}=${inTime(g.items).map((i) => (says.has(i.id) ? `${i.id}/${says.get(i.id)}/${i.name}${i.mark}` : i.id)).join()}`).join("|")].join("\n");
+  const shape = [w, h, mirror, places.map((p) => `${p.name}:${p.figure}`).join(), groups.map((g) => `${g.name}=${inTime(g.items).map((i) => (says.has(i.id) ? `${i.id}/${says.get(i.id)}/${i.name}${i.mark}${i.costs ?? ""}` : i.id)).join()}`).join("|")].join("\n");
   const life = useRef({ groups, says });
   life.current = { groups, says };
   const parts = useMemo(() => {
@@ -208,8 +213,8 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `shape` says all of it
   }, [shape, letter]);
   // a star looks another way when its project does: not with every minute that passes
-  const looks = useMemo(() => new Map([...items].map(([id, item]) => [id, lookOf(item, now)] as const)), [items, now]);
-  const looked = [...looks].map(([id, l]) => `${id}${l.tone}${l.light.toFixed(2)}${l.rays}${l.steps}${l.done}${l.now}${l.going ? 1 : 0}`).join();
+  const looks = useMemo(() => new Map([...items].map(([id, item]) => [id, { ...lookOf(item, now), money: moneyOf(spent.get(id)) }] as const)), [items, now, spent]);
+  const looked = [...looks].map(([id, l]) => `${id}${l.tone}${l.light.toFixed(2)}${l.rays}${l.steps}${l.done}${l.now}${l.going ? 1 : 0}${l.money ? `${l.money.share?.toFixed(3)}` : ""}`).join();
   const scene = useMemo(
     () => parts.map((p): PaintPart => ({ name: p.name, figure: p.figure, box: p.box, tilt: p.tilt, ring: p.ring, words: [titleBox(p, wide ?? COUNTED), ...p.stars.flatMap((s) => s.words ?? [])], stars: p.stars.flatMap((s) => (looks.has(s.id) ? [{ id: s.id, x: s.x, y: s.y, look: looks.get(s.id)!, lead: s.words?.lead ?? null }] : [])) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `looked` says what of the looks counts
@@ -247,6 +252,7 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
   // ---------- the light ----------
   useLayoutEffect(() => sky.current?.scene(scene, first), [sky, scene, first]);
   useLayoutEffect(() => sky.current?.find(lit), [sky, lit, scene]);
+  useLayoutEffect(() => sky.current?.spending(shown), [sky, shown]);
   const seen = close ? null : (over ?? (at === null ? null : (whose.get(at)?.name ?? null)));
   useLayoutEffect(() => sky.current?.hand(at, seen), [sky, at, seen, scene]);
   const leaders = useMemo(() => (close ? leadersOf(close, items) : NONE), [close, items]);
@@ -266,15 +272,17 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
   // ---------- what she says of it ----------
   const told = useMemo(() => {
     const item = at === null ? undefined : items.get(at);
+    if (item && shown) return { name: item.name, note: standWord(item), yours: item.life === "waits" };
     if (item) {
       const news = [waitWord(item), newWord(item)].filter(Boolean).join(" · ");
       return { name: item.name, mark: item.mark, note: news || lifeWord(item, now), yours: item.life === "waits", hers: standWord(item) };
     }
     const group = groups.find((g) => g.name === (close ? close.name : over));
     if (!group) return null;
+    if (shown) return { name: groupWord(group.name), count: t("portfolio.find.found", { n: group.items.length }), note: billedWord(moneySum(group.items, spent).billed) };
     const waiting = group.items.filter((i) => i.life === "waits").length;
     return { name: groupWord(group.name), count: t("portfolio.find.found", { n: group.items.length }), note: waiting ? t("portfolio.sum.waiting", { n: waiting }) : t("portfolio.sum.calm"), yours: waiting > 0 };
-  }, [at, over, close, items, groups, now]);
+  }, [at, over, close, items, groups, now, shown, spent]);
   useEffect(() => useTold.setState({ told }), [told]);
   useEffect(() => () => useTold.setState({ told: null }), []);
 

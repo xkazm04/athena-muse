@@ -50,6 +50,9 @@ again. A place's blueprint chip says nothing on it was composed for the person.
     press on a star opens the talk about it over the sky, with its road, what waits, and the way to its page;
   - more than a few projects have a box that finds one by name or brief; typing starts it. Arrows go from star to star,
     Escape goes back a step;
+  - **What it costs** turns the rings into what each project was billed this month against its limit; a project near its
+    limit is amber then, and has a thin amber line otherwise. The talk about one has the line its limit is pulled on
+    (ADR 0219);
   - what an erased project left behind is said once.
 - **Where a project begins** (`#start`). A sentence to her, and one press away **Other ways to begin**: work on a folder,
   all projects at once, an empty project by its name, and the build-ups that were not finished. At the limit of open

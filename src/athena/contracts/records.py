@@ -702,6 +702,34 @@ class ReportView(TypedDict):
     region_rev: NotRequired[int]
 
 
+class SentReport(TypedDict):
+    """One version of the report of a project somebody else shares, as it came (ADR 0066): read only."""
+
+    share_id: str
+    space_id: str  # this computer's copy of the project
+    project: str
+    owner_name: str  # the owner's own words
+    version: int
+    title: str
+    parts: int
+    received: str
+
+
+class SentReports(TypedDict):
+    """GET /people/reports: every version this computer was sent, over all projects, newest first."""
+
+    items: list[SentReport]
+
+
+class SentReportView(TypedDict):
+    """GET /people/projects/{share_id}/reports/{version}. A report comes as its layout, and its figures are
+    worked out here, now, from this copy's records: `view.values`. An older version shows
+    today's figures too."""
+
+    report: SentReport
+    view: ReportView
+
+
 class PinsBody(TypedDict):
     pinned: list[str]
 

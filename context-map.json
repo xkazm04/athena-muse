@@ -408,6 +408,7 @@
         "tests/spend_kit.py",
         "tests/test_money.py",
         "tests/test_spend.py",
+        "tests/test_spend_projects.py",
         "tests/test_spend_global.py",
         "tests/test_spend_survives.py"
       ],
@@ -2279,6 +2280,7 @@
         "src/athena/people/parcel.py",
         "src/athena/people/roster.py",
         "src/athena/people/routes.py",
+        "src/athena/people/sent.py",
         "src/athena/people/streams.py",
         "src/athena/people/sync.py",
         "src/athena/people/wire.py",
@@ -2317,6 +2319,7 @@
         "tests/test_people_friends.py",
         "tests/test_people_members.py",
         "tests/test_people_routes.py",
+        "tests/test_people_sent.py",
         "tests/test_people_simulator.py",
         "tests/test_people_streams.py",
         "tests/test_people_sync.py",

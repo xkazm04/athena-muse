@@ -25,7 +25,7 @@ from starlette.routing import BaseRoute, Route
 from athena.contracts import ROUTES
 from athena.errors import ApiError
 from athena.offloop import body_of
-from athena.people import apply, delivery, envelope, inbound, members, parcel, roster, streams, sync
+from athena.people import apply, delivery, envelope, inbound, members, parcel, roster, sent, streams, sync
 from athena.people.keys import Keys, b64, unb64
 from athena.people.wire import (
     BUNDLE_MAX_BYTES,
@@ -172,6 +172,13 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("unknown_ref", "no such shared project")
         return JSONResponse(ReceivedReports(items=apply.received_reports(store, share_id)))
 
+    def received(_: Request) -> Response:
+        return JSONResponse(sent.every(daemon))
+
+    def one_report(request: Request) -> Response:
+        params = request.path_params
+        return JSONResponse(sent.one(daemon, str(params["share_id"]), int(params["version"])))
+
     def ask(request: Request) -> Response:
         data = body_of(_body, request)
         share_id, text = str(request.path_params["share_id"]), data.get("text")
@@ -248,6 +255,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["people_friends_ask"], ask_friends, methods=["POST"]),
         Route(ROUTES["people_requests"], ask, methods=["POST"]),
         Route(ROUTES["people_reports"], reports, methods=["GET"]),
+        Route(ROUTES["people_received"], received, methods=["GET"]),
+        Route(ROUTES["people_report"].replace("{version}", "{version:int}"), one_report, methods=["GET"]),
         Route(ROUTES["people_invites"], invites, methods=["GET"]),
         Route(ROUTES["people_invites"], invite, methods=["POST"]),
         Route(ROUTES["people_invite"], revoke, methods=["DELETE"]),

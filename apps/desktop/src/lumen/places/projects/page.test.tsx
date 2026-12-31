@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { ProjectReading, SpaceSummary } from "../../../lib/contract";
+import { DaemonError } from "../../../lib/daemon";
 import { resetMain, useMain } from "../../../main/store";
 import { aProject } from "../../../testing/made";
 import { openShell } from "../../../testing/shell";
@@ -16,6 +17,7 @@ import { resetShell } from "../../shell/state";
 import { done, heldRuns, runs, send, text } from "../../shell/testing/runs";
 import { resetSaid } from "./ask";
 import { useFixing } from "./fix";
+import { resetSpending } from "./money";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -51,6 +53,7 @@ beforeEach(() => {
   useLocalPrefs.getState().reread();
   resetShell();
   resetSaid();
+  resetSpending();
   useFixing.setState({ busy: null, problem: null, moved: null });
   window.location.hash = "#projects";
   resetMain();
@@ -390,5 +393,68 @@ describe("a page without projects", () => {
     expect(screen.getByText("Nothing is on its way yet.")).toBeTruthy();
     await click(screen.getByRole("button", { name: "Begin something new" }));
     expect(useMain.getState().route).toMatchObject({ view: "buildup", id: null });
+  });
+});
+
+describe("what they cost", () => {
+  const spend = (space_id: string, spent_usd: number, month_usd?: number) => ({ space_id, spent_usd, held_usd: 0, caps: month_usd === undefined ? {} : { month_usd }, plan_calls: 2, plan_usd: 1.5 });
+  const shows = () => screen.queryByRole("button", { name: "What it costs" });
+  beforeEach(() => {
+    vi.mocked(api.projectsSpend).mockResolvedValue({ month: "2026-12", cost_estimated: true, items: [spend("spc_flat", 4.5, 5), spend("spc_garden", 0.583), spend("spc_taxes", 0), spend("spc_someday", 0)] });
+  });
+
+  it("is shown in place of the roads: the sum, the one closest to its limit, and a figure only where there is one", async () => {
+    await page();
+    expect(project("spc_garden").textContent).toBe("");
+    await click(shows()!);
+    expect(shows()!.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector(".lm-portfolio__say")!.textContent).toBe("$5.08 est. was billed this month.Closest to its limit Flat in the old town $4.50 of $5.00");
+    expect(project("spc_flat").textContent).toContain("$4.50 of $5.00");
+    expect(project("spc_flat").dataset.life).toBe("waits");
+    expect(project("spc_garden").textContent).toContain("$0.58");
+    expect(project("spc_taxes").textContent).toBe("");
+    await click(shows()!);
+    expect(screen.getByText("3 projects are open. 1 of them waits for you.")).toBeTruthy();
+  });
+
+  it("is not offered while it cannot be read, and the page stands without it", async () => {
+    vi.mocked(api.projectsSpend).mockRejectedValue(new Error("no"));
+    await page();
+    expect(shows()).toBeNull();
+    await click(project("spc_garden"));
+    expect(talk()!.querySelector(".lm-spending")).toBeNull();
+  });
+
+  it("has a limit that is pulled or typed; at the end of the line there is none", async () => {
+    vi.mocked(api.setSpaceSpend).mockImplementation(async (space_id, body) => ({ space_id, month: "2026-12", spent_usd: 0.583, held_usd: 0, cost_estimated: true, caps: body.month_usd ? { month_usd: body.month_usd } : {} }));
+    await page();
+    await click(project("spc_garden"));
+    const line = () => inTalk().getByRole<HTMLInputElement>("slider");
+    expect(line().getAttribute("aria-valuetext")).toBe("no limit");
+    await act(async () => void fireEvent.change(line(), { target: { value: "2" } }));
+    expect(api.setSpaceSpend).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.pointerUp(line()));
+    expect(api.setSpaceSpend).toHaveBeenLastCalledWith("spc_garden", { month_usd: 3 });
+    const typed = () => inTalk().getByRole<HTMLInputElement>("textbox", { name: "At most in a month $" });
+    expect(typed().value).toBe("3");
+    await act(async () => void fireEvent.change(typed(), { target: { value: "lots" } }));
+    await act(async () => void fireEvent.blur(typed()));
+    expect(typed().getAttribute("aria-invalid")).toBe("true");
+    expect(api.setSpaceSpend).toHaveBeenCalledTimes(1);
+    await act(async () => void fireEvent.change(typed(), { target: { value: "" } }));
+    await act(async () => void fireEvent.blur(typed()));
+    expect(api.setSpaceSpend).toHaveBeenLastCalledWith("spc_garden", { month_usd: null });
+    expect(line().getAttribute("aria-valuetext")).toBe("no limit");
+  });
+
+  it("puts back what was there when a limit is not kept, and says why", async () => {
+    vi.mocked(api.setSpaceSpend).mockRejectedValue(new DaemonError(400, "bad_request", "The limit is too small."));
+    await page();
+    await click(project("spc_flat"));
+    const line = inTalk().getByRole<HTMLInputElement>("slider");
+    await act(async () => void fireEvent.change(line, { target: { value: "0" } }));
+    await act(async () => void fireEvent.pointerUp(line));
+    expect(inTalk().getByRole("alert").textContent).toBe("That could not be kept. The limit is too small.");
+    expect(line.getAttribute("aria-valuetext")).toBe("$5.00");
   });
 });

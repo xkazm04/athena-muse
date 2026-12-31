@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import math
 import os
 import secrets
 import sys
@@ -397,6 +398,141 @@ def _invited(daemon: Any, ids: dict[str, str]) -> None:
         hers.store.close()
 
 
+#: What two friends share with the person, each from an Athena of their own: the project, what is in it as
+#: (days ago, kind, body), its report as (hours ago, title, parts), and how she read it.
+STALLS = ("Lamps by Ida", "Honey, the Marek family", "Old maps", "Wool and mittens", "Bread from Tábor")
+SENT: tuple[dict[str, Any], ...] = (
+    {
+        "from": "Hana",
+        "name": "Winter market (simulated)",
+        "read": (
+            "Work",
+            "Five stalls have said yes; the permit for the square is the one thing that holds it up.",
+            (("Ask the stalls", "done"), ("The permit", "now"), ("The day itself", "ahead")),
+        ),
+        "records": (
+            *(
+                (12 - n, "item", {"list": "Stalls", "text": s, "done": n < 3, "cells": {"table": n + 1}})
+                for n, s in enumerate(STALLS)
+            ),
+            (11, "commitment", ("Hana", "The town", "the plan of the square", "kept", -6)),
+            (8, "commitment", ("Robin", "Hana", "the poster, in two sizes", "open", 4)),
+            (3, "commitment", ("The town", "Hana", "the permit for the square", "open", 2)),
+            (9, "event", {"title": "The market", "place": "The square"}),
+            (4, "note", {"title": "Power", "text": "Two sockets by the church, one by the well."}),
+        ),
+        "reports": (
+            (24 * 9, "Who is coming to the market", ("stalls",)),
+            (24 * 3, "What is still missing for the market", ("stalls", "promises", "open")),
+            (4, "Can the market open on the day", ("open", "promises", "stalls", "days")),
+        ),
+    },
+    {
+        "from": "Martin",
+        "name": "Exhibition in Tábor (simulated)",
+        "read": (
+            "Work",
+            "The room is booked and eleven prints are framed; the captions are not written.",
+            (("The room", "done"), ("Captions", "now"), ("Hanging", "ahead")),
+        ),
+        "records": (
+            (15, "commitment", ("Martin", "Robin", "the list of prints", "kept", -10)),
+            (6, "commitment", ("Robin", "Martin", "the captions, one line each", "open", 6)),
+            (5, "event", {"title": "Hanging the prints", "place": "Tábor"}),
+        ),
+        "reports": ((30, "How far the exhibition is", ("promises", "days")),),
+    },
+)
+#: The parts a sent report is made of. Every figure in them is worked out from the records.
+PARTS: dict[str, dict[str, Any]] = {
+    "open": {
+        "kind": "stat",
+        "title": "Promises still open",
+        "span": 4,
+        "binding": {"kind": "commitment", "metric": "count", "filter": {"status": "open"}},
+        "config": {},
+    },
+    "promises": {
+        "kind": "list",
+        "title": "Who promised what",
+        "span": 8,
+        "binding": {"kind": "commitment"},
+        "config": {"limit": 6},
+    },
+    "stalls": {
+        "kind": "checklist",
+        "title": "The stalls",
+        "span": 6,
+        "binding": {"kind": "item"},
+        "config": {"list": "Stalls"},
+    },
+    "days": {
+        "kind": "list",
+        "title": "What is coming",
+        "span": 6,
+        "binding": {"kind": "event"},
+        "config": {"limit": 4},
+    },
+}
+
+
+def _sent(daemon: Any, clock: Any, now: datetime) -> None:
+    """Two projects other people share with the person, with the reports they were sent. Everything comes the
+    way it comes between two computers: sealed, over the people protocol."""
+    import people_kit
+    from athena.app import Daemon
+    from athena.people import roster
+    from athena.portfolio import store
+    from athena.report import versions
+    from athena.turn import execute
+
+    class At(people_kit.Side):
+        """A person whose Athena is open already."""
+
+        def __init__(self, name: str, at: Any) -> None:
+            self.name, self.daemon, self.keys = name, at, roster.keys_for(at)
+
+    mine = At("Robin", daemon)
+    for project in SENT:
+        there = Daemon.open(None)
+        there.gate.set_executor(lambda card, on=there: execute(on, card))
+        theirs = At(project["from"], there)
+        try:
+            clock.set(now - timedelta(days=16))
+            share = people_kit.share(theirs, project["name"])
+            people_kit.join(theirs, mine, share)
+            for ago, kind, body in project["records"]:
+                clock.set(now - timedelta(days=ago))
+                if kind == "event":
+                    body = body | {"starts_at": f"{now + timedelta(days=9):%Y-%m-%d}", "status": "planned"}
+                elif kind == "commitment":
+                    by, to, what, status, due = body
+                    made = f"{now - timedelta(days=ago):%Y-%m-%dT%H:%M:%SZ}"
+                    day = f"{now + timedelta(days=due):%Y-%m-%d}"
+                    body = {"promised_by": by, "promised_to": to, "what": what, "made_at": made}
+                    body |= {"status": status, "source": "said on the phone", "due": day}
+                theirs.put(share, kind, body)
+            for ago, title, parts in project["reports"]:
+                clock.set(now - timedelta(hours=ago))
+                spec = {"v": 1, "vocab": 4, "title": title}
+                spec["blocks"] = [{"id": p, **PARTS[p]} for p in parts]
+                with there.store.tx() as db:
+                    versions.save(db, theirs.space(share), spec, by="athena", saved="composed", made={})  # type: ignore[arg-type]
+                people_kit.exchange(mine, theirs, share)
+            kind, stand, road = project["read"]
+            store.put_reading(
+                daemon.store, mine.space(share), kind, stand, [{"text": t, "state": s} for t, s in road]
+            )
+        finally:
+            there.store.close()
+
+
+#: What a project may cost in a month, and in one turn of hers, in US dollars.
+LIMITS = {"The studio's site": (5.0, 0.5), "Eva's exams": (2.0, None)}
+#: The project that is near its limit, whatever the month has cost it so far.
+NEAR = "Thesis on river towns"
+
+
 #: The folder of old projects: its name, the first line of what it is, the versions as (days ago, words).
 OLD = (
     ("river-maps", "Draws the towns on the Elbe as they were.", ((420, "first map"), (9, "Litoměřice"))),
@@ -516,12 +652,18 @@ def fill(daemon: Any, folder: Path, now: datetime) -> dict[str, Any]:
         clock.set(now - timedelta(minutes=20))
         _tidied(daemon, ids[STUDIO], now)
         _invited(daemon, ids)
+        _sent(daemon, clock, now)
         for which, space in (("channel", channel), ("receipts", paper), ("papers", papers), ("exams", exams)):
             _read(daemon, which, space)
     _site(folder, now)
     daemon.store.run("DELETE FROM ledger")  # what the stand-in answered is no part of the life
     home_ledger.put(daemon, "month", now)
     named = {f"{name} {MARK}": space for name, space in ids.items()}
+    for name, (month, turn) in LIMITS.items():
+        space = exams if f"{name} {MARK}" == EXAMS else ids[name]
+        daemon.spend.set_caps(space, {"month_usd": month, "turn_usd": turn})
+    spent = daemon.spend.view(ids[NEAR])["spent_usd"]
+    daemon.spend.set_caps(ids[NEAR], {"month_usd": max(0.25, math.ceil(spent * 4.4) / 4)})
     # the first five stand where the showcase's stand (stage.mjs): in use, begun, delivered, in use, in use
     spaces = {
         "Music channel (simulated)": channel,

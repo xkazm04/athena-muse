@@ -2273,6 +2273,28 @@ export interface SpendView {
   cost_estimated: boolean;
   caps: SpendCaps;
 }
+
+/**
+ * One project's money this month (est.), beside its limits. What its plan calls would have cost at list
+ * prices stands apart: nobody was billed for it, and no limit counts it.
+ */
+export interface ProjectSpend {
+  space_id: string;
+  spent_usd: number;
+  held_usd: number;
+  caps: SpendCaps;
+  plan_calls: number;
+  plan_usd: number;
+}
+
+/** GET /spend/projects: every project that is not the core, in one read, for the page of all projects. */
+export interface ProjectsSpend {
+  /** YYYY-MM, UTC */
+  month: string;
+  /** always true: every figure is an estimate */
+  cost_estimated: boolean;
+  items: ProjectSpend[];
+}
 /**
  * Where a rule of a project comes from (GET /spaces/{id}/rules): the phase, the action catalogue's
  * signatures, the twin, an outside agent, the spending limits, local-only, core's memory.
@@ -7857,6 +7879,35 @@ export interface ReportView {
   region_rev?: number;
 }
 
+/** One version of the report of a project somebody else shares, as it came (ADR 0066): read only. */
+export interface SentReport {
+  share_id: string;
+  /** this computer's copy of the project */
+  space_id: string;
+  project: string;
+  /** the owner's own words */
+  owner_name: string;
+  version: number;
+  title: string;
+  parts: number;
+  received: string;
+}
+
+/** GET /people/reports: every version this computer was sent, over all projects, newest first. */
+export interface SentReports {
+  items: SentReport[];
+}
+
+/**
+ * GET /people/projects/{share_id}/reports/{version}. A report comes as its layout, and its figures are
+ * worked out here, now, from this copy's records: `view.values`. An older version shows
+ * today's figures too.
+ */
+export interface SentReportView {
+  report: SentReport;
+  view: ReportView;
+}
+
 export interface PinsBody {
   pinned: string[];
 }
@@ -11673,6 +11724,8 @@ export const ROUTES = {
   people_share: "/people/projects/{space_id}/share",
   people_requests: "/people/projects/{share_id}/requests",
   people_reports: "/people/projects/{share_id}/reports",
+  people_received: "/people/reports",
+  people_report: "/people/projects/{share_id}/reports/{version}",
   people_invites: "/people/invites",
   people_invite: "/people/invites/{invite_id}",
   people_offers: "/people/offers",
@@ -11766,6 +11819,7 @@ export const ROUTES = {
   engine_candidate_probe: "/engines/{id}/probe",
   engine_models: "/engines/{id}/models",
   spend: "/spend",
+  spend_projects: "/spend/projects",
   // connected apps (ADR 0068)
   links: "/links",
   link: "/links/{id}",

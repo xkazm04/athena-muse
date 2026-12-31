@@ -22,6 +22,7 @@ import { askIn, type Said, useSaid } from "./ask";
 import { giveBack, putRoad, putUnder, readAnew, useFixing } from "./fix";
 import { flyFrom, type Places, placesIn } from "./fly";
 import { cleanSteps, firstAsks, type Item, type Last, lastTalk, nowAt } from "./model";
+import { Spending } from "./Spending";
 import { askWord, groupWord, lifeWord, openWord, standWord, whenWord } from "./words";
 
 /** So much of what happened, and of what comes. */
@@ -159,6 +160,7 @@ export function Talk({ item, from, view, now, mirror, onLine, onBack, onStep }: 
           <div className="lm-portfolio-talk__beside">
             <Waits item={item} lines={lines} />
             <Moments item={item} view={view} now={now} />
+            <Spending id={item.id} />
           </div>
         </div>
         <Asks item={item} said={said} />

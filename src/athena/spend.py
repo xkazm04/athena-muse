@@ -77,6 +77,7 @@ from athena.contracts import (
     GlobalSpend,
     LedgerRow,
     Phrase,
+    ProjectsSpend,
     SpendCaps,
     SpendView,
     Surface,
@@ -87,7 +88,7 @@ from athena.engine.cli import reporting
 from athena.engine.manifest import MANIFESTS
 from athena.engine.prices import estimate
 from athena.errors import ApiError
-from athena.ledger import Ledger
+from athena.ledger import Ledger, money_columns
 from athena.store import ERASED_SPACE
 
 if TYPE_CHECKING:
@@ -344,6 +345,15 @@ class Hold:
         self.error = reason
 
 
+def _caps_of(row: sqlite3.Row) -> SpendCaps:
+    """The limits in a project's row; one that is not set is left out."""
+    out: SpendCaps = {}
+    for wire, column in _CAPS.items():
+        if row[column] is not None:
+            out[wire] = float(row[column])  # type: ignore[literal-required]
+    return out
+
+
 class Spend:
     """The project caps, what is spent against them, and the holds of the calls running now. Every
     figure is read from the store: a new `Spend` on the same file reports the same."""
@@ -370,13 +380,7 @@ class Spend:
         rows = self._store.query(
             "SELECT spend_month_usd, spend_turn_usd FROM spaces WHERE id = ?", (space_id,)
         )
-        if not rows:
-            return {}
-        out: SpendCaps = {}
-        for wire, column in _CAPS.items():
-            if rows[0][column] is not None:
-                out[wire] = float(rows[0][column])  # type: ignore[literal-required]
-        return out
+        return _caps_of(rows[0]) if rows else {}
 
     def set_caps(self, space_id: str, body: dict[str, Any]) -> SpendView:
         """Sets the caps the body names (a number of US dollars, or null to clear), all or none."""
@@ -526,6 +530,35 @@ class Spend:
             "held_usd": round(held, 6),
             "cost_estimated": True,
             "caps": self.caps(space_id),
+        }
+
+    def projects_view(self, now: datetime | None = None) -> ProjectsSpend:
+        """GET /spend/projects: every project's month in one read, each through the ledger's
+        `(space_id, ts)` index."""
+        month = month_of(now or clock.now())
+        rows = self._store.query(
+            f"SELECT s.sid AS space_id, s.spend_month_usd, s.spend_turn_usd, {money_columns()},"
+            " (SELECT COALESCE(SUM(usd), 0) FROM spend_holds AS h WHERE h.space_id = s.sid) AS held"
+            # its columns by name: a project has an engine of its own beside the ledger's
+            " FROM (SELECT id AS sid, spend_month_usd, spend_turn_usd FROM spaces WHERE id != '') AS s"
+            " LEFT JOIN ledger AS l ON l.space_id = s.sid AND l.ts >= ? AND l.ts < ?"
+            " GROUP BY s.sid ORDER BY s.sid",
+            month_range(month),
+        )
+        return {
+            "month": month,
+            "cost_estimated": True,
+            "items": [
+                {
+                    "space_id": str(r["space_id"]),
+                    "spent_usd": round(float(r["cost_usd"]), 6),
+                    "held_usd": round(float(r["held"]), 6),
+                    "caps": _caps_of(r),
+                    "plan_calls": int(r["plan_calls"]),
+                    "plan_usd": round(float(r["plan_usd"]), 6),
+                }
+                for r in rows
+            ],
         }
 
     # --- before and after a call --------------------------------------------------------------------

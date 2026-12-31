@@ -6,7 +6,7 @@
 
 import { motionStilled } from "../../../ui/look";
 import { FIELD, type FigureName, figureOf } from "./figures";
-import { BEYOND, type Box, type Cam, deep, type Ground, type Look, mix, through, WHOLE, zoomOf } from "./sky";
+import { BEYOND, type Box, type Cam, deep, type Ground, type Look, mix, type Money, through, WHOLE, zoomOf } from "./sky";
 
 export interface PaintStar {
   id: string;
@@ -338,6 +338,8 @@ export class Painter {
   private readonly far = new Tied(1);
   private readonly talk = new Tied(0);
   private readonly lead = new Tied(0);
+  /** The rings show what each project cost, and not its road. */
+  private readonly costs = new Light(0);
   private talked: string | null = null;
   private near: string | null = null;
   private readonly lean = [new Light(0), new Light(0)] as const;
@@ -490,6 +492,13 @@ export class Painter {
     if (moves) this.ask();
   }
 
+  /** The rings turn into what each project cost this month, or back into the roads. */
+  spending(on: boolean): void {
+    if (this.costs.to === (on ? 1 : 0)) return;
+    this.costs.to = on ? 1 : 0;
+    this.ask();
+  }
+
   /** What is looked for is lit, and the rest steps back; null: nothing is. */
   find(lit: ReadonlySet<string> | null): void {
     let moves = false;
@@ -594,6 +603,7 @@ export class Painter {
         else s.greeted = 0;
       }
     }
+    if (this.costs.step(light)) moves = true;
     if (this.dusty.step(still ? 1 : 1 - Math.exp(-dt / DUST_MS))) moves = true;
     const leans = 1 - Math.exp(-dt / LEAN_MS);
     for (const l of this.lean) if (l.step(leans, 0.012)) moves = true;
@@ -816,12 +826,42 @@ export class Painter {
         c.restore();
       }
     }
-    if (ring >= 4) this.road(c, inks, x, y, ring, look, alpha * (tone === "you" ? 1 : 0.5 + 0.5 * shines), at);
+    const costs = this.costs.v;
+    if (ring >= 4 && costs < 1) this.road(c, inks, x, y, ring, look, alpha * (1 - costs) * (tone === "you" ? 1 : 0.5 + 0.5 * shines), at);
+    if (ring >= 4 && look.money) this.spent(c, inks, x, y, ring, look.money, alpha, costs, at);
     c.globalAlpha = alpha * (tone === "over" ? 0.85 : Math.min(1, shines + 0.3 * at));
     c.fillStyle = tone === "you" ? inks.you : tone === "over" ? inks.cool : inks.hot;
     c.beginPath();
     c.arc(x, y, look.core * size, 0, TAU);
     c.fill();
+  }
+
+  /** What a project cost this month, round its star: as far round as its limit is gone, and dotted where there is none.
+   *  Among the roads only one that is near its limit is marked, by a thin amber line outside its road. */
+  private spent(c: CanvasRenderingContext2D, inks: Inks, x: number, y: number, r: number, { share, near }: Money, alpha: number, costs: number, at: number): void {
+    const from = -Math.PI / 2;
+    const arc = (radius: number, to: number, a: number, wide: number) => {
+      c.globalAlpha = alpha * a;
+      c.lineWidth = wide;
+      c.beginPath();
+      c.arc(x, y, radius, from, from + TAU * to);
+      c.stroke();
+    };
+    if (near && costs < 1) {
+      c.strokeStyle = inks.you;
+      arc(r + 3.5, share!, 0.9 * (1 - costs), 1.2);
+    }
+    if (costs <= 0) return;
+    c.strokeStyle = inks.cool;
+    if (share === null) {
+      c.setLineDash([1.5, 3.6]);
+      arc(r, 1, 0.7 * costs, 1.4);
+      c.setLineDash([]);
+      return;
+    }
+    arc(r, 1, (0.3 + 0.2 * at) * costs, 1);
+    c.strokeStyle = near ? inks.you : inks.hot;
+    if (share > 0) arc(r, share, costs, 2.8);
   }
 
   /** The road of a project, round its star: from the top and round with the clock. What is walked is drawn bright, and

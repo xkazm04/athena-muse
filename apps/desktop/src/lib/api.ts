@@ -214,6 +214,7 @@ import {
   type SpaceEngineBody,
   type SpacePhase,
   type SpaceRules,
+  type ProjectsSpend,
   type SpendCapsBody,
   type SpendView,
   type TwinRuleBody,
@@ -1132,6 +1133,8 @@ export const probeCandidate = (engine: EngineId, body: CandidateProbeBody = {}, 
 export const engineModels = (engine: EngineId) => request<EngineModels>("GET", path(ROUTES.engine_models, { id: engine }));
 
 // One monthly cap over every project (ADR 0083); engines on a plan or on this computer are never metered.
+/** Every project's month and limits in one read, for the page of all projects. */
+export const projectsSpend = () => request<ProjectsSpend>("GET", ROUTES.spend_projects);
 export const globalSpend = () => request<GlobalSpend>("GET", ROUTES.spend);
 export const setGlobalSpend = (monthUsd: number | null) =>
   request<GlobalSpend>("POST", ROUTES.spend, { month_usd: monthUsd } satisfies GlobalSpendBody);

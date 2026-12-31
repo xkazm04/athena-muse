@@ -219,6 +219,8 @@ ROUTES = {
     "people_share": "/people/projects/{space_id}/share",
     "people_requests": "/people/projects/{share_id}/requests",
     "people_reports": "/people/projects/{share_id}/reports",
+    "people_received": "/people/reports",
+    "people_report": "/people/projects/{share_id}/reports/{version}",
     "people_invites": "/people/invites",
     "people_invite": "/people/invites/{invite_id}",
     "people_offers": "/people/offers",
@@ -312,6 +314,7 @@ ROUTES = {
     "engine_candidate_probe": "/engines/{id}/probe",
     "engine_models": "/engines/{id}/models",
     "spend": "/spend",
+    "spend_projects": "/spend/projects",
     # connected apps (ADR 0068)
     "links": "/links",
     "link": "/links/{id}",

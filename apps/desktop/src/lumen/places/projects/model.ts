@@ -14,6 +14,8 @@ export interface Item {
   name: string;
   /** What stands in brackets at the end of its name, which is shown smaller: "(simulated)". */
   mark: string;
+  /** What it cost, beside the name, while the sky shows that (money.ts). */
+  costs?: string;
   life: Life;
   /** So much waits on the person there, and so much was found that nobody has looked at. */
   waits: number;

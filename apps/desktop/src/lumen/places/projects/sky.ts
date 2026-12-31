@@ -146,7 +146,7 @@ const WIDTH = 1.12;
  *  most, and of its width. */
 const SAID = { px: 64, of: 0.088, wide: 0.47, most: 700 };
 /** What can be done to all of them stands in the upper corner the page ends at, about so large. */
-const TOOLS = { w: 430, h: 44 };
+const TOOLS = { w: 430, h: 78 };
 
 export const edgeOf = (w: number) => Math.max(26, w * 0.05);
 export const lineOf = (h: number) => Math.round(h * LINE) + 0.5;
@@ -486,9 +486,10 @@ export interface Fit {
   h: number;
   rows: 1 | 2;
 }
-export function fitsOf(item: Pick<Item, "name" | "mark">, wide: Wide = COUNTED): Fit[] {
+export function fitsOf(item: Pick<Item, "name" | "mark" | "costs">, wide: Wide = COUNTED): Fit[] {
+  const small = [item.mark, item.costs].filter(Boolean).join(" ");
   const [by, rows] = [inLetters(1), wide.rows];
-  const [name, mark, row, most] = [wide.name(item.name), item.mark ? wide.mark(item.mark) : 0, rows.name, NAME_PX * by];
+  const [name, mark, row, most] = [wide.name(item.name), small ? wide.mark(small) : 0, rows.name, NAME_PX * by];
   const one: Fit = { w: Math.min(most + mark, name + (mark ? mark + 6 : 0)), h: row, rows: 1 };
   // in two rows what stands in brackets goes under the name; a long name without any is broken in its middle
   if (mark) return [one, { w: Math.min(most, Math.max(name, mark)), h: row + rows.mark, rows: 2 }];
@@ -729,6 +730,13 @@ export interface Look {
   now: number;
   /** She works there at this moment. */
   going: boolean;
+  /** What it cost this month against its limit (money.ts); none where nothing was billed and there is no limit. */
+  money?: Money | null;
+}
+/** How much of its limit is gone, from 0 to 1; null without a limit. `near`: it asks to be looked at. */
+export interface Money {
+  share: number | null;
+  near: boolean;
 }
 export function lookOf(item: Pick<Item, "life" | "used" | "steps" | "done" | "now" | "going">, now: number): Look {
   const light = lightOf(item, now);

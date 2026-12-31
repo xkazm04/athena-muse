@@ -80,6 +80,7 @@ PAGES = {
         ("/people/projects", "items", 1),
         ("/people/invites", "items", 1),
         ("/people/offers", "items", 1),
+        ("/people/reports", "items", 4),
     ],
     "links": [("/links", "links", 2)],
     "a project": [

@@ -641,6 +641,26 @@ class SpendView(TypedDict):
     caps: SpendCaps
 
 
+class ProjectSpend(TypedDict):
+    """One project's money this month (est.), beside its limits. What its plan calls would have cost at list
+    prices stands apart: nobody was billed for it, and no limit counts it."""
+
+    space_id: str
+    spent_usd: float
+    held_usd: float
+    caps: SpendCaps
+    plan_calls: int
+    plan_usd: float
+
+
+class ProjectsSpend(TypedDict):
+    """GET /spend/projects: every project that is not the core, in one read, for the page of all projects."""
+
+    month: str  # YYYY-MM, UTC
+    cost_estimated: bool  # always true: every figure is an estimate
+    items: list[ProjectSpend]
+
+
 #: Where a rule of a project comes from (GET /spaces/{id}/rules): the phase, the action catalogue's
 #: signatures, the twin, an outside agent, the spending limits, local-only, core's memory.
 RuleSource = Literal["phase", "catalog", "twin", "agent", "spend", "local_only", "core_recall"]

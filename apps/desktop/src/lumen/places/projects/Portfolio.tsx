@@ -8,6 +8,7 @@ import { finder } from "../../../lib/find";
 import type { ReadingStep } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { typingIn } from "../../../ui/keys";
+import { useAppEvents } from "../../../ui";
 import { placesOf, thingsOf } from "../../home/model";
 import { useNow } from "../../home/now";
 import { followHome, useHome } from "../../home/store";
@@ -22,6 +23,7 @@ import { putUnder, takeBack, useFixing } from "./fix";
 import { flyFrom, placesIn, type Places } from "./fly";
 import { type Group, groupsOf, inOrder, type Item, itemOf, nextTo, type Sum, sumOf } from "./model";
 import { isWay, type Way } from "./marks";
+import { billedWord, loadSpending, moneySum, NEAR, onSpendEvent, shortWord, useSpending } from "./money";
 import { Talk } from "./Talk";
 import { roadWord, sumWord } from "./words";
 
@@ -89,6 +91,8 @@ export function Portfolio({ children, ground, back, lengths }: PortfolioProps) {
   const find = useRef<HTMLInputElement>(null);
   // she stands on the page, so the corner that reads Home's day is not there
   useEffect(() => followHome(), []);
+  useEffect(() => void loadSpending(), []);
+  useAppEvents(onSpendEvent);
   useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name"), t("portfolio.title")], title: t("portfolio.title") }), []));
 
   const all = useMemo(() => spaces.map((s) => itemOf(s, now, view)), [spaces, now, view]);
@@ -205,6 +209,12 @@ export function Portfolio({ children, ground, back, lengths }: PortfolioProps) {
                   </span>
                 ) : null}
                 <Begin />
+                <span className="lm-portfolio__more">
+                  <Costs />
+                  <button type="button" className="lm-portfolio__tool" onClick={() => useMain.getState().navigate({ view: "many" })}>
+                    {t("portfolio.folders")}
+                  </button>
+                </span>
               </div>
             </header>
             {children(board)}
@@ -248,6 +258,9 @@ function Say({ board, found, onClear }: { board: Board; found: number | null; on
   const first = useMemo(() => (view ? thingsOf(view, placesOf(spaces.filter((s) => !s.making), [])).find((x) => x.where) : undefined), [view, spaces]);
   const of = first && board.all.find((i) => i.id === first.space_id);
   const went = moved && board.all.find((i) => i.id === moved.id);
+  const { shown, by } = useSpending();
+  const costs = useMemo(() => (shown ? moneySum(board.all, by) : null), [shown, by, board.all]);
+  const near = costs?.closest;
   const tells = told && !(problem && !board.opened) && !went ? told : null;
   return (
     <div className="lm-portfolio__say">
@@ -258,7 +271,7 @@ function Say({ board, found, onClear }: { board: Board; found: number | null; on
         </p>
       ) : (
         <p className="lm-portfolio__sum" role="status">
-          {found === null ? sumWord(board.sum) : found ? t("portfolio.find.found", { n: found }) : t("portfolio.find.none")}
+          {found === null ? (costs ? billedWord(costs.billed) : sumWord(board.sum)) : found ? t("portfolio.find.found", { n: found }) : t("portfolio.find.none")}
         </p>
       )}
       {tells ? (
@@ -284,12 +297,31 @@ function Say({ board, found, onClear }: { board: Board; found: number | null; on
             {t("portfolio.find.clear")}
           </button>
         </p>
+      ) : costs && found === null ? (
+        near ? (
+          <button type="button" className="lm-portfolio__first" data-calm={near.share < NEAR ? "" : undefined} onClick={() => board.open(near.item.id, document.querySelector(`[data-project="${CSS.escape(near.item.id)}"]`))}>
+            <span>{t("portfolio.money.closest")}</span> <b dir="auto">{near.item.name}</b> <small>{shortWord(by.get(near.item.id))}</small>
+          </button>
+        ) : (
+          <p className="lm-portfolio__told">{t("portfolio.money.nolimits")}</p>
+        )
       ) : of && first && found === null ? (
         <button type="button" className="lm-portfolio__first" onClick={() => board.open(of.id, document.querySelector(`[data-project="${CSS.escape(of.id)}"]`))}>
           <span>{kindOf(first)}</span> <b dir="auto">{nameOf(first)}</b> <small>{of.name}</small>
         </button>
       ) : null}
     </div>
+  );
+}
+
+/** The rings round the stars show what each project cost this month, in place of its road. */
+function Costs() {
+  const { shown, read } = useSpending();
+  if (!read) return null;
+  return (
+    <button type="button" className="lm-portfolio__tool" aria-pressed={shown} onClick={() => useSpending.setState({ shown: !shown })}>
+      {t("portfolio.money.show")}
+    </button>
   );
 }
 
@@ -338,10 +370,15 @@ const DREAM: readonly ReadingStep[] = [{ text: "", state: "now" }, ...Array.from
 // ---------- a project, in small ----------
 
 /** Its name, and what stands in brackets behind it, smaller: that stays when the name is cut. */
-export function Name({ item, flies }: { item: Pick<Item, "name" | "mark">; flies?: boolean }) {
+export function Name({ item, flies }: { item: Pick<Item, "name" | "mark" | "costs">; flies?: boolean }) {
   return (
     <span className="lm-portfolio__name" data-flies={flies ? "name" : undefined}>
-      <span dir="auto">{item.name}</span> {item.mark ? <small dir="auto">{item.mark}</small> : null}
+      <span dir="auto">{item.name}</span>{" "}
+      {item.mark || item.costs ? (
+        <small dir="auto">
+          {item.mark} {item.costs ? <b data-costs="">{item.costs}</b> : null}
+        </small>
+      ) : null}
     </span>
   );
 }

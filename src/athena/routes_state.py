@@ -440,6 +440,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             return JSONResponse(view)
         return JSONResponse(daemon.spend.global_view())
 
+    def spend_projects(_: Request) -> Response:
+        """Every project's month and limits in one read, for the page of all projects."""
+        return JSONResponse(daemon.spend.projects_view())
+
     async def stream(request: Request) -> Response:
         # ADR 0084: a window that reconnects names the last event it had; EventSource sends the header
         # on its own retry, and a window that opens a new one passes it in the query.
@@ -501,5 +505,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}/receipts", space_receipts, methods=["GET"]),
         Route("/spaces/{id}/spend", space_spend, methods=["GET", "POST"]),
         Route(ROUTES["spend"], spend_everywhere, methods=["GET", "POST"]),
+        Route(ROUTES["spend_projects"], spend_projects, methods=["GET"]),
         Route("/events", stream, methods=["GET"]),
     ]

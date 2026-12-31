@@ -42,6 +42,27 @@ export const portfolio = {
   "portfolio.step.ahead": "ahead",
   "portfolio.open.one": "{name}. {how}",
 
+  // what they cost
+  "portfolio.folders": "A whole folder of projects",
+  "portfolio.money": "What it costs this month",
+  "portfolio.money.show": "What it costs",
+  "portfolio.money.sum": "{cost} est. was billed this month.",
+  "portfolio.money.sum.none": "Nothing was billed this month.",
+  "portfolio.money.closest": "Closest to its limit",
+  "portfolio.money.nolimits": "No project has a limit. You set one in the talk about it.",
+  "portfolio.money.of": "{spent} of {limit}",
+  "portfolio.money.said": "{spent} est. of {limit} this month.",
+  "portfolio.money.free": "{spent} est. this month, with no limit.",
+  "portfolio.money.none": "Nothing was billed here this month.",
+  "portfolio.money.atmost": "est. of {limit} at most",
+  "portfolio.money.nolimit": "no limit",
+  "portfolio.money.no": "none",
+  "portfolio.money.limit": "At most in a month",
+  "portfolio.money.turn": "At most in one turn",
+  "portfolio.money.stops": "At a limit I stop and say so.",
+  "portfolio.money.plan": "What ran on your plan would have cost {cost}. No limit counts it.",
+  "portfolio.money.plan.calls": { one: "{n} call ran on your plan. No limit counts it.", other: "{n} calls ran on your plan. No limit counts them." },
+
   // the talk about one
   "portfolio.back": "All projects",
   "portfolio.back.key": "Back to all projects (Esc)",
