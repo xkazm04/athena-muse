@@ -142,6 +142,24 @@ export async function dress(d, { theme, locale, palette, tier, letters }) {
   }
 }
 
+/** Presses with the mouse, as a hand does: what lies over an element takes the press from it, and that is said. */
+export async function tap(page, sel) {
+  const at = await page.eval(`(() => {
+    const el = document.querySelector(${JSON.stringify(sel)});
+    if (!el) return null;
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const b = el.getBoundingClientRect();
+    const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
+    const over = document.elementFromPoint(x, y);
+    const free = !!over && (el.contains(over) || over.contains(el) && getComputedStyle(el).pointerEvents === "none");
+    return { x, y, over: free ? "" : over ? over.tagName.toLowerCase() + [...over.classList].map((c) => "." + c).join("") : "nothing" };
+  })()`);
+  if (!at) return `nothing to press at ${sel}`;
+  if (at.over) return `${sel} cannot be pressed: ${at.over} is there instead`;
+  for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 });
+  return "";
+}
+
 async function look(browser, d, [name, hash], { css, size, theme, locale, out, press, named }) {
   const page = await Page.open(browser, { css, size });
   const said = [];
@@ -165,8 +183,8 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out, p
   await wait();
   await page.still().catch(() => said.push(["warning", "motion that should end was still running after 30 s"]));
   for (const sel of press ?? []) {
-    const there = await page.eval(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); el?.click(); return !!el; })()`);
-    if (!there) said.push(["error", `nothing to press at ${sel}`]);
+    const why = await tap(page, sel);
+    if (why) said.push(["error", why]);
     await sleep(400);
     await page.settle();
     await wait();
