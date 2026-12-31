@@ -23,14 +23,13 @@ import { createMeeting, type Meeting, type Start } from "../talk";
 import type { Live, Scene } from "../types";
 import { read } from "../understand";
 import { createView } from "../view";
-import { Corner } from "./Corner";
 import { daemon } from "./daemon";
-import { cutAhead } from "./engraved";
 import { Fore, Hint, PenField, Quiet } from "./Ground";
 import { Hanging } from "./Hanging";
 import { Labels } from "./Labels";
 import { useView } from "./part";
 import { createPage, dress } from "./place";
+import { Portrait } from "./Portrait";
 import { Foot, Top } from "./Strips";
 import { Words } from "./Words";
 import "./meeting.css";
@@ -144,9 +143,6 @@ export function MeetingPage() {
     };
   }, [start]);
 
-  // the small pictures of the wishes are ready before their cards come down
-  useEffect(() => cutAhead(), []);
-
   const meeting = made?.meeting ?? null;
   useEffect(() => {
     if (!meeting) return;
@@ -171,19 +167,15 @@ export function MeetingPage() {
   const ears = useView(view, (v) => v.ears.at);
   const byKeys = useView(view, (v) => v.keys);
   const blueprint = useView(view, (v) => v.blueprint);
+  const pictured = useView(view, (v) => v.picture !== null);
 
   /** The hand is on something of its own, not on the ground where the line is. */
   const apart = (e: PointerEvent) => (e.target as Element).closest("[data-apart]") !== null;
-  const { corner } = lay;
   const heights = {
     "--lm-mt-ly": `${lay.line}px`,
     "--lm-mt-z": lay.z,
     "--lm-mt-lift": `${lay.lift}px`,
     "--lm-mt-drop": `${lay.drop}px`,
-    "--lm-mt-cx": `${corner.x}px`,
-    "--lm-mt-cy": `${corner.top + corner.high}px`,
-    "--lm-mt-ch": `${corner.high}px`,
-    "--lm-mt-cw": `${corner.wide}px`,
   } as CSSProperties;
 
   return (
@@ -199,6 +191,7 @@ export function MeetingPage() {
       data-ears={ears}
       data-keys={byKeys ? "" : undefined}
       data-blueprint={blueprint ? "" : undefined}
+      data-pictured={pictured ? "" : undefined}
       data-calm={motionStilled() ? "" : undefined}
       style={heights}
       onPointerMove={(e) => meeting?.hands.move(e.clientX, e.clientY, apart(e), e.buttons > 0)}
@@ -211,8 +204,8 @@ export function MeetingPage() {
       <div ref={behind} className="lm-mt-behind" aria-hidden="true" />
       <Fore view={view} />
       <Labels view={view} meeting={meeting} host={labels} wires={wires} />
-      <Corner view={view} meeting={meeting} />
       <div ref={string} className="lm-mt-string" aria-hidden="true" />
+      <Portrait view={view} />
       <Words view={view} meeting={meeting} scene={made?.scene ?? null} root={root} />
       <Hanging view={view} meeting={meeting} scene={made?.scene ?? null} calm={motionStilled()} />
       <PenField view={view} meeting={meeting} />

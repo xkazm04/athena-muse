@@ -172,7 +172,6 @@ export function standFor(talks: boolean, w: number, h: number, ly = lineOf(h)): 
       near: Math.min((TALL * ry) / ly, 1.6),
       ringA: 0,
       ringR: 1,
-      rel: 0,
       cutA: line - 0.004,
       cutB: line - 0.075,
       // the ground of lines she has at Home is no night: here there is none

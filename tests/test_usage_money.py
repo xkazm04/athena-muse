@@ -20,7 +20,7 @@ from athena.server import create_app
 from athena.spend import METERED
 from athena.store import ERASED_SPACE
 from athena.usage import money as money_mod
-from athena.usage.money import PROVIDER_OF, Money, forecast
+from athena.usage.money import DRAWN, PROVIDER_OF, Money, forecast
 
 NOW = datetime(2026, 12, 21, 15, 30, tzinfo=UTC)
 ADMIN = "sk-ant-admin01-very-secret-0001"
@@ -105,7 +105,7 @@ def key(money: Money, daemon: Daemon, provider: UsageProvider, now: datetime = N
 
 
 def test_every_metered_engine_has_a_provider() -> None:
-    assert set(PROVIDER_OF) == METERED
+    assert set(PROVIDER_OF) | DRAWN == METERED and not set(PROVIDER_OF) & DRAWN
 
 
 def test_nothing_known_is_no_entry(daemon: Daemon, money: Money) -> None:

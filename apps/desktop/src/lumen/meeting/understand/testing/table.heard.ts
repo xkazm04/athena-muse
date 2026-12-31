@@ -105,7 +105,4 @@ export const NEARLY: Table = {
   manner: `
     show 21 0.7: kind and shot
   `,
-  wish: `
-    wish Our weeding: plan our weeding
-  `,
 };

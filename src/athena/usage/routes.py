@@ -96,6 +96,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def account_sign_in(request: Request) -> Response:
         return await answer(lambda: usage.accounts.sign_in(request.path_params["id"]))
 
+    async def engine_sign_in(request: Request) -> Response:
+        return await answer(lambda: usage.accounts.sign_in_to(request.path_params["id"]))
+
     async def admin_key(request: Request) -> Response:
         provider = request.path_params["provider"]
         if request.method == "POST":
@@ -116,5 +119,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["usage_account"], account, methods=["DELETE"]),
         Route(ROUTES["usage_account_use"], account_use, methods=["POST"]),
         Route(ROUTES["usage_account_sign_in"], account_sign_in, methods=["POST"]),
+        Route(ROUTES["engine_sign_in"], engine_sign_in, methods=["POST"]),
         Route(ROUTES["usage_admin_key"], admin_key, methods=["POST", "DELETE"]),
     ]

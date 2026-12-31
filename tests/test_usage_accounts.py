@@ -18,7 +18,7 @@ from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.contracts import USAGE_ACCOUNTS_MAX, UsageAccount, UsageAccountState
-from athena.engine import EngineError
+from athena.engine import EngineError, sign_in
 from athena.engine.cli import CliCall, CliResult
 from athena.errors import ApiError
 from athena.usage.accounts import DEFAULT_ID, Accounts, by_hand, read_status, source_of
@@ -264,6 +264,25 @@ def test_the_sign_in_is_claude_codes_own(accounts: Accounts, claude: Claude, tmp
     assert accounts.sign_in(DEFAULT_ID) == {"started": False, "command": "claude auth login"}
     assert "CLAUDE_CONFIG_DIR" not in claude.opened[-1][0].env
     assert not any("signing_in" in r for r in accounts.rows())  # no window opened, so nothing is waited for
+
+
+def test_a_makers_card_opens_the_programs_own_sign_in(
+    daemon: Daemon, accounts: Accounts, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert accounts.sign_in_to("claude_code")["command"] == "claude auth login"
+    assert accounts.sign_in_to("codex") == {"started": True, "command": "codex login"}
+    call, closed = claude.opened[-1]
+    assert call.argv == ["codex", "login"] and "ATHENA_TOKEN" not in call.env
+    monkeypatch.setattr(
+        "athena.engine.sign_in.RUNNER", lambda _: CliResult(["Logged in using ChatGPT"], "", 0)
+    )
+    accounts.take_news()
+    closed()
+    assert sign_in.status("codex", "codex").state == "signed_in"  # kept as the window closed
+    with pytest.raises(ApiError):
+        accounts.sign_in_to("muse_code")
+    daemon.settings.set_local_only(True)
+    assert not accounts.sign_in_to("codex")["started"]
 
 
 def test_a_sign_in_given_up_is_told_and_changes_nothing_about_the_one_in_use(

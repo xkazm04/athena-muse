@@ -9,7 +9,7 @@ import { dayLine } from "./first";
 import { hello } from "./opening";
 import { sentenceAt, wordsOf } from "./speak";
 
-const known: Partial<Kept> = { name: "Alex", wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" }, awake: true, did: ["engine", "voice"], at: "light" };
+const known: Partial<Kept> = { name: "Alex", awake: true, did: ["engine", "voice"], at: "light" };
 const lit = (room: Room) => room.view.caption!.lit;
 
 describe("her words", () => {
@@ -97,20 +97,20 @@ describe("her words", () => {
 });
 
 describe("somebody speaks over her", () => {
-  const ears: How = { ears: "here", kept: { ...known, wish: null, awake: false, did: [], at: "wish" } };
+  const ears: How = { ears: "here", kept: { ...known, awake: false, did: [], at: "name" } };
 
   /** She is in the middle of a sentence that is no question. */
   async function telling(): Promise<Room> {
     const room = await begun(ears);
     room.meeting.hands.dot();
-    await room.asked("wish");
-    await room.press("japan");
-    await room.until(() => room.said.at(-1) === "in.mind" && lit(room) > 2, "a longer sentence");
+    await room.asked("name");
+    await room.type("later");
+    await room.until(() => room.said.at(-1) === "in.mind.l" && lit(room) > 2, "a longer sentence");
     return room;
   }
   const over = (room: Room, part: number) => {
     room.live.emit("start");
-    room.live.emit("interrupted", { id: "in.mind", heard: "", rest: "", part, more: part < 1, ms: 200 });
+    room.live.emit("interrupted", { id: "in.mind.l", heard: "", rest: "", part, more: part < 1, ms: 200 });
     room.sound.cut();
   };
 
@@ -118,7 +118,7 @@ describe("somebody speaks over her", () => {
     const room = await telling();
     over(room, 0.2);
     await room.say("hm, wait");
-    await room.until(() => room.said.filter((x) => x === "in.mind").length === 2, "the same once more");
+    await room.until(() => room.said.filter((x) => x === "in.mind.l").length === 2, "the same once more");
   });
 
   it("and goes on when most of it was heard", async () => {
@@ -126,7 +126,7 @@ describe("somebody speaks over her", () => {
     over(room, 0.8);
     room.live.emit("lost", false);
     await room.asked("engine", "claude");
-    expect(room.said.filter((x) => x === "in.mind")).toHaveLength(1);
+    expect(room.said.filter((x) => x === "in.mind.l")).toHaveLength(1);
   });
 
   it("and does not go back to it when it was long enough for them", async () => {
@@ -134,7 +134,7 @@ describe("somebody speaks over her", () => {
     over(room, 0.2);
     await room.say("I know, next");
     await room.asked("engine", "claude");
-    expect(room.said.filter((x) => x === "in.mind")).toHaveLength(1);
+    expect(room.said.filter((x) => x === "in.mind.l")).toHaveLength(1);
   });
 
   it("and says the rest when they tell her to go on", async () => {
@@ -142,7 +142,7 @@ describe("somebody speaks over her", () => {
     over(room, 0.2);
     await room.say("Go on.");
     await room.asked("engine", "claude");
-    expect(room.said.filter((x) => x === "in.mind")).toHaveLength(2);
+    expect(room.said.filter((x) => x === "in.mind.l")).toHaveLength(2);
   });
 
   describe("while a question is open", () => {

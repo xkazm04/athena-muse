@@ -1,19 +1,14 @@
-// While she waits for what only the person can do: a program, a sign-in, a key of their own. She has no mind yet that
-// could help, so whoever is stuck there must be understood here. And what is said then speaks of the one she waits
-// for: "it's already on this computer" and "it's a Claude key" choose no other engine.
+// While she waits for what only the person can do: a program, or a sign-in. She has no mind yet that could help, so
+// whoever is stuck there must be understood here. And what is said then speaks of the one she waits for: "it's
+// already on this computer" chooses no other engine.
 
 import { awaited, choicesNamed, waysOf, wordsNamed } from "./named";
 import type { Sentence } from "./sentence";
 import { isContent, REFUSES } from "./small";
 import type { Asked, Meaning } from "./types";
 
-/** What she waits for: a program with its sign-in, or a key. Null at every other question. */
-export function waitsFor(asked: Asked): "program" | "key" | null {
-  const one = awaited(asked);
-  // "whose key is it?" comes before the key itself
-  if (one === "key" || (asked.step === "engine" && asked.choices.some((c) => c.id === "anthropic"))) return "key";
-  return one ? "program" : null;
-}
+/** She waits for a program, or for the sign-in to one. */
+export const waitsFor = (asked: Asked): boolean => awaited(asked) !== null;
 
 /** It does not work, or they do not know how it is done. */
 const STUCK =
@@ -29,28 +24,22 @@ const ANOTHER = / (?:(?:another|other|different|wrong) (?:engines?|ones?|minds?|
 /** "It's already on this computer": the program, and not a model that runs there. */
 const COMPUTER = "(?:on|in) (?:this|my)(?: own)? (?:computer|machine|laptop|mac|pc)";
 const IS_HERE = new RegExp(` (?<!(?:run|use|take|try|start|put|keep) )(?:it|it's|that's|that)(?: \\S+){0,2} ${COMPUTER} |^ ${COMPUTER} $`);
-/** "The key is from Claude", "my key is on this computer". */
-const OF_THE_KEY = / keys? | (?:it's|it is) from | from (?:claude|anthropic|chatgpt|openai) /;
-const NO_KEY = / (?:without|no|not|forget|instead of|rather than|don't|than) (?:\S+ ){0,2}?keys? /;
 
 /** What is said about the one she waits for, or null when it is about something else. */
 export function waited(s: Sentence, asked: Asked): Meaning | null {
-  const what = waitsFor(asked);
-  if (!what) return null;
-  if (STUCK.test(s.t)) return { kind: "ask", about: what === "key" ? "key" : "how" };
+  const one = awaited(asked);
+  if (!one) return null;
+  if (STUCK.test(s.t)) return { kind: "ask", about: "how" };
   if (s.asks) return null;
   if (ANOTHER.test(s.t)) return { kind: "back" };
-  const one = awaited(asked);
-  if (!one) return HAS_NONE.test(s.t) ? { kind: "back" } : null;
   const names = wordsNamed(s, waysOf("engine", asked.all?.engine ?? []));
   const its = names.find((n) => n.ids.includes(one));
   const t = its ? ` ${[...s.words.slice(0, its.from), "it", ...s.words.slice(its.to)].join(" ")} ` : s.t;
   const refuses = s.words.some((w) => REFUSES.has(w));
   const here = IS_HERE.test(s.t) || IS_HERE.test(t);
-  if (here && !refuses) return what === "key" ? { kind: "repeat" } : { kind: "pick", id: "there", sure: 0.9 };
+  if (here && !refuses) return { kind: "pick", id: "there", sure: 0.9 };
   if (AT_IT.test(t)) return { kind: "wait" };
   if (HAS_NONE.test(t) || NOT_THIS.test(t)) return { kind: "no" };
-  if (what === "key" && OF_THE_KEY.test(s.t)) return NO_KEY.test(s.t) ? null : { kind: "repeat" };
   const there = choicesNamed(s, asked).filter((n) => n.ids.includes("there"));
   if (names.length > 1 || (!its && !there.length && !here)) return null;
   if (s.words.some((w, i) => isContent(w) && ![...names, ...there].some((n) => i >= n.from && i < n.to))) return null;

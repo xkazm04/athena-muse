@@ -30,6 +30,7 @@ const MARKS: Record<UsageWay["engine"], BrandId | GlyphId> = {
   athena_trial: "theta",
   muse_code: "meta",
   muse: "meta",
+  leonardo: "brush", // never a way to think, so never here
   local: "chip",
 };
 

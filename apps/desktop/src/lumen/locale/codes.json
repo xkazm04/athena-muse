@@ -3429,6 +3429,12 @@
       "provider"
     ]
   },
+  "keys.shown.drawing": {
+    "en": "Opened the field for a key of {provider} to draw with",
+    "slots": [
+      "provider"
+    ]
+  },
   "keys.spaces": {
     "en": "A key has no spaces in it. Look at what you pasted.",
     "slots": []
@@ -4780,6 +4786,85 @@
   },
   "pictures.generate.stopped": {
     "en": "You stopped it, so this picture was not drawn.",
+    "slots": []
+  },
+  "pictures.leonardo.broke": {
+    "en": "The connection to Leonardo broke before the picture came. It may have been paid for all the same; then it lies in your library there.",
+    "slots": []
+  },
+  "pictures.leonardo.busy": {
+    "en": "Leonardo is too busy to draw now. Try again in a minute.",
+    "slots": []
+  },
+  "pictures.leonardo.elsewhere": {
+    "en": "Leonardo named a place for the picture that Athena does not know, so she did not fetch it.",
+    "slots": []
+  },
+  "pictures.leonardo.failed": {
+    "en": "Leonardo could not draw this one. It says that such a try is paid back.",
+    "slots": []
+  },
+  "pictures.leonardo.key_refused": {
+    "en": "Leonardo did not accept your key. Put in another one with /key-add.",
+    "slots": []
+  },
+  "pictures.leonardo.limit": {
+    "en": "Pictures on your Leonardo key have cost {spent_usd} this month, and you allow {limit_usd}. Nothing was drawn. The limit is in Settings.",
+    "slots": [
+      "limit_usd",
+      "spent_usd"
+    ]
+  },
+  "pictures.leonardo.local_only": {
+    "en": "Local-only is on in Settings, and Leonardo draws away from this computer.",
+    "slots": []
+  },
+  "pictures.leonardo.locked": {
+    "en": "Your Leonardo key could not be read ({why}).",
+    "slots": [
+      "why"
+    ]
+  },
+  "pictures.leonardo.never": {
+    "en": "Pictures on your Leonardo key may cost nothing this month, so none is drawn. The limit is in Settings.",
+    "slots": []
+  },
+  "pictures.leonardo.no_change": {
+    "en": "Athena can have Leonardo draw a new picture, but not change one. Choose ChatGPT or OpenAI in Settings for that.",
+    "slots": []
+  },
+  "pictures.leonardo.no_credit": {
+    "en": "There is not enough left on the Leonardo account behind your key.",
+    "slots": []
+  },
+  "pictures.leonardo.no_key": {
+    "en": "Pictures would be drawn on your Leonardo key, but there is none here. Add one with /key-add, or choose in Settings who draws.",
+    "slots": []
+  },
+  "pictures.leonardo.not_allowed": {
+    "en": "Leonardo does not let this key draw.",
+    "slots": []
+  },
+  "pictures.leonardo.not_taken": {
+    "en": "Leonardo did not take what it was asked ({kind}).",
+    "slots": [
+      "kind"
+    ]
+  },
+  "pictures.leonardo.nothing": {
+    "en": "Leonardo answered without a picture.",
+    "slots": []
+  },
+  "pictures.leonardo.slow": {
+    "en": "Leonardo took too long, so Athena stopped waiting. When it is done, the picture lies in your library there.",
+    "slots": []
+  },
+  "pictures.leonardo.turned_down": {
+    "en": "Leonardo would not draw this. Say it in other words and try again.",
+    "slots": []
+  },
+  "pictures.leonardo.unreachable": {
+    "en": "Leonardo could not be reached. Look at your internet connection.",
     "slots": []
   },
   "pictures.nowhere": {

@@ -40,6 +40,7 @@ EngineId = Literal[
     "openai_api",
     "codex",
     "athena_trial",
+    "leonardo",  # draws pictures and answers nothing (ADR 0229): on the ledger, never offered to think
     "local",
     "scripted",
 ]

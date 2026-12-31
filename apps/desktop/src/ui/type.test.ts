@@ -51,7 +51,6 @@ function raw(value: string): boolean {
 /** Code that paints letters itself, at sizes it works out: what each one is. */
 const PAINTED: Readonly<Record<string, string>> = {
   "lumen/lab/text.ts": "measured at 100 px and used as a ratio",
-  "lumen/meeting/stage/relief-word.ts": "measured at 100 px, then fitted to the stage",
 };
 /** Documents the daemon serves whose sizes are their own, and why. */
 const OWN: readonly [string, string][] = [

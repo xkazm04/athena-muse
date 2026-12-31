@@ -175,10 +175,9 @@ describe("the setup", () => {
     await open("#setup/ready", chosen("claude_code"));
     expect(within(card()).getByText("Revisit later")).toBeTruthy();
     expect(card().textContent).toMatch(/Engine: /);
-    expect((within(card()).getByRole("button", { name: "Start your first project" }) as HTMLButtonElement).disabled).toBe(false);
-    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Start your first project" })));
-    expect(window.location.hash).toBe("#start");
-    expect(useMain.getState().route).toEqual({ view: "buildup", id: null });
+    expect((within(card()).getByRole("button", { name: "Go to Home" }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Go to Home" })));
+    expect(useMain.getState().route.view).toBe("home");
   });
 });
 
@@ -216,12 +215,12 @@ describe("the setup shows what is in force", () => {
     expect(row("tone").textContent).toContain("Reading…");
   });
 
-  it("counts an engine chosen in Settings: the phase is done and Ready can start", async () => {
+  it("counts an engine chosen in Settings: the phase is done and nothing is locked", async () => {
     setWalk((w) => void (w.seen = true));
     await open("#setup/ready", chosen("codex"));
     expect(row("engine").hasAttribute("data-done")).toBe(true);
     expect(row("engine").textContent).toContain("ChatGPT plan");
-    expect((within(card()).getByRole("button", { name: "Start your first project" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((within(card()).getByRole("button", { name: "Go to Home" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("opened again starts from what is in force, and confirming changes nothing", async () => {

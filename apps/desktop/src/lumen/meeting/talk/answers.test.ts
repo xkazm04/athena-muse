@@ -12,7 +12,7 @@ import { lineKey } from "./speak";
 const her = (over: { awake?: boolean; ears?: boolean; engine?: string } = {}) =>
   ({ kept: { awake: over.awake ?? false }, ears: { on: over.ears ?? false }, her: { picks: { engine: over.engine } } }) as unknown as Meet;
 const at = (step: Question["step"], more: Partial<Question> = {}): Question => ({ step, deck: null, choices: [], ...more });
-const PAPER = at("sign", { kind: "sign", line: "s.q", why: "y.s" });
+const PAPER = at("sign", { kind: "sign", line: "s.q.l", why: "y.s" });
 
 describe("an answer she has ready", () => {
   it("is there for everything that is asked at the paper, before she has a mind", () => {
@@ -40,13 +40,13 @@ describe("an answer she has ready", () => {
     expect(said("without", at("light"), { awake: true })).toBe("a.long.on");
     // what goes out
     expect(said("sent", PAPER)).toBe("a.sent");
-    expect(said("sent", at("wish"))).toBe("a.safe");
+    expect(said("sent", at("engine"))).toBe("a.safe");
     // what happens then: the paper's own question says it
-    expect(said("then", PAPER)).toBe("s.q");
+    expect(said("then", PAPER)).toBe("s.q.l");
     expect(said("then", at("engine"))).toBe("a.what");
     // signing is the paper's, and "every time" is about it alone
     expect(said("sign", PAPER)).toBe("s.how");
-    expect(said("sign", at("wish"))).toBe("a.trust");
+    expect(said("sign", at("engine"))).toBe("a.trust");
     expect(said("once", PAPER)).toBe("a.once");
     expect(said("once", at("pace"))).toBeNull();
     // what went wrong with the first message is asked at the same step, and nothing lies there to be signed
@@ -60,8 +60,8 @@ describe("an answer she has ready", () => {
   });
 
   it("says about the microphone what is true right now", () => {
-    expect(answerTo(her(), "listen", at("wish"))).toBe("a.listen");
-    expect(answerTo(her({ ears: true }), "listen", at("wish"))).toBe("a.listen.v");
+    expect(answerTo(her(), "listen", at("engine"))).toBe("a.listen");
+    expect(answerTo(her({ ears: true }), "listen", at("engine"))).toBe("a.listen.v");
     // here it is asked about tomorrow
     expect(answerTo(her({ ears: true }), "listen", at("hear"))).toBe("h.here.h");
   });
@@ -69,9 +69,9 @@ describe("an answer she has ready", () => {
 
 describe("somebody careful at the paper", () => {
   it("gets an answer to everything, and nothing they ask sends the message", async () => {
-    const room = await begun({ kept: { name: "Alex", wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" }, at: "engine" }, daemon: {} });
+    const room = await begun({ kept: { name: "Alex", at: "engine" }, daemon: {} });
     await room.asked("engine");
-    await room.press("claude");
+    await room.mind("claude");
     await room.asked("sign");
     const asks: [string, string][] = [
       ["Who gets to see this?", "a.safe"],

@@ -33,7 +33,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             listed: NeedList = {"needs": lifecycle.listed(daemon)}
             return JSONResponse(listed)
         body = body_of(_body, request)
-        need = lifecycle.start(daemon, body.get("text"), body.get("title"))
+        need = lifecycle.start(daemon, body.get("text"))
         made: NeedAnswer = {"need": need}
         return JSONResponse(made, status_code=201)
 

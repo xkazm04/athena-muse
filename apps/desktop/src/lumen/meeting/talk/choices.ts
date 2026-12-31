@@ -16,7 +16,7 @@ export type StepChoices = Partial<Record<StepId, readonly Choice[]>>;
 const invited = (): boolean => useMain.getState().settings?.engines?.some((o) => o.id === "athena_trial") ?? false;
 
 const words = (): StepChoices => ({
-  engine: ([...(["claude", "chatgpt", "key", "local"] as const), ...(invited() ? (["invite"] as const) : [])]).map((id) => ({ id, words: [t(`meet.engine.${id}`)] })),
+  engine: ([...(["claude", "chatgpt", "muse", "key", "local"] as const), ...(invited() ? (["invite"] as const) : [])]).map((id) => ({ id, words: [t(`meet.engine.${id}`)] })),
   voice: VOICES.map((v) => ({ id: v.id, words: [t(v.name)] })),
   light: (["night", "dusk", "day", "sun"] as const).map((id) => ({ id, words: [t(`meet.light.${id}`)] })),
   form: everyone().map((id) => ({ id, words: calledBy(id) })),

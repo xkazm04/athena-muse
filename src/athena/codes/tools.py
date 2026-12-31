@@ -70,4 +70,45 @@ CODES: dict[str, Entry] = {
         "The connection to OpenAI broke before the picture came. It may have been paid for all the same."
     ),
     "pictures.openai.nothing": "OpenAI answered without a picture.",
+    # on the person's Leonardo key (pictures/leonardo.py)
+    "pictures.leonardo.no_key": (
+        "Pictures would be drawn on your Leonardo key, but there is none here. Add one with /key-add, or "
+        "choose in Settings who draws."
+    ),
+    "pictures.leonardo.locked": "Your Leonardo key could not be read ({why}).",
+    "pictures.leonardo.local_only": (
+        "Local-only is on in Settings, and Leonardo draws away from this computer."
+    ),
+    "pictures.leonardo.never": (
+        "Pictures on your Leonardo key may cost nothing this month, so none is drawn. The limit is in "
+        "Settings."
+    ),
+    "pictures.leonardo.limit": (
+        "Pictures on your Leonardo key have cost {spent_usd} this month, and you allow {limit_usd}. Nothing "
+        "was drawn. The limit is in Settings."
+    ),
+    "pictures.leonardo.no_change": (
+        "Athena can have Leonardo draw a new picture, but not change one. Choose ChatGPT or OpenAI in "
+        "Settings for that."
+    ),
+    "pictures.leonardo.key_refused": "Leonardo did not accept your key. Put in another one with /key-add.",
+    "pictures.leonardo.not_allowed": "Leonardo does not let this key draw.",
+    "pictures.leonardo.no_credit": "There is not enough left on the Leonardo account behind your key.",
+    "pictures.leonardo.busy": "Leonardo is too busy to draw now. Try again in a minute.",
+    "pictures.leonardo.turned_down": "Leonardo would not draw this. Say it in other words and try again.",
+    "pictures.leonardo.not_taken": "Leonardo did not take what it was asked ({kind}).",
+    "pictures.leonardo.unreachable": "Leonardo could not be reached. Look at your internet connection.",
+    "pictures.leonardo.broke": (
+        "The connection to Leonardo broke before the picture came. It may have been paid for all the same; "
+        "then it lies in your library there."
+    ),
+    "pictures.leonardo.slow": (
+        "Leonardo took too long, so Athena stopped waiting. When it is done, the picture lies in your "
+        "library there."
+    ),
+    "pictures.leonardo.failed": ("Leonardo could not draw this one. It says that such a try is paid back."),
+    "pictures.leonardo.nothing": "Leonardo answered without a picture.",
+    "pictures.leonardo.elsewhere": (
+        "Leonardo named a place for the picture that Athena does not know, so she did not fetch it."
+    ),
 }

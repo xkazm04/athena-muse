@@ -5,7 +5,6 @@ import type { Box, Light, StageGoals } from "../types";
 import { EYES, OVAL, rowPitch, toWorld, type View } from "./camera";
 import { Card, type Gl, type Program, type Surface } from "./card";
 import { COLOURS, type Rgb } from "./colours";
-import type { Relief } from "./reliefs";
 import { FINISH, GROUND, LAY, SPILL } from "./shaders";
 import { clamp, ease } from "./springs";
 
@@ -53,10 +52,8 @@ export interface Picture {
 const TURN = 3.2;
 /** How bright a point must be before it spills: a drawing spills sooner than somebody made of light. */
 const SPILLS = { drawing: 0.22, being: 0.66 };
-/** Where the light on a picture comes from: x to the right, y up, z towards the person. */
-const LIGHTS = { above: [-0.55, 0.55, 0.72], before: [-0.5, -0.42, 0.72] } as const;
 
-type Tint = { [K in "ground" | "line" | "low" | "high" | "yoursLow" | "yoursHigh" | "oval" | "tip" | "cool"]: [number, number, number] } & {
+type Tint = { [K in "ground" | "line" | "high" | "oval" | "tip" | "cool"]: [number, number, number] } & {
   paper: 0 | 1;
   glow: number;
   field: number;
@@ -69,10 +66,7 @@ function tintOf(light: Light): Tint {
   return {
     ground: c(g.ground),
     line: c(g.line),
-    low: c(g.low),
     high: c(g.high),
-    yoursLow: c(g.yoursLow),
-    yoursHigh: c(g.yoursHigh),
     oval: c(g.oval),
     tip: c(g.tip),
     cool: c(being.cool),
@@ -91,9 +85,6 @@ export class Painter {
   private readonly lay: Program;
   private readonly spill: Program;
   private readonly finish: Program;
-  private readonly relief: WebGLTexture;
-  private aspect = 1.6;
-  private before = false;
   private goal: Tint;
   private scene: Surface | null = null;
   private her: Surface | null = null;
@@ -107,7 +98,6 @@ export class Painter {
     this.lay = this.card.program(LAY, "her on the ground");
     this.spill = this.card.program(SPILL, "the light that spills");
     this.finish = this.card.program(FINISH, "the last step");
-    this.relief = this.card.numbers();
     this.tint = tintOf(light);
     this.goal = tintOf(light);
   }
@@ -122,16 +112,6 @@ export class Painter {
     if (now) Object.assign(this.tint, tintOf(light));
   }
 
-  picture(r: Relief): void {
-    this.aspect = r.width / r.height;
-    this.before = r.before;
-    this.card.fill(this.relief, r.width, r.height, r.points);
-  }
-  /** How wide a picture is for its height. */
-  get reliefAspect(): number {
-    return this.aspect;
-  }
-
   /** Its colours have arrived. */
   get resting(): boolean {
     const { tint, goal } = this;
@@ -141,7 +121,7 @@ export class Painter {
   move(dt: number, somebody: boolean): void {
     const { tint, goal } = this;
     const near = ease(TURN, dt);
-    for (const k of ["ground", "line", "low", "high", "yoursLow", "yoursHigh", "oval", "tip", "cool"] as const) {
+    for (const k of ["ground", "line", "high", "oval", "tip", "cool"] as const) {
       for (const i of [0, 1, 2] as const) tint[k][i] += (goal[k][i] - tint[k][i]) * near;
     }
     for (const k of ["glow", "field", "corners"] as const) tint[k] += (goal[k] - tint[k]) * near;
@@ -169,12 +149,11 @@ export class Painter {
     const scene = this.surfaces(width, height);
     const unit = p.view.unit * p.ratio;
     const common = { res: [width, height], cam: [p.view.x, p.view.y], unit };
-    const picture = this.pictureAt(p);
     const oval = this.ovalAt(p);
     card.clean();
     card.onto(scene);
-    this.paintGround(p, common, oval, picture);
-    for (const l of p.layers) if (l.alpha > 0.002) this.paintLayer(p, l, scene, { ...common, picture });
+    this.paintGround(p, common, oval);
+    for (const l of p.layers) if (l.alpha > 0.002) this.paintLayer(p, l, scene, common);
     card.clean();
     const shines = this.tint.paper < 0.5;
     if (shines) this.paintSpill(scene);
@@ -184,11 +163,6 @@ export class Painter {
   private ovalAt({ s }: Picture): readonly [number, number, number, number] {
     return [s.hx, EYES, OVAL.rx * s.ringR, OVAL.ry * s.ringR];
   }
-  private pictureAt({ s, view }: Picture): readonly [number, number, number, number] {
-    const [x, y] = toWorld(view, s.rx * view.width, s.ry * view.height);
-    const half = (s.rh * view.height) / 2 / view.unit;
-    return [x, y, half * this.aspect, half];
-  }
   /** The window lies just inside the oval. */
   private windowAt(p: Picture): readonly [number, number, number, number] {
     const [x, y, rx, ry] = this.ovalAt(p);
@@ -196,7 +170,7 @@ export class Painter {
     return p.opened > 0 ? [x, y, rx - inside, (ry - inside) * Math.max(0.002, p.opened)] : [0, 0, 0, 0];
   }
 
-  private paintGround(p: Picture, common: Record<string, number | readonly number[]>, oval: readonly number[], picture: readonly number[]): void {
+  private paintGround(p: Picture, common: Record<string, number | readonly number[]>, oval: readonly number[]): void {
     const { s, view, ratio } = p;
     const { tint } = this;
     const [left, top] = toWorld(view, p.words.left, p.words.top);
@@ -214,13 +188,9 @@ export class Painter {
       paper: tint.paper,
       bg: tint.ground,
       line: tint.line,
-      low: tint.low,
       high: tint.high,
-      yoursLow: tint.yoursLow,
-      yoursHigh: tint.yoursHigh,
       ovalColour: tint.oval,
       tipColour: tint.tip,
-      thick: [COLOURS[tint.paper ? "day" : "night"].ground.thin, COLOURS[tint.paper ? "day" : "night"].ground.thick],
       fan: s.fan,
       eyes: EYES,
       field: s.field * tint.field * p.field,
@@ -232,13 +202,6 @@ export class Painter {
       ovalDone: s.prog,
       asMark: clamp((s.ringW - 3) / 4),
       crest: s.crest * p.oval,
-      relief: this.relief,
-      // on paper it is the shade that is drawn, so there the light always comes from above
-      from: this.before && tint.paper < 0.5 ? LIGHTS.before : LIGHTS.above,
-      picture,
-      rise: s.rel,
-      sun: s.sun,
-      made: s.made,
       words: [(left + right) / 2, (top + bottom) / 2, Math.abs(right - left) / 2, Math.abs(top - bottom) / 2],
       veil: s.veil,
       opened: p.opened,
@@ -271,7 +234,6 @@ export class Painter {
       gain: l.gain,
       alpha: l.alpha,
       window_: this.windowAt(p),
-      open: l.line === null ? 0 : clamp(s.rel),
       words: [w.left * ratio, scene.height - w.bottom * ratio, w.right * ratio, scene.height - w.top * ratio],
       veil: s.veil,
       ratio,

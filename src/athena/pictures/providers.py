@@ -1,6 +1,7 @@
-"""Who draws, by the setting `pictures_generator`: Codex on the person's ChatGPT plan, or OpenAI's image
-models on their own key (`openai.py`). Each draws one picture a call, on the ledger tagged `picture`, and
-knows what that costs: nothing on a plan, a sum held against the limits before anything is asked for on a key.
+"""Who draws, by the setting `pictures_generator`: Codex on the person's ChatGPT plan, OpenAI's image models
+on their own key (`openai.py`), or Leonardo on theirs (`leonardo.py`). Each draws one picture a call, on the
+ledger tagged `picture`, and knows what that costs: nothing on a plan, a sum held against the limits before
+anything is asked for on an OpenAI key, and on a Leonardo key nobody knows until the answer says it.
 
 `scripted` is no provider of the person's: a test or a scripted play installs it in `athena.pictures.DRAW`."""
 
@@ -15,14 +16,15 @@ from contextlib import AbstractContextManager, closing, nullcontext
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, cast
 
+from athena import clock
 from athena import engine as engine_mod
 from athena.codes import Said, said
 from athena.contracts import EngineId, Surface
 from athena.engine import Usage, prices
 from athena.engine.codex import Given, Shape
 from athena.keys import KeyStore
-from athena.pictures import openai
-from athena.spend import Guess, OwnLimit
+from athena.pictures import leonardo, openai
+from athena.spend import Guess, OwnLimit, month_of
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -42,13 +44,25 @@ class Wish:
     like: Given | None = None
 
 
+@dataclass(frozen=True)
+class Drawn:
+    """A picture, and what it took as far as anybody says: dollars, or a maker's own credits. Neither on a
+    plan."""
+
+    data: bytes
+    usd: float | None = None
+    credits: float | None = None
+
+
 class Provider(Protocol):
-    #: The engine it draws through: what has to be here, and what the ledger books it on.
+    #: What the ledger books it on, and for all but Leonardo the engine it draws through.
     engine: EngineId
+    #: Whether it can begin from a picture and change it.
+    changes: bool
 
     def draw(
         self, daemon: Daemon, space_id: str, wish: Wish, surface: Surface, reserved: str | None = None
-    ) -> bytes:
+    ) -> Drawn:
         """The picture, on the ledger. `reserved`: what its round holds for it."""
 
     def reserve(
@@ -57,7 +71,8 @@ class Provider(Protocol):
         """Holds what a whole round may cost, or raises SpendRefused before any of it is drawn."""
 
     def price(self, daemon: Daemon, n: int, characters: int, given: bool) -> float | None:
-        """The most `n` pictures may cost, in US dollars (est.); None when nothing is billed."""
+        """The most `n` pictures may cost, in US dollars (est.); None when nothing is billed, or nobody
+        says."""
 
     def why_not(self, daemon: Daemon) -> Said | None:
         """What keeps it from drawing although its engine can run; None when nothing does."""
@@ -65,10 +80,11 @@ class Provider(Protocol):
 
 class Codex:
     engine: EngineId = "codex"
+    changes = True
 
     def draw(
         self, daemon: Daemon, space_id: str, wish: Wish, surface: Surface, reserved: str | None = None
-    ) -> bytes:
+    ) -> Drawn:
         """One picture by Codex's own image tool, whatever engine the project runs on."""
         engine = engine_mod.one_of(daemon, KeyStore(daemon.data_dir), "codex")
         draw = cast("Callable[..., Iterator[bytes | Usage]]", engine.draw)  # type: ignore[attr-defined]
@@ -80,7 +96,7 @@ class Codex:
             for item in hold.watch(draw(wish.words, **how)):
                 if isinstance(item, bytes):
                     drawn = item
-        return drawn
+        return Drawn(drawn)
 
     def reserve(
         self, daemon: Daemon, space_id: str, wishes: Sequence[Wish], surface: Surface
@@ -96,10 +112,11 @@ class Codex:
 
 class OpenAi:
     engine: EngineId = "openai_api"
+    changes = True
 
     def draw(
         self, daemon: Daemon, space_id: str, wish: Wish, surface: Surface, reserved: str | None = None
-    ) -> bytes:
+    ) -> Drawn:
         drawn = b""
         with closing(openai.connect(daemon, _quality(daemon))) as engine:
             answer = daemon.spend.held(
@@ -126,7 +143,7 @@ class OpenAi:
                 for item in hold.watch(engine.draw(wish.words, shape=wish.shape, like=wish.like, sent=sent)):
                     if isinstance(item, bytes):
                         drawn = item
-        return drawn
+        return Drawn(drawn, usd=hold.cost_usd)
 
     def reserve(
         self, daemon: Daemon, space_id: str, wishes: Sequence[Wish], surface: Surface
@@ -151,6 +168,84 @@ class OpenAi:
         return openai.guess(_quality(daemon), len(openai.asked(wish.words, given)), given)
 
 
+class Leonardo:
+    """On the person's Leonardo key, kept beside the others (`keys.py`). No engine of hers stands behind it,
+    so what keeps it from drawing is asked here."""
+
+    engine: EngineId = "leonardo"
+    changes = False
+
+    def draw(
+        self, daemon: Daemon, space_id: str, wish: Wish, surface: Surface, reserved: str | None = None
+    ) -> Drawn:
+        if wish.like is not None:
+            raise leonardo.Stands("pictures.leonardo.no_change")
+        key = KeyStore(daemon.data_dir).get("leonardo")
+        if key is None or daemon.settings.local_only():  # asked again: a round takes a while
+            raise leonardo.Stands(
+                "pictures.leonardo.no_key" if key is None else "pictures.leonardo.local_only"
+            )
+        most = int(Params(daemon.settings).number("pictures_generated_bytes_max") * 1_000_000)
+        drawn = b""
+        with closing(leonardo.Leonardo(key, most_bytes=most)) as maker:
+            with daemon.spend.held(
+                maker,
+                space_id,
+                [],
+                [],
+                surface=surface,
+                tag=TAG,
+                guessed=leonardo.guess(),
+                limit=self._month(daemon),
+                what="This picture",
+            ) as hold:
+
+                def sent(out: bool) -> None:
+                    if out:
+                        hold.see(None)
+                    else:
+                        hold.turned_away()
+
+                for item in hold.watch(maker.draw(wish.words, shape=wish.shape, sent=sent)):
+                    if isinstance(item, bytes):
+                        drawn = item
+            return Drawn(drawn, usd=maker.cost.usd, credits=maker.cost.credits)
+
+    def reserve(
+        self, daemon: Daemon, space_id: str, wishes: Sequence[Wish], surface: Surface
+    ) -> AbstractContextManager[list[str | None]]:
+        return nullcontext(
+            [None] * len(wishes)
+        )  # nobody says what a picture will cost: each is asked by itself
+
+    def price(self, daemon: Daemon, n: int, characters: int, given: bool) -> float | None:
+        return None
+
+    def why_not(self, daemon: Daemon) -> Said | None:
+        if daemon.settings.local_only():
+            return said("pictures.leonardo.local_only")
+        keys = KeyStore(daemon.data_dir)
+        if why := keys.locked("leonardo"):
+            return said("pictures.leonardo.locked", why=why)
+        if keys.source("leonardo") == "absent":
+            return said("pictures.leonardo.no_key")
+        limit = self._month(daemon)
+        if limit.usd <= 0:
+            return said("pictures.leonardo.never")
+        spent = daemon.spend.on_own(self.engine, limit.models, month_of(clock.now()))
+        return limit.refuse(0.0, spent) if spent >= limit.usd else None
+
+    def _month(self, daemon: Daemon) -> OwnLimit:
+        """What the person allows for pictures on their Leonardo key in a month. Nobody knows a price
+        before, so the limit stops the next picture once it is reached, not the one that passes it."""
+        most = Params(daemon.settings).number("pictures_leonardo_month_max")
+
+        def refuse(cost: float, spent: float) -> Said:
+            return said("pictures.leonardo.limit", limit_usd=most, spent_usd=round(spent, 4))
+
+        return OwnLimit(most, (leonardo.MODEL,), refuse)
+
+
 def _quality(daemon: Daemon) -> str:
     return str(Params(daemon.settings).get("pictures_openai_quality"))
 
@@ -173,11 +268,11 @@ def _month(daemon: Daemon) -> OwnLimit:
 
 
 #: The providers by the setting's name.
-PROVIDERS: dict[str, Provider] = {"codex": Codex(), "openai": OpenAi()}
+PROVIDERS: dict[str, Provider] = {"codex": Codex(), "openai": OpenAi(), "leonardo": Leonardo()}
 #: Those that take half a minute a picture and more (24 to 83 s, measured 2026-12-25 to 28; OpenAI says up to
-#: two minutes). `athena.pictures.generate` never asks one: what it draws goes into an answer a person waits
-#: for, several pictures at a time.
-SLOW = frozenset({"codex", "openai"})
+#: two minutes; Leonardo says nothing, and is waited for in steps). `athena.pictures.generate` never asks
+#: one: what it draws goes into an answer a person waits for, several pictures at a time.
+SLOW = frozenset({"codex", "openai", "leonardo"})
 
 
 # --- drawn by nobody -------------------------------------------------------------------------------------

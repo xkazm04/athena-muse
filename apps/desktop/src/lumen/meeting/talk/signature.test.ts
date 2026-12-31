@@ -3,19 +3,20 @@
 // at any other moment.
 
 import { describe, expect, it, vi } from "vitest";
+import { t } from "../../locale/t";
 import type { Kept, StepId } from "../kept";
 import { engines, settings } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
 import type { Stroke } from "../types";
 import { isSignature, isTheirName } from "./signature";
 
-const known: Partial<Kept> = { name: "Alex", wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" } };
+const known: Partial<Kept> = { name: "Alex" };
 
 /** The paper lies there, whole. */
 async function paper(how: How = {}): Promise<Room> {
   const room = await begun({ ...how, kept: { ...known, at: "engine", ...how.kept } });
   await room.asked("engine", "claude");
-  await room.press("claude");
+  await room.mind("claude");
   await room.hangs("paper");
   await room.until(() => room.deck?.kind === "paper" && !room.deck.busy, "the whole paper");
   await room.quiet();
@@ -28,7 +29,7 @@ async function empty(): Promise<{ room: Room; fill: () => Promise<void> }> {
   const room = await begun({ kept: { ...known, at: "engine" } });
   const { preview } = room.daemon;
   await room.asked("engine", "claude");
-  await room.press("claude");
+  await room.mind("claude");
   room.daemon.preview = async (...a) => {
     if (a[1] !== undefined) await slow;
     return preview(...a);
@@ -52,7 +53,7 @@ describe("the first message", () => {
     const room = await paper();
     const { deck } = room;
     if (deck?.kind !== "paper") throw new Error("no paper");
-    expect(deck.rows.map((r) => r.text)).toEqual(["“I want to sell my car.”", expect.stringContaining("You are Athena."), "Anthropic", "One answer. I keep it on this computer", "part of your plan", expect.stringContaining("Claude")]);
+    expect(deck.rows.map((r) => r.text)).toEqual([`“${t("meet.paper.wake")}”`, expect.stringContaining("You are Athena."), "Anthropic", "One answer. I keep it on this computer", "part of your plan", expect.stringContaining("Claude")]);
     expect(room.daemon.told("send")).toEqual([]);
   });
 
@@ -212,7 +213,7 @@ describe("the first message", () => {
     const room = await begun({ kept: { ...known, at: "engine" } });
     const { preview } = room.daemon;
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     room.daemon.preview = async (...a) => {
       if (a[1] !== undefined) await slow;
       return preview(...a);
@@ -267,7 +268,7 @@ describe("the first message", () => {
   it("is not signed by their name while it is still being unrolled", async () => {
     const room = await begun({ kept: { ...known, at: "engine" } });
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.until(() => room.view.hanging?.deck.kind === "paper" && room.view.hanging.at === "up", "the paper on its way");
     await room.type("Alex");
     expect(await signed(room)).toBe(false);
@@ -316,6 +317,7 @@ describe("the first message", () => {
   it("goes on without the answer when it takes long, and wakes up when it is there", async () => {
     const room = await paper({ daemon: { think: 40_000 } });
     await room.key("Enter", 1300);
+    await room.undrawn();
     await room.asked("pace");
     expect(room.said).toEqual(expect.arrayContaining(["s.wait", "s.on"]));
     expect(room.kept.awake).toBe(false);
@@ -344,8 +346,8 @@ describe("speaking", () => {
   });
 
   const did: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
-  it.each(["name", "wish", "engine", "pace", "voice", "light", "form", "manner", "candour", "hear"] as const)("lets nothing out at %s", async (at) => {
-    const awake = !["name", "wish", "engine"].includes(at);
+  it.each(["name", "engine", "pace", "voice", "light", "form", "manner", "candour", "hear"] as const)("lets nothing out at %s", async (at) => {
+    const awake = !["name", "engine"].includes(at);
     const room = await begun({ ears: "here", kept: { ...known, at, awake, did: awake ? did.slice(0, Math.max(1, did.indexOf(at as never))) : [] } });
     await room.asked(at);
     for (const text of ["Send it.", "Sign it.", "Alex.", "Do it now."]) await room.say(text);
@@ -368,14 +370,11 @@ describe("a key", () => {
 
   it("goes to the vault from its own field, and nowhere else", async () => {
     const room = await begun({ kept: { ...known, at: "engine" }, daemon: { view: settings(engines({ claude_code: { readiness: "not_installed" } })) } });
-    await room.asked("engine", "key");
-    await room.press("key");
-    await room.asked("engine", "anthropic");
-    await room.press("anthropic");
-    await room.hangs("key");
+    await room.asked("engine", "claude");
+    room.meeting.deck({ do: "beside", maker: "claude" });
     room.meeting.deck({ do: "save", key: KEY });
-    await room.asked("engine", "20");
-    expect(room.daemon.told("saveKey")).toEqual([{ provider: "anthropic", letters: KEY.length }]);
+    await room.until(() => room.deck?.kind === "makers" && room.deck.go !== "", "Claude");
+    expect(room.daemon.told("tryKey")).toEqual([{ provider: "anthropic", letters: KEY.length }]);
     expect(JSON.stringify([room.meanings, room.writes, room.view])).not.toContain("sk-ant");
   });
 });

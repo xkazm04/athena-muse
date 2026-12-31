@@ -51,7 +51,6 @@ export function poseFor(kind: From, w: number, h: number): Pose {
       // the ring says how much of what waited is settled, so it is there once something is (Near.tsx)
       ringA: 0,
       ringR: 1,
-      rel: 0,
       ...CUT[kind](share),
       field: 1,
       below: 0.35,

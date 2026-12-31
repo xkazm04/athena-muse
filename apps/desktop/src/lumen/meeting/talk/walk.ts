@@ -3,7 +3,6 @@
 // before. Then exactly that one is asked again, and the meeting goes on where it was.
 
 import type { EngineId } from "../../../lib/contract";
-import { t } from "../../locale/t";
 import { before, ORDER, SHORT, type ShortStep, type StepId } from "../kept";
 import type { LabelId } from "../types";
 import type { MindPick } from "./her";
@@ -56,6 +55,9 @@ const BEHIND: Record<LabelId, StepId> = {
   hear: "hear",
 };
 
+/** Who draws is asked once her first message was signed: until then nothing of theirs has left this computer. */
+const canDraw = (m: Meet): boolean => !m.out.daemon.practice() && m.engine !== "scripted" && (m.her.awake || m.first.due);
+
 export function createWalk(m: Meet, steps: Steps): Walk {
   const { scene, page } = m.out;
   let here: StepId = m.kept.at;
@@ -67,9 +69,9 @@ export function createWalk(m: Meet, steps: Steps): Walk {
   /** The step before this one, as the person sees it: a signature is not taken back, and what cannot be
    *  asked here is passed over. */
   function previous(step: StepId): StepId {
-    const floor = at("wish");
+    const floor = at("engine");
     let i = at(step) - 1;
-    while (i > floor && (ORDER[i] === "sign" || (isShort(ORDER[i]!) && !m.her.can(ORDER[i] as ShortStep)))) i -= 1;
+    while (i > floor && (ORDER[i] === "sign" || (ORDER[i] === "draw" && !canDraw(m)) || (isShort(ORDER[i]!) && !m.her.can(ORDER[i] as ShortStep)))) i -= 1;
     return ORDER[Math.max(floor, i)]!;
   }
 
@@ -112,9 +114,8 @@ export function createWalk(m: Meet, steps: Steps): Walk {
       if (i > at("sign")) {
         await m.first.bring(false);
         await m.mind.bringAll();
-        // as soon as she can think and knows what it is about, however they came here
-        void m.work.begin();
       }
+      if (step === "draw" && (m.kept.did.includes(step) || !canDraw(m))) continue;
       const end = await run(step);
       if (end === "back") {
         const to = previous(step);
@@ -159,14 +160,13 @@ export function createWalk(m: Meet, steps: Steps): Walk {
     line.approve(0);
     line.clearInk();
     line.to({ a: 1, warm: 0, think: 0, dimMid: 0, her: 1, sign: 0, mark: 0 });
-    stage.jump({ show: 1, fan: 1, field: 1, ringR: 1, ringA: 1, ringW: 2, crest: 1, think: 0, below: 0.35, eyeX: 0.5, rel: 0, sun: 0, hx: 0 });
+    stage.jump({ show: 1, fan: 1, field: 1, ringR: 1, ringA: 1, ringW: 2, crest: 1, think: 0, below: 0.35, eyeX: 0.5, hx: 0 });
     stage.to({ brow: 0, turn: 0, tilt: 0 });
     m.places.lift(0);
     m.places.drop(0);
     page.field.set("");
     page.field.blur();
-    m.view.setState({ mode: "talk", big: false, pen: null, naming: false, hint: "", blueprint: false, met: true });
-    m.work.hold(false);
+    m.view.setState({ mode: "talk", big: false, pen: null, naming: false, hint: "", blueprint: false, met: true, picture: null });
     m.mouth.off();
     m.her.unlit();
     m.her.names();
@@ -230,8 +230,6 @@ export function createWalk(m: Meet, steps: Steps): Walk {
       if (on) {
         from = m.places.at;
         m.places.go("plate");
-        // once she works on it, it has a place of its own
-        if (m.kept.wish && !m.work.page) m.note({ text: t("meet.wish.note", { wish: m.kept.wish.short }) });
         void m.run.quiet(m.mouth.speak("g.plate", { aside: true, once: true }));
       } else {
         m.note();

@@ -4,7 +4,7 @@
 
 import { create } from "zustand";
 import * as api from "../../../lib/api";
-import type { KeyKind, KeyList, KeyProvider, KeyRef, KeyRow, KeyTried } from "../../../lib/contract";
+import type { KeyKind, KeyList, KeyOwner, KeyRef, KeyRow, KeyTried } from "../../../lib/contract";
 import { reasonOf } from "../../locale/said";
 import { keyIn } from "./shape";
 
@@ -61,8 +61,10 @@ export function closeKeys(): boolean {
 }
 
 /** `/key-add`, and wherever a key is missed: the field, or first whose and what for. */
-export function addKey(provider?: KeyProvider, kind?: KeyKind): void {
-  open(provider ? { at: "field", ref: { provider, kind: provider === "meta" ? "model" : (kind ?? "model") } } : { at: "pick", kind });
+export function addKey(provider?: KeyOwner, kind?: KeyKind): void {
+  // Meta has no cost report, and on Leonardo's key pictures are drawn and nothing else
+  const which = (p: KeyOwner): KeyKind => (p === "leonardo" ? "drawing" : p === "meta" || kind === "drawing" ? "model" : (kind ?? "model"));
+  open(provider ? { at: "field", ref: { provider, kind: which(provider) } } : { at: "pick", kind });
   void read();
 }
 
@@ -87,7 +89,7 @@ export async function viewKeys(): Promise<void> {
 export const removable = (row: KeyRow): boolean => row.source !== "absent" && row.source !== "env";
 
 /** `/key-remove`: which one, unless that is said or there is only one. */
-export async function dropKey(provider?: KeyProvider, kind?: KeyKind): Promise<void> {
+export async function dropKey(provider?: KeyOwner, kind?: KeyKind): Promise<void> {
   useKeys.setState({ list: null });
   const mine = open({ at: "choose", rows: [] });
   const list = await read();

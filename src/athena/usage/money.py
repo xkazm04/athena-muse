@@ -48,6 +48,10 @@ PROVIDER_OF: dict[EngineId, UsageProvider] = {
     "openai_api": "openai",
 }
 
+#: Metered as well, and under no maker's budget: who only draws has a month's limit of its own
+#: (`pictures_leonardo_month_max`), and its spend stands with its key (`GET /keys`).
+DRAWN: frozenset[EngineId] = frozenset({"leonardo"})
+
 #: The ledger's index starts with the project, so a month across all of them is one short range a project.
 #: The recursion steps from one project id to the next through that index, so it finds the ids no project
 #: row has (the core's, the erased) and reads no other month's rows. CROSS JOIN fixes the order.

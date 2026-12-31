@@ -125,9 +125,9 @@ const onlyManner = (part: Sentence, now: string | undefined): string | null => {
   return to?.whole && to.said.split(" ").length === part.words.length ? to.id : null;
 };
 
-/** Here the person's own words are the answer. "Make it dark" and "use Claude" are no wish; "write shorter mails" is one. */
-const OWN_WORDS: ReadonlySet<StepId> = new Set<StepId>(["name", "wish"]);
-const NO_WISH: ReadonlySet<StepId> = new Set<StepId>(["engine", "light"]);
+/** Here the person's own words are the answer. "Make it dark" and "use Claude" are no name. */
+const OWN_WORDS: ReadonlySet<StepId> = new Set<StepId>(["name"]);
+const NO_NAME: ReadonlySet<StepId> = new Set<StepId>(["engine", "light"]);
 
 /** "Claude, because it's the first": a reason decides nothing. */
 const REASON = /[\s,]+because\s.*$/isu;
@@ -171,6 +171,6 @@ export function several(said: Sentence, asked: Asked): Meaning | null {
   }
   const steps = Object.keys(set) as StepId[];
   if (!told || (steps.length === 1 && steps[0] === asked.step)) return null;
-  if (OWN_WORDS.has(asked.step) && (strange || !(steps.every((step) => NO_WISH.has(step)) || (steps.length > 1 && set.engine)))) return null;
+  if (OWN_WORDS.has(asked.step) && (strange || !(steps.every((step) => NO_NAME.has(step)) || (steps.length > 1 && set.engine)))) return null;
   return steps.length > 1 || !strange ? { kind: "many", set } : null;
 }

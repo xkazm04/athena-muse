@@ -95,12 +95,12 @@ const WAKES_UP = 4.5;
 const GONE = 1 / 0.86;
 
 /** In the corner nothing is there but her: no oval, no lines, and no string. */
-const ALONE: Partial<StageGoals> = { eyeX: 0.5, eyeY: 0.5, zoom: 24, cutA: 1.6, cutB: 1.4, lineY: 1.4, ringA: 0, crest: 0, prog: 0, fan: 0, field: 0, below: 0, rel: 0, hx: 0, turn: 0, near: 1, veil: 0 };
+const ALONE: Partial<StageGoals> = { eyeX: 0.5, eyeY: 0.5, zoom: 24, cutA: 1.6, cutB: 1.4, lineY: 1.4, ringA: 0, crest: 0, prog: 0, fan: 0, field: 0, below: 0, hx: 0, turn: 0, near: 1, veil: 0 };
 /** At home she stands on the line, awake. */
-const AT_HOME: Partial<StageGoals> = { made: 1, crest: 0, prog: 0, fan: 1, field: 1, below: 0.35, ringR: 1, ringW: 2, hx: 0, veil: 0 };
+const AT_HOME: Partial<StageGoals> = { crest: 0, prog: 0, fan: 1, field: 1, below: 0.35, ringR: 1, ringW: 2, hx: 0, veil: 0 };
 /** On her own page too, without an oval: in the meeting it fills as she is decided, here it would only frame her. What
  *  the page says there lies on her (`veil`; it is told where the words are). */
-const AT_HERS: Partial<StageGoals> = { ...AT_HOME, prog: 1, ringA: 0, near: 1, turn: 0, rel: 0, veil: 1 };
+const AT_HERS: Partial<StageGoals> = { ...AT_HOME, prog: 1, ringA: 0, near: 1, turn: 0, veil: 1 };
 
 const FACES: Record<Doing, Partial<StageGoals>> = {
   resting: { think: 0, brow: 0, smile: 0.16, lid: 0 },
@@ -207,7 +207,7 @@ export function createHer(how: HerHow): Her {
     if (document.documentElement.dataset.dawn) detail.forget();
     else if (detail.seen(real)) settle();
     const voice = says?.() ?? heard.now();
-    const lively = doing === "listening" || doing === "speaking" || (doing === "working" && !calm) || !!voice || stage.drawing;
+    const lively = doing === "listening" || doing === "speaking" || (doing === "working" && !calm) || !!voice;
     quick = Math.max(0, quick - real);
     const dt = Math.min(LONGEST, real) * rest.move(real, lively || quick > 0);
     show(dt, voice, lively || quick > 0);

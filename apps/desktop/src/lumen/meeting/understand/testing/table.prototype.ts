@@ -43,27 +43,6 @@ export const PROTOTYPE: Table = {
     no: No. | not quite | with a k
     yes: Yes. | Yes, that's right.
   `,
-  wish: `
-    flat: the second one
-    japan: the japan one | two weeks in japan
-    wish [flat] Selling my house: sell my house
-    wish [flat] Selling the flat: I want to sell the flat, and then we can talk about the wedding.
-    wish [japan] Booking a flight to Japan: book a flight to Japan
-    wish [japan] Two weeks in Japan in April: I'd like to plan two weeks in Japan in April.
-    wish [wedding] My sister is getting married in June: So the thing is, my sister is getting married in June, and I'm supposed to help her with everything, and I have no idea where to begin, so maybe you could help me with that.
-    wish [wedding] Speech for my sister's wedding: a speech for my sister's wedding
-    wish Big birthday for my mother in June: I'm organizing a big birthday for my mother in June.
-    wish Moving to Berlin this summer: can we move to Berlin this summer?
-    wish Renovating the bathroom: renovate the bathroom before my parents visit
-    wish? [flat] Selling my house: How do I sell my house?
-    decide: you choose
-    later: not sure | i don't know
-    ask cost: How much does this cost?
-    ask long: How long does this take?
-    ask safe: Is it safe?
-    ask trust: I don't trust you
-    ask what: what can you do?
-  `,
   engine: `
     chatgpt: chatgpt please | No, I meant ChatGPT.
     claude: Claude. | Let's start with Claude.

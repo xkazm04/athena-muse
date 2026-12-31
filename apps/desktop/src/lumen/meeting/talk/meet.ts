@@ -7,13 +7,17 @@ import type {
   CandidateProbe,
   EngineId,
   EngineModels,
-  KeyProvider,
+  KeyOwner,
+  KeyTried,
   LivePart,
   TrialView,
   LiveStatus,
   LookBody,
   MeetingAnswer,
   MeetingAskBody,
+  MeetingDrawer,
+  MeetingDraws,
+  MeetingPicture,
   SettingsView,
   ToneBody,
   VoiceBody,
@@ -21,16 +25,16 @@ import type {
   VoiceStatus,
 } from "../../../lib/contract";
 import type { MessageKey } from "../../locale/t";
-import type { Kept, StepId, MadePage } from "../kept";
+import type { Kept, StepId } from "../kept";
 import type { Asked, Choice, Meaning } from "../understand";
 import type { Box, LabelId, Light, Live, Scene, Sound, VoiceId } from "../types";
-import type { Deck, Invite, Note, ViewStore } from "../view";
+import type { Deck, Invite, MakerId, Note, ViewStore } from "../view";
 import type { Asks } from "./ask";
 import type { Cast } from "./cast";
 import type { Ears } from "./ears";
 import type { First } from "./first";
 import type { Hearing } from "./hear";
-import type { EnginePick, Her, HearPick } from "./her";
+import type { EnginePick, Her, HearPick, MakerPick } from "./her";
 import type { Lights } from "./lights";
 import type { Mind } from "./mind";
 import type { Places } from "./places";
@@ -38,7 +42,6 @@ import type { Run } from "./run";
 import type { Pen } from "./signature";
 import type { Mouth } from "./speak";
 import type { Walk } from "./walk";
-import type { Work } from "./work";
 
 // ---------- her lines ----------
 
@@ -64,10 +67,22 @@ export interface Daemon {
   models(engine: EngineId): Promise<EngineModels | null>;
   /** `insist`: also where a project would like to look at it first. */
   choose(engine: EngineId, how: { model: string; insist: boolean }): Promise<void>;
-  saveKey(provider: KeyProvider, key: string): Promise<void>;
+  /** Opens the program's own sign-in in a window of its own. False when it did not open. */
+  signIn(engine: EngineId): Promise<boolean>;
+  /** A key is tried at its maker, and kept when it works there. One that nobody could try is held, and kept by `keepKey`. */
+  tryKey(provider: KeyOwner, key: string): Promise<KeyTried>;
+  keepKey(held: string): Promise<KeyTried>;
   /** An invitation to the free trial. `ask` opens its page in the browser and listens for it, until `unask`; `code` takes
    *  the one the page shows. With `left_usd` it was taken. */
   readonly trial: { read(): Promise<TrialView>; ask(): Promise<TrialView>; unask(): Promise<TrialView>; code(code: string): Promise<TrialView> };
+  /** Her pictures. `who`: who would draw now, and what is known of the price. `by`: this one from now on. `leonardo`:
+   *  its key is on this computer. `draw`: one of herself, in words that are always the same. */
+  readonly drawing: {
+    who(): Promise<MeetingDraws>;
+    by(who: Exclude<MeetingDrawer, "scripted" | "none">): Promise<void>;
+    leonardo(): Promise<boolean>;
+    draw(signal: AbortSignal): Promise<{ how: MeetingPicture; image: Blob }>;
+  };
   /** What may be spent in a month over everything; null when nothing was set. */
   cap(): Promise<number | null>;
   setCap(usd: number): Promise<void>;
@@ -90,28 +105,6 @@ export interface Daemon {
   limit(e: unknown): boolean;
 }
 
-/** One thing she makes for the wish. */
-export interface PartNow {
-  id: string;
-  title: string;
-  /** What it shows, in a few words. */
-  holds: string;
-  /** How it will be drawn: a table, a list to tick off, a run of dates, or all of it in one picture. */
-  as: "list" | "check" | "time" | "whole";
-  /** `waits`: for its turn, or for an answer of the person's. */
-  at: "waits" | "on" | "done" | "failed";
-}
-
-/** How far she is with the wish, as its own page has it. */
-export interface WorkNow {
-  at: "on" | "done" | "failed";
-  parts: readonly PartNow[];
-  /** What she has to know before she goes on: then the parts wait for the answers. */
-  asks: readonly { id: string; ask: string; options: readonly string[] }[];
-  /** How her answer begins, once it is there. */
-  answer: string;
-}
-
 /** What the conversation asks of the page. */
 export interface Page {
   size(): { w: number; h: number };
@@ -125,19 +118,8 @@ export interface Page {
   dress(light: Light): void;
   /** How names are written where the person lives (Tomas, or Tomáš), and which language the computer speaks. */
   home(): boolean;
-  /** Makes the wish's own page, and answers its id. `words`: what it begins with; `wish`: what it is called;
-   *  `made`: the one this meeting made before it was interrupted, which is taken when it is still there. Rejects
-   *  with the reason when it cannot be made. */
-  begin(words: string, wish: string, made?: string): Promise<string>;
-  /** She works on that page while nobody looks at it. It is asked its words, unless that was done (`begun`), and `tell`
-   *  says how far she is, now and with every change. Answers how to stop listening; she goes on. */
-  work(page: MadePage, tell: (now: WorkNow) => void): () => void;
-  /** Nobody wants that page any more: she stops, and it is thrown away. */
-  undo(id: string): void;
-  /** Leaves the meeting for that page. */
-  open(page: MadePage): void;
-  /** Leaves the meeting for the home. `words`: they wait there in the field, for the person to send. */
-  leave(words?: string): void;
+  /** Leaves the meeting for the home. */
+  leave(): void;
   /** Leaves it for the plain pages of the setup. `met`: she has said who she is, and nobody greets them again. */
   plain(met: boolean): void;
 }
@@ -166,14 +148,12 @@ export type By = "hand" | "words" | "her";
 
 export type Answer =
   | { kind: "pick"; id: string; by: By }
-  /** Something of their own: a name, a wish, an amount. `meant`: how it was understood. */
+  /** Something of their own: a name, an amount. `meant`: how it was understood. */
   | { kind: "text"; text: string; spoken: boolean; meant?: Meaning }
   | { kind: "later" }
   | { kind: "back" }
   /** They said no to what lies on the page. */
   | { kind: "no" }
-  /** What lies there is not what they mean any more: they have put it in other words. */
-  | { kind: "changed" }
   | { kind: "signed" };
 
 /** What a hand does inside a deck beside choosing a card. */
@@ -186,9 +166,19 @@ export type DeckAct =
   /** Look again whether the engine can think now; take another one, or do not send it. */
   | { do: "check" }
   | { do: "other" }
+  /** The way beside a maker's button: the field for its key, open or shut. */
+  | { do: "beside"; maker: MakerId }
   /** A key was typed, whole. It is handed on and forgotten here. */
   | { do: "save"; key: string }
-  /** An invitation: open its page in the browser, or take the code that was typed. */
+  /** Nobody could try it, and it is kept all the same. */
+  | { do: "anyway" }
+  /** No key now. */
+  | { do: "shut" }
+  /** On, with what is connected. */
+  | { do: "on" }
+  /** Let her draw herself. */
+  | { do: "self" }
+  /** An invitation: open its page in the browser, or take the code that was typed. A program: open its sign-in. */
   | { do: "open" }
   | { do: "code"; code: string };
 
@@ -282,13 +272,14 @@ export interface Meet {
   readonly cast: Cast;
   readonly pen: Pen;
   readonly first: First;
-  readonly work: Work;
   readonly walk: Walk;
   /** What is remembered of this meeting. Change it through `keep`. */
   readonly kept: Kept;
   keep(patch: Partial<Kept>): void;
   /** The engine she thinks with, as chosen here or found in force; null while there is none. */
   engine: EngineId | null;
+  /** What was connected here for each maker. `engine` is the one that comes first among them. */
+  readonly minds: Partial<Record<MakerPick, EngineId>>;
   /** The model that was named with it, "" for the engine's own: what the card says is what answers. */
   model: string;
   /** The voice of this meeting. */

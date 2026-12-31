@@ -37,7 +37,15 @@ from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.cli import CliCall
 from athena.errors import ApiError
 from athena.settings import Settings
-from athena.usage.readers import LocalOnly, Programs, ask, claude_env, first_object, name_of
+from athena.usage.readers import (
+    LocalOnly,
+    Programs,
+    ask,
+    claude_env,
+    codex_env,
+    first_object,
+    name_of,
+)
 
 if TYPE_CHECKING:
     from athena.store import Store
@@ -278,6 +286,25 @@ class Accounts:
             self._look(account_id)
             self._tell()
         return {"started": started, "command": by_hand(folder)}
+
+    def sign_in_to(self, engine_id: str) -> UsageSignIn:
+        """This computer's own sign-in of a plan's program, from the card of its maker in the first meeting
+        (ADR 0229). Codex has one account here, so only what Settings shows of it is read again afterwards."""
+        if engine_id == "claude_code":
+            return self.sign_in(DEFAULT_ID)
+        if engine_id != "codex":
+            raise ApiError("bad_request", "Athena knows no sign-in of that program that she could open")
+        program = self.programs.codex()
+        started = False
+        if program is not None and not self.local_only.is_set():
+
+            def closed() -> None:
+                sign_in.remember("codex", program, sign_in.read("codex", program))
+                self._tell()
+
+            call = CliCall([program, "login"], None, codex_env(), Path.home())
+            started = self.programs.launch(call, closed)
+        return {"started": started, "command": "codex login"}
 
     def _closed(self, account_id: str) -> Callable[[], None]:
         def closed() -> None:

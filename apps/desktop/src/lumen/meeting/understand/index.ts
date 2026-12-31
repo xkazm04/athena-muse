@@ -4,7 +4,6 @@
 export { read } from "./read";
 export { counts, expected, type Leaning } from "./expected";
 export { nameOf, type Called } from "./name";
-export { shorten, pictureOf } from "./wish";
 export { ABOUT, type About } from "./questions";
 export { cap } from "./sentence";
 export type { Asked, Choice, Meaning, StepId } from "./types";

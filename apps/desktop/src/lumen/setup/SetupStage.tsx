@@ -163,7 +163,7 @@ export function SetupStage({ step }: StageProps) {
   useStageHead(head);
 
   const prompts: Prompt[] | null = useMemo(() => {
-    if (view === "ready") return [engineIn ? { label: t("setup.ready.start"), run: () => startProject() } : { label: t("setup.setUp"), run: () => lm.goSetup("engine") }];
+    if (view === "ready") return [engineIn ? { label: t("setup.ready.end"), run: () => end() } : { label: t("setup.setUp"), run: () => lm.goSetup("engine") }];
     if (view === "hello") return [{ label: t("setup.hello.begin"), run: () => begin() }];
     return P?.prompts ?? [];
     // the list changes with the view
@@ -181,8 +181,8 @@ export function SetupStage({ step }: StageProps) {
     markSkipped();
     useMain.getState().navigate({ view: "projects" });
   };
-  /** The first project starts in the build-up, which took the old stage's place (ADR 0099). */
-  const startProject = () => useMain.getState().navigate({ view: "buildup", id: null });
+  /** The setup is over, and the app is theirs. A project starts from its own page (ADR 0229). */
+  const end = () => useMain.getState().navigate({ view: "home" });
   const change = (p: SetupPhase) => lm.goSetup(p);
 
   useKeyHandler((e) => {
@@ -255,7 +255,7 @@ export function SetupStage({ step }: StageProps) {
         onOpen={(p) => openLayer(p.id, p.title)}
       />
       {view === "hello" ? <Hello onBegin={begin} onSkip={skipAll} /> : null}
-      {view === "ready" ? <Summary onChange={change} onStart={startProject} onSkip={skipAll} /> : null}
+      {view === "ready" ? <Summary onChange={change} onEnd={end} onSkip={skipAll} /> : null}
       {P && read ? <QuestionCard P={P} /> : null}
       <CardLeaves now={`${view}:${cur?.id ?? ""}`} way={way} of={() => root.current?.querySelector<HTMLElement>(".lm-su-card") ?? null} />
       <Layer body={layerBody} />

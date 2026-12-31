@@ -139,6 +139,12 @@ export const Glyph = {
       <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
     </>,
   ),
+  brush: line(
+    <>
+      <path d="M20 4c-5 2-9 6-11 10l2 2c4-2 8-6 9-12z" />
+      <path d="M8.5 14.5c-2.5 0-3 2-3 3.5 0 1-.7 1.7-1.5 2 3 .8 6.5 0 6.5-3.5" />
+    </>,
+  ),
   play: (
     <svg className="lm-su-pg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="M8 5.5v13l10.5-6.5Z" />

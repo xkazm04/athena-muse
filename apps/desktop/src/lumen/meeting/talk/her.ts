@@ -33,11 +33,15 @@ export interface Picks {
 export type HearPick = "here" | "half" | "openai" | "text";
 /** The same as the settings may have it. `ear` is on no card: she listens on this computer, and writes back. */
 export type HearNow = HearPick | "ear";
-export type EnginePick = "claude" | "chatgpt" | "key" | "local" | "invite";
+export type MakerPick = "claude" | "chatgpt" | "muse";
+/** "A key" is no engine yet: she still asks whose it is. */
+export type EnginePick = MakerPick | "key" | "local" | "invite";
 /** In a showcase window only the simulated engine may answer, and everything it writes says so (ADR 0098). */
-export type MindPick = EnginePick | "simulated";
+export type MindPick = Exclude<EnginePick, "key"> | "simulated";
 
-const isEnginePick = (v: string): v is EnginePick => v === "claude" || v === "chatgpt" || v === "key" || v === "local" || v === "invite";
+export const isMaker = (v: string | null): v is MakerPick => v === "claude" || v === "chatgpt" || v === "muse";
+const isMind = (v: string): v is MindPick => isMaker(v) || v === "local" || v === "invite" || v === "simulated";
+const isEnginePick = (v: string): v is EnginePick => v === "key" || (isMind(v) && v !== "simulated");
 const isLightPick = (v: string): v is LightPick => v === "sun" || v === "night" || v === "dusk" || v === "day";
 const isCandour = (v: string): v is CandourPick => v === "push" || v === "once" || v === "along";
 const isHear = (v: string): v is HearPick => v === "here" || v === "half" || v === "openai" || v === "text";
@@ -87,18 +91,23 @@ export function hearOf({ hearing, talking }: Tone): HearNow {
 const PICK_OF: Partial<Record<EngineId, MindPick>> = {
   claude_code: "claude",
   codex: "chatgpt",
-  claude_api: "key",
-  openai_api: "key",
+  muse_code: "muse",
+  claude_api: "claude",
+  openai_api: "chatgpt",
+  muse: "muse",
   athena_trial: "invite",
   local: "local",
   scripted: "simulated",
 };
+/** It is paid for by use, on a key of the person's own. */
+export const onKey = (id: EngineId | null): boolean => id === "claude_api" || id === "openai_api" || id === "muse";
 export const enginePickOf = (id: EngineId): MindPick | null => PICK_OF[id] ?? null;
+
+const MIND_MARK: Record<Exclude<MindPick, "simulated">, MarkId> = { claude: "claude", chatgpt: "openai", muse: "meta", local: "local", invite: "theta" };
 
 /** How much of her is decided by each answer, in whatever order it comes. */
 const SHARE: Partial<Record<StepId, number>> = {
-  wish: 0.03,
-  engine: 0.17,
+  engine: 0.2,
   sign: 0.17,
   voice: 0.1,
   light: 0.1,
@@ -197,9 +206,8 @@ export function createHer(m: Meet): Her {
       case "engine": {
         if (!picks.engine) return null;
         if (picks.engine === "simulated") return { value: t("meet.engine.simulated") };
-        const mark: MarkId = picks.engine === "claude" ? "claude" : picks.engine === "chatgpt" ? "openai" : picks.engine === "key" ? "key" : picks.engine === "invite" ? "theta" : "local";
-        const value = picks.engine === "key" && m.cap ? t("meet.engine.key.cap", { cap: wholeUsdOf(m.cap) }) : t(picks.engine === "invite" ? "meet.engine.invite.set" : (`meet.engine.${picks.engine}` as MessageKey));
-        return { value, mark };
+        const name = t(picks.engine === "invite" ? "meet.engine.invite.set" : `meet.engine.${picks.engine}`);
+        return { value: m.cap && onKey(m.engine) ? t("meet.engine.cap", { name, cap: wholeUsdOf(m.cap) }) : name, mark: MIND_MARK[picks.engine] };
       }
       case "voice":
         return picks.voice ? { value: t(`meet.voice.${picks.voice}` as MessageKey) } : null;
@@ -275,7 +283,7 @@ export function createHer(m: Meet): Her {
   }
 
   function take(step: StepId, id: string): void {
-    if (step === "engine" && (isEnginePick(id) || id === "simulated")) picks.engine = id;
+    if (step === "engine" && isMind(id)) picks.engine = id;
     else if (step === "voice") picks.voice = id as VoiceId;
     else if (step === "light" && isLightPick(id)) picks.light = id;
     else if (step === "form" && isForm(id)) picks.form = id;
@@ -456,9 +464,8 @@ export function createHer(m: Meet): Her {
       scene.stage.set("draw", !open("engine"));
     },
     progress() {
-      let share = m.kept.wish ? SHARE.wish! : 0;
+      let share = 0;
       for (const [step, s] of Object.entries(SHARE) as [StepId, number][]) {
-        if (step === "wish") continue;
         if (step === "sign" ? awake : m.kept.did.includes(step) && !m.kept.later.includes(step)) share += s;
       }
       scene.stage.to({ prog: Math.min(0.97, share) });

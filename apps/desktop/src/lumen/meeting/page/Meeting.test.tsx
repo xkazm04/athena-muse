@@ -132,7 +132,7 @@ describe("the first meeting", () => {
 
   it("goes on where it was left, with an engine that can think", async () => {
     const view = { ...settings(), engine: "claude_code" as const };
-    await open(view, { name: "Alex", wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" }, awake: true, did: ["engine", "voice"], at: "light" });
+    await open(view, { name: "Alex", awake: true, did: ["engine", "voice"], at: "light" });
     await shows("Then we go on where we were", hint);
     touch();
     await shows("in what light?", say);

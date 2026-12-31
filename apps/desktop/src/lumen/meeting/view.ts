@@ -6,7 +6,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Caption, HangingOf, Heard } from "../talk/view";
 import type { ShortStep, StepId } from "./kept";
-import type { AthenaForm, LabelId, Light, PictureOf, VoiceId } from "./types";
+import type { AthenaForm, LabelId, Light, VoiceId } from "./types";
 
 export type { Caption, Heard };
 export { sentencesOf } from "../talk/words";
@@ -17,6 +17,7 @@ export { sentencesOf } from "../talk/words";
 export type MarkId =
   | "claude"
   | "openai"
+  | "meta"
   | "key"
   | "local"
   | "theta"
@@ -30,31 +31,14 @@ export type MarkId =
   | "all"
   | "ear"
   | "six"
-  | "wedding"
-  | "flat"
-  | "japan"
   | "night"
   | "dusk"
   | "day"
   | "sun"
   | "talk"
-  | "list"
-  | "check"
-  | "time";
+  | "brush";
 
 // ---------- words ----------
-
-/** What is on their mind, small in the free corner beside the labels, while she works on it: its picture is the
- *  stage's (talk/work.ts), and these are the words under it. */
-export interface WorkView {
-  /** What it is, in a few words of theirs. */
-  title: string;
-  at: "on" | "done" | "asks" | "failed";
-  /** How far she is, in hers. */
-  says: string;
-  /** Nothing larger goes on right now. */
-  shown: boolean;
-}
 
 /** A quiet line under the line: what is under way, or what follows. `strong` stands out in it. */
 export interface Note {
@@ -81,24 +65,19 @@ export type ScoreId =
   | "awaits"
   | "again"
   | "other"
-  | "rest"
-  | "asked";
+  | "rest";
 
 export interface CardView {
   id: string;
   title: string;
   sub?: string;
-  /** One of these three stands over the words: a brand or a plain sign, the line in small, or the picture that rises
-   *  beside her when it is taken. */
+  /** One of these two stands over the words: a brand or a plain sign, or the line in small. */
   mark?: MarkId;
   score?: ScoreId;
-  picture?: Exclude<PictureOf, "own">;
   /** How many questions a score is about, or how many of its ten steps she may go. */
   count?: number;
   /** It cannot be chosen now; touching it says why. */
   closed?: boolean;
-  /** Her mind wrote it: it may be long, and in any language. */
-  hers?: true;
   /** What she would take. */
   suggested?: boolean;
 }
@@ -121,6 +100,59 @@ export interface Row {
   then?: boolean;
 }
 
+/** Whoever makes a model she can think or draw with. */
+export type MakerId = "claude" | "chatgpt" | "muse" | "leonardo";
+
+/** A maker's card: what is true about it here, and one button that does all it needs. */
+export interface MakerView {
+  id: MakerId;
+  mark: MarkId;
+  title: string;
+  sub: string;
+  /** It is connected: she can use it. */
+  on: boolean;
+  /** The one she takes, unless somebody says otherwise. */
+  main: boolean;
+  /** What she would take, while nothing is connected. */
+  suggested: boolean;
+  /** What its button does; empty when there is nothing left to do. */
+  does: string;
+  /** The way beside it: its key. Empty where there is none. */
+  beside: string;
+  /** The program is being asked right now. */
+  busy: boolean;
+  /** The field for a key is open for this one. */
+  asked: boolean;
+  closed: boolean;
+}
+
+/** The field for a key, which is tried at once. `maker`: whose; null while nobody said. `unsure`: nobody could say
+ *  whether it works, and it may be kept anyway. */
+export interface KeyView {
+  maker: MakerId | null;
+  label: string;
+  note: string;
+  busy: boolean;
+  problem: string;
+  unsure: boolean;
+}
+
+/** "Let her draw herself", with what is known of the price before it is drawn. `ready`: it can be asked for. */
+export interface HerselfView {
+  does: string;
+  says: string;
+  problem: string;
+  ready: boolean;
+}
+
+/** A picture on the stage, beside her: an empty frame while it is drawn. `off`: it is on its way out. */
+export interface PictureView {
+  image: Blob | null;
+  /** Who drew it, how long that took, and what it cost. */
+  says: string;
+  off?: true;
+}
+
 /** An invitation being taken: the browser is out with it, or a typed code is being asked about. */
 export interface InviteView {
   waiting: boolean;
@@ -131,6 +163,10 @@ export interface InviteView {
 export type Deck =
   /** Cards that hang from the line. `chips` are one line of text each; `keys`: number keys choose them. */
   | { kind: "cards"; cards: readonly CardView[]; chips?: boolean; keys?: boolean }
+  /** The makers, each with its own mark. Several can be connected, and one is the first. `more`: the quieter ways.
+   *  `go`: on with what is connected; empty until something is. `key`: its field, in the place of those two.
+   *  `herself`: where they are asked who draws. */
+  | { kind: "makers"; makers: readonly MakerView[]; more: readonly CardView[]; go: string; key: KeyView | null; herself?: HerselfView | null }
   /** The five voices, chosen by ear. `on` is the one that is heard. */
   | { kind: "voices"; voices: readonly VoiceCard[]; on: VoiceId | null }
   /** Every form at once, chosen by eye. `tried` is on her way to the stage. */
@@ -140,10 +176,9 @@ export type Deck =
   | { kind: "manner"; at: readonly [number, number]; on: string; held: boolean; title: string; sample: string }
   /** What goes out when you sign, whole. `busy`: it is still being put together. */
   | { kind: "paper"; rows: readonly Row[]; no: string; how: string; busy?: boolean; problem?: string }
-  /** What an engine still needs before it can think: said in the daemon's words, with the commands it names. */
-  | { kind: "ready"; mark: MarkId; title: string; reason: string; commands: readonly string[]; checking: boolean; found: boolean }
-  /** The key of a provider, typed by hand; it goes to the vault and is never read back. */
-  | { kind: "key"; provider: "anthropic" | "openai"; kept: boolean; busy: boolean; problem: string }
+  /** What an engine still needs before it can think: said in the daemon's words, with the commands it names.
+   *  `signs`: its own sign-in can be opened from here. */
+  | { kind: "ready"; mark: MarkId; title: string; reason: string; commands: readonly string[]; signs: boolean; checking: boolean; found: boolean }
   /** An invitation to the free trial, taken in the browser or by the code its page shows. */
   | ({ kind: "invite" } & InviteView);
 
@@ -166,7 +201,7 @@ export interface Foot {
   invite: Invite;
 }
 
-export type Invite = "answer" | "sayOrType" | "earsComing" | "name" | "wish" | "about" | "own";
+export type Invite = "answer" | "sayOrType" | "earsComing" | "name" | "about";
 
 export type EarsAt =
   /** This window cannot hear. */
@@ -210,8 +245,6 @@ export type Mode =
   | "talk"
   /** She opens her eyes: the labels step back. */
   | "hush"
-  /** What she has made in the meantime is large beside her. */
-  | "show"
   /** She says what she is. */
   | "sum"
   /** She is a mark on the line again. */
@@ -227,6 +260,7 @@ export interface View {
   caption: Caption | null;
   heard: Heard | null;
   hanging: Hanging | null;
+  picture: PictureView | null;
   /** The pen lies on the line: it can be written on. `here`: no name of theirs waits there in dashes, so words say
    *  that this is the place. */
   pen: "on" | "here" | null;
@@ -243,8 +277,6 @@ export interface View {
   labels: Readonly<Record<LabelId, LabelView>>;
   /** The part of her the question is about. */
   about: LabelId | null;
-  /** She works on what they want off their mind. */
-  work: WorkView | null;
   /** The whole blueprint is open. */
   blueprint: boolean;
   /** There is a mind that works: the app can be used without the rest of the meeting. */
@@ -264,9 +296,6 @@ export interface Lay {
   lift: number;
   /** The cards hang this much lower. */
   drop: number;
-  /** The free corner beside the labels: its middle, where a small picture in it begins and ends, and how wide words
-   *  may be under that. `high` is 0 in a window that has no room for a picture there. */
-  corner: { x: number; top: number; high: number; wide: number };
 }
 
 export const LABELS: readonly LabelId[] = ["mind", "form", "hear", "light", "voice", "tone"];
@@ -283,6 +312,7 @@ export const FIRST_VIEW: View = {
   caption: null,
   heard: null,
   hanging: null,
+  picture: null,
   pen: null,
   naming: false,
   met: false,
@@ -293,11 +323,10 @@ export const FIRST_VIEW: View = {
   hint: "",
   labels: none(),
   about: null,
-  work: null,
   blueprint: false,
   works: false,
   keys: false,
-  lay: { line: 0, z: 1, lift: 0, drop: 0, corner: { x: 0, top: 0, high: 0, wide: 0 } },
+  lay: { line: 0, z: 1, lift: 0, drop: 0 },
 };
 
 export type ViewStore = StoreApi<View>;

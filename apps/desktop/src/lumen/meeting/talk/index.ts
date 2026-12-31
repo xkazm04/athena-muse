@@ -25,7 +25,6 @@ import { createRun } from "./run";
 import { createPen } from "./signature";
 import { createMouth } from "./speak";
 import { createWalk } from "./walk";
-import { createWork, wordsFor } from "./work";
 
 /** What is known when the page opens. */
 export interface Start {
@@ -88,6 +87,7 @@ export function createMeeting(out: Outside, first: Start, write: (kept: Kept) =>
     engine: first.engine,
     model: "",
     voice: kept.voice ?? (isVoice(spoken) ? spoken : FIRST_VOICE),
+    minds: {},
     cap: null,
     sending: null,
     wants: {},
@@ -112,7 +112,6 @@ export function createMeeting(out: Outside, first: Start, write: (kept: Kept) =>
   m.mind = createMind(m);
   m.pen = createPen(m);
   m.first = createFirst(m);
-  m.work = createWork(m);
   m.walk = createWalk(m, steps(m));
 
   const opening = createOpening(m);
@@ -128,7 +127,6 @@ export function createMeeting(out: Outside, first: Start, write: (kept: Kept) =>
     start() {
       out.page.dress(first.light);
       m.places.resize();
-      m.work.resume();
       void m.ears.look();
       void daemon.cap().then(
         (usd) => (m.cap ??= usd),
@@ -155,15 +153,12 @@ export function createMeeting(out: Outside, first: Start, write: (kept: Kept) =>
     blueprint: () => m.walk.blueprint(!view.getState().blueprint),
     label: (id) => m.walk.touch(id),
     leave() {
-      const { wish, made } = kept;
-      const page = m.work.page ?? (made && wish && made.words === wordsFor(wish) ? made : null);
       if (!view.getState().works) {
         m.keep({ left: true });
         return out.page.plain(view.getState().met);
       }
       m.keep({ done: true });
-      if (page) out.page.open(page);
-      else out.page.leave(wish?.text);
+      out.page.leave();
     },
     touched() {
       if (opening.begun && !sound.ready) sound.start();
@@ -175,7 +170,6 @@ export function createMeeting(out: Outside, first: Start, write: (kept: Kept) =>
     dispose() {
       m.run.halt();
       m.first.callBack();
-      m.work.dispose();
       clearTimeout(noted);
       m.mind.dispose();
       m.ears.dispose();

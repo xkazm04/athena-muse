@@ -8,7 +8,7 @@ import type { CardView } from "../view";
 import { missing, writes, type HearPick } from "../talk/her";
 import type { LineId, Meet, StepEnd } from "../talk/meet";
 import { choicesOf } from "./common";
-import { stateOf } from "./engine";
+import { stateOf } from "./needs";
 
 export const hear = (m: Meet) => async (): Promise<StepEnd> => {
   const { daemon } = m.out;

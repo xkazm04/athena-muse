@@ -49,13 +49,40 @@ describe("what is chosen in the meeting", () => {
     expect(useLocalPrefs.getState().session).toEqual({});
   });
 
-  it("asks which engines can think after a key was sealed, and keeps the key nowhere", async () => {
-    vi.mocked(api.saveKey).mockResolvedValue({ engine: "claude_api", model: "", key: "vault", simulated: false } as unknown as EngineStatus);
-    vi.mocked(api.settings).mockResolvedValue(settings());
-    await daemon.saveKey("anthropic", "not-a-real-key");
-    expect(api.saveKey).toHaveBeenCalledWith("not-a-real-key", "anthropic");
-    expect(api.settings).toHaveBeenCalledOnce();
+  it("hands a key on to be tried, and keeps it nowhere", async () => {
+    vi.mocked(api.tryKey).mockResolvedValue({ provider: "anthropic", kind: "model", check: "works", kept: true });
+    await daemon.tryKey("anthropic", "not-a-real-key");
+    expect(api.tryKey).toHaveBeenCalledWith({ provider: "anthropic", kind: "model" }, "not-a-real-key");
     expect(JSON.stringify(useMain.getState()) + JSON.stringify({ ...localStorage })).not.toContain("not-a-real-key");
+  });
+
+  it("gives a key of Leonardo's to the drawing side, and says whether one is here that can be used", async () => {
+    vi.mocked(api.tryKey).mockResolvedValue({ provider: "leonardo", kind: "drawing", check: "works", kept: true });
+    await daemon.tryKey("leonardo", "not-a-real-key");
+    expect(api.tryKey).toHaveBeenCalledWith({ provider: "leonardo", kind: "drawing" }, "not-a-real-key");
+    for (const [source, here] of [["sealed", true], ["env", true], ["locked", false], ["absent", false]] as const) {
+      vi.mocked(api.keys).mockResolvedValue({ keys: [{ provider: "leonardo", kind: "drawing", source, variable: "LEONARDO_API_KEY" }], sealed: true, local_only: false });
+      expect(await daemon.drawing.leonardo(), source).toBe(here);
+    }
+  });
+
+  it("asks for the picture itself only once it was drawn", async () => {
+    const stop = new AbortController().signal;
+    const how = { engine: "codex", ms: 1, simulated: false, mime: "image/png" } as const;
+    const image = new Blob(["x"]);
+    vi.mocked(api.drawInMeeting).mockResolvedValue(how);
+    vi.mocked(api.meetingPicture).mockResolvedValue(image);
+    expect(await daemon.drawing.draw(stop)).toEqual({ how, image });
+    expect(api.drawInMeeting).toHaveBeenCalledWith(stop);
+    vi.mocked(api.drawInMeeting).mockRejectedValue(refusal("engine_unavailable"));
+    await expect(daemon.drawing.draw(stop)).rejects.toThrow();
+    expect(api.meetingPicture).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the program's own sign-in, and says whether it did", async () => {
+    vi.mocked(api.signInEngine).mockResolvedValue({ started: true, command: "codex login" });
+    expect(await daemon.signIn("codex")).toBe(true);
+    expect(api.signInEngine).toHaveBeenCalledWith("codex");
   });
 });
 

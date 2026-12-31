@@ -3,7 +3,8 @@
 // Athena asked for only says whose key it is and what for.
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { KEY_HOSTS, type KeyKind, type KeyList, type KeyProvider, type KeyRef, type KeyRow, type KeyTried } from "../../../lib/contract";
+import { KEY_HOSTS, type KeyKind, type KeyList, type KeyOwner, type KeyProvider, type KeyRef, type KeyRow, type KeyTried } from "../../../lib/contract";
+import { setUsageSetting } from "../../../lib/api";
 import { useMain } from "../../../main/store";
 import { money } from "../../locale/cost";
 import { andList, dateFormat } from "../../locale/format";
@@ -15,16 +16,23 @@ import { addKey, askSure, closeKeys, dropKey, keepKey, keysMoved, removable, rem
 import "./keys.css";
 
 const ORDER: readonly KeyProvider[] = ["anthropic", "openai", "meta"];
+const DRAWERS: readonly KeyOwner[] = ["leonardo"];
 /** So long the window may be hidden before an open field is put away. */
 const HIDDEN_MS = 60_000;
 
-const whose = (p: KeyProvider) => t(`settings.key.provider.${p}`);
+const whose = (p: KeyOwner) => t(`settings.key.provider.${p}`);
 const nameOf = ({ provider, kind }: KeyRef) => t(kind === "admin" ? "keys.name.admin" : "keys.name", { provider: whose(provider) });
 
 /** Goes to Settings, where the way she thinks is chosen. */
 function toEngine(): void {
   closeKeys();
   useMain.getState().navigate({ view: "settings", item: "engine" });
+}
+
+/** The key is there to draw with: from now on it does. */
+async function draws(): Promise<void> {
+  closeKeys();
+  await setUsageSetting("pictures_generator", "leonardo").catch(() => undefined);
 }
 
 // ---------- the steps ----------
@@ -46,12 +54,13 @@ function Beads<T>({ label, of, name, note, onPick }: { label: string; of: readon
 }
 
 function Pick({ kind, list }: { kind?: KeyKind; list: KeyList | null }) {
-  const there = (k: KeyKind) => (p: KeyProvider) => (list?.keys.some((r) => r.kind === k && r.provider === p && r.source !== "absent") ? t("keys.there") : "");
+  const there = (k: KeyKind) => (p: KeyOwner) => (list?.keys.some((r) => r.kind === k && r.provider === p && r.source !== "absent") ? t("keys.there") : "");
   return (
     <>
       <Title says={t("keys.pick")} />
-      {kind !== "admin" ? <Beads label={t("keys.pick.model")} of={ORDER} name={whose} note={there("model")} onPick={(p) => addKey(p, "model")} /> : null}
-      {kind !== "model" ? <Beads label={t("keys.pick.admin")} of={ORDER.slice(0, 2)} name={whose} note={there("admin")} onPick={(p) => addKey(p, "admin")} /> : null}
+      {kind !== "admin" && kind !== "drawing" ? <Beads label={t("keys.pick.model")} of={ORDER} name={whose} note={there("model")} onPick={(p) => addKey(p, "model")} /> : null}
+      {!kind || kind === "drawing" ? <Beads label={t("keys.pick.drawing")} of={DRAWERS} name={whose} note={there("drawing")} onPick={(p) => addKey(p, "drawing")} /> : null}
+      {!kind || kind === "admin" ? <Beads label={t("keys.pick.admin")} of={ORDER.slice(0, 2)} name={whose} note={there("admin")} onPick={(p) => addKey(p, "admin")} /> : null}
     </>
   );
 }
@@ -173,6 +182,7 @@ function Told({ tried, list }: { tried: KeyTried; list: KeyList | null }) {
         <Act main onClick={closeKeys}>
           {t("keys.done")}
         </Act>
+        {tried.kind === "drawing" ? <Act onClick={() => void draws()}>{t("keys.draw", { provider })}</Act> : null}
         {tried.kind === "model" && !row?.engine ? <Act onClick={toEngine}>{t("keys.think")}</Act> : null}
       </Acts>
     </>
@@ -202,14 +212,14 @@ function Spent({ row }: { row: KeyRow }) {
   return (
     <span className="lm-ky-sum">
       <b>{money(row.spent_usd ?? 0)}</b>
-      <small>{t("keys.spent.hers")}</small>
+      <small>{t(row.kind === "drawing" ? "keys.spent.drawn" : "keys.spent.hers")}</small>
     </span>
   );
 }
 
 function View({ list }: { list: KeyList }) {
   const there = list.keys.filter((r) => r.source !== "absent");
-  const none = ORDER.flatMap((p) => list.keys.filter((r) => r.provider === p && r.source === "absent")).map(nameOf);
+  const none = [...ORDER, ...DRAWERS].flatMap((p) => list.keys.filter((r) => r.provider === p && r.source === "absent")).map(nameOf);
   return (
     <>
       <Title says={there.length ? t("keys.view") : t("keys.view.none")} over={list.simulated ? t("chip.simulated") : undefined} />
@@ -257,6 +267,7 @@ function Choose({ rows }: { rows: KeyRow[] }) {
 /** What goes with a key, in the order it matters. */
 function goesWith(row: KeyRow): string {
   if (row.kind === "admin") return t("keys.sure.admin");
+  if (row.kind === "drawing") return t("keys.sure.drawing");
   const said = [row.engine ? t("keys.sure.engine") : "", row.projects ? t("keys.sure.projects", { n: row.projects }) : ""].filter(Boolean);
   return said.join(" ") || t("keys.sure.nothing");
 }

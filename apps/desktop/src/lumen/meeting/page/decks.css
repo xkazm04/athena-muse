@@ -221,18 +221,6 @@
 }
 
 /* her mind wrote these words: they have more room, and end where the card does */
-[data-lumen] .lm-mt-card[data-hers] {
-  inline-size: calc(276 * var(--lm-mt-u));
-}
-
-[data-lumen] .lm-mt-card[data-hers] :is(.lm-mt-card__title, .lm-mt-card__sub) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
 /* it cannot be chosen now; a touch says why */
 [data-lumen] .lm-mt-card[data-closed] :is(.lm-mt-card__mark, .lm-mt-card__title) {
   opacity: 0.6;
@@ -304,34 +292,13 @@
   scale: -1 1;
 }
 
-/* the picture that rises beside her when the card is taken, cut small (engraved.ts) */
-[data-lumen] .lm-mt-card__mark[data-kind="picture"] {
-  block-size: calc(88 * var(--lm-mt-u));
-  margin-block: calc(-4 * var(--lm-mt-u)) calc(8 * var(--lm-mt-u));
-}
-
-[data-lumen] .lm-mt-cut {
-  overflow: visible;
-  stroke: none;
-  fill: color-mix(in oklab, var(--lm-mt-cool), currentColor 60%);
-}
-
-[data-lumen] .lm-mt-cut [data-who="yours"] {
-  fill: var(--lm-mt-you);
-}
-
-[data-lumen]:not([data-light="day"]) .lm-mt-cut [data-on="paper"],
-[data-lumen][data-light="day"] .lm-mt-cut [data-on="night"] {
-  display: none;
-}
-
 /* each of them is drawn along the line when its card has come down, and once more under the hand */
-[data-lumen] .lm-mt-card__mark > :is(.lm-mt-score, .lm-mt-cut) {
+[data-lumen] .lm-mt-card__mark > .lm-mt-score {
   clip-path: inset(-8px 100% -8px -8px);
   transition: clip-path 0.3s;
 }
 
-[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-card__mark > :is(.lm-mt-score, .lm-mt-cut) {
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-card__mark > .lm-mt-score {
   clip-path: inset(-8px);
   transition: clip-path 1s var(--lm-mt-ease) calc(var(--lm-mt-i, 0) * 110ms + 0.22s);
 }
@@ -779,6 +746,196 @@
   color: var(--lm-mt-dim);
 }
 
+/* ---------- the makers ---------- */
+
+[data-lumen] .lm-mt-makers {
+  display: grid;
+  gap: calc(10 * var(--lm-mt-u));
+  max-inline-size: 92vw;
+}
+
+[data-lumen] .lm-mt-makers__row {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: calc(14 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-maker {
+  grid-template-rows: auto auto 1fr;
+  gap: calc(5 * var(--lm-mt-u));
+  inline-size: calc(286 * var(--lm-mt-u));
+  padding: calc(14 * var(--lm-mt-u)) calc(20 * var(--lm-mt-u));
+}
+
+/* two of them are as wide as three: the price of a picture stands in one line under them */
+[data-lumen] .lm-mt-makers[data-wide] .lm-mt-maker {
+  inline-size: calc(436 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-maker__head {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-maker__head .lm-mt-card__mark {
+  flex: none;
+  margin: 0;
+}
+
+[data-lumen] .lm-mt-maker__badge {
+  margin-inline-start: auto;
+  padding: 2px 10px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  font-size: var(--lm-fs-mt-fine);
+  color: var(--lm-mt-dim);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mt-maker[data-main] .lm-mt-maker__badge {
+  background: var(--lm-mt-you);
+  box-shadow: none;
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-mt-maker__sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--lm-fs-mt-sub);
+  line-height: 1.38;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-maker[data-on] .lm-mt-maker__sub {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mt-maker__sub i {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-mt-maker > .lm-mt-does {
+  align-self: end;
+  gap: 8px 16px;
+  margin-block-start: calc(6 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-maker .lm-mt-link {
+  justify-self: start;
+  font-size: var(--lm-fs-mt-sub);
+}
+
+/* the one whose key is asked for */
+[data-lumen] .lm-mt-maker[data-asked] {
+  --lm-mt-g1: var(--lm-mt-glass2);
+  --lm-mt-g2: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-mt-makers__key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  inline-size: 100%;
+  padding-inline: calc(8 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-makers__key .lm-mt-need__key {
+  flex: 1;
+  inline-size: auto;
+  min-inline-size: calc(220 * var(--lm-mt-u));
+  padding-block: 6px;
+}
+
+[data-lumen] .lm-mt-makers__key p {
+  flex-basis: 100%;
+}
+
+[data-lumen] .lm-mt-makers__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  /* as wide as the cards, whatever stands in it */
+  inline-size: 0;
+  min-inline-size: 100%;
+  min-block-size: 0;
+  padding: calc(8 * var(--lm-mt-u)) calc(14 * var(--lm-mt-u));
+  border-radius: calc(16 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-makers__foot::before {
+  display: none;
+}
+
+[data-lumen] .lm-mt-makers__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .lm-mt-makers__self {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-mt-makers__self p {
+  margin: 0;
+  max-inline-size: 26em;
+}
+
+[data-lumen] .lm-mt-makers :is(.lm-mt-makers__foot, .lm-mt-makers__more)[hidden] {
+  display: none;
+}
+
+[data-lumen] .lm-mt-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: calc(7 * var(--lm-mt-u)) calc(12 * var(--lm-mt-u));
+  border-radius: 99px;
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mt-more small {
+  font-size: var(--lm-fs-mt-fine);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-more svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+[data-lumen] .lm-mt-more:is(:hover, :focus-visible, [data-near], [data-took]) {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-mt-more[data-pick] {
+  box-shadow: inset 0 0 0 1px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-more[data-closed] {
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-mt-makers__foot .lm-mt-go[data-first] {
+  margin-inline-start: auto;
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
 /* ---------- what an engine still needs ---------- */
 
 [data-lumen] .lm-mt-need {
@@ -786,17 +943,6 @@
   inline-size: min(calc(620 * var(--lm-mt-u)), 92vw);
   padding: calc(18 * var(--lm-mt-u)) calc(24 * var(--lm-mt-u));
   overflow-y: auto;
-}
-
-/* what happens to a key stands beside what is done with it: the card has to fit under the line */
-[data-lumen] .lm-mt-need[data-need="key"] {
-  inline-size: min(calc(800 * var(--lm-mt-u)), 92vw);
-}
-
-[data-lumen] .lm-mt-need .lm-mt-does .lm-mt-card__sub {
-  flex: 1;
-  min-inline-size: calc(250 * var(--lm-mt-u));
-  margin-inline-start: calc(10 * var(--lm-mt-u));
 }
 
 [data-lumen] .lm-mt-need__head {
@@ -905,7 +1051,7 @@
 /* ---------- small windows, and less movement ---------- */
 
 @media (max-height: 760px) {
-  [data-lumen] .lm-mt-card:not([data-chip], .lm-mt-voice, .lm-mt-field, .lm-mt-paper, .lm-mt-need) {
+  [data-lumen] .lm-mt-card:not([data-chip], .lm-mt-voice, .lm-mt-field, .lm-mt-paper, .lm-mt-need, .lm-mt-maker, .lm-mt-makers__foot) {
     min-block-size: 92px;
     padding-block: 16px 13px;
   }
@@ -918,11 +1064,6 @@
   [data-lumen] .lm-mt-card__mark[data-kind="score"] {
     block-size: 30px;
     margin-block: -5px 5px;
-  }
-
-  [data-lumen] .lm-mt-card__mark[data-kind="picture"] {
-    block-size: 80px;
-    margin-block: -3px 5px;
   }
 
   [data-lumen] .lm-mt-paper {
@@ -966,7 +1107,7 @@
     transition-delay: 0s;
   }
 
-  [data-lumen] .lm-mt-deck .lm-mt-card__mark > :is(.lm-mt-score, .lm-mt-cut) {
+  [data-lumen] .lm-mt-deck .lm-mt-card__mark > .lm-mt-score {
     clip-path: none;
     transition: none;
     animation: none;

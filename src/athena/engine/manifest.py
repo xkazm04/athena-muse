@@ -126,6 +126,18 @@ MANIFESTS: dict[EngineId, Manifest] = {
             capabilities=frozenset({"tools", "streaming", "usage"}),
             hosts=trial_hosts(),
         ),
+        # It draws and does nothing else (ADR 0229). Its answer names the picture's address on the second
+        # host, which is asked without the key.
+        Manifest(
+            id="leonardo",
+            version=1,
+            provider="Leonardo",
+            destination="cloud",
+            billing="own_key",
+            auth="api_key",
+            capabilities=frozenset({"usage"}),
+            hosts=("cloud.leonardo.ai", "cdn.leonardo.ai"),
+        ),
         Manifest(
             id="local",
             version=1,

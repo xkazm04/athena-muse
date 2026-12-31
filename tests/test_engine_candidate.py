@@ -434,7 +434,7 @@ def test_the_instruction_is_the_one_for_a_good_first_thought() -> None:
     for asks in (
         "for the first time",
         "at most 45 words",
-        "then one question",
+        "Ask nothing back",
         "read aloud",
         "no list, no heading, no markdown, no emoji, no greeting",
         "Invent nothing",
@@ -533,7 +533,7 @@ def test_the_simulated_engine_answers_the_first_message_in_its_language(client: 
     answer = probe(client, "scripted", text=WISH).json()
     assert answer["ok"] is True and answer["sent"]["left"] is False and answer["sent"]["text"] == WISH
     assert answer["reply"].startswith("(Simulated) You said: I want to plan a trip to Japan in the spring.")
-    assert answer["reply"].endswith("?") and len(answer["reply"].split()) <= 45
+    assert "No model thinks here yet" in answer["reply"] and len(answer["reply"].split()) <= 45
     arabic = probe(client, "scripted", text="\u0623\u062e\u0637\u0637 \u0644\u0631\u062d\u0644\u0629").json()
     assert arabic["reply"].startswith("(\u0645\u062d\u0627\u0643\u0627\u0629)")
     assert "\u0623\u062e\u0637\u0637" in arabic["reply"]

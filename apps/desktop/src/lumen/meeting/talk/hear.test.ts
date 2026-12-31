@@ -4,10 +4,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { Kept } from "../kept";
+import { lineText } from "./speak";
 import { engines, settings } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
 
-const known: Partial<Kept> = { name: "Alex", wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" } };
+const known: Partial<Kept> = { name: "Alex" };
 const awake: Partial<Kept> = { ...known, did: ["engine"], awake: true };
 /** Claude is in force already. */
 const claude = (over: How["daemon"] = {}): How["daemon"] => ({ view: { ...settings(), engine: "claude_code" }, ...over });
@@ -32,7 +33,7 @@ describe("a name", () => {
     await room.until(() => room.scene.line.letters === "Tomek", "their own correction");
     await room.asked("name", "yes");
     await room.say("Yes.");
-    await room.asked("wish");
+    await room.asked("engine");
     expect(room.daemon.told("setPerson")).toEqual(["Tomek"]);
   });
 
@@ -47,7 +48,7 @@ describe("a name", () => {
     await room.asked("name", "yes");
     expect(room.scene.line.letters).toBe("Tired");
     await room.press("yes");
-    await room.asked("wish");
+    await room.asked("engine");
     expect(room.kept.name).toBe("Tired");
   });
 
@@ -55,7 +56,7 @@ describe("a name", () => {
     const room = await begun();
     await room.asked("name");
     await room.type("later");
-    await room.asked("wish");
+    await room.asked("engine");
     expect(room.said).toContain("n.name.l");
     await room.type("call me Alex");
     await room.pass(300);
@@ -63,7 +64,7 @@ describe("a name", () => {
     expect(room.daemon.view.person.name).toBe("Alex");
     // the question is still there
     await room.quiet();
-    expect(room.words).toContain("What would you like off your mind?");
+    expect(room.words).toBe(lineText("e.q"));
   });
 
   it("is hers to say only when the daemon could keep it", async () => {
@@ -75,55 +76,16 @@ describe("a name", () => {
   });
 });
 
-describe("a wish", () => {
-  const at = { ...known, wish: null, at: "wish" as const };
-
-  it("is written down in their own words", async () => {
-    const room = await begun({ kept: at });
-    await room.asked("wish");
-    await room.type("i want to sell my car");
-    await room.asked("engine", "claude");
-    expect(room.kept.wish).toEqual({ text: "I want to sell my car.", short: "Selling my car", picture: "own" });
-  });
-
-  it("is one of her cards when they take it, and she remembers that the words were hers", async () => {
-    const room = await begun({ kept: at });
-    await room.asked("wish");
-    await room.type("the trip to Japan");
-    await room.asked("engine", "claude");
-    expect(room.kept.wish).toMatchObject({ picture: "japan", card: true });
-  });
-
-  it("is not a remark about her", async () => {
-    const room = await begun({ kept: at });
-    await room.asked("wish");
-    await room.type("you look like glass");
-    expect(last(room)).toBe("g.huh");
-    expect(room.kept.wish).toBeNull();
-  });
-
-  it("is asked about when it sounds like a question, and can be put right in the same breath", async () => {
-    const room = await begun({ kept: at });
-    await room.asked("wish");
-    await room.type("How do I sell my house?");
-    await room.asked("wish", "yes");
-    expect(room.view.caption!.tag).toBe("“How do I sell my house?”");
-    await room.type("no, I want to sell my car");
-    await room.asked("engine", "claude");
-    expect(room.kept.wish!.short).toBe("Selling my car");
-  });
-});
-
 describe("typed words", () => {
   const on = (room: Room) => room.view.heard;
 
   it("stand on the line for a moment, beside her answer to them", async () => {
-    const room = await begun({ kept: { name: "Alex", at: "wish" } });
-    await room.asked("wish");
+    const room = await begun({ kept: { ...awake, at: "pace" } });
+    await room.asked("pace");
     const { n } = room.view.caption!;
-    await room.type("the trip to Japan");
+    await room.type("ask me each one");
     await room.until(() => room.view.caption!.n > n, "her answer");
-    expect(on(room)).toEqual({ text: "the trip to Japan", done: true });
+    expect(on(room)).toEqual({ text: "ask me each one", done: true });
   });
 
   it("are as many as there is room for", async () => {
@@ -268,11 +230,11 @@ describe("a question to her", () => {
     await room.type("What is the capital of France?");
     await room.until(() => last(room) === "Paris, as far as I know.", "her answer");
     expect(room.view.caption!.tag).toBe("Written by Claude just now");
-    expect(room.daemon.told("ask")).toEqual([{ text: "What is the capital of France?", kind: "question", about: expect.stringContaining("sell my car") }]);
+    expect(room.daemon.told("ask")).toEqual([{ text: "What is the capital of France?", about: expect.stringContaining("how you should be") }]);
   });
 
   it("is not answered with what is over: that she needs a mind, that her first message is still to be seen", async () => {
-    const before = await begun({ kept: { ...known, wish: null, at: "engine" } });
+    const before = await begun({ kept: { ...known, at: "engine" } });
     await before.asked("engine", "claude");
     await before.type("how long will this take?");
     expect(last(before)).toBe("a.long");
@@ -281,7 +243,7 @@ describe("a question to her", () => {
   });
 
   it("goes nowhere before she has a mind", async () => {
-    const room = await begun({ kept: { ...known, wish: null, at: "engine" } });
+    const room = await begun({ kept: { ...known, at: "engine" } });
     await room.asked("engine", "claude");
     await room.type("What is the capital of France?");
     expect(last(room)).toBe("g.mind");
@@ -291,7 +253,7 @@ describe("a question to her", () => {
   it("is answered at the paper, too, with the two ways to sign", async () => {
     const room = await begun({ kept: { ...known, at: "engine" } });
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.hangs("paper");
     await room.type("how do I sign?");
     expect(last(room)).toBe("s.how");
@@ -396,10 +358,11 @@ describe("while she had asked nothing", () => {
   });
 
   it("she waits while somebody speaks, and goes on when it was nothing", async () => {
-    const room = await begun({ ears: "here", kept: { ...known, wish: null, at: "wish" } });
+    const room = await begun({ ears: "here", kept: { ...awake, at: "voice" } });
     room.meeting.hands.dot();
-    await room.asked("wish");
-    await room.press("japan");
+    await room.asked("voice");
+    await room.press("bf_emma");
+    room.meeting.deck({ do: "keep" });
     await room.until(() => room.view.foot === null && !room.sound.busy, "a moment between two questions");
     const { length } = room.said;
     room.live.turn = true;
@@ -408,7 +371,7 @@ describe("while she had asked nothing", () => {
     expect(room.said.length - length).toBeLessThanOrEqual(1);
     room.live.turn = false;
     room.live.emit("lost", false);
-    await room.asked("engine", "claude");
+    await room.asked("light");
   });
 });
 
@@ -456,7 +419,6 @@ describe("a long silence", () => {
   const all: Kept["did"] = ["voice", "light", "form", "manner", "candour", "hear"];
   const silences: [string, Kept["at"], Partial<Kept>, string][] = [
     ["can be ended by her", "light", { ...awake, did: ["engine", "voice"] }, "g.idle"],
-    ["can wait for another day", "wish", { name: "Alex", wish: null }, "n.idle"],
     ["can be ended by her in all of them", "pace", awake, "g.idle"],
     ["can be ended by her with what is still open", "summary", { ...awake, did: ["engine", ...all], later: ["hear"] }, "g.idle"],
   ];
@@ -464,16 +426,16 @@ describe("a long silence", () => {
     const room = await begun({ kept: { ...kept, at: step } });
     await room.asked(step);
     await room.pass(40_000);
-    expect(["g.idle", "n.idle", "g.wait"].filter((x) => room.said.includes(x))).toEqual([line]);
+    expect(["g.idle", "g.wait"].filter((x) => room.said.includes(x))).toEqual([line]);
   });
 
   it("is only given time where neither can be offered: they sign in somewhere else meanwhile", async () => {
     const room = await begun({ kept: { ...known, at: "engine" }, daemon: { view: settings(engines({ claude_code: { sign_in: "signed_out" } })) } });
     await room.asked("engine", "claude");
-    await room.press("claude");
+    await room.mind("claude");
     await room.until(() => room.said.at(-1) === "e.signin", "the way in");
     await room.pass(40_000);
-    expect(["g.idle", "n.idle", "g.wait"].filter((x) => room.said.includes(x))).toEqual(["g.wait"]);
+    expect(["g.idle", "g.wait"].filter((x) => room.said.includes(x))).toEqual(["g.wait"]);
   });
 });
 

@@ -67,7 +67,7 @@ export function valueWords(s: UsageSetting, value: Value | undefined): string {
 }
 
 /** Said only while pictures are drawn on the person's own key: they cost money there and nowhere else. */
-const ON_KEY: ReadonlySet<string> = new Set(["pictures_openai_month_max", "pictures_openai_quality"]);
+const ON_KEY: Readonly<Record<string, string>> = { pictures_openai_month_max: "openai", pictures_openai_quality: "openai", pictures_leonardo_month_max: "leonardo" };
 
 async function keep(key: string, value: Value | null): Promise<void> {
   await setLimit(key, value);
@@ -242,7 +242,7 @@ export function useSettings(): Settings {
   const chosen = useMemo(
     () =>
       (list ?? [])
-        .filter((s) => !ON_KEY.has(s.key) || list!.some((x) => x.key === "pictures_generator" && x.value === "openai"))
+        .filter((s) => !ON_KEY[s.key] || list!.some((x) => x.key === "pictures_generator" && x.value === ON_KEY[s.key]))
         .map(catalogued)
         .map((c) => (c.id === "projects_max" ? { ...c, hint: t("settings.h.projects_max", { n: open }) } : c.id === "memory_tidy" ? { ...c, hint: t("settings.h.memory_tidy", { n: TIDY_CALLS_A_DAY }) } : c))
         .sort((a, b) => orderOf(a.id) - orderOf(b.id)),

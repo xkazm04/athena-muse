@@ -58,7 +58,7 @@ def choose(client: TestClient, engine: str = "openai_api", provider: str = "open
 
 
 def ask(client: TestClient, text: str = "Where do my notes live?", **body: Any) -> httpx.Response:
-    return client.post(ROUTES["meeting_ask"], json={"text": text, "kind": "question", **body})
+    return client.post(ROUTES["meeting_ask"], json={"text": text, **body})
 
 
 # --- on the engine that is chosen ---------------------------------------------------------------------
@@ -81,7 +81,7 @@ def test_she_answers_on_the_engine_that_is_chosen_and_nothing_is_kept(
     }
     assert isinstance(answer["ms"], int)
     system, user = provider.said
-    assert system.startswith(meeting_words.WHO) and meeting_words.WANTED["question"] in system
+    assert system.startswith(meeting_words.WHO) and meeting_words.WANTED in system
     assert user == "## What they said now\nWhere do my notes live?"
     (body,) = provider.bodies
     assert "tools" not in body and body["max_completion_tokens"] == MAX_TOKENS
@@ -89,15 +89,6 @@ def test_she_answers_on_the_engine_that_is_chosen_and_nothing_is_kept(
     (row,) = daemon.ledger.page(10)["rows"]
     assert (row["surface"], row["tag"], row["space_id"], row["ok"]) == ("probe", "meeting", "", True)
     assert daemon.conversation.list("", 10) == []
-
-
-def test_telling_her_something_asks_for_one_sentence(client: TestClient) -> None:
-    provider = Provider("Then the flights come first.")
-    choose(client)
-    assert ask(client, "We leave in April.", kind="said").json()["text"] == "Then the flights come first."
-    system, _ = provider.said
-    assert meeting_words.WANTED["said"] in system and meeting_words.WANTED["question"] not in system
-    assert "at most 20 words" in system
 
 
 def test_whom_she_talks_with_goes_along(client: TestClient) -> None:
@@ -129,17 +120,11 @@ def test_the_account_of_the_meeting_is_quoted_background(client: TestClient) -> 
     )
 
 
-def test_she_may_say_how_far_she_is_with_their_wish_and_claims_no_other_work(client: TestClient) -> None:
+def test_she_claims_no_work_of_her_own(client: TestClient) -> None:
     provider = Provider(ANSWER)
     choose(client)
-    working = 'You are working on it right now, while you talk; ready so far: "Costs".'
-    ask(client, "How far are you?", about=f"They want to sell their car.\n{working}")
-    instruction, words = provider.said
-    assert "The one thing you may be working on meanwhile is what they first wanted" in instruction
-    assert "Never say that you did anything else" in instruction
-    # how far she is comes from the app, as background: it is never part of what she is told to be
-    assert f"> {working}" in words
-    assert "Costs" not in instruction
+    ask(client, "How far are you?")
+    assert "Never say that you did something" in provider.said[0]
 
 
 def test_her_answer_is_fit_to_be_read_aloud(client: TestClient) -> None:
@@ -179,9 +164,7 @@ def test_with_nothing_chosen_the_simulated_engine_answers_and_says_so(client: Te
     answer = ask(client).json()
     assert answer["simulated"] is True and answer["engine"] == "scripted"
     assert answer["text"].startswith("(Simulated)")
-    told = ask(client, "I plan a trip to Japan.", kind="said", about="They were asked for a wish.").json()
-    assert told["text"].startswith("(Simulated) I heard you: I plan a trip to Japan.")
-    arabic = ask(client, "\u0623\u062e\u0637\u0637 \u0644\u0631\u062d\u0644\u0629", kind="said").json()
+    arabic = ask(client, "\u0623\u062e\u0637\u0637 \u0644\u0631\u062d\u0644\u0629").json()
     assert arabic["text"].startswith("(\u0645\u062d\u0627\u0643\u0627\u0629)")
 
 
@@ -218,7 +201,6 @@ def test_a_refusal_keeps_the_code_of_its_words(client: TestClient) -> None:
         ({"text": 7}, "send text as text"),
         ({"text": "  "}, "the text is empty"),
         ({"text": "a" * (MEETING_TEXT_MAX + 1)}, "text has at most 600 characters"),
-        ({"kind": "order"}, "kind is one of question, said"),
         ({"about": ["x"]}, "send about as text"),
         ({"about": "a" * (MEETING_ABOUT_MAX + 1)}, "about has at most 1200 characters"),
     ],
@@ -226,14 +208,14 @@ def test_a_refusal_keeps_the_code_of_its_words(client: TestClient) -> None:
 def test_what_is_no_question_is_refused(client: TestClient, body: dict[str, Any], says: str) -> None:
     routes_turn.TRANSPORT = httpx.MockTransport(never)
     choose(client)
-    resp = client.post(ROUTES["meeting_ask"], json={"text": "Hello", "kind": "question", **body})
+    resp = client.post(ROUTES["meeting_ask"], json={"text": "Hello", **body})
     assert resp.status_code == 400 and resp.json() == {"error": "bad_request", "reason": says}
 
 
 def test_half_a_sign_at_the_end_of_cut_words_is_dropped(client: TestClient) -> None:
     provider = Provider(ANSWER)
     choose(client)
-    cut = b'{"text": "I love trains \\ud83d", "kind": "said"}'  # what `slice` leaves of an emoji
+    cut = b'{"text": "I love trains \\ud83d"}'  # what `slice` leaves of an emoji
     sent = client.post(ROUTES["meeting_ask"], content=cut, headers={"content-type": "application/json"})
     assert sent.status_code == 200 and provider.said[1].endswith("\nI love trains")
 
@@ -277,7 +259,7 @@ def test_the_call_ends_when_the_window_goes_away(
     with serving() as server:  # it takes the call and never answers
         monkeypatch.setenv("ATHENA_LOCAL_URL", server.url)
         daemon.settings.set_engine("local")
-        left_after(daemon, path, {"text": "Are you there?", "kind": "question"}, 0.3)
+        left_after(daemon, path, {"text": "Are you there?"}, 0.3)
         settled(server)
     (row,) = daemon.ledger.page(10)["rows"]
     assert (row["engine"], row["ok"], row["error"]) == ("local", False, STOPPED)

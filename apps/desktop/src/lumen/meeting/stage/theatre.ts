@@ -5,7 +5,7 @@
 import { lightFor, placeFor } from "../../athenas/known";
 import { standOf, troubled } from "../../athenas/shelf";
 import { isBuiltIn } from "../forms";
-import type { AthenaForm, Box, Light, Part, PictureOf, Sheet, StageGoals, VoiceNow } from "../types";
+import type { AthenaForm, Box, Light, Part, StageGoals, VoiceNow } from "../types";
 import { type Body, beingsFor } from "./beings";
 import { rowPitch, toWorld, type View } from "./camera";
 import { Cast, kindOf, type Part as Role } from "./cast";
@@ -14,8 +14,6 @@ import { COLOURS } from "./colours";
 import type { Gaze } from "./gaze";
 import { type Layer, type Lying, Painter } from "./painter";
 import { lyingOf, lyingThrough } from "./places";
-import { keyWord } from "./relief-word";
-import { Reliefs, sheetOf } from "./reliefs";
 import type { Moment } from "./signals";
 import type { Speech } from "./speech";
 import { clamp, ease } from "./springs";
@@ -39,8 +37,6 @@ export interface Now {
   detail: number;
 }
 
-/** Ms a picture in the lines may take of every picture of the screen until it is worked out. */
-const RELIEF_MS = 6;
 /** Ms after which nobody saw her for a while: she is where she should be by now. */
 const GAP_MS = 300;
 /** So much of the ground steps back where she stands. */
@@ -66,10 +62,6 @@ export class Theatre {
   private readonly way: WEBGL_lose_context | null;
   private painter: Painter | null = null;
   private maker: ReturnType<typeof beingsFor> | null = null;
-  private readonly reliefs = new Reliefs();
-  private relief: Sheet | null = null;
-  /** The picture in the lines is there: it does not jump up when it was worked out late. */
-  private risen = 0;
   private size_ = { width: 1, height: 1, ratio: 1 };
   private string = 0;
   private near = 1;
@@ -150,8 +142,6 @@ export class Theatre {
   private readonly found = (): void => {
     if (!this.gl) return;
     this.build(this.gl);
-    this.reliefs.again();
-    if (this.relief) this.reliefs.ask(this.relief);
     for (const go of this.waiting.splice(0)) go();
     const who = this.wanted;
     this.wanted = null;
@@ -220,24 +210,6 @@ export class Theatre {
     return this.cast.opened(show);
   }
 
-  picture(of: PictureOf, wish: string): void {
-    this.engrave(sheetOf(of, keyWord(wish)));
-  }
-  engrave(sheet: Sheet): void {
-    if (this.relief?.key === sheet.key) return;
-    this.relief = sheet;
-    this.reliefs.ask(sheet);
-    this.risen = 0;
-  }
-  /** A picture is still being worked out, or on its way up. */
-  get drawing(): boolean {
-    return this.reliefs.busy || (this.relief !== null && this.risen < 1);
-  }
-  /** How wide the picture in the lines is for its height. */
-  get aspect(): number {
-    return this.painter?.reliefAspect ?? 1.6;
-  }
-
   size(width: number, height: number, ratio: number): void {
     this.size_ = { width, height, ratio };
     this.stale = true;
@@ -255,7 +227,7 @@ export class Theatre {
   restsAt(string: number): boolean {
     const { painter, cast, left } = this;
     if (!painter) return true;
-    if (this.stale || cast.person || cast.turning || !painter.resting || this.risen < 1) return false;
+    if (this.stale || cast.person || cast.turning || !painter.resting) return false;
     return left.oval > 0.998 && left.field > 0.998 && this.laid && Math.abs(string - this.string) < 0.05;
   }
 
@@ -268,11 +240,11 @@ export class Theatre {
     if (!painter?.ready) return;
     try {
       this.fit();
-      this.ground(dt, now, painter);
+      this.ground(dt, now);
       const layers = now.s.show > 0.003 ? roles.map((r) => this.layer(dt, now, r, painter)) : [];
       painter.move(dt, !!cast.person);
       painter.paint({
-        s: { ...now.s, rel: now.s.rel * this.risen },
+        s: now.s,
         view: now.view,
         ratio: this.size_.ratio,
         row: this.row,
@@ -303,8 +275,8 @@ export class Theatre {
     if (this.canvas.height !== h) this.canvas.height = h;
   }
 
-  /** What changes slowly in the ground: the row under the string, the picture, and what she leaves of the oval. */
-  private ground(dt: number, now: Now, painter: Painter): void {
+  /** What changes slowly in the ground: the row under the string, and what she leaves of the oval. */
+  private ground(dt: number, now: Now): void {
     const { ratio } = this.size_;
     const pitch = rowPitch(now.view.height, ratio);
     const goal = Math.floor(now.goal * ratio) + 0.5;
@@ -312,9 +284,6 @@ export class Theatre {
     const way = goal - this.row - Math.round((goal - this.row) / pitch) * pitch;
     this.laid = Math.abs(way) < 0.02 || !this.painted;
     this.row = this.laid ? goal : this.row + way * ease(4, dt);
-    const done = this.reliefs.move(RELIEF_MS);
-    if (done) painter.picture(done);
-    if (!this.reliefs.busy) this.risen = Math.min(1, this.risen + dt * 2.5);
     const { form, person } = this.cast;
     const place = form ? placeFor(form) : null;
     const show = Math.min(1, now.s.show);

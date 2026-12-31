@@ -35,23 +35,13 @@ const NAME = table({
   no: "=that's not my name, =that isn't my name, =not my name, =wrong name, =not quite, =almost, =you didn't, =not exactly, =close, =try again, =once more",
 });
 
-const WISH = table({
-  wedding: "=wedding, =the wedding, =our wedding, =my wedding, =the wedding one, =plan a wedding, =plan the wedding, =plan my wedding, =زفاف, =الزفاف, =حفل الزفاف, =زفافنا",
-  flat: "=flat, =the flat, =the flat one, =sell my flat, =sell our flat, =selling the flat, =selling a flat, =sell a flat, =sell the apartment, =sell my apartment, =the apartment, =الشقه, =بيع الشقه",
-  japan: "=japan, =a trip to japan, =trip to japan, =the trip to japan, =the japan trip, =the japan one, =اليابان, =رحله الى اليابان",
-  yes: "=that, =that's it, =that one, =exactly that",
-  no: "=not that, =almost, =not quite, =not exactly, =close, let me say it again, i'll say it again, let me try again",
-});
-
 const ENGINE = table({
   claude: "claude, anthropic, claude code, claude plan, كلود",
   chatgpt: "chatgpt, gpt, openai, codex, تشات جي بي تي, شات جي بي تي",
-  key: "a key, my key, api key, an api key, my own key, own key, anthropic key, claude key, openai key, chatgpt key, key from anthropic, key from claude, key from openai, key from chatgpt, =key, =api, =the key, =pay as you go, =pay per use, =pay by use, مفتاح, المفتاح",
+  muse: "muse, meta, meta ai, muse code, muse spark, ميوز, ميتا",
+  key: "a key, my key, api key, an api key, my own key, own key, anthropic key, claude key, openai key, chatgpt key, key from anthropic, key from claude, key from openai, key from chatgpt, meta key, muse key, key from meta, key from muse, =key, =api, =the key, =pay as you go, =pay per use, =pay by use, مفتاح, المفتاح",
   local: "this computer, my computer, my own computer, this machine, my machine, my laptop, this laptop, my mac, this mac, my pc, this pc, my own machine, my own laptop, my own pc, =the private one, =the most private, =the most private one, =the one that stays here, local, locally, local model, the local model, offline, =here, =right here, no cloud, without the internet, without internet, ollama, هذا الحاسوب, هذا الكمبيوتر, جهازي, محلي",
   invite: "an invitation, my invitation, the invitation, invitation, an invite, my invite, i was invited, i am invited, i'm invited, i've been invited, i got invited, =invited, =invite, invitation code, i have a code, =a code, =the code, =my code, free trial, the trial, a trial, =trial, دعوه, دعوتي, الدعوه, انا مدعو, التجربه المجانيه, رمز الدعوه",
-  // whose key it is
-  anthropic: "anthropic, claude, كلود",
-  openai: "openai, chatgpt, gpt",
   // something was missing, and is there now
   there: "=look again, =look, =look now, =check, =check again, =check now, =check it, =try again, =try it again, =try now, =refresh, =reload, =done, =did it, =i did, =i have, =i have it, =i already have it, =i have it already, =i've got it, =i did that, i'm done, =ready, i'm ready, =it's ready, signed in, i'm signed in, i am signed in, logged in, i'm logged in, i am logged in, =i'm in, =i am in, installed, downloaded, running, =it runs, =it works, =it works now, =it worked, =that worked, =there it is, =it's there, =it's here, =already there, =it's already there, =it's already here, =finished, =all set, i did it, =that's done",
 });
@@ -125,12 +115,22 @@ const SIGN = table({
   later: "go on without, continue without, without it, =without",
 });
 
+/** Who draws, and herself; then what is asked under the picture and while it is drawn. */
+const DRAW = table({
+  chatgpt: "chatgpt, gpt, openai, codex, let chatgpt draw, let chatgpt draw them, تشات جي بي تي, شات جي بي تي",
+  leonardo: "leonardo, leonardo ai, let leonardo draw, let leonardo draw them, da vinci, ليوناردو",
+  self: "draw yourself, draw a picture of yourself, draw you, paint yourself, a picture of you, a picture of yourself, a portrait, self portrait, a selfie, =draw, =draw it, =draw one, ارسمي نفسك, ارسمي صورتك, صوره لك, =ارسمي",
+  again: "again, once more, one more, another, another one, a different one, try again, مره اخرى, صوره اخرى, واحده اخرى",
+  on: "=lovely, =beautiful, =nice, =that's you, =looks good, =i like it, =perfect, =جميل, =رائع",
+  stop: "stop, stop it, stop drawing, cancel, never mind, توقفي, الغاء, اوقفي",
+});
+
 const OTHER: Partial<Record<StepId, Ways>> = {
   ears: EARS,
   name: NAME,
-  wish: WISH,
   engine: ENGINE,
   sign: SIGN,
+  draw: DRAW,
   pace: PACE,
   voice: VOICE,
   light: LIGHT,
@@ -150,6 +150,7 @@ export const otherWays = (step: StepId, id: string): readonly Way[] => OTHER[ste
  */
 const MISHEARD: Partial<Record<StepId, Ways>> = {
   engine: table({ claude: "cloud, clod, clawed, claud, klaus, clot, clots", chatgpt: "=chat, jack gpt, jpt", key: "=a king, a kee", local: "discomputer, dis computer" }),
+  draw: table({ chatgpt: "=chat, jack gpt, jpt", leonardo: "leonard, leo nardo, lenardo, leonardo's" }),
   form: table({
     ink: "in, inc, =think, link, in k, ing, anchor, inkhoo",
     sky: "skye, ski, disci, disciple",
@@ -176,8 +177,8 @@ export const misheardWays = (step: StepId, id: string): readonly Way[] => MISHEA
 /** What a step is called when somebody wants to go back to it. */
 export const STEP_NAMES: ReadonlyMap<StepId, readonly Way[]> = new Map([
   ["name", ways("name, my name, اسمي")],
-  ["wish", ways("wish, my wish, project, my project, what i said")],
   ["engine", ways("engine, mind, model, brain, provider, المحرك")],
+  ["draw", ways("pictures, images, illustrations, who draws, who paints, الصور, من يرسم")],
   ["voice", ways("voice, voices, accent, الصوت, صوتك")],
   ["light", ways("light, lights, colours, colour, theme, background, brightness, الاضاءه, الالوان, الضوء")],
   ["form", ways("form, shape, look, looks, appearance, face, figure, body, الشكل, شكلك, مظهرك")],

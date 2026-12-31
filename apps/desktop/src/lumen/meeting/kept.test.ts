@@ -4,28 +4,36 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { localKey } from "../../lib/local";
 import { brokenOff, closeAsleep, closeLeft, FRESH, KEPT_KEY, keptToGoOn, parseKept, readKept, resumeAt, writeKept, type Kept } from "./kept";
 
-const WISH = { text: "I want to sell my car.", short: "sell my car", picture: "own" as const, asked: "Which car?", told: "A blue one." };
-const MIDDLE: Kept = { ...FRESH, at: "light", name: "Alex", wish: WISH, did: ["engine", "voice"], awake: true };
+const MIDDLE: Kept = { ...FRESH, at: "light", name: "Alex", did: ["engine", "voice"], awake: true };
 const stored = () => localStorage.getItem(localKey(KEPT_KEY)) ?? "";
 
 beforeEach(() => localStorage.clear());
 
 describe("what is kept", () => {
   it("is read back whole", () => {
-    const kept: Kept = { ...MIDDLE, voice: "bf_emma", later: ["voice"], quick: true, made: { id: "spc_1", words: WISH.text }, left: true };
+    const kept: Kept = { ...MIDDLE, voice: "bf_emma", later: ["voice"], quick: true, left: true };
     writeKept(kept);
     expect(readKept()).toEqual(kept);
   });
 
   it("is made whole when storage holds something this version does not know", () => {
-    const odd = { at: "nowhere", name: 3, wish: { text: " " }, did: ["voice", "voice", "gone"], voice: "nobody", made: { id: "", words: "x" }, left: "yes" };
+    const odd = { at: "nowhere", name: 3, wish: { text: "I want to sell my car." }, did: ["voice", "voice", "gone"], voice: "nobody", left: "yes" };
     expect(parseKept(JSON.stringify(odd))).toEqual({ ...FRESH, did: ["voice"] });
     for (const raw of [null, "", "{", "3", "null", "[]"]) expect(parseKept(raw)).toEqual(FRESH);
   });
 
+  it("forgets what an earlier Athena kept of what was on their mind", () => {
+    const wish = { text: "I want to sell my car.", short: "sell my car", picture: "own" };
+    localStorage.setItem(localKey(KEPT_KEY), JSON.stringify({ ...MIDDLE, at: "wish", wish, made: { id: "spc_1", words: wish.text } }));
+    const kept = readKept();
+    expect(kept).toEqual({ ...MIDDLE, at: "engine" });
+    writeKept(kept);
+    for (const word of ["car", "spc_1"]) expect(stored()).not.toContain(word);
+  });
+
   it("holds nothing that was said once the meeting is over", () => {
-    writeKept({ ...MIDDLE, made: { id: "spc_1", words: WISH.text }, done: true });
-    for (const word of ["Alex", "car", "blue", "spc_1"]) expect(stored()).not.toContain(word);
+    writeKept({ ...MIDDLE, done: true });
+    expect(stored()).not.toContain("Alex");
     expect(keptToGoOn()).toEqual(FRESH);
   });
 });
@@ -45,17 +53,16 @@ describe("a meeting that was broken off", () => {
   });
 
   it("goes back to the engine when there is none any more, and never past it", () => {
-    expect([resumeAt(MIDDLE, true), resumeAt(MIDDLE, false), resumeAt({ ...MIDDLE, at: "wish" }, false)]).toEqual(["light", "engine", "wish"]);
+    expect([resumeAt(MIDDLE, true), resumeAt(MIDDLE, false), resumeAt({ ...MIDDLE, at: "name" }, false)]).toEqual(["light", "engine", "name"]);
   });
 });
 
 describe("a meeting nobody goes on with", () => {
-  it("is over when they left it and are at home: their words are handed over once, and nothing stays", () => {
+  it("is over when they left it and are at home: nothing of it stays", () => {
     writeKept({ ...MIDDLE, left: true });
     expect(brokenOff()).toBe(false);
-    expect(closeLeft()).toBe("I want to sell my car.");
-    expect(stored()).not.toContain("car");
-    expect(closeLeft()).toBe("");
+    closeLeft();
+    expect([readKept().done, stored().includes("Alex")]).toEqual([true, false]);
   });
 
   it("goes on when they open it again before they were at home", () => {
@@ -65,15 +72,17 @@ describe("a meeting nobody goes on with", () => {
 
   it("is not over because they are at home for another reason", () => {
     writeKept(MIDDLE);
-    expect([closeLeft(), readKept()]).toEqual(["", MIDDLE]);
+    closeLeft();
+    expect(readKept()).toEqual(MIDDLE);
   });
 
   it("waits for its first message when it ended without one, until she has a mind", () => {
     const asleep: Kept = { ...MIDDLE, at: "summary", did: [], awake: false };
     writeKept(asleep);
-    expect([brokenOff(), closeLeft(), readKept()]).toEqual([false, "", asleep]);
+    closeLeft();
+    expect([brokenOff(), readKept()]).toEqual([false, asleep]);
     closeAsleep();
-    expect([readKept().done, stored().includes("car")]).toEqual([true, false]);
+    expect([readKept().done, stored().includes("Alex")]).toEqual([true, false]);
     writeKept(MIDDLE);
     closeAsleep();
     expect(readKept()).toEqual(MIDDLE);

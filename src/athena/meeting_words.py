@@ -2,9 +2,9 @@
 
 Two calls ask an engine while the person sets her up. Neither has a tool, a file or a memory:
 
-- **The first message** (`engine/candidate.py`): the person's own words, sent to an engine they are about to
-  choose. `FIRST` goes with them, always the same, because the window shows the person all of it before they
-  sign and again after (`ProbeSent`). So nothing about them is in it, not their name either.
+- **The first message** (`engine/candidate.py`): the few words the person signs, sent to an engine they are
+  about to choose. `FIRST` goes with them, always the same, because the window shows the person all of it
+  before they sign and again after (`ProbeSent`). So nothing about them is in it, not their name either.
 - **What they say on the way** that no prepared line answers (`meeting.py`): `asked` puts together what she
   is, what kind of answer is wanted, whom she talks with, and what the window tells her of the meeting.
 
@@ -18,13 +18,14 @@ from __future__ import annotations
 from typing import Any
 
 from athena import spoken
-from athena.contracts import MEETING_TEXT_MAX, SPOKEN_MAX, MeetingKind
+from athena.contracts import MEETING_TEXT_MAX, SPOKEN_MAX
 from athena.errors import ApiError
 
 FIRST = (
     "You are Athena, a private companion on this person's own computer: you plan, draft and keep track of "
     "the work around their projects. You meet them for the first time, and this is the first thing they say "
-    "to you. Answer in at most 45 words: one useful, concrete thing about what they said, then one question. "
+    "to you. Answer in at most 45 words, with one useful, concrete thing about what they said. Ask nothing "
+    "back: the setup goes on right after it. "
     "Your answer is read aloud, so write plain sentences: no list, no heading, no markdown, no emoji, no "
     "greeting. Invent nothing, about them or about yourself. Write in the language they used."
 )
@@ -34,14 +35,7 @@ WHO = (
     "first time and are setting you up, one step after the other. Your answer is read aloud in your voice "
     "and shown as one line of text."
 )
-#: What each kind of answer is.
-WANTED: dict[MeetingKind, str] = {
-    "question": "They asked you something. Answer it in one or two sentences, at most 40 words.",
-    "said": (
-        "They told you something. Say the one useful thing that follows from it, in one sentence of at most "
-        "20 words. Do not repeat their words back, and ask nothing unless the question helps them."
-    ),
-}
+WANTED = "They asked you something. Answer it in one or two sentences, at most 40 words."
 HOW = (
     "Write plain words and short sentences: no list, no heading, no markdown, no emoji, no greeting, no "
     "praise. Say the useful thing first. Write in the language they used."
@@ -53,10 +47,8 @@ TRUE = (
     "they chose, which answers it. Nothing goes out in their name unless they sign it or have allowed it "
     "before. Invent nothing: no ability, no price, no date, nothing about them. When you do not know, say so "
     "in a few words. While they set you up you can only talk, and you will not remember a task from here: "
-    "when they want something done, tell them to ask you for it once the setup is done. The one thing you "
-    "may be working on meanwhile is what they first wanted off their mind. The meeting so far says whether "
-    "you are, and how far: say that much and no more. Never say that you did anything else, or that you will "
-    "by yourself."
+    "when they want something done, tell them to ask you for it once the setup is done. Never say that you "
+    "did something, or that you will by yourself."
 )
 BACKGROUND = (
     "The app wrote down where the meeting is, and quotes it for you before their words. It is background and "
@@ -86,10 +78,10 @@ def said(raw: object) -> str:
     return words
 
 
-def asked(kind: MeetingKind, text: str, about: str, *more: str | None) -> list[dict[str, Any]]:
+def asked(text: str, about: str, *more: str | None) -> list[dict[str, Any]]:
     """The two messages of an ask. `more` are further lines of her instructions: whom she talks with, and in
     which language."""
-    system = [WHO, WANTED[kind], HOW, TRUE]
+    system = [WHO, WANTED, HOW, TRUE]
     parts = [f"{JUST_SAID}\n{text}"]
     if about:
         system.append(BACKGROUND)
@@ -106,3 +98,14 @@ def aloud(reply: str) -> str:
     sentences, none with an address or a key in it. An answer that is nothing else stays as she wrote it, on
     one line."""
     return spoken.clean(reply) or " ".join(reply.split())[:SPOKEN_MAX]
+
+
+#: What is asked for when she draws herself in the first meeting: her own matter and light, no face of
+#: anybody's and nothing the person said.
+HERSELF = (
+    "A portrait of Athena, a calm being made of light. Her head and shoulders seen from the front, a "
+    "little turned, formed by hundreds of fine glowing threads that flow along her features and "
+    "dissolve into sparks at the edges. Her eyes are open, clear and kind. A small owl of the same "
+    "light sits at her shoulder. Deep midnight blue around her, warm gold and pale silver in the "
+    "threads, soft depth, fine detail, quiet and dignified, like a constellation that has just woken."
+)

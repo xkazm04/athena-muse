@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../../locale/t";
 import { hung, quietMeeting } from "../testing/hands";
-import type { Deck, Hanging as Hung } from "../view";
+import type { Deck, Hanging as Hung, HerselfView, KeyView, MakerView } from "../view";
 import { Hanging } from "./Hanging";
 
 function show(deck: Deck, more: Partial<Hung> = {}, keys = false) {
@@ -232,6 +232,7 @@ describe("what an engine still needs", () => {
     title: "Sign in with Claude Code",
     reason: "Run `claude auth login` once.",
     commands: ["claude auth login"],
+    signs: false,
     checking: false,
     found: false,
     ...more,
@@ -298,62 +299,122 @@ describe("an invitation", () => {
   });
 });
 
-describe("a key", () => {
-  const key = (more: Partial<Extract<Deck, { kind: "key" }>> = {}): Deck => ({ kind: "key", provider: "openai", kept: false, busy: false, problem: "", ...more });
-  const field = () => screen.getByLabelText<HTMLInputElement>(/key$/);
+describe("the makers", () => {
+  const maker = (id: Exclude<MakerView["id"], "leonardo">, more: Partial<MakerView> = {}): MakerView => ({
+    id,
+    mark: id === "claude" ? "claude" : id === "chatgpt" ? "openai" : "meta",
+    title: { claude: "Claude", chatgpt: "ChatGPT", muse: "Muse" }[id],
+    sub: "My plan",
+    on: false,
+    main: false,
+    suggested: false,
+    does: "Use my plan",
+    beside: "or a key",
+    busy: false,
+    asked: false,
+    closed: false,
+    ...more,
+  });
+  const makers = (claude: Partial<MakerView> = {}, go = "", key: KeyView | null = null): Deck => ({
+    kind: "makers",
+    makers: [maker("claude", claude), maker("chatgpt"), maker("muse")],
+    more: [{ id: "local", mark: "local", title: "A local model", sub: "It runs on this computer" }],
+    go,
+    key,
+  });
+  const keyed = (more: Partial<KeyView> = {}) =>
+    makers({ asked: true }, "", { maker: "claude", label: "My Anthropic key", note: "It is tried at api.anthropic.com.", busy: false, problem: "", unsure: false, ...more });
+  const card = (name: string) => within(screen.getByRole("region", { name }));
+  const field = () => screen.getByLabelText<HTMLInputElement>("My Anthropic key");
   const write = (text: string) => fireEvent.input(field(), { target: { value: text } });
 
-  it("is handed on as it was typed and leaves the page in the same moment", () => {
-    const { meeting } = show(key());
+  it("each have their own mark, one button and a quieter way", () => {
+    const { meeting } = show(makers());
+    for (const [name, brand] of [["Claude", "claude"], ["ChatGPT", "openai"], ["Muse", "meta"]] as const)
+      expect(screen.getByRole("region", { name }).querySelector(`[data-brand="${brand}"]`)).toBeTruthy();
+    fireEvent.click(card("ChatGPT").getByText("Use my plan"));
+    fireEvent.click(card("Muse").getByText("or a key"));
+    fireEvent.click(button(/^A local model/));
+    expect(meeting.press.mock.calls).toEqual([["chatgpt"], ["local"]]);
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "beside", maker: "muse" }]]);
+  });
+
+  it("say which is the default, and go on once one is connected", () => {
+    const { meeting, now } = show(makers({ suggested: true }));
+    expect(card("Claude").getByText("Athena's pick")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Go on/ })).toBeNull();
+    now(makers({ on: true, main: true, does: "", sub: "Connected, on my plan" }, "Go on with Claude"));
+    expect(card("Claude").getByText("Default")).toBeTruthy();
+    expect(card("Claude").queryByText("Use my plan")).toBeNull();
+    fireEvent.click(button("Go on with Claude"));
+    expect(meeting.deck).toHaveBeenLastCalledWith({ do: "on" });
+  });
+
+  it("let her draw herself once the price is known, and say why not when nobody can", () => {
+    const drawers = (herself: Partial<HerselfView>): Deck => ({
+      ...(makers({ on: true, main: true }, "Go on with ChatGPT") as Extract<Deck, { kind: "makers" }>),
+      more: [],
+      herself: { does: "Let her draw herself", says: "", problem: "", ready: false, ...herself },
+    });
+    const { meeting, now } = show(drawers({}));
+    expect(button("Let her draw herself").disabled).toBe(true);
+    expect(screen.queryByRole("group", { name: "Quieter ways" })).toBeNull();
+    now(drawers({ says: "Counts towards my ChatGPT plan", ready: true }));
+    expect(screen.getByRole("button", { name: "Let her draw herself", description: "Counts towards my ChatGPT plan" })).toBeTruthy();
+    fireEvent.click(button("Let her draw herself"));
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "self" }]]);
+    now(drawers({ problem: "Pictures are off here." }));
+    expect(screen.getByText("Pictures are off here.").className).toBe("lm-mt-problem");
+    expect(button("Let her draw herself").disabled).toBe(true);
+  });
+
+  it("take a key as it was typed, and it leaves the page in the same moment", () => {
+    const { meeting } = show(keyed());
     expect(field().type).toBe("password");
-    expect(button("Seal it").disabled).toBe(true);
+    expect(button("Connect").disabled).toBe(true);
     write("  not-a-real-key  ");
-    fireEvent.click(button("Seal it"));
+    fireEvent.click(button("Connect"));
     expect(meeting.deck.mock.calls).toEqual([[{ do: "save", key: "not-a-real-key" }]]);
     expect(field().value).toBe("");
     expect(document.body.innerHTML).not.toContain("not-a-real-key");
-    expect(button("Seal it").disabled).toBe(true);
+    expect(button("Connect").disabled).toBe(true);
   });
 
-  it("goes nowhere when there is none, or while one is being sealed", () => {
-    const { meeting, now } = show(key());
+  it("take no key when there is none, or while one is tried", () => {
+    const { meeting, now } = show(keyed());
     fireEvent.submit(field().form!);
     write("not-a-real-key");
-    now(key({ busy: true }));
+    now(keyed({ busy: true }));
     fireEvent.submit(field().form!);
     expect(meeting.deck).not.toHaveBeenCalled();
-    expect(button("Sealing").disabled).toBe(true);
+    expect(button("Trying it").disabled).toBe(true);
   });
 
-  it("has its field ready, unless somebody is writing to her", async () => {
-    show(key());
+  it("have the field ready, unless somebody is writing to her", async () => {
+    show(keyed());
     await vi.waitFor(() => expect(document.activeElement).toBe(field()));
     cleanup();
     const foot = document.body.appendChild(document.createElement("input"));
     foot.value = "Which one is";
     foot.focus();
-    show(key());
+    show(keyed());
     await vi.waitFor(() => expect(document.querySelector<HTMLElement>("[data-deck]")!.dataset.hang).toBe("down"));
     expect(document.activeElement).toBe(foot);
     foot.remove();
   });
 
-  it("that is here already can be used without seeing it", () => {
-    const { meeting } = show(key({ kept: true }));
-    expect(screen.getByText("There is a key here already")).toBeTruthy();
-    fireEvent.click(button("Use the one that is here"));
-    fireEvent.click(button("Take another one"));
-    expect(meeting.deck.mock.calls).toEqual([[{ do: "keep" }], [{ do: "other" }]]);
-  });
-
-  it("that is refused says why, and the next one can be pasted right away", async () => {
-    const { now } = show(key());
+  it("say why a key was refused, and the next one can be pasted right away", async () => {
+    const { meeting, now } = show(keyed());
     await vi.waitFor(() => expect(document.activeElement).toBe(field()));
     // a browser takes the keyboard from a field that is closed
-    now(key({ busy: true }));
+    now(keyed({ busy: true }));
     field().blur();
-    now(key({ problem: "OpenAI does not know this key." }));
-    expect(screen.getByRole("alert").textContent).toBe("OpenAI does not know this key.");
+    now(keyed({ problem: "Anthropic refused it. It was not kept." }));
+    expect(screen.getByRole("alert").textContent).toBe("Anthropic refused it. It was not kept.");
     expect(document.activeElement).toBe(field());
+    expect(screen.queryByText("Keep it anyway")).toBeNull();
+    now(keyed({ problem: "It could not be checked.", unsure: true }));
+    fireEvent.click(button("Keep it anyway"));
+    expect(meeting.deck).toHaveBeenLastCalledWith({ do: "anyway" });
   });
 });

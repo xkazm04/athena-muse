@@ -75,8 +75,11 @@ def standing_in() -> Iterator[OpenAi]:
     it = OpenAi()
 
     class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.do_POST()
+
         def do_POST(self) -> None:
-            body = self.rfile.read(int(self.headers["Content-Length"]))
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
             sent = {k.lower(): v for k, v in self.headers.items()}
             answer = it.takes(Request(self.path, sent, body))
             answer.first()

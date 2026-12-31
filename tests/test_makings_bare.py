@@ -177,13 +177,14 @@ class Sent:
     """A drawing program that writes down what it is handed."""
 
     engine = "codex"
+    changes = True
 
     def __init__(self) -> None:
         self.given: list[bytes] = []
 
-    def draw(self, _d: Daemon, _s: str, wish: Any, _surface: str, _reserved: str | None = None) -> bytes:
+    def draw(self, _d: Daemon, _s: str, wish: Any, _surface: str, _reserved: str | None = None) -> Any:
         self.given.append(wish.like.data)
-        return pictures.scripted(wish.words, 1, "tall")[0]
+        return pictures.Drawn(pictures.scripted(wish.words, 1, "tall")[0])
 
     def reserve(self, _d: Daemon, _s: str, wishes: Any, _surface: str) -> Any:
         return nullcontext([None] * len(wishes))

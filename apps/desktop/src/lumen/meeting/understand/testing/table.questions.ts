@@ -11,12 +11,6 @@ export const ASKED: Table = {
     ask listen: Are you always on? | Is anyone else listening?
     ask who: Do you have a name?
   `,
-  wish: `
-    ask without: What if I don't? | What if I don't want to?
-    ask why: What do you need from me?
-    ask theirs: Will Claude keep it? | Does OpenAI sell my data?
-    ask which: What if I make a mistake? | What if I get it wrong?
-  `,
   engine: `
     no: What if I don't have any of them? | I have none of them
     ask which: What would you do? | Can I try it first? | Is the local one good enough? | What if I don't know? | What if I don't like it? | Can I use both? | How do I choose?
@@ -46,6 +40,10 @@ export const ASKED: Table = {
     ask cost: What does "inside your plan" mean? | Will I be charged? | Do I have to pay for this?
     ask change: Can I stop it later? | Can I turn it off? | Can I change it later? | Can I undo this?
     back: Can I use something else? | Can I use another one?
+  `,
+  draw: `
+    ask change: Can I change it later?
+    ask why: Why? | Why do you need this?
   `,
   hear: `
     ask listen: Do you listen all the time? | Is there a wake word? | Do you wake up by yourself?

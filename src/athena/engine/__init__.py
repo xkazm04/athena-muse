@@ -17,6 +17,7 @@ from athena.contracts import (
     EngineReadiness,
     EngineSource,
     EngineStatus,
+    KeyOwner,
     KeyProvider,
     PlanSignIn,
     Probe,
@@ -46,6 +47,7 @@ DEFAULT_CODEX_MODEL = "gpt-6.2-sol"
 DEFAULT_TRIAL_MODEL = "claude-sonnet-5-6"
 #: The stops of the trial before anything is asked of it, as the registry words them (`codes/trial.py`).
 NO_TRIAL = "This version of Athena has no free trial."
+ONLY_DRAWS = "Leonardo draws pictures and cannot answer. Choose another engine in Settings."
 NO_PASS = "No invitation was taken on this computer. Take yours in Settings, with the engines."
 
 
@@ -120,6 +122,7 @@ ENGINES: tuple[EngineId, ...] = (
     "claude_api",
     "openai_api",
     "athena_trial",
+    "leonardo",
     "local",
     "scripted",
 )
@@ -150,6 +153,7 @@ LABELS: dict[EngineId, str] = {
     "claude_api": "Claude API",
     "openai_api": "OpenAI API",
     "athena_trial": "Athena's trial",
+    "leonardo": "Leonardo",
     "local": "The local model",
     "scripted": "Simulated",
 }
@@ -164,7 +168,12 @@ LACKS: dict[EngineId, tuple[str, str]] = {
     "athena_trial": ("no invitation was taken on this computer", "Take yours in Settings"),
 }
 #: Whose key, in the words a reason uses.
-PROVIDER_NAMES: dict[KeyProvider, str] = {"meta": "Meta", "anthropic": "Anthropic", "openai": "OpenAI"}
+PROVIDER_NAMES: dict[KeyOwner, str] = {
+    "meta": "Meta",
+    "anthropic": "Anthropic",
+    "openai": "OpenAI",
+    "leonardo": "Leonardo",
+}
 DEFAULT_MODELS: dict[EngineId, str] = {
     "muse": DEFAULT_MODEL,
     "muse_code": DEFAULT_MODEL,
@@ -173,6 +182,7 @@ DEFAULT_MODELS: dict[EngineId, str] = {
     "claude_api": DEFAULT_CLAUDE_MODEL,
     "openai_api": DEFAULT_OPENAI_MODEL,  # ADR 0095
     "athena_trial": DEFAULT_TRIAL_MODEL,
+    "leonardo": "lucid-origin",  # pictures/leonardo.py
     "local": DEFAULT_LOCAL_MODEL,
     "scripted": "scripted",
 }
@@ -332,11 +342,17 @@ def local_only_refusal(engine_id: EngineId) -> str:
 
 
 def exists(engine_id: EngineId) -> bool:
-    """Whether this version has the engine at all: the trial only once there is a service to call. One that
-    is not here is in no list; a stored choice of it stops with why, as any other that cannot run."""
+    """Whether this version has the engine to think with at all: the trial only once there is a service to
+    call, and never one that only draws. One that is not here is in no list; a stored choice of it stops with
+    why (`absent`), as any other that cannot run."""
     from athena.trial import address
 
-    return engine_id != "athena_trial" or address.offered()
+    return engine_id != "leonardo" and (engine_id != "athena_trial" or address.offered())
+
+
+def absent(engine_id: EngineId) -> str:
+    """Why an engine that does not `exist` cannot be chosen."""
+    return ONLY_DRAWS if engine_id == "leonardo" else NO_TRIAL
 
 
 def _refusal(engine_id: EngineId, *, local_only: bool) -> str | None:
@@ -344,7 +360,7 @@ def _refusal(engine_id: EngineId, *, local_only: bool) -> str | None:
     from athena.engine.manifest import endpoint_refusal, manifest
 
     if not exists(engine_id):
-        return NO_TRIAL
+        return absent(engine_id)
     if local_only and leaves_device(engine_id):
         return local_only_refusal(engine_id)
     address = _base_url(engine_id)

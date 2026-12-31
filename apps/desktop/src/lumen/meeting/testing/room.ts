@@ -4,12 +4,11 @@
 
 import { expect, onTestFinished, vi } from "vitest";
 import { meeting as english } from "../../locale/en.meeting";
-import { t, translate } from "../../locale/t";
+import { translate } from "../../locale/t";
 import { FRESH, type Kept, type StepId } from "../kept";
 import { createMeeting, type Meeting } from "../talk";
 import { lineKey, lineText } from "../talk/speak";
-import type { MadePage } from "../kept";
-import type { LineId, Page, WorkNow } from "../talk/meet";
+import type { LineId, Page } from "../talk/meet";
 import type { AthenaForm, Box, Light, Stroke } from "../types";
 import { read, type Asked, type Meaning } from "../understand";
 import type { Deck, View } from "../view";
@@ -62,38 +61,16 @@ export async function meet(how: How = {}) {
     lights: [] as Light[],
     steps: [] as number[],
     text: "",
-    /** Where the meeting ended: on the wish's own page (`begun`: she was asked there before), at home with these
-     *  words, or on the plain pages. */
-    ended: null as { at: "page" | "home" | "plain"; words?: string; begun?: true } | null,
-    /** Why no page can be made. */
-    refuse: null as Error | null,
-    /** The pages that were made, by their words, and those that are still there. */
-    made: [] as string[],
-    /** The pages she works on, the last one last, and who listens to it. */
-    works: [] as (MadePage & { tell: ((now: WorkNow) => void) | null })[],
-    /** The pages nobody wants any more. */
-    undone: [] as string[],
+    /** Where the meeting ended: at home, or on the plain pages. */
+    ended: null as "home" | "plain" | null,
     size: () => ({ w: 1280, h: 720 }),
     box: () => BOX,
     step: (by: 1 | -1) => void page.steps.push(by),
     field: { focus() {}, blur() {}, text: () => page.text, set: (text: string) => void (page.text = text) },
     dress: (l: Light) => void page.lights.push(l),
     home: () => false,
-    async begin(words: string, _wish: string, made?: string) {
-      if (page.refuse) throw page.refuse;
-      if (made && Number(made.slice(4)) < page.made.length) return made;
-      page.made.push(words);
-      return `spc_${page.made.length - 1}`;
-    },
-    work(made: MadePage, tell: (now: WorkNow) => void) {
-      const job = { ...made, tell: tell as typeof tell | null };
-      page.works.push(job);
-      return () => void (job.tell = null);
-    },
-    undo: (id: string) => void page.undone.push(id),
-    open: ({ words, begun }: MadePage) => void (page.ended = { at: "page", words, ...(begun ? { begun } : {}) }),
-    plain: () => void (page.ended = { at: "plain" }),
-    leave: (words?: string) => void (page.ended = { at: "home", ...(words === undefined ? {} : { words }) }),
+    plain: () => void (page.ended = "plain"),
+    leave: () => void (page.ended = "home"),
   };
 
   let kept: Kept = { ...FRESH, ...how.kept };
@@ -191,7 +168,7 @@ export async function meet(how: How = {}) {
     /** What hangs there: the ids of the cards, voices or forms. */
     get cards(): string[] {
       const { deck } = room;
-      return deck?.kind === "cards" ? deck.cards.map((c) => c.id) : deck?.kind === "voices" ? deck.voices.map((v) => v.id) : deck?.kind === "seats" ? deck.forms.map((f) => f.id) : [];
+      return deck?.kind === "cards" ? deck.cards.map((c) => c.id) : deck?.kind === "makers" ? [...deck.makers, ...deck.more].map((c) => c.id) : deck?.kind === "voices" ? deck.voices.map((v) => v.id) : deck?.kind === "seats" ? deck.forms.map((f) => f.id) : [];
     },
     /** The words on the page right now. */
     get words(): string {
@@ -224,11 +201,21 @@ export async function meet(how: How = {}) {
       meeting.press(card);
       await pass(STEP_MS);
     },
-    /** So far she is with what is on their mind. */
-    async works(now: Partial<WorkNow>) {
-      const job = page.works[page.works.length - 1];
-      if (!job?.tell) throw new Error("Nobody listens how far she is.");
-      job.tell({ at: "on", parts: [], asks: [], answer: "", ...now });
+    /** What she thinks with is taken by hand: a maker is connected, and they go on with it. */
+    async mind(id: string) {
+      await room.asked("engine", id);
+      await room.press(id);
+      const its = () => (room.deck?.kind === "makers" ? room.deck.makers.find((c) => c.id === id) : undefined);
+      await until(() => !its() || its()!.on, `${id}, connected`);
+      // another one was the default until now
+      if (its() && !its()!.main) await room.press(id);
+      if (its()) meeting.deck({ do: "on" });
+      await pass(STEP_MS);
+    },
+    /** Nobody draws, for now. */
+    async undrawn() {
+      await room.asked("draw", "leonardo");
+      meeting.act("later");
       await pass(STEP_MS);
     },
     /** A key goes down and up again after so long; `held`: in between it repeats, as a keyboard does. */
@@ -274,6 +261,3 @@ export async function begun(how: How = {}): Promise<Room> {
   await room.pass(STEP_MS);
   return room;
 }
-
-/** What stands on the page for a wish that was one of her cards. */
-export const saidWish = (id: "wedding" | "flat" | "japan"): string => t(`meet.wish.${id}.said`);

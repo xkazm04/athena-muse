@@ -67,6 +67,7 @@ def test_a_key_that_works_is_sealed_and_used_at_once(client: TestClient, daemon:
     [
         ("model/meta", f"LLM|1234567|{MARK}-sample", "api.meta.ai"),
         ("model/openai", OPENAI, "api.openai.com"),
+        ("drawing/leonardo", f"0b6f-{MARK}", "cloud.leonardo.ai"),
         ("admin/openai", f"sk-admin-Sample0Sample0{MARK}", "api.openai.com"),
         ("admin/anthropic", ADMIN, "api.anthropic.com"),
     ],
@@ -74,7 +75,13 @@ def test_a_key_that_works_is_sealed_and_used_at_once(client: TestClient, daemon:
 def test_each_key_goes_to_its_own_host_and_no_address_moves_it(
     client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch, which: str, key: str, host: str
 ) -> None:
-    for name in ("MODEL_API_BASE_URL", "ANTHROPIC_BASE_URL", "OPENAI_BASE_URL", "META_BASE_URL"):
+    for name in (
+        "MODEL_API_BASE_URL",
+        "ANTHROPIC_BASE_URL",
+        "OPENAI_BASE_URL",
+        "META_BASE_URL",
+        "LEONARDO_BASE_URL",
+    ):
         monkeypatch.setenv(name, "https://example.com/v1")
     provider = answers(daemon)
     assert add(client, key, which)["check"] == "works"

@@ -4,17 +4,8 @@
 import { t } from "../../locale/t";
 import { left } from "../kept";
 import type { CardView } from "../view";
-import type { LineId, Meet, StepEnd } from "../talk/meet";
+import type { Meet, StepEnd } from "../talk/meet";
 import { choicesOf } from "./common";
-
-/** She says that she works on it only while she does. A start that went wrong is tried again at the end, and one that is
- *  ready, or waits for an answer, is spoken of there. */
-function opening(m: Meet): LineId {
-  const { page, now } = m.work;
-  if (page?.begun && now?.at === "on") return "m.q.w.v";
-  if (page?.begun && now?.at === "done") return "m.q.l.v";
-  return m.kept.wish && m.her.awake ? "m.q.v" : "m.q.l.v";
-}
 
 export const pace = (m: Meet) => async (): Promise<StepEnd> => {
   const open = () => left(m.kept, (s) => m.her.can(s));
@@ -31,7 +22,7 @@ export const pace = (m: Meet) => async (): Promise<StepEnd> => {
   ];
   const a = await m.asks.ask({
     step: "pace",
-    line: opening(m),
+    line: "m.q.l.v",
     why: "y.m",
     deck: { kind: "cards", cards, keys: true },
     choices: choicesOf(cards),

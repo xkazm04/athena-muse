@@ -1,6 +1,6 @@
 # Keys
 
-A key of Meta, Anthropic or OpenAI is given to Athena in the question box, and never passes through her
+A key of Meta, Anthropic, OpenAI or Leonardo is given to Athena in the question box, and never passes through her
 ([ADR 0223](../adr/0223-a-key-goes-in-through-the-talk-and-never-through-her.md)). It is tried at once and kept
 only when it works.
 
@@ -20,6 +20,7 @@ only when it works.
   field.
 
 A **model key** is one Athena thinks on. An **admin key** (Anthropic and OpenAI) reads what the whole organisation spent.
+A **drawing key** (Leonardo) draws pictures and nothing else ([ADR 0229](../adr/0229-the-meeting-sets-her-up-and-makes-nothing.md)).
 A key from this computer's environment wins and is not Athena's to change; the variable is named.
 
 | What the provider said | What happens |
@@ -43,8 +44,8 @@ A yes means the provider knows the key, not that there is credit on it.
   | `POST /keys/close` | the field was put away: what waited is forgotten |
   | `DELETE /keys/{kind}/{provider}` | removes one |
 
-- **The check** (`keydesk/check.py`): `GET /v1/models`, or the cost report for an admin key; to `api.anthropic.com`,
-  `api.openai.com` or `api.meta.ai` only, over https, no redirect followed.
+- **The check** (`keydesk/check.py`): `GET /v1/models`, the cost report for an admin key, or the account for a
+  drawing key; to `api.anthropic.com`, `api.openai.com`, `api.meta.ai` or `cloud.leonardo.ai` only, over https, no redirect followed.
 - **The guard** (`keydesk/shapes.py`, and `shape.ts` in the window): the shapes are in the contract (`KEY_SHAPES`). A turn
   refuses a key in its words, and so do the other routes that take words for her (`WORDS`).
 - **Her tool**, `ask_for_key`: only in a turn of hers that read nothing from outside, never over MCP. The `keys` event

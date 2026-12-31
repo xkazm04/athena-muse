@@ -532,7 +532,8 @@ first, and the old one stands until the new one is there.
 | `lab_pictures` | on | | pictures for a design |
 | `lab_pictures_max` | 40 | 0 to 200 | pictures one design may have, those drawn again and those of a question too |
 | `search_with` | `engine` | `engine`, `claude_code`, `codex` | who searches the web, everywhere |
-| `pictures_generator` | none | `codex` | who draws, everywhere |
+| `pictures_generator` | none | `codex`, `openai`, `leonardo` | who draws, everywhere |
+| `pictures_leonardo_month_max` | $5 | 0 to 100 | on a Leonardo key: the next picture is not drawn once the month has cost this |
 | `pictures_generated_bytes_max` | 6 MB | 1 to 20 | the largest generated picture kept; one from a page 2 MB |
 
 They are read and changed with the plans' settings (`GET` and `PUT /usage/settings`, [usage](usage.md)).

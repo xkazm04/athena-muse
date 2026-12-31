@@ -1,8 +1,8 @@
-// What people say in their own words: their name, what they want off their mind, and what a sentence tells about a
-// project. How the two questions themselves are answered stands in the tables (testing/table.start.ts).
+// What people say in their own words: their name. How the question itself is answered
+// stands in the tables (testing/table.start.ts).
 
 import { describe, expect, it } from "vitest";
-import { cap, nameOf, pictureOf, read, shorten } from ".";
+import { cap, nameOf, read } from ".";
 import { sentence } from "./sentence";
 import { QUESTIONS } from "./testing/asked";
 
@@ -48,35 +48,6 @@ describe("a name", () => {
       expect(nameOf(text), text).toBeNull();
       expect(read(text, QUESTIONS.name).kind, text).not.toBe("name");
     }
-  });
-});
-
-describe("what they want off their mind", () => {
-  it.each([
-    ["I want to sell my house", "Selling my house"],
-    ["um, well, I think I need to finish my thesis by May, and I never find the time", "Finishing my thesis by May"],
-    ["can you help me plan a birthday party for my son?", "Birthday party for my son"],
-    ["my garden", "My garden"],
-    ["ehm, it's about my garden", "My garden"],
-    ["let us sell the house", "Selling the house"],
-    ["do not forget her birthday", "Do not forget her birthday"],
-    ["", ""],
-  ])("fits on a label: %s", (text, short) => expect(shorten(text)).toBe(short));
-
-  it("is cut between two words when it is long", () => {
-    const long = "I have to organise everything for the move of my parents from their old house to a smaller flat closer to us and also sell what they cannot take with them";
-    expect(shorten(long)).toBe("Everything for the move of my parents");
-    expect(shorten("x".repeat(5000)).length).toBeLessThan(60);
-  });
-
-  it.each([
-    ["wedding", "our wedding | my sister's wedding in May | a speech for my brother's wedding | we're getting married | زفاف أختي في مايو"],
-    ["flat", "sell the flat | our flat is for sale | I want to sell my house | sell my mother's flat"],
-    ["japan", "Japan in April | two weeks in Kyoto | my trip to Japan | رحلة إلى اليابان"],
-    // the word is there, and it is about something else
-    ["own", "my garden | I'm a wedding photographer | lose ten kilos before the wedding | sell my house plants | renovate the flat | learn Japanese | import a car from Japan"],
-  ])("has the picture %s", (picture, texts) => {
-    for (const text of texts.split(" | ")) expect(pictureOf(text), text).toBe(picture);
   });
 });
 

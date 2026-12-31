@@ -1,6 +1,5 @@
 // Her first thought. The signed message goes out, and the wait is shown as it is: who has it, and for how
-// many seconds. When the answer is here she opens her eyes. If they had something on their mind, the lines
-// beside her rise into a picture of it while she says what she thinks about it, and the person may answer.
+// many seconds. When the answer is here she opens her eyes and says it, with who wrote it.
 //
 // It never holds anybody up. After a while she suggests to go on, and wakes up between two questions, when
 // the answer comes.
@@ -8,7 +7,7 @@
 import type { CandidateProbe } from "../../../lib/contract";
 import { t } from "../../locale/t";
 import type { LineId, Meet } from "./meet";
-import { engineName } from "./mind";
+import { engineName, wroteTag } from "./mind";
 
 /** What became of the first message. */
 export type Sent =
@@ -43,8 +42,6 @@ interface Out {
 }
 
 const COUNT_FROM_S = 2.6;
-/** So long she waits for the wish's own page before she says that she starts on it. */
-const PAGE_MS = 400;
 const MOMENT_MS = 7000;
 const LONG_MS = 15_000;
 const LAST_MS = 25_000;
@@ -115,70 +112,6 @@ export function createFirst(m: Meet): First {
     await m.mouth.speak("t.there", { hold: 760 });
   }
 
-  /** The lines beside her rise into what she is thinking of, and she says it. Then she starts on it, and what she was
-   *  thinking of goes with them through the rest of the meeting (work.ts). */
-  async function thinks(probe: CandidateProbe): Promise<void> {
-    const { stage, line } = scene;
-    const wish = m.kept.wish!;
-    const at = { rx: 0.705, ry: 0.375, rh: 0.6 };
-    const { w, h } = page.size();
-    m.work.hold(true);
-    stage.picture(wish.picture, wish.text);
-    stage.jump({ rel: 0, sun: 0, made: 1, ...at });
-    stage.to({ smile: 0.16 }, 3);
-    m.places.go("think", 1.7);
-    stage.to({ turn: 0.2 }, 1.6);
-    stage.look([w * at.rx, h * at.ry]);
-    await m.run.wait(520);
-    stage.to({ rel: 1 }, 1.5);
-    sound.chord([146.83, 196, 293.66, 392], 0.035, 1.2, 4.2, 0.12);
-    await m.run.wait(980);
-
-    // her last sentence is the question: with it she turns to you, and from then on you may answer
-    const words = (probe.reply ?? "").trim();
-    const all = words.split(/\s+/);
-    const starts = all.reduce((from, x, i) => (i < all.length - 1 && /[.?!؟]$/.test(x) ? i + 1 : from), 0);
-    const tag = t("meet.wrote", { engine: engineName(probe.engine) });
-    const answer = m.asks.ask({
-      step: "sign",
-      deck: null,
-      text: words,
-      tag: isSimulated(probe) ? t("meet.wrote.simulated") : tag,
-      choices: [],
-      free: true,
-      can: { back: false, decide: false },
-      invite: "answer",
-      from: starts,
-      opened() {
-        stage.look("you");
-        stage.to({ turn: 0.1, brow: 0.22 }, 2.4);
-      },
-    });
-    const a = await answer;
-    const told = a.kind === "text" ? a.text : "";
-    m.keep({ wish: { ...wish, asked: words, ...(told ? { told } : {}) } });
-    if (told) {
-      // one thing in the picture is theirs, and waited for this
-      line.run("warm", 1.1);
-      stage.to({ sun: 1 }, 1.4);
-      stage.nod(0.7);
-    }
-    const begun = await m.run.keep(Promise.race([m.work.begin(), m.run.real(PAGE_MS).then(() => false)]));
-    let moved = false;
-    const aside = () => {
-      if (moved) return;
-      moved = true;
-      stage.look("you");
-      stage.to({ brow: 0 }, 1.5);
-      alone();
-      goesOn();
-      m.work.hold(false);
-    };
-    if (told) return m.mind.follow(told, begun ? "n.go" : "n.a", aside);
-    await m.mouth.speak(begun ? "n.go.l" : "g.later", { hold: 260, cue: aside });
-    aside();
-  }
-
   /** She is in the middle again, where the next question will be. */
   function goesOn(): void {
     m.view.setState({ mode: "talk" });
@@ -228,14 +161,14 @@ export function createFirst(m: Meet): First {
       line.to({ think: 0, sign: 0 });
       await m.run.wait(800);
       await opens();
-      if (m.kept.wish && !m.kept.wish.asked && !m.walk.swap && probe.reply?.trim()) await thinks(probe);
-      else {
-        const day = dayLine(m.out.now());
-        // the days are recorded in her first voice alone, and a time of day is nothing to be written in silence
-        const known = !m.out.spoken() || m.mouth.recorded(day) || m.out.live.speaks;
-        await m.mouth.speak(m.walk.swap || !known ? "t.woke" : day, { hold: 500 });
-        goesOn();
-      }
+      const day = dayLine(m.out.now());
+      // the days are recorded in her first voice alone, and a time of day is nothing to be written in silence
+      const known = !m.out.spoken() || m.mouth.recorded(day) || m.out.live.speaks;
+      await m.mouth.speak(m.walk.swap || !known ? "t.woke" : day, { hold: 500 });
+      // they signed for this answer: it is said, whatever came of it
+      const words = probe.reply?.trim();
+      if (words) await m.mouth.tell(words, { tag: wroteTag({ engine: probe.engine, simulated: isSimulated(probe) }), hold: 700 });
+      goesOn();
       await m.run.wait(520);
     },
     async bring(last) {
