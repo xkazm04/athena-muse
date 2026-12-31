@@ -302,8 +302,9 @@ In a browser the bar has something to say too, as invented as the rest (`scripts
 two plans, a key, a laptop, a phone and five friends in the month; every provider, five other devices and 23 friends in the
 three years. Claude Code and Codex are not started for it, and nothing connects to anything. In the app it stays empty.
 
-`scripts/home_fixture.py <new folder> evening|month|years` fills a folder by itself, and serves it with `--serve <port>
---origin <the window's origin>`. A folder with anything in it is refused.
+`scripts/home_fixture.py <new folder> evening|month|years|many` fills a folder by itself, and serves it with `--serve <port>
+--origin <the window's origin>`. A folder with anything in it is refused. In `many` she keeps some 800 made-up things for 67
+projects and 200 of the person (`scripts/home_kept.py`).
 
 ## Where it stops
 
@@ -333,7 +334,7 @@ The daemon's side is `src/athena/home.py`; the route is in `routes_state.py`.
   night shared by two projects, nothing written, one broken row in each table, the number of statements and the indexes they
   use.
 - `tests/test_home_days.py`: the days something was done in each project, which the talk answers from: across midnight in four time zones and across both changes of the clocks.
-- `tests/test_home_fixture.py`: the three lives, and that the app opens every project in them.
+- `tests/test_home_fixture.py`: the four lives, and that the app opens every project in them.
 
 The window's side:
 

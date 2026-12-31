@@ -82,9 +82,9 @@ export function beginningOf(page: string): string {
   return /^.+?[.!?…؟](?=\s|$)/u.exec(first)?.[0] ?? first;
 }
 
-// ---------- the river: her days ----------
+// ---------- her days ----------
 
-/** A day as the river shows it: her page, the things she did in numbers, and what she learned of the person. */
+/** A day as a whole: her page, the things she did in numbers, and what she learned of the person. */
 export interface Day {
   key: string;
   page: JournalDay | null;
@@ -207,7 +207,7 @@ export function partsOf({ space, did, facts, talk, cards }: Group): { part: Part
   });
 }
 
-// ---------- the river, laid out ----------
+// ---------- words along a line ----------
 
 /** Something with a place in time, laid into rows so that no two stand on each other. `at` px, `wide` px. */
 export interface Laid<T> {
@@ -239,19 +239,4 @@ export function layRows<T>(all: readonly { of: T; at: number; wide: number }[], 
     }
   }
   return { laid, left };
-}
-
-/** A soft line over the days: each as high as what she did on it, 0 to 1 of the busiest. */
-export function crestOf(high: readonly number[], x: (day: number) => number, y: (high: number) => number): string {
-  if (!high.length) return "";
-  const p = high.map((h, i) => [x(i), y(h)] as const);
-  const f = (v: number) => v.toFixed(1);
-  let d = `M${f(p[0]![0])} ${f(p[0]![1])}`;
-  for (let i = 1; i < p.length; i++) {
-    const [x0, y0] = p[i - 1]!;
-    const [x1, y1] = p[i]!;
-    const mid = (x0 + x1) / 2;
-    d += `C${f(mid)} ${f(y0)} ${f(mid)} ${f(y1)} ${f(x1)} ${f(y1)}`;
-  }
-  return d;
 }

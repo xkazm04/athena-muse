@@ -10,12 +10,17 @@ import { DaemonError } from "../../../lib/daemon";
 import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
 import { at, begin, button, click, fact, FLAT, flat, h2, life, open, press, read, site, type } from "./testing/life";
+import { choose } from "./tries/pick";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-beforeEach(begin);
+beforeEach(async () => {
+  begin();
+  // the lists of before, which every fact can be found in; the ways that are compared have keeps.test.tsx
+  await act(async () => (choose("you", "now"), choose("projects", "now")));
+});
 tidy();
 
 const known = (name = "What I know of you") => [...within(screen.getByRole("list", { name })).getAllByRole("listitem")].map((li) => li.querySelector("button")!.textContent);
@@ -292,10 +297,10 @@ describe("what she keeps for the projects", () => {
 });
 
 describe("400 facts", () => {
-  it("in core stand forty at a time, are found by words, and the portrait counts them all", async () => {
+  it("in core stand forty at a time, are found by words, and the picture counts them all", async () => {
     life.kept = Array.from({ length: 400 }, (_, i) => fact(`m${i}`, `Thing ${i} of yours.`, { created: new Date(Date.parse(at(28, 9)) - i * 3_600_000).toISOString() }));
     await open("#athena");
-    expect(button(/^What I know of you/).textContent).toContain("the newest of 400 things");
+    expect(button(/^What I know of you/).textContent).toContain("400 things");
     await click(button(/^What I know of you/));
     await waitFor(() => expect(known()).toHaveLength(40));
     await click(button("360 more"));

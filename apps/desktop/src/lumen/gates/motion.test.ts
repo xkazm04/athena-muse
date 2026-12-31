@@ -19,6 +19,7 @@ function sheets(dir: string): string[] {
 
 /** Moves while nothing happens. Each plays by `--ambient`, so it stops when the person is in another window. */
 const AMBIENT: Record<string, string[]> = {
+  "lumen/places/athena/scenes/scenes.css": ["lm-ath-drifts"], // the birds (or what her form has) over her days
   "lumen/shell/frame.css": ["lm-drift"], // the aurora's three lights, on one slow clock
 };
 

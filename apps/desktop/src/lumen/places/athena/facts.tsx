@@ -219,7 +219,7 @@ export function Always({ standing, room, none }: { standing: readonly MemoryRow[
     </>
   );
 }
-function Room({ used, of }: AlwaysRoom) {
+export function Room({ used, of }: AlwaysRoom) {
   const left = Math.max(0, of - used);
   return (
     <p className="lm-ath-room">
