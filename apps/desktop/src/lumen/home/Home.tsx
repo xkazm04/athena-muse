@@ -16,6 +16,7 @@ import { runTurn } from "../shell/turn";
 import type { Prompt } from "../shell/types";
 import { keepPlace, useHomeKind } from "./kind";
 import { findsOf, momentsOf, placesOf, thingsOf } from "./model";
+import { DidAll, DidThread } from "./Did";
 import { Near } from "./Near";
 import { useNow } from "./now";
 import { poseFor } from "./poses";
@@ -83,7 +84,10 @@ function LivingHome() {
       <h1 className="lm-home__title">{t("places.home")}</h1>
       <div className="lm-home__page">
         {props ? (
-          <Near {...props} />
+          <>
+            <Near {...props} />
+            <DidThread places={props.places} now={now} />
+          </>
         ) : load === "problem" ? (
           <Say w={w} h={h} role="alert" text={`${t("home.problem")} `}>
             <button type="button" className="lm-home__quiet" onClick={() => void loadHome()}>
@@ -94,6 +98,7 @@ function LivingHome() {
       </div>
       {says ? <Reply shown={words} /> : null}
       <Told all={all} />
+      <DidAll now={now} />
     </div>
   );
 }

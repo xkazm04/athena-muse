@@ -1,4 +1,4 @@
-// What the projects cost this month, in the sky and in the talk about one (ADR NEXT-sp). The daemon answers all of
+// What the projects cost this month, in the sky and in the talk about one (ADR 0219). The daemon answers all of
 // them in one read. Only calls on the person's own keys are billed and count against a limit; what ran on a plan stands
 // apart, as what it would have cost. A project with nothing billed and no limit has no figure here, and never "$0".
 

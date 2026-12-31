@@ -1,4 +1,4 @@
-// What one project cost this month, and its limits (ADR NEXT-sp), beside the talk about it. One line: what is spent
+// What one project cost this month, and its limits (ADR 0219), beside the talk about it. One line: what is spent
 // lies on it bright, and the limit is a bead that is pulled, or typed. At the end of the line there is none.
 
 import { useEffect, useId, useState } from "react";

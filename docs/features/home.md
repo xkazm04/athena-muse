@@ -30,6 +30,9 @@ kind that was pressed, and from the cross of a reply to the question box.
 when, and what can be done. Of what is late she says who waits for whom: "Dr. Veselá is waiting for this", or "Ms. Horáková
 promised you this".
 
+Under her hang the last three things she did, on a thread from the line; **Everything I did** opens them all in one
+table, sorted and sifted in its own head (ADR 0220). They are the receipts there are, in plain words.
+
 - Her question can be answered here, by its own answers. She says what she was told, and goes on with the next thing.
 - A letter, a card and whatever else signs is opened and read first. Nothing is signed at Home.
 - What stands on a page and has its day is answered here too ([below](#the-days-on-a-projects-page)).
@@ -188,6 +191,7 @@ that read, and `words.ts` words them. `poses.ts` holds where the line lies and w
 | | Page | What it is drawn from |
 | --- | --- | --- |
 | One thing | `Near.tsx`, `near.css` | the scene of the first meeting and the beads on the line |
+| What she did | `Did.tsx`, `deeds.ts`, `did.css` | the receipts of `GET /receipts`: the last three on a thread, all of them in one table |
 
 Taking one out is taking its row out, its entry in `kind.ts`, and its pose. Words: `her.*` and `home.*` in
 `locale/en.home.ts` and `ar.home.ts`.

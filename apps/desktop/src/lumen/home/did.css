@@ -1,0 +1,275 @@
+/* What she did (Did.tsx, ADR 0220): a thread that hangs from the line on her side, and the table it opens into. */
+
+[data-lumen] .lm-did {
+  position: absolute;
+  inset-block-start: calc(var(--lm-home-ly) + 1px);
+  inline-size: min(25em, 34vw);
+  padding-block-start: 22px;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.36;
+  animation: lm-did-hangs 0.7s var(--lm-home-ease) both;
+}
+
+/* it hangs under her, whichever way the page is read: she stands on the left */
+[data-lumen] .lm-did:dir(ltr) {
+  inset-inline-start: 14%;
+}
+
+[data-lumen] .lm-did:dir(rtl) {
+  inset-inline-end: 14%;
+}
+
+/* what she says hangs there instead, while it does; and pulled open it is the table */
+[data-lumen] :is(.lm-home[data-says] .lm-did, .lm-did[data-open]) {
+  visibility: hidden;
+}
+
+@keyframes lm-did-hangs {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0 0 0);
+  }
+}
+
+/* the thread */
+[data-lumen] .lm-did::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 11px;
+  inset-inline-start: 4px;
+  inline-size: 1px;
+  background: linear-gradient(var(--lm-mt-cool), color-mix(in srgb, var(--lm-mt-cool) 40%, transparent));
+}
+
+[data-lumen] .lm-did ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-did li {
+  position: relative;
+  padding-inline-start: 24px;
+}
+
+[data-lumen] .lm-did i {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 0;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+  box-shadow: 0 0 0 3px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-did [data-outcome="failed"] i {
+  background: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-did [data-outcome="unknown"] i {
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-did small {
+  display: flex;
+  gap: 0.7em;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-did small bdi,
+[data-lumen] .lm-did p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-did small time {
+  flex: none;
+}
+
+[data-lumen] :is(.lm-did, .lm-didall) p {
+  margin: 0;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] :is(.lm-did, .lm-didall) em {
+  font-style: normal;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] :is(.lm-did, .lm-didall) p b {
+  font-weight: 560;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-did, .lm-didall) [data-outcome="failed"] p b {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-did__all {
+  position: relative;
+  margin-block-start: 10px;
+  padding-inline-start: 24px;
+  line-height: 22px;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-did__all:hover {
+  color: var(--lm-mt-hot);
+}
+
+/* where the thread goes on */
+[data-lumen] .lm-did .lm-did__all i {
+  background: var(--lm-mt-bg);
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-cool), 0 0 0 3px var(--lm-mt-bg);
+}
+
+/* ---------- all of it ---------- */
+
+[data-lumen] .lm-didall {
+  position: absolute;
+  inset-block: calc(var(--lm-bar) + 6px) calc(var(--lm-dock) + 8px);
+  inset-inline: max(26px, 9vw);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 28px 0;
+  border-radius: 18px;
+  outline: none;
+  background: color-mix(in srgb, var(--lm-mt-bg) 98%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge), 0 24px 80px var(--lm-mt-bg);
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.4;
+  animation: lm-near-comes 0.4s var(--lm-home-ease) both;
+}
+
+[data-lumen] .lm-didall header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+[data-lumen] .lm-didall h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 460;
+  letter-spacing: -0.014em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-didall header button {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-didall button:hover {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-didall__rows {
+  flex: 1;
+  min-block-size: 0;
+  margin-block-start: 12px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-edge) transparent;
+}
+
+[data-lumen] .lm-didall table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+[data-lumen] .lm-didall th {
+  position: sticky;
+  inset-block-start: 0;
+  padding-block: 6px 8px;
+  padding-inline: 0 18px;
+  background: var(--lm-mt-bg);
+  box-shadow: inset 0 -1px 0 var(--lm-mt-edge);
+  font-weight: 400;
+  text-align: start;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-didall select {
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline-offset: 4px;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-didall option {
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-didall select[data-on] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-didall td {
+  padding-block: 7px;
+  padding-inline-end: 18px;
+  vertical-align: baseline;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-didall :is(th, td):first-child {
+  inline-size: 11.5em;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-didall td:first-child b {
+  display: inline-block;
+  min-inline-size: 6.6em;
+  font-weight: 460;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-didall td:first-child:not(:has(b)) {
+  padding-inline-start: calc(6.6em + 0.26em);
+}
+
+[data-lumen] .lm-didall [data-day]:not(:first-child) td {
+  border-block-start: 1px solid var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-didall td small {
+  display: block;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-didall :is(th, td):is(:nth-child(3), :nth-child(4)) {
+  inline-size: 19%;
+}
+
+[data-lumen] .lm-didall td button {
+  text-align: start;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-didall tfoot button {
+  color: var(--lm-mt-cool);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-did, .lm-didall) {
+    animation: none;
+  }
+}

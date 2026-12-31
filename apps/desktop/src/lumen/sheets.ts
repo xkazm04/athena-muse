@@ -28,6 +28,7 @@ import "./pages/own.css";
 import "./pages/say.css";
 import "./partner/partner.css";
 import "./home/near.css";
+import "./home/did.css";
 import "./lab/views/names.css";
 import "./canvas/canvas.css";
 import "./lab/views/views.css";
