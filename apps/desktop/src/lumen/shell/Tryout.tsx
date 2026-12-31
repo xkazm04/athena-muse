@@ -1,6 +1,7 @@
 // Tabs over the window that put two versions of a page side by side while the owner decides about them: the setup of
 // December and the first meeting. Only where the app is developed; a build never shows them.
 
+import { createPortal } from "react-dom";
 import { useMain } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
 import { readKept, writeKept } from "../meeting/kept";
@@ -16,7 +17,8 @@ interface Tab {
 }
 
 export function Tabs({ of, tabs }: { of: MessageKey; tabs: Tab[] }) {
-  return (
+  // over everything, also where a page draws them: inside the stage they would lie under the bar, which takes the press
+  return createPortal(
     <div className="lm-tries" data-lumen="">
       <div className="lm-try" data-lm-sheet="" data-apart="" role="tablist" aria-label={t(of)}>
         <span>{t(of)}</span>
@@ -26,7 +28,8 @@ export function Tabs({ of, tabs }: { of: MessageKey; tabs: Tab[] }) {
           </button>
         ))}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
