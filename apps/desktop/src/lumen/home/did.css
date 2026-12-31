@@ -1,5 +1,5 @@
 /* What she did (Did.tsx, ADR 0220): a thread that hangs from the line on her side, and what it opens into over the page
- * (Over.tsx): the table of all of it, and everything the two of them said (Talk.tsx, ADR 0230). */
+ * (Over.tsx): the table of all of it, and everything the two of them said (Talk.tsx, ADR 0232). */
 
 [data-lumen] .lm-did {
   position: absolute;

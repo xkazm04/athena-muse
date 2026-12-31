@@ -1,4 +1,4 @@
-# 0230 - Home is one thing at a time, and the whole talk opens over it
+# 0232 - Home is one thing at a time, and the whole talk opens over it
 
 Status: accepted
 Date: 2026-12-31

@@ -1,7 +1,7 @@
 // Another computer of the person wants to have a project here too (ADR 0206): answered in its notice like a device that asks
 // to be let in (settings/devices/Waiting.tsx) and by the same rules. It says which folder is meant here. How runs work there
 // lies folded under it: those are commands, each is shown whole there, and nothing of it is taken over until the person ticks
-// it (ADR 0231).
+// it (ADR 0233).
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { BothOffer, BothWay } from "../../lib/contract";

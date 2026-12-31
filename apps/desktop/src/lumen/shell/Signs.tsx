@@ -1,4 +1,4 @@
-// What waits for a signature, one after the other where the person is told of it, in the bar's list (ADR 0231). It is the
+// What waits for a signature, one after the other where the person is told of it, in the bar's list (ADR 0233). It is the
 // trusted frame in a small form: made of the same parts (signing.tsx), with everything that is read before a yes, held as
 // there and decided as there (items.tsx). One press opens it on the page (Sheet.tsx).
 

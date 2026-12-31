@@ -1,5 +1,5 @@
 // A device that asks to be let in, and a project another computer of the person offers: each is told as a notice wherever
-// the person is, and answered in it (ADR 0231): who, from where and what it may do stand there, with the yes and the no.
+// the person is, and answered in it (ADR 0233): who, from where and what it may do stand there, with the yes and the no.
 // The yes wakes a moment after all of it came before the person, or moved (ADR 0201). A page that shows a request itself
 // has it alone (asks.ts).
 

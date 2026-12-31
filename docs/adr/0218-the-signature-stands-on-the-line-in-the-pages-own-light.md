@@ -1,6 +1,6 @@
 # 0218 - The signature stands on the line, in the page's own light
 
-Status: accepted; amended by [0231](0231-what-is-asked-is-answered-where-it-is-told.md) on 2026-12-31 (a small form of it in the bar's list)
+Status: accepted; amended by [0233](0233-what-is-asked-is-answered-where-it-is-told.md) on 2026-12-31 (a small form of it in the bar's list)
 Date: 2026-12-31
 
 ## Context

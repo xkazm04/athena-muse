@@ -8,7 +8,7 @@ Built 2026-12-27. Decisions: ADRs [0115](../adr/0115-home-is-read-at-one-moment-
 (what the daemon reads), [0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md)
 (she in the app), [0188](../adr/0188-a-day-on-a-page-calls-the-person-by-the-signed-rules.md) (the days on a page), [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself) and
 [0118](../adr/0118-the-bar-at-home-says-what-is-left-which-computers-are-on-and-which-friends-are-there.md) (its bar).
-There is one kind of Home since [0230](../adr/0230-home-is-one-thing.md).
+There is one kind of Home since [0232](../adr/0232-home-is-one-thing.md).
 
 ## What it does
 
@@ -122,7 +122,7 @@ three words and a line.
   gone. A second notch, in the person's colour, is where it would run out.
 - **Those in use stand there,** here first and then on another computer that is on, as many as have room, each at a place
   that lasts. "+10" counts all the others. Where none is in use, the one that matters most.
-- **The panel** is there with the press and its rows come with the next frames ([ADR 0232](../adr/0232-a-dropdown-is-there-with-the-press.md)). It has the monthly subscriptions on one side and the paid keys on the other, each kind once with its number,
+- **The panel** is there with the press and its rows come with the next frames ([ADR 0234](../adr/0234-a-dropdown-is-there-with-the-press.md)). It has the monthly subscriptions on one side and the paid keys on the other, each kind once with its number,
   and under it its accounts: the name the person gave it or its computer, one line, when it starts again and where she uses
   it. A press opens all its limits; the one in use here is open. One sentence says what is up with it,
   also that routines which can wait are waiting. At the foot stands what is not in use. "Read again" asks this computer's

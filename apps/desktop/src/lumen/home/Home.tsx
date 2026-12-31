@@ -1,4 +1,4 @@
-// Home (ADRs 0117, 0230): where the window opens, and where she is. The line lies across it, she is above it, and what
+// Home (ADRs 0117, 0232): where the window opens, and where she is. The line lies across it, she is above it, and what
 // belongs to the person hangs from it or lies below: one thing at a time. It stands on one read of the daemon and is
 // drawn before she is there.
 

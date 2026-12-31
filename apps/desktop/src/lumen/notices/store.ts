@@ -1,6 +1,6 @@
 // Everything the window tells by itself goes through here (ADR 0227): a feature says what it has to tell, and one
 // component draws it (Notices.tsx) and one place in the bar keeps what waits (Waits.tsx). No feature has a popup of its
-// own. What asks for an answer carries it itself (`Answer`, ADR 0231): what is asked stands there whole, with its yes and
+// own. What asks for an answer carries it itself (`Answer`, ADR 0233): what is asked stands there whole, with its yes and
 // its no, and each kind of answer keeps its own guard against a press nobody meant.
 
 import { useEffect, useLayoutEffect, type ComponentType, type ReactNode } from "react";

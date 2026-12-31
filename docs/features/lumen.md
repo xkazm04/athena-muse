@@ -101,7 +101,7 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
   itself goes through one store (`lumen/notices/store.ts`: `tell`, `useNotice`) and is drawn by one stack at the top end of
   the page: at most three, then "2 more". One that asks for an answer stays; the others wait under the bell in the bar after
   12 seconds, with Dismiss and Dismiss all. The stack steps aside for an open dropdown and waits while something is signed. What
-  asks is answered where it is told ([ADR 0231](../adr/0231-what-is-asked-is-answered-where-it-is-told.md)): a device or an offered project in its notice, whose yes wakes 1.5
+  asks is answered where it is told ([ADR 0233](../adr/0233-what-is-asked-is-answered-where-it-is-told.md)): a device or an offered project in its notice, whose yes wakes 1.5
   seconds after it came or moved; what waits for a signature under the bell, one after the other, read whole and held like on the
   sheet (`shell/Signs.tsx`). ADR 0227 lists what goes through it and what does not.
 - **The keyboard keeps its place** (ADR NEXT-P). The sheet and a popover take the focus as they open and
