@@ -30,13 +30,16 @@ export function Signs() {
     return () => clearTimeout(on);
   }, [done, next, item?.id]);
   if (!item) return null;
-  const i = items.findIndex((x) => x.id === item.id);
-  const step = (by: number) => goTo(items[(i + by + items.length) % items.length]!.id);
+  // the one that is read, among those that still wait: what was decided before it is over
+  const left = items.filter((x) => x.id === item.id || others.includes(x));
+  const n = Math.max(left.length, 1);
+  const i = Math.max(left.findIndex((x) => x.id === item.id), 0);
+  const step = (by: number) => goTo(left[(i + by + n) % n]!.id);
   return (
     <section className="lm-signs" aria-label={t("sheet.label")}>
       <header>
-        <span>{items.length > 1 ? t("sheet.places.at", { at: i + 1, n: items.length }) : t("notices.sign", { n: 1 })}</span>
-        {items.length > 1 ? (
+        <span>{n > 1 ? t("sheet.places.at", { at: i + 1, n }) : t("notices.sign", { n: 1 })}</span>
+        {n > 1 ? (
           <>
             <button type="button" aria-label={t("sheet.places.previous")} onClick={() => step(-1)}>
               <i data-back="" />

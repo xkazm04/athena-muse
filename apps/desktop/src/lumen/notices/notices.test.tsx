@@ -201,6 +201,7 @@ describe("the place in the bar", () => {
     act(() => togglePop("notices"));
     const signs = () => within(list().getByRole("region", { name: "Review and sign" }));
     expect(signs().getByRole("heading").textContent).toBe("Keep a fact");
+    expect(signs().getByText("1 of 2")).toBeTruthy();
     expect(api.decide).not.toHaveBeenCalled();
     const yes = signs().getByRole("button", { name: /Hold/ });
     await act(async () => void fireEvent.click(yes)); // a press alone signs nothing
@@ -211,6 +212,7 @@ describe("the place in the bar", () => {
     expect(signs().getByRole("status").textContent).toContain("Kept.");
     await wait(NEXT_MS + 50);
     expect(signs().getByRole("heading").textContent).toBe("Water on Friday");
+    expect(signs().queryByText(/ of 2/)).toBeNull(); // what was signed is not counted any more
     await press("Decline");
     await wait(0);
     expect(api.decide).toHaveBeenLastCalledWith("crd_2", "decline");
