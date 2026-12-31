@@ -151,6 +151,10 @@
   animation: lm-near-comes 0.4s var(--lm-home-ease) both;
 }
 
+[data-lumen] .lm-didall:focus-visible {
+  border-radius: 18px;
+}
+
 [data-lumen] .lm-didall header {
   display: flex;
   align-items: baseline;

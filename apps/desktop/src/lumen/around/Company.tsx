@@ -9,6 +9,8 @@ import { useNow } from "../home/now";
 import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import { DeviceGlyph } from "../settings/devices/parts";
+import { lettersOf, openSent, useSent } from "../sent/store";
+import { letterOf } from "../sent/words";
 import { useDevices } from "../settings/devices/store";
 import { useCompact } from "../shell/fit";
 import { CutText } from "../shell/parts";
@@ -137,6 +139,7 @@ function Friends({ friends: { items, online } }: { friends: FriendsAnswer }) {
   const now = useNow();
   /** Before they were asked, nobody there means nothing. */
   const known = asked || online > 0;
+  const fresh = useSent((s) => s.form === "people" && lettersOf(s.items, s.seen).some((x) => x.fresh));
   const say = !known ? t("around.friends.asking") : online ? t("around.friends.on", { n: online }) : t("around.friends.none");
   return (
     <span className="lm-popwrap">
@@ -144,6 +147,7 @@ function Friends({ friends: { items, online } }: { friends: FriendsAnswer }) {
         {PEOPLE}
         <Presence on={online > 0} />
         {known ? <b>{online}</b> : null}
+        {fresh ? <em className="lm-friends__new">{t("sent.friend.new")}</em> : null}
       </button>
       {open ? (
         <Pop name="friends" label={t("around.friends")} aside={<span className="lm-wp__read">{known ? t("around.friends.count", { n: online, all: items.length }) : t("around.friends.asking")}</span>}>
@@ -164,12 +168,27 @@ function Friends({ friends: { items, online } }: { friends: FriendsAnswer }) {
   );
 }
 
-/** The first letter of a name, whatever it is written in. */
-const letterOf = (name: string): string => [...name.trim()][0]?.toUpperCase() ?? "";
-
 function Friend({ friend, now }: { friend: FriendItem; now: number }) {
+  const { items, seen, form } = useSent();
+  // what they sent stands with them: their newest, and how many there are
+  const theirs = form === "people" ? lettersOf(items, seen).filter((x) => friend.projects.some((p) => p.space_id === x.space_id)) : [];
+  const letter = theirs[0];
+  const n = theirs.reduce((all, x) => all + x.versions.length, 0);
   return (
     <Who on={friend.state === "online"} picture={<b>{letterOf(friend.name)}</b>} name={friend.name} stands={friendStands(friend, now)}>
+      {letter ? (
+        <button
+          type="button"
+          className="lm-peer__sent"
+          data-fresh={letter.fresh ? "" : undefined}
+          onClick={() => {
+            closePop();
+            openSent(letter.share, letter.newest.version, true);
+          }}
+        >
+          <span dir="auto">{letter.newest.title}</span> <small>{letter.fresh ? t("sent.friend.new") : t("sent.friend", { n })}</small>
+        </button>
+      ) : null}
       {friend.projects.length ? (
         <span className="lm-peer__more">
           {friend.projects.map((p) => (

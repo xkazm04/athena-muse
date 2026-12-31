@@ -30,6 +30,7 @@ import { PAGES, whereSheIs, whoBringsIn } from "./pages";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
 import { ClosingAsk } from "../standing/Closing";
+import { Sent } from "../sent/Sent";
 import { WindowControls } from "./WindowControls";
 import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
 import { leaveTurn, useTurn } from "./turn";
@@ -443,6 +444,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={her} />}
         <Files key={`files:${locale}`} project={project} />
         <Sheet key={`sheet:${locale}`} project={project} />
+        <Sent key={`sent:${locale}`} />
         <ClosingAsk key={`closing:${locale}`} />
         <div className="lm-grain" aria-hidden="true" />
         <WindowControls />

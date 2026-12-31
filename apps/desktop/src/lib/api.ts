@@ -215,6 +215,8 @@ import {
   type SpacePhase,
   type SpaceRules,
   type ProjectsSpend,
+  type SentReports,
+  type SentReportView,
   type SpendCapsBody,
   type SpendView,
   type TwinRuleBody,
@@ -871,6 +873,10 @@ export const removeMember = (shareId: string, fp: string) =>
 export const leaveShare = (shareId: string) =>
   request<OkAnswer>("POST", path(ROUTES.people_leave, { share_id: shareId }));
 /** Every shared project, and where each person's copy stands. */
+/** Every version of the reports other people sent, over all projects, newest first; and one with its figures of now. */
+export const sentReports = () => request<SentReports>("GET", ROUTES.people_received);
+export const sentReport = (shareId: string, version: number) =>
+  request<SentReportView>("GET", path(ROUTES.people_report, { share_id: shareId, version: String(version) }));
 export const peopleProjects = async () => (await request<ProjectsAnswer>("GET", ROUTES.people_projects)).items;
 /** Your invitations that nobody used and that still could be, newest first. */
 export const peopleInvites = async () => (await request<InvitesAnswer>("GET", ROUTES.people_invites)).items;

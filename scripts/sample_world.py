@@ -412,9 +412,11 @@ SENT: tuple[dict[str, Any], ...] = (
         ),
         "records": (
             *(
-                (12 - n, "item", {"list": "Stalls", "text": s, "done": n < 3, "cells": {"table": n + 1}})
-                for n, s in enumerate(STALLS)
+                (12 - n, "request", (who, "a table on the square", "done" if n < 3 else "open"))
+                for n, who in enumerate(STALLS)
             ),
+            # a kind that never leaves its own computer: the part that shows it is left out here, and said
+            (5, "item", {"list": "What to bring", "text": "Two long cables"}),
             (11, "commitment", ("Hana", "The town", "the plan of the square", "kept", -6)),
             (8, "commitment", ("Robin", "Hana", "the poster, in two sizes", "open", 4)),
             (3, "commitment", ("The town", "Hana", "the permit for the square", "open", 2)),
@@ -424,7 +426,7 @@ SENT: tuple[dict[str, Any], ...] = (
         "reports": (
             (24 * 9, "Who is coming to the market", ("stalls",)),
             (24 * 3, "What is still missing for the market", ("stalls", "promises", "open")),
-            (4, "Can the market open on the day", ("open", "promises", "stalls", "days")),
+            (4, "Can the market open on the day", ("open", "stalls", "promises", "days", "bring")),
         ),
     },
     {
@@ -457,21 +459,35 @@ PARTS: dict[str, dict[str, Any]] = {
         "title": "Who promised what",
         "span": 8,
         "binding": {"kind": "commitment"},
-        "config": {"limit": 6},
+        "config": {"fields": ["what", "promised_by", "due"], "limit": 6},
     },
     "stalls": {
-        "kind": "checklist",
+        "kind": "pipeline",
         "title": "The stalls",
+        "span": 8,
+        "config": {
+            "stages": [
+                {"label": "Asked for a table", "binding": {"kind": "request", "metric": "count"}},
+                {
+                    "label": "Said yes",
+                    "binding": {"kind": "request", "metric": "count", "filter": {"status": "done"}},
+                },
+            ]
+        },
+    },
+    "bring": {
+        "kind": "checklist",
+        "title": "What to bring",
         "span": 6,
         "binding": {"kind": "item"},
-        "config": {"list": "Stalls"},
+        "config": {"list": "What to bring"},
     },
     "days": {
         "kind": "list",
         "title": "What is coming",
-        "span": 6,
+        "span": 4,
         "binding": {"kind": "event"},
-        "config": {"limit": 4},
+        "config": {"fields": ["title", "starts_at", "place"], "limit": 4},
     },
 }
 
@@ -505,6 +521,10 @@ def _sent(daemon: Any, clock: Any, now: datetime) -> None:
                 clock.set(now - timedelta(days=ago))
                 if kind == "event":
                     body = body | {"starts_at": f"{now + timedelta(days=9):%Y-%m-%d}", "status": "planned"}
+                elif kind == "request":
+                    who, what, status = body
+                    at = f"{now - timedelta(days=ago):%Y-%m-%dT%H:%M:%SZ}"
+                    body = {"asked_by": who, "what": what, "received_at": at, "status": status}
                 elif kind == "commitment":
                     by, to, what, status, due = body
                     made = f"{now - timedelta(days=ago):%Y-%m-%dT%H:%M:%SZ}"

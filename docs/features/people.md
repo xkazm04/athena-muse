@@ -49,6 +49,8 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
   | `GET /people/friends`, `POST /people/friends/ask` | Who is there, as the last exchanges showed; ask them first |
   | `POST /people/projects/{share_id}/requests` | Leave a request for the others |
   | `GET /people/projects/{share_id}/reports` | The owner's reports you were sent |
+  | `GET /people/reports` | Every version you were sent, over all projects, newest first |
+  | `GET /people/projects/{share_id}/reports/{version}` | One version, with figures worked out here, now |
   | `GET`, `POST /people/invites`, `DELETE /people/invites/{invite_id}` | Invitations: unused ones, a new one, withdraw one |
   | `GET /people/offers`, `POST /people/offers/import`, `POST /people/offers/{invite_id}/accept`, `DELETE /people/offers/{invite_id}` | Invitations you were given: list, read, accept, decline |
   | `GET /people/projects/{share_id}/members`, `DELETE /people/projects/{share_id}/members/{fp}`, `POST /people/projects/{share_id}/leave` | Who is in; remove; leave |
@@ -82,8 +84,8 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - **Not tried between two real computers.** Everything above ran on one.
 - **The Settings page hears of no delivery on its own:** no event tells of one, so statuses are read
   when the page is opened and after an act on it.
-- **No screen yet for a request to the others, or for the owner's reports you were sent;** the command
-  line has both (`ask`, `reports`).
+- **No screen yet for a request to the others;** the command line has it (`ask`). The reports you were sent open over
+  the page (`lumen/sent`, ADR 0221); where they stand is still being tried in three places.
 - After you leave a project, `GET /people/projects` keeps answering `waiting` for its owner, even once
   they heard: it counts what they never sent you. The Settings page shows no status after leaving.
 - **No route for a person to put a file into a project:** files come from Athena's browser and her kits.

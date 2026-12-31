@@ -65,3 +65,4 @@ import "./use/workspace.css";
 import "./around/around.css";
 import "./trial/trial.css";
 import "./places/projects/projects.css";
+import "./sent/sent.css";

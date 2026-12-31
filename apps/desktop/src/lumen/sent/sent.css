@@ -1,0 +1,487 @@
+/* Reports people sent (ADR 0221): the letters that hang into Home, the small sheet by a star, and one report open
+ * over the page. What is theirs is cool; amber is only what the person has not opened. */
+
+/* ---------- letters on Home ---------- */
+
+[data-lumen] .lm-letters {
+  position: absolute;
+  inset-block-start: var(--lm-bar);
+  display: flex;
+  gap: 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+/* they hang to the right of her, whichever way the page is read */
+[data-lumen] .lm-letters:dir(ltr) {
+  inset-inline-end: 7%;
+}
+
+[data-lumen] .lm-letters:dir(rtl) {
+  inset-inline-start: 7%;
+}
+
+[data-lumen] .lm-letters li {
+  --lm-letter-thread: calc(14px + mod(var(--lm-letter) * 23px, 34px));
+
+  position: relative;
+  padding-block-start: var(--lm-letter-thread);
+  transform-origin: 50% 0;
+  animation: lm-letter-hangs 0.9s calc(var(--lm-letter) * 0.08s) var(--lm-home-ease) both;
+}
+
+[data-lumen] .lm-letters li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  inline-size: 1px;
+  block-size: var(--lm-letter-thread);
+  background: linear-gradient(transparent, var(--lm-mt-cool));
+}
+
+@keyframes lm-letter-hangs {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) rotate(1.6deg);
+  }
+}
+
+[data-lumen] .lm-letters button {
+  display: flex;
+  flex-direction: column;
+  inline-size: clamp(178px, 14.5vw, 236px);
+  padding: 15px 17px 13px;
+  border-radius: 14px;
+  border-start-start-radius: 4px;
+  border-start-end-radius: 4px;
+  background: color-mix(in srgb, var(--lm-mt-cool) 9%, var(--lm-mt-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lm-mt-cool) 26%, transparent), 0 18px 44px color-mix(in srgb, var(--lm-mt-bg) 70%, transparent);
+  font-size: var(--lm-fs-body);
+  line-height: 1.35;
+  text-align: start;
+  pointer-events: auto;
+  transition:
+    translate 0.3s var(--lm-home-ease),
+    box-shadow 0.3s;
+}
+
+[data-lumen] .lm-letters button:hover {
+  translate: 0 4px;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-cool), 0 22px 50px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-letters__from {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+[data-lumen] .lm-letters__from > span {
+  display: grid;
+}
+
+[data-lumen] .lm-letters__from b {
+  font-weight: 560;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-letters time {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] :is(.lm-letters, .lm-sent) i:not(:empty) {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-cool);
+  font-size: var(--lm-fs-label);
+  font-style: normal;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-letters strong {
+  display: -webkit-box;
+  margin-block-start: 12px;
+  overflow: hidden;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 500;
+  line-height: 1.28;
+  color: var(--lm-mt-hot);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+[data-lumen] .lm-letters__of {
+  margin-block-start: 5px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-letters__foot {
+  margin-block-start: 12px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-letters [data-fresh] .lm-letters__foot {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-letters [data-fresh] .lm-letters__foot::before {
+  content: "";
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--lm-mt-you) 55%, transparent);
+}
+
+/* a low window has room for their names only */
+@media (height <= 780px) {
+  [data-lumen] .lm-letters strong {
+    -webkit-line-clamp: 2;
+  }
+
+  [data-lumen] .lm-letters__of {
+    display: none;
+  }
+}
+
+/* ---------- by its star ---------- */
+
+[data-lumen] .lm-sky__sent {
+  position: absolute;
+  inset-block-start: -31px;
+  inset-inline-start: 7px;
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  color: var(--lm-mt-cool);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-sky__sent svg {
+  inline-size: 15px;
+  block-size: 18px;
+  fill: var(--lm-mt-bg);
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-sky__sent[data-fresh] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sky__sent[data-fresh] svg {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--lm-mt-you) 70%, transparent));
+}
+
+[data-lumen] .lm-sky__sent:hover {
+  color: var(--lm-mt-hot);
+}
+
+/* ---------- one open over the page ---------- */
+
+[data-lumen] .lm-sent {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bar) + 4px);
+  max-block-size: calc(100% - var(--lm-bar) - var(--lm-dock) - 10px);
+  inset-inline: max(26px, 11vw);
+  z-index: var(--lm-z-pop);
+  display: flex;
+  overflow: hidden;
+  border-radius: 20px;
+  outline: none;
+  background: var(--lm-mt-bg);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge), 0 24px 90px var(--lm-mt-bg);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.4;
+  color: var(--lm-mt-ink);
+  animation: lm-sent-opens 0.4s cubic-bezier(0.2, 0.75, 0.15, 1) both;
+}
+
+/* the keyboard is on it when it opens, and it keeps its corners */
+[data-lumen] .lm-sent:focus-visible {
+  border-radius: 20px;
+}
+
+[data-lumen] .lm-sent[data-people] {
+  block-size: 100%;
+  inset-inline: max(26px, 5vw);
+}
+
+@keyframes lm-sent-opens {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+[data-lumen] .lm-sent__letter {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-sent header {
+  flex: none;
+  padding: 20px 30px 0;
+}
+
+[data-lumen] .lm-sent :where(p) {
+  margin: 0;
+}
+
+[data-lumen] .lm-sent__from {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-sent__from button {
+  margin-inline-start: auto;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sent header h2 {
+  margin: 10px 0 0;
+  font-family: inherit;
+  font-size: var(--lm-fs-title);
+  font-weight: 470;
+  line-height: 1.18;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-sent__of {
+  display: flex;
+  gap: 22px;
+  margin-block-start: 5px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sent__of button {
+  text-decoration: underline;
+  text-decoration-color: var(--lm-mt-edge);
+  text-underline-offset: 0.25em;
+}
+
+[data-lumen] .lm-sent__of button[aria-pressed="true"] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sent button:hover {
+  color: var(--lm-mt-you);
+}
+
+/* its versions on a line, as what waits is on hers */
+[data-lumen] .lm-sent__line {
+  position: relative;
+  display: flex;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-sent__line::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline: -30px;
+  block-size: 1.5px;
+  background: linear-gradient(90deg, var(--lm-mt-cool), color-mix(in srgb, var(--lm-mt-cool) 24%, transparent));
+}
+
+[data-lumen] .lm-sent__line li:not(:first-child) {
+  margin-inline-start: calc(var(--lm-gap) * 34px);
+}
+
+[data-lumen] .lm-sent__line button {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sent__line i {
+  inline-size: 9px;
+  block-size: 9px;
+  margin: 4px 0;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+  box-shadow: 0 0 0 3px var(--lm-mt-bg);
+  transition: scale 0.25s;
+}
+
+[data-lumen] .lm-sent__line [aria-current] {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-sent__line [aria-current] i {
+  scale: 1.6;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 0 2px var(--lm-mt-bg), 0 0 16px 3px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+
+[data-lumen] .lm-sent__pages {
+  flex: 1;
+  min-block-size: 0;
+  padding: 20px 30px 18px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-edge) transparent;
+}
+
+[data-lumen] .lm-sent__pages[data-two] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+}
+
+[data-lumen] .lm-sent__when {
+  margin-block-end: 12px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sent__when b {
+  display: block;
+  font-weight: 560;
+  color: var(--lm-mt-ink);
+}
+
+/* its parts on panels, as wide as whoever sent it laid them */
+[data-lumen] .lm-sent__parts {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+
+[data-lumen] .lm-sent__parts > section {
+  display: flex;
+  flex-direction: column;
+  grid-column: span var(--lm-span);
+  gap: 8px;
+  min-block-size: 156px;
+  padding: 14px 18px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lm-mt-cool) 6%, var(--lm-mt-bg));
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-sent__pages[data-two] .lm-sent__parts > section {
+  grid-column: span 12;
+}
+
+[data-lumen] .lm-sent__parts h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--lm-fs-ui);
+  font-weight: 460;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-sent__parts h3 em {
+  margin-inline-start: 0.6em;
+  font-style: normal;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sent__parts section > div {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-sent__how,
+[data-lumen] .lm-sent__none {
+  margin-block-start: 14px;
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- the people at its side ---------- */
+
+[data-lumen] .lm-sent__people {
+  flex: 0 0 290px;
+  padding: 22px 12px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-edge) transparent;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  background: color-mix(in srgb, var(--lm-mt-cool) 4%, var(--lm-mt-bg));
+}
+
+[data-lumen] .lm-sent__people section + section {
+  margin-block-start: 20px;
+}
+
+[data-lumen] .lm-sent__people h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 6px;
+  padding-inline: 10px;
+  font-family: inherit;
+  font-size: var(--lm-fs-ui);
+  font-weight: 560;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-sent__people button {
+  display: grid;
+  gap: 1px;
+  inline-size: 100%;
+  padding: 9px 10px 10px 10px;
+  border-radius: 12px;
+  text-align: start;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-sent__people button b {
+  font-weight: 460;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sent__people button small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sent__people [data-fresh] small {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sent__people :is([aria-current], button:hover) {
+  background: var(--lm-mt-glass2);
+}
+
+@media (width <= 1100px) {
+  [data-lumen] .lm-sent__people {
+    flex-basis: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-sent, .lm-letters li) {
+    animation: none;
+  }
+
+  [data-lumen] :is(.lm-letters button, .lm-sent__line i, .lm-sky__sent) {
+    transition: none;
+  }
+}

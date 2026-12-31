@@ -22,7 +22,14 @@
   color: var(--lm-mt-ink);
 }
 
-[data-lumen] .lm-try:dir(rtl) {
+/* where the bar has something of its own, they stand under the box */
+[data-lumen] .lm-try[data-low] {
+  inset-block: auto 10px;
+  inset-inline: auto 14px;
+  translate: none;
+}
+
+[data-lumen] .lm-try:not([data-low]):dir(rtl) {
   translate: 50% 0;
 }
 

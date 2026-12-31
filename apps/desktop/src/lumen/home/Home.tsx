@@ -12,6 +12,7 @@ import { loadNeeds, useNeeds } from "../needs/store";
 import { HomePanels } from "../places/Home";
 import { usePrompts, useStageHead } from "../shell/api";
 import type { HeadSpec } from "../shell/state";
+import { Letters } from "../sent/Letters";
 import { runTurn } from "../shell/turn";
 import type { Prompt } from "../shell/types";
 import { keepPlace, useHomeKind } from "./kind";
@@ -87,6 +88,7 @@ function LivingHome() {
           <>
             <Near {...props} />
             <DidThread places={props.places} now={now} />
+            <Letters now={now} />
           </>
         ) : load === "problem" ? (
           <Say w={w} h={h} role="alert" text={`${t("home.problem")} `}>
