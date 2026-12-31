@@ -354,7 +354,6 @@ import type {
   PageChange,
   PageCheckedBody,
   PageSaid,
-  PageSays,
   PageModeBody,
   PageProposalBody,
   PageShowBody,
@@ -1273,7 +1272,6 @@ export const actOnPage = (id: string, body: PageActBody) => request<PageActed>("
 export const carryOnPage = (id: string, changes: number[]) =>
   request<PageCarried>("POST", path(ROUTES.space_page_carry, { id }), { changes } satisfies PageCarryBody);
 /** Her words of the day; the last ones again while nothing has moved. */
-export const pageSays = (id: string) => request<PageSays>("POST", path(ROUTES.space_page_says, { id }), {});
 /** What was done to the page, the newest first; `record` ("kind:key"): only what touched it. */
 export const pageChanges = async (id: string, record?: string) =>
   (await request<{ changes: PageChange[] }>("GET", path(ROUTES.space_page_changes, { id }) + query({ record }))).changes;

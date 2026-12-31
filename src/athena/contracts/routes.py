@@ -364,7 +364,6 @@ ROUTES = {
     "space_page_proposal": "/spaces/{id}/page/proposal",
     "space_page_act": "/spaces/{id}/page/act",
     "space_page_carry": "/spaces/{id}/page/carry",
-    "space_page_says": "/spaces/{id}/page/says",
     "space_page_changes": "/spaces/{id}/page/changes",
     "space_page_undo": "/spaces/{id}/page/changes/{n}/undo",
     "space_page_versions": "/spaces/{id}/page/versions",

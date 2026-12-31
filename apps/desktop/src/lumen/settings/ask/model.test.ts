@@ -109,7 +109,6 @@ describe("finding by everyday words", () => {
     ["my own api key", "keys"],
     ["nothing leaves this computer", "local"],
     ["schedules", "schedules_max"],
-    ["new pages", "page_read"],
   ])("%s", (question, id) => expect(first(en, question)).toBe(id));
 
   it.each([
