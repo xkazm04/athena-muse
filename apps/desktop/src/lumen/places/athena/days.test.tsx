@@ -15,7 +15,7 @@ import { useNeeds } from "../../needs/store";
 import { useHere } from "../../shell/words";
 import { dayAfter } from "./model";
 import { resetAthena } from "./store";
-import { ridgesOf } from "./tries/days/Range";
+import { fitted, ridgesOf } from "./tries/days/Range";
 import { choose } from "./tries/pick";
 import { at, begin, button, click, did, fact, FLAT, flat, h2, life, open, page, press, read, site, tells, turn, type } from "./testing/life";
 
@@ -359,6 +359,14 @@ describe("the range", () => {
     expect(ridges.map((r) => [r.space, r.did, r.waits])).toEqual([["b", [6, 0], []], ["a", [1, 2], [1]]]);
     // a press on a week opens the day of it on which most was done
     expect(ridges[0]!.day[0]).toBe("2026-12-20");
+    expect(fitted(ridges, 2)).toBe(ridges);
+  });
+
+  it("has the projects she did most for when there is no room for all, and one line for the others", () => {
+    const sums = [{ day: "2026-12-28", projects: Array.from({ length: 30 }, (_, i) => ({ space_id: `s${i}`, ok: i + 1, ...(i === 2 ? { waiting: 1 } : {}) })) }];
+    const [rest, ...named] = fitted(ridgesOf(sums, "2026-12-27", 2, 1), 5);
+    expect(named.map((r) => r.space).sort()).toEqual(["s26", "s27", "s28", "s29"]);
+    expect(rest).toMatchObject({ rest: 26, did: [0, 352], waits: [1], last: 1, day: ["", "2026-12-28"] });
   });
 });
 

@@ -38,7 +38,14 @@ describe("the garden", () => {
     const plants = gardenOf([{ id: "a", n: 2 }, { id: "b", n: 400 }, { id: "c", n: 0 }], 600, 300, 280);
     expect(plants.map((p) => [p.id, p.bare, p.lights.length])).toEqual([["c", true, 0], ["b", false, 13], ["a", false, 2]]);
     expect(plants.flatMap((p) => p.lights).every(([x, y]) => x > 0 && x < 600 && y > 0 && y < 300)).toBe(true);
-    expect(gardenOf([], 600, 300, 280)).toEqual([]);
+    // of sixty the fullest are plants, and the others low
+    const many = gardenOf(Array.from({ length: 60 }, (_, i) => ({ id: `p${i}`, n: i + 1 })), 600, 300, 280);
+    expect(many.filter((p) => !p.bare)).toHaveLength(11);
+    expect(many.find((p) => p.id === "p59")!.bare).toBe(false);
+    // a first evening has grass, and no light in it
+    const empty = gardenOf([], 600, 300, 280);
+    expect(empty.length).toBeGreaterThan(5);
+    expect(empty.every((p) => p.bare && !p.lights.length)).toBe(true);
   });
 });
 

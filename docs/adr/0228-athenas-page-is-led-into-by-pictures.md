@@ -22,7 +22,8 @@ with her is for.
 4. **Each part has a row of ways to be shown** in `places/athena/tries/registry.ts`, and all read and change the same
    things. Where the app is developed, tabs choose between them; a build shows the first of each row.
    - *The days*: **the year** (twelve months side by side, a day as light as its work, the open day beside them),
-     **the range** (time along the page, each project a ridge in it), **the table** (sorted, sieved and searched in
+     **the range** (time along the page, each project a ridge in it;
+     where there is no room for all, the fullest and one for the others), **the table** (sorted, sieved and searched in
      its own head, a day opens under its row).
    - *The two of us*: **the desk** (how she writes is a shape to pull at its four corners, what was agreed on beside
      it), **the paper** (an agreement on two pages with numbered lines, each changed where it stands), **the thread**

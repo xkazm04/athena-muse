@@ -94,21 +94,27 @@ export interface Plant {
   id: string;
   stems: string;
   leaves: string;
-  /** One light for each thing she keeps for it. */
+  /** A light for each thing she keeps for it, as far as there is room for them. */
   lights: At[];
   bare: boolean;
 }
 const LEAF_MOST = 9;
+/** More than so many plants are a thicket; the ones with less are shoots then too. */
+const PLANTS = 11;
 const leafAt = (x: number, y: number, turn: number, size: number): string => {
   const [c, s] = [Math.cos(turn) * size, Math.sin(turn) * size];
   const p = (u: number, v: number) => `${f(x + u * c - v * s)} ${f(y + u * s + v * c)}`;
   return `M${p(0, 0)}C${p(0.25, -0.3)} ${p(0.75, -0.24)} ${p(1, 0)}C${p(0.7, 0.16)} ${p(0.3, 0.14)} ${p(0, 0)}Z`;
 };
 
+/** Where she keeps nothing at all, the ground has something on it all the same. */
+const GRASS = Array.from({ length: 11 }, (_, i) => ({ id: `grass${i}`, n: 0 }));
 /** So many stand side by side: the ones with most in the middle, and the ones with nothing yet are shoots between them. */
 export function gardenOf(projects: readonly { id: string; n: number }[], w: number, ground: number, high: number): Plant[] {
-  const full = projects.filter((p) => p.n).sort((a, b) => b.n - a.n);
-  const bare = projects.filter((p) => !p.n).slice(0, 26);
+  const kept = projects.filter((p) => p.n).sort((a, b) => b.n - a.n);
+  const full = kept.slice(0, PLANTS);
+  const none = [...kept.slice(PLANTS), ...projects.filter((p) => !p.n)].slice(0, 26);
+  const bare = full.length || none.length > GRASS.length ? none : GRASS;
   const most = Math.max(1, ...full.map((p) => p.n));
   const wide = w / (full.length + 1);
   const plants = full.map(({ id, n }, i): Plant => {
@@ -121,7 +127,8 @@ export function gardenOf(projects: readonly { id: string; n: number }[], w: numb
     const lights: At[] = [on(1)];
     let stems = curve([on(0), on(0.35), on(0.7), on(1)]);
     let leaves = "";
-    const arms = Math.min(n, 13) - 1;
+    // the more plants there are, the fewer lights has each: they are told apart
+    const arms = Math.min(n, Math.round(13 - Math.max(0, full.length - 5) * 0.75), Math.ceil(3 + (10 * n) / most)) - 1;
     for (let k = 0; k < arms; k++) {
       const u = 0.42 + (0.5 * (k + 0.5)) / arms;
       const side = k % 2 ? 1 : -1;
@@ -141,7 +148,7 @@ export function gardenOf(projects: readonly { id: string; n: number }[], w: numb
   });
   const shoots = bare.map(({ id }, i): Plant => {
     const x = w * ((i + 0.3 + 0.4 * some(i, 51)) / Math.max(1, bare.length));
-    const tall = high * (0.05 + 0.06 * some(i, 52));
+    const tall = high * ((full.length ? 0.05 : 0.09) + 0.06 * some(i, 52));
     return { id, stems: `M${f(x)} ${f(ground)}q${f(tall * 0.1)} ${f(-tall * 0.6)} 0 ${f(-tall)}`, leaves: leafAt(x, ground - tall, -0.7, tall * 0.7) + leafAt(x, ground - tall, Math.PI + 0.7, tall * 0.6), lights: [], bare: true };
   });
   return [...shoots, ...plants];

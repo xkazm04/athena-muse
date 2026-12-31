@@ -442,6 +442,16 @@
   margin: -4px;
 }
 
+[data-lumen] .lm-keeps-tiles > .lm-ath-quiet {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline: 4px;
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 95%, var(--lm-mt-cool));
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
 [data-lumen] .lm-keeps-tile {
   position: absolute;
   padding: 4px;

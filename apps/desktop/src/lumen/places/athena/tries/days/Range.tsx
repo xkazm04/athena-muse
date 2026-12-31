@@ -34,6 +34,8 @@ interface Ridge {
   last: number;
   /** The day of each step on which she did most for it. */
   day: string[];
+  /** How many projects this one stands for, when there is no room for each. */
+  rest?: number;
 }
 /** What she did, project by project, in steps of so many days up to today; the one she was at last comes last, in front. */
 export function ridgesOf(sums: readonly AloneDay[], from: string, steps: number, step: number): Ridge[] {
@@ -53,6 +55,19 @@ export function ridgesOf(sums: readonly AloneDay[], from: string, steps: number,
     }
   }
   return [...all.values()].filter((r) => r.sum).sort((a, b) => a.last - b.last || a.sum - b.sum);
+}
+
+/** As many as there is room for: the ones she did most for, in the order they had, and behind them one for all the others. */
+export function fitted(all: readonly Ridge[], rows: number): readonly Ridge[] {
+  if (all.length <= rows) return all;
+  const kept = new Set([...all].sort((a, b) => b.sum - a.sum).slice(0, rows - 1));
+  const others = all.filter((r) => !kept.has(r));
+  const steps = all[0]!.did.length;
+  const did = Array.from({ length: steps }, (_, s) => others.reduce((n, r) => n + r.did[s]!, 0));
+  // of a step it opens the day of the one with most
+  const day = Array.from({ length: steps }, (_, s) => others.reduce((a, b) => (b.did[s]! > a.did[s]! ? b : a)).day[s]!);
+  const rest: Ridge = { space: "rest", did, day, waits: [...new Set(others.flatMap((r) => r.waits))], sum: did.reduce((a, b) => a + b, 0), last: Math.max(...others.map((r) => r.last)), rest: others.length };
+  return [rest, ...all.filter((r) => kept.has(r))];
 }
 
 export function Range() {
@@ -107,22 +122,24 @@ interface RidgesProps {
   open: string | null;
   onDay: (key: string) => void;
 }
-function Ridges({ ridges, wrote, from, steps, step, now, today, open, onDay }: RidgesProps) {
+function Ridges({ ridges: all, wrote, from, steps, step, now, today, open, onDay }: RidgesProps) {
   const places = usePlaces();
   const mirror = useLocale() === "ar";
-  const nameOf = (id: string) => (id ? (places.find((p) => p.id === id)?.name ?? t("athena.days.gone")) : t("athena.days.us"));
+  const nameOf = ({ space: id, rest }: Ridge) => (rest ? t("athena.days.others", { n: rest }) : id ? (places.find((p) => p.id === id)?.name ?? t("athena.days.gone")) : t("athena.days.us"));
   const field = useRef<HTMLDivElement>(null);
   const { w, h } = useBox(field, { w: 1000, h: 520 });
   const [at, setAt] = useState<{ row: number; step: number } | null>(null);
+  const ridges = useMemo(() => fitted(all, Math.max(4, Math.floor((h - 6) / ROW.least - LEAD + 1))), [all, h]);
   const row = Math.max(ROW.least, Math.min(ROW.most, (h - 6) / (ridges.length + LEAD - 1)));
   const high = row * (ridges.length + LEAD - 1) + 4;
   const x = (s: number) => (w * (s + 0.5)) / steps;
   const drawn = useMemo(() => {
     const soften = ridges.map((r) => hills(r.did, step === 1 ? 1.5 : 0.7));
-    const most = Math.max(1, ...soften.flat());
+    // all the others together do not make the ones with a name small
+    const most = Math.max(1, ...soften.filter((_, i) => !ridges[i]!.rest).flat());
     return ridges.map((r, i) => {
       const foot = row * (i + LEAD);
-      const y = (v: number) => foot - row * OVER * (v / most) ** 0.75;
+      const y = (v: number) => foot - row * OVER * Math.min(1, v / most) ** 0.75;
       const points = soften[i]!.map((v, s): At => [x(s), y(v)]);
       const line = curve([[0, points[0]![1]], ...points, [w, points.at(-1)![1]]]);
       return { line, body: `${line}V${foot}H0Z`, foot, waits: r.waits.map((s) => points[s]!), tops: points };
@@ -157,15 +174,15 @@ function Ridges({ ridges, wrote, from, steps, step, now, today, open, onDay }: R
   const held = open && open >= from ? Math.floor(daysBetween(from, open) / step) : null;
   const say = at ? `${step === 1 ? stretch(dayAfter(from, at.step), dayAfter(from, at.step), now) : stretch(dayAfter(from, at.step * 7), dayAfter(from, at.step * 7 + 6), now)}` : "";
   const did = at ? (ridges[at.row]?.did[at.step] ?? 0) : 0;
-  const others = at ? [...ridges].reverse().filter((r) => r.did[at.step] && r !== ridges[at.row]).slice(0, 2).map((r) => nameOf(r.space)) : [];
+  const others = at ? [...ridges].reverse().filter((r) => r.did[at.step] && r !== ridges[at.row]).slice(0, 2).map(nameOf) : [];
   return (
     <>
       <div className="lm-ath-ridges">
         <ul style={{ blockSize: high }}>
           {ridges.map((r, i) => (
-            <li key={r.space || "us"} style={{ insetBlockStart: drawn[i]!.foot }} data-on={at?.row === i || undefined} data-ref={nameOf(r.space)}>
-              <button type="button" title={t("athena.range.last", { name: nameOf(r.space) })} onClick={() => onDay(r.day[r.last]!)} onFocus={(e) => e.target.matches(":focus-visible") && setAt({ row: i, step: r.last })} onBlur={() => setAt(null)}>
-                <bdi>{nameOf(r.space)}</bdi>
+            <li key={r.space || "us"} style={{ insetBlockStart: drawn[i]!.foot }} data-on={at?.row === i || undefined} data-ref={nameOf(r)}>
+              <button type="button" title={t("athena.range.last", { name: nameOf(r) })} onClick={() => onDay(r.day[r.last]!)} onFocus={(e) => e.target.matches(":focus-visible") && setAt({ row: i, step: r.last })} onBlur={() => setAt(null)}>
+                <bdi>{nameOf(r)}</bdi>
               </button>
             </li>
           ))}
@@ -202,7 +219,7 @@ function Ridges({ ridges, wrote, from, steps, step, now, today, open, onDay }: R
         {at ? (
           <>
             <b>{say}</b>
-            <span>{[did ? t("athena.range.did", { name: nameOf(ridges[at.row]!.space), n: did }) : "", others.length ? t("athena.range.also", { names: andList(others) }) : ""].filter(Boolean).join(" · ") || t("athena.range.nothing")}</span>
+            <span>{[did ? t("athena.range.did", { name: nameOf(ridges[at.row]!), n: did }) : "", others.length ? t("athena.range.also", { names: andList(others) }) : ""].filter(Boolean).join(" · ") || t("athena.range.nothing")}</span>
           </>
         ) : (
           <>
