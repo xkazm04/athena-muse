@@ -49,6 +49,7 @@ STRIPPED_KEYS = (
     "XAI_API_KEY",
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",
+    "LEONARDO_API_KEY",
 )
 
 

@@ -50,7 +50,7 @@ def full(daemon: Daemon) -> Said:
 def draws(daemon: Daemon, kept: Kept) -> MakingDraws:
     """Who draws, and what the next round takes. On a key the sum is that of the dearer way, a round that
     begins from a picture, as soon as there is one to begin from."""
-    why, n = pictures.why_none(daemon), round_size(daemon, kept)
+    why, n = pictures.why_none(daemon, changes=True), round_size(daemon, kept)
     second = price(daemon, 1, True) if why is None and left(daemon, kept) else None
     by: MakingDrawer = "none" if why is not None else cast("MakingDrawer", pictures.generator(daemon))
     out: MakingDraws = {"by": by, "pictures": 0 if why is not None else n, "left": left(daemon, kept)}

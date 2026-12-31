@@ -172,7 +172,7 @@ def test_the_second_picture_has_its_price_as_long_as_it_can_be_drawn(
     assert hand.now["draws"]["left"] == 0 and "usd_second" not in hand.now["draws"]
     hand.kept(1)  # nothing is drawn any more, so nothing is said to cost
     assert hand.now["ask"]["text_code"]["code"] == "makings.ask.alive.bring"
-    monkeypatch.setattr(pictures, "why_none", lambda _daemon: says("pictures.generate.none"))
+    monkeypatch.setattr(pictures, "why_none", lambda _daemon, **_: says("pictures.generate.none"))
     setting(hand, "making_pictures_max", 9)
     assert "usd_second" not in hand.see()["draws"]  # nobody draws
 

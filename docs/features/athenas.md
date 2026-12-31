@@ -84,7 +84,7 @@ reverse order (`meeting/page/Words.tsx`).
 
 Making an Athena draws tall pictures, 1024 by 1536, in rounds, and each later round begins from the picture the person chose, so she stays the same being: only what the words name changes.
 
-- **Who draws** is the person's choice in Settings, `pictures_generator`: Codex on their ChatGPT plan, or their own OpenAI key. With neither, the page says so and where to change it.
+- **Who draws** is the person's choice in Settings, `pictures_generator`: Codex on their ChatGPT plan, or their own OpenAI key. Leonardo draws elsewhere, but not here: it cannot begin from a picture that was kept. With none, the page says so and where to change it.
 - **How long.** 24 to 83 s a picture through Codex. A round is drawn side by side (`pictures_at_once`, 4), so it takes about as long as its slowest picture, and each one is shown as it comes.
 - **What it costs.** Nothing beside the plan's use with Codex. On an OpenAI key the most a round may cost is told before it is drawn (`price_of`: four pictures up to $0.24, or $0.50 begun from a picture, est.), and a round that could pass a limit is not begun.
 - **Stop** ends every picture still being drawn within a moment. Those that came stay; on an OpenAI key those already asked for are counted, since OpenAI may bill them.

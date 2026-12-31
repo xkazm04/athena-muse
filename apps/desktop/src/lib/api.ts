@@ -258,6 +258,8 @@ import {
   type LivePart,
   type LiveStatus,
   type MeetingAnswer,
+  type MeetingDraws,
+  type MeetingPicture,
   type MeetingAskBody,
   type PersonBody,
   // engines and the global cap (ADR 0083)
@@ -1101,6 +1103,11 @@ async function endable<T>(to: string, body: unknown, signal?: AbortSignal): Prom
 // through `probeCandidate` with `text`, on an engine that is not chosen yet.
 export const askInMeeting = (body: MeetingAskBody, signal?: AbortSignal) =>
   endable<MeetingAnswer>(ROUTES.meeting_ask, body, signal);
+/** Who would draw a picture of her now, and at what price where one is known; then the picture, which takes a minute or
+ *  more, and its bytes. */
+export const meetingDraws = () => request<MeetingDraws>("GET", ROUTES.meeting_drawing);
+export const drawInMeeting = (signal?: AbortSignal) => endable<MeetingPicture>(ROUTES.meeting_drawing, {}, signal);
+export const meetingPicture = (signal?: AbortSignal) => requestBlob("GET", ROUTES.meeting_picture, undefined, signal);
 
 // Engines (ADR 0083, ADR 0095): try one before choosing it, and the models each offers.
 export const probeCandidate = (engine: EngineId, body: CandidateProbeBody = {}, signal?: AbortSignal) =>

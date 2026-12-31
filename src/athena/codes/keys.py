@@ -27,5 +27,6 @@ CODES: dict[str, Entry] = {
     "keys.outside": "This key is set outside Athena, as {variable}. Change it there.",
     "keys.gone": "That key is held no more. Paste it once more.",
     "keys.shown": "Opened the field for a key of {provider}",
+    "keys.shown.drawing": "Opened the field for a key of {provider} to draw with",
     "keys.shown.admin": "Opened the field for an admin key of {provider}",
 }

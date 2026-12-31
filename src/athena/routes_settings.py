@@ -162,7 +162,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
             here = [e for e in ENGINE_IDS if engine_mod.exists(cast("EngineId", e))]
             raise ApiError("bad_request", f"engine must be one of {', '.join(here)}")
         if not engine_mod.exists(cast("EngineId", wanted)):
-            raise ApiError("engine_unavailable", engine_mod.NO_TRIAL)
+            raise ApiError("engine_unavailable", engine_mod.absent(cast("EngineId", wanted)))
         offered = engine_mod.options(keys, local_only=daemon.settings.local_only(), ask=sign_in.known)
         option = next(o for o in offered if o["id"] == wanted)
         if option["readiness"] in ("no_key", "no_pass", "not_installed", "refused", "planned"):

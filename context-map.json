@@ -220,12 +220,14 @@
         "tests/test_needs_offers.py",
         "src/athena/pictures/kept.py",
         "src/athena/pictures/openai.py",
+        "src/athena/pictures/leonardo.py",
         "src/athena/pictures/providers.py",
         "src/athena/pictures/rounds.py",
         "tests/fixtures/engine_codex_draw_call.json",
         "tests/pictures_kit.py",
         "tests/test_pictures_drawing.py",
-        "tests/test_pictures_openai.py"
+        "tests/test_pictures_openai.py",
+        "tests/test_pictures_leonardo.py"
       ],
       "entry_points": [
         "src/athena/needs/__init__.py"

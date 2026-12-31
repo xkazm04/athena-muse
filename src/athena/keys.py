@@ -27,20 +27,26 @@ import typing
 from pathlib import Path
 
 from athena.connectors.seal import MemorySeal, SealPort, SealUnavailable, select_seal
-from athena.contracts import KeyProvider, KeySource, KeySources
+from athena.contracts import KeyOwner, KeyProvider, KeySource, KeySources
 from athena.errors import ApiError
 
 KEY_MAX = 512
 PROVIDERS: tuple[KeyProvider, ...] = typing.get_args(KeyProvider)
+#: Those whose key only draws: kept as the others are, and no engine runs on one (ADR 0229).
+DRAWERS: tuple[KeyOwner, ...] = ("leonardo",)
 #: Each provider's environment variable, which wins over a saved key.
-ENV_NAMES: dict[KeyProvider, str] = {
+ENV_NAMES: dict[KeyOwner, str] = {
     "meta": "META_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "openai": "OPENAI_API_KEY",  # ADR 0083: kept and read like the others before its engine is built
+    "leonardo": "LEONARDO_API_KEY",
 }
 FILE_NAME = "meta-key.json"  # the Meta key's plaintext file of before the seal; read only to move it in
 SEAL_DIR = "keys"
-SEAL_NAMES: dict[KeyProvider, str] = {p: f"model-key.{p}" for p in PROVIDERS}
+SEAL_NAMES: dict[KeyOwner, str] = {
+    **{p: f"model-key.{p}" for p in PROVIDERS},
+    **{p: f"drawing-key.{p}" for p in DRAWERS},
+}
 SEAL_NAME = SEAL_NAMES["meta"]
 #: The seals that encrypt or hand the value to the operating system's keystore.
 OS_SEALS = ("dpapi", "keyring")
@@ -75,11 +81,11 @@ class KeyStore:
 
     # -- where a key rests ------------------------------------------------------------------------
 
-    def _env(self, provider: KeyProvider) -> str | None:
+    def _env(self, provider: KeyOwner) -> str | None:
         value = os.environ.get(ENV_NAMES[provider], "").strip()
         return value or None
 
-    def _legacy_key(self, provider: KeyProvider) -> str | None:
+    def _legacy_key(self, provider: KeyOwner) -> str | None:
         if self._legacy is None or provider != "meta":
             return None
         try:
@@ -89,7 +95,7 @@ class KeyStore:
         key = data.get("key") if isinstance(data, dict) else None
         return key.strip() if isinstance(key, str) and key.strip() else None
 
-    def _unsealed(self, provider: KeyProvider) -> tuple[str | None, str]:
+    def _unsealed(self, provider: KeyOwner) -> tuple[str | None, str]:
         """The provider's sealed key or None, and why the seal could not be read ("" when it could)."""
         if self._seal is None:
             return None, ""
@@ -99,7 +105,7 @@ class KeyStore:
             return None, str(e) or "the seal could not be read"
         return (value if value and value.strip() else None), ""
 
-    def _sealed(self, provider: KeyProvider) -> str | None:
+    def _sealed(self, provider: KeyOwner) -> str | None:
         return self._unsealed(provider)[0]
 
     def _drop_legacy(self, done: str) -> bool:
@@ -154,14 +160,14 @@ class KeyStore:
         """What protects a saved key: `dpapi`, `keyring`, `file`, `memory`, or "" for nothing."""
         return self._seal.kind if self._seal is not None else ""
 
-    def locked(self, provider: KeyProvider = "meta") -> str:
+    def locked(self, provider: KeyOwner = "meta") -> str:
         """Why the provider's saved key cannot be read now (its seal is locked or unavailable), in plain
         words; "" when it can, or when the environment's key wins. Never read as "no key" (ADR 0059)."""
         if self._env(provider):
             return ""
         return self._unsealed(provider)[1]
 
-    def source(self, provider: KeyProvider = "meta") -> KeySource:
+    def source(self, provider: KeyOwner = "meta") -> KeySource:
         """Where the key `get(provider)` returns rests: `env`; `sealed` (DPAPI or the keystore); `file`
         (the owner-only file seal, or a plain file the seal could not take); `memory`; `locked` (a
         seal that cannot be read now, ADR 0059); or `absent`."""
@@ -185,7 +191,7 @@ class KeyStore:
             "openai": self.source("openai"),
         }
 
-    def get(self, provider: KeyProvider = "meta") -> str | None:
+    def get(self, provider: KeyOwner = "meta") -> str | None:
         """The key, or None. A seal that cannot be read answers None, never the old plain file: a newer
         key may rest in the seal (ADR 0059); `locked()` says why."""
         env = self._env(provider)
@@ -198,7 +204,7 @@ class KeyStore:
 
     # -- writing ----------------------------------------------------------------------------------
 
-    def save(self, key: str, provider: KeyProvider = "meta") -> None:
+    def save(self, key: str, provider: KeyOwner = "meta") -> None:
         key = key.strip()
         if not key:
             raise ApiError("bad_request", "the key is empty")
@@ -227,7 +233,7 @@ class KeyStore:
             else:
                 logger.warning("model key: %s", self.notice)
 
-    def delete(self, provider: KeyProvider = "meta") -> None:
+    def delete(self, provider: KeyOwner = "meta") -> None:
         """Removes the provider's key from the seal (and Meta's old plain file). A removal that cannot
         be confirmed, or a file that will not go, raises ApiError with what is left (ADR 0059)."""
         left: list[str] = []

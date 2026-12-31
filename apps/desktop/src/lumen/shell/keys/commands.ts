@@ -1,7 +1,7 @@
 // What can be typed after `/` in the question box. A command is one line here; it never goes to a model. Any other
 // word after a slash goes to Athena like all the rest.
 
-import type { KeyKind, KeyProvider } from "../../../lib/contract";
+import type { KeyKind, KeyOwner } from "../../../lib/contract";
 import type { MessageKey } from "../../locale/t";
 import { addKey, dropKey, viewKeys } from "./store";
 
@@ -12,11 +12,11 @@ export interface Command {
   run: (rest: string) => void;
 }
 
-const PROVIDERS: Record<string, KeyProvider> = { anthropic: "anthropic", claude: "anthropic", openai: "openai", gpt: "openai", chatgpt: "openai", meta: "meta", muse: "meta" };
-const KINDS: Record<string, KeyKind> = { admin: "admin", model: "model" };
+const PROVIDERS: Record<string, KeyOwner> = { anthropic: "anthropic", claude: "anthropic", openai: "openai", gpt: "openai", chatgpt: "openai", meta: "meta", muse: "meta", leonardo: "leonardo" };
+const KINDS: Record<string, KeyKind> = { admin: "admin", model: "model", drawing: "drawing" };
 
 /** Whose key and which, in whatever order it was typed. */
-function said(rest: string): [KeyProvider | undefined, KeyKind | undefined] {
+function said(rest: string): [KeyOwner | undefined, KeyKind | undefined] {
   const words = rest.toLowerCase().split(/\s+/);
   const of = <T,>(from: Record<string, T>) => words.map((w) => (Object.hasOwn(from, w) ? from[w] : undefined)).find((x) => x !== undefined);
   return [of(PROVIDERS), of(KINDS)];

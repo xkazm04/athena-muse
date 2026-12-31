@@ -304,6 +304,8 @@ ROUTES = {
     # the first meeting (ADR 0113, 0110)
     "settings_person": "/settings/person",
     "meeting_ask": "/meeting/ask",
+    "meeting_drawing": "/meeting/drawing",
+    "meeting_picture": "/meeting/picture",
     # engines and the global cap (ADR 0083)
     "engine_candidate_probe": "/engines/{id}/probe",
     "engine_models": "/engines/{id}/models",

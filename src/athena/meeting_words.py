@@ -98,3 +98,14 @@ def aloud(reply: str) -> str:
     sentences, none with an address or a key in it. An answer that is nothing else stays as she wrote it, on
     one line."""
     return spoken.clean(reply) or " ".join(reply.split())[:SPOKEN_MAX]
+
+
+#: What is asked for when she draws herself in the first meeting: her own matter and light, no face of
+#: anybody's and nothing the person said.
+HERSELF = (
+    "A portrait of Athena, a calm being made of light. Her head and shoulders seen from the front, a "
+    "little turned, formed by hundreds of fine glowing threads that flow along her features and "
+    "dissolve into sparks at the edges. Her eyes are open, clear and kind. A small owl of the same "
+    "light sits at her shoulder. Deep midnight blue around her, warm gold and pale silver in the "
+    "threads, soft depth, fine detail, quiet and dignified, like a constellation that has just woken."
+)

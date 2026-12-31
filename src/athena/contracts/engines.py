@@ -12,6 +12,8 @@ from athena.contracts.base import EngineId, Phrase
 KeySource = Literal["env", "sealed", "file", "memory", "absent", "locked"]
 #: Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API, OpenAI's (ADR 0083).
 KeyProvider = Literal["meta", "anthropic", "openai"]
+#: The same and who only draws (ADR 0229).
+KeyOwner = Literal["meta", "anthropic", "openai", "leonardo"]
 EngineSource = Literal["env", "setting", "default"]  # who decided the engine turns run on
 #: `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
 #: `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
@@ -162,6 +164,33 @@ class MeetingAnswer(TypedDict):
     engine: EngineId
     model: str
     simulated: bool
+
+
+#: Who draws for Athena, by the setting `pictures_generator`; `none`: nobody can now.
+MeetingDrawer = Literal["codex", "openai", "leonardo", "scripted", "none"]
+
+
+class MeetingDraws(TypedDict):
+    """GET /meeting/drawing: who would draw her now. `codex` draws on the person's plan; Leonardo says a price
+    only afterwards, so it has none here."""
+
+    by: MeetingDrawer
+    usd: NotRequired[float]  # at most, est., where one is known
+    why: NotRequired[str]
+    why_code: NotRequired[Phrase]
+
+
+class MeetingPicture(TypedDict):
+    """POST /meeting/drawing: a picture of herself, drawn in fixed words that hold nothing of the person's.
+    The last one lies under GET /meeting/picture."""
+
+    engine: EngineId
+    ms: int
+    simulated: bool
+    mime: str
+    usd: NotRequired[float]
+    usd_estimated: NotRequired[bool]  # false: what the maker itself says it cost
+    credits: NotRequired[float]  # the same on an older plan of Leonardo's
 
 
 class EngineChoiceBody(TypedDict):

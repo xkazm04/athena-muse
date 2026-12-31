@@ -16,11 +16,11 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 from athena import taint
 from athena.browser.actions import Dispatched
 from athena.codes import said
-from athena.contracts import tool_event
+from athena.contracts import KeyKind, tool_event
 from athena.engine import PROVIDER_NAMES
 from athena.errors import ApiError
 from athena.keydesk.desk import KINDS, How, KeyDesk, named
-from athena.keys import PROVIDERS
+from athena.keys import DRAWERS, PROVIDERS
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -34,19 +34,20 @@ TOOL: dict[str, Any] = {
     "type": "function",
     "function": {
         "name": NAME,
-        "description": "Open a masked field in which the person gives Athena a key of Meta, Anthropic or "
-        "OpenAI. Use it when they want to add or change one. Never ask them to write a key in the talk. The "
-        "key goes past you: you see that the field is shown, and in a later turn whether a key came and "
-        "works.",
+        "description": "Open a masked field in which the person gives Athena a key of Meta, Anthropic, "
+        "OpenAI or Leonardo. Use it when they want to add or change one. Never ask them to write a key in "
+        "the talk. The key goes past you: you see that the field is shown, and in a later turn "
+        "whether a key came and works.",
         "parameters": {
             "type": "object",
             "properties": {
-                "provider": {"type": "string", "enum": list(PROVIDERS), "description": "Whose key"},
+                "provider": {"type": "string", "enum": [*PROVIDERS, *DRAWERS], "description": "Whose key"},
                 "kind": {
                     "type": "string",
                     "enum": list(KINDS),
                     "description": "model: Athena thinks on it. admin: it reads what the whole organisation "
-                    "spent (Anthropic and OpenAI only)",
+                    "spent (Anthropic and OpenAI only). drawing: pictures are drawn on it "
+                    "(Leonardo only)",
                 },
             },
             "required": ["provider", "kind"],
@@ -74,7 +75,7 @@ def act(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -> 
         return Dispatched(f"No field was opened: no window is there. {THEMSELVES}", refused=True)
     daemon.keydesk.show(daemon, ref, space_id)
     line = said(
-        "keys.shown.admin" if ref["kind"] == "admin" else "keys.shown",
+        _SHOWN[ref["kind"]],
         provider=PROVIDER_NAMES[ref["provider"]],
     )
     return Dispatched(
@@ -83,6 +84,11 @@ def act(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -> 
     )
 
 
+_SHOWN: dict[KeyKind, str] = {
+    "model": "keys.shown",
+    "admin": "keys.shown.admin",
+    "drawing": "keys.shown.drawing",
+}
 _CAME: dict[How, str] = {
     "works": "saved, and it works",
     "unchecked": "saved, but it could not be checked",

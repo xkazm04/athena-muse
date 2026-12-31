@@ -41,6 +41,8 @@ def answer(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("the stand-in is not there", request=request)
     if "refused" in key:
         return httpx.Response(401, json={"error": {"message": "the stand-in refuses this key"}})
+    if request.url.path.endswith("/rest/v1/me"):  # Leonardo's account
+        return httpx.Response(200, json={"user_details": [{}]})
     models = request.url.path.endswith("/models")
     return httpx.Response(200, json={"data": []} if models else _costs(request.url))
 

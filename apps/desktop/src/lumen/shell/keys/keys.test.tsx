@@ -188,6 +188,19 @@ describe("a key", () => {
     expect(panel()!.textContent).toContain("ANTHROPIC_API_KEY");
   });
 
+  it("of Leonardo is one to draw with, and may draw for her from then on", async () => {
+    await command("/key-add leonardo admin"); // it has the one kind
+    expect(title()).toBe("Your Leonardo key");
+    expect(panel()!.textContent).toContain("cloud.leonardo.ai");
+    vi.mocked(api.tryKey).mockResolvedValue(tried({ provider: "leonardo", kind: "drawing" }));
+    vi.mocked(api.setUsageSetting).mockResolvedValue([]);
+    await giveKey(`0b6f-${MARK}`);
+    expect(vi.mocked(api.tryKey).mock.calls[0]![0]).toEqual({ provider: "leonardo", kind: "drawing" });
+    fireEvent.click(screen.getByText("Let Leonardo draw for her"));
+    expect(api.setUsageSetting).toHaveBeenCalledWith("pictures_generator", "leonardo");
+    expect(panel()).toBeNull();
+  });
+
   it("is asked nobody about while local only is on, and that is said", async () => {
     vi.mocked(api.keys).mockResolvedValue(list({ local_only: true }, row()));
     await command("/key-add claude");

@@ -26,6 +26,7 @@ from athena.contracts import (
     KeyCheck,
     KeyKind,
     KeyList,
+    KeyOwner,
     KeyProvider,
     KeyRef,
     KeyRow,
@@ -36,7 +37,8 @@ from athena.contracts import (
 from athena.engine import KEYED, PROVIDER_NAMES
 from athena.errors import ApiError
 from athena.keydesk import check, shapes
-from athena.keys import ENV_NAMES, KEY_MAX, OS_SEALS, PROVIDERS, KeyStore
+from athena.keys import DRAWERS, ENV_NAMES, KEY_MAX, OS_SEALS, PROVIDERS, KeyStore
+from athena.spend import month_of
 from athena.usage import admin_keys
 
 if TYPE_CHECKING:
@@ -49,26 +51,43 @@ HELD_S = 300.0
 ASKED_FOR = timedelta(minutes=15)
 #: How many answers to her asks are remembered for her next turns.
 TOLD_MAX = 6
-KINDS: tuple[KeyKind, ...] = ("model", "admin")
+KINDS: tuple[KeyKind, ...] = ("model", "admin", "drawing")
 How = Literal["works", "unchecked", "closed", "refused"]
 
 
-def variable(kind: KeyKind, provider: KeyProvider) -> str:
-    return admin_keys.ENV_NAMES[provider] if kind == "admin" else ENV_NAMES[provider]
+def variable(ref: KeyRef) -> str:
+    return _VARIABLES[(ref["kind"], ref["provider"])]
+
+
+#: Every key Athena can have, and the environment's name for it.
+_VARIABLES: dict[tuple[KeyKind, KeyOwner], str] = {
+    **{("model", p): ENV_NAMES[p] for p in PROVIDERS},
+    **{("admin", p): name for p, name in admin_keys.ENV_NAMES.items()},
+    **{("drawing", p): ENV_NAMES[p] for p in DRAWERS},
+}
 
 
 def named(kind: object, provider: object) -> KeyRef:
     """The key a caller names, or ApiError."""
-    for p in PROVIDERS:
-        for k in KINDS:
-            if (k, p) == (kind, provider):
-                if k == "admin" and p not in admin_keys.ENV_NAMES:
-                    raise ApiError("bad_request", said("keys.no_report"))
-                return {"provider": p, "kind": k}
-    raise ApiError("unknown_ref", f"a key is one of {', '.join(PROVIDERS)}, and a model or an admin key")
+    for k, p in _VARIABLES:
+        if (k, p) == (kind, provider):
+            return {"provider": p, "kind": k}
+    if kind == "admin" and provider == "meta":
+        raise ApiError("bad_request", said("keys.no_report"))
+    raise ApiError(
+        "unknown_ref",
+        f"a key is one of {', '.join(PROVIDERS)}, and a model or an admin key; or a drawing key of "
+        f"{', '.join(DRAWERS)}",
+    )
 
 
-def unfit(kind: KeyKind, provider: KeyProvider, key: str) -> ApiError | None:
+def _reader(ref: KeyRef) -> KeyProvider | None:
+    """Whose costs an admin key reads; None for a key of another kind."""
+    provider = ref["provider"]
+    return provider if ref["kind"] == "admin" and provider != "leonardo" else None
+
+
+def unfit(kind: KeyKind, provider: KeyOwner, key: str) -> ApiError | None:
     """Why `key` goes nowhere at all, in words that never quote it; None when its provider may be asked."""
     why = None
     if not key:
@@ -83,7 +102,7 @@ def unfit(kind: KeyKind, provider: KeyProvider, key: str) -> ApiError | None:
         why = said("keys.other", provider=PROVIDER_NAMES[looks["provider"]])
     elif kind == "model" and key.startswith(("sk-ant-admin", "sk-admin-")):
         why = said("keys.is_admin")
-    elif kind == "admin" and admin_keys.fault(provider, key) is not None:
+    elif kind == "admin" and provider != "leonardo" and admin_keys.fault(provider, key) is not None:
         why = said("keys.is_model")
     return ApiError("bad_request", why) if why is not None else None
 
@@ -132,6 +151,7 @@ class KeyDesk:
         on = self._runs_on(daemon, keys)
         rows = [self._model(daemon, keys, p, on) for p in PROVIDERS]
         rows += [self._admin(daemon, p) for p in PROVIDERS if p in admin_keys.ENV_NAMES]
+        rows += [self._drawing(daemon, keys, p) for p in DRAWERS]
         out: KeyList = {
             "keys": rows,
             "sealed": keys.seal_kind in OS_SEALS,
@@ -168,13 +188,20 @@ class KeyDesk:
             row["real"] = known["real"]
         return row
 
+    def _drawing(self, daemon: Daemon, keys: KeyStore, provider: KeyOwner) -> KeyRow:
+        row = self._row(daemon, {"provider": provider, "kind": "drawing"}, keys.source(provider))
+        spent = daemon.spend.spent_everywhere(month_of(clock.now()), ("leonardo",))
+        if spent or row["source"] != "absent":
+            row["spent_usd"] = spent
+        return row
+
     def _row(self, daemon: Daemon, ref: KeyRef, source: KeySource) -> KeyRow:
         provider, kind = ref["provider"], ref["kind"]
         row: KeyRow = {
             "provider": provider,
             "kind": kind,
             "source": source,
-            "variable": variable(kind, provider),
+            "variable": variable(ref),
         }
         if source in ("sealed", "file", "memory"):
             note = _note(daemon, ref)
@@ -249,8 +276,8 @@ class KeyDesk:
 
     def remove(self, daemon: Daemon, keys: KeyStore, ref: KeyRef) -> None:
         self._outside(daemon, keys, ref)
-        if ref["kind"] == "admin":
-            daemon.usage.money.clear_admin_key(ref["provider"])
+        if (admin := _reader(ref)) is not None:
+            daemon.usage.money.clear_admin_key(admin)
         else:
             keys.delete(ref["provider"])
         note_gone(daemon, ref)
@@ -258,16 +285,16 @@ class KeyDesk:
 
     def _outside(self, daemon: Daemon, keys: KeyStore, ref: KeyRef) -> None:
         """A key from the environment wins over a saved one and is not Athena's to change."""
-        money, provider = daemon.usage.money, ref["provider"]
-        source = money.admin_source(provider) if ref["kind"] == "admin" else keys.source(provider)
+        admin = _reader(ref)
+        source = keys.source(ref["provider"]) if admin is None else daemon.usage.money.admin_source(admin)
         if source == "env":
-            raise ApiError("bad_request", said("keys.outside", variable=variable(ref["kind"], provider)))
+            raise ApiError("bad_request", said("keys.outside", variable=variable(ref)))
 
     def _keep(
         self, daemon: Daemon, keys: KeyStore, ref: KeyRef, key: str, report: Report | None, *, checked: bool
     ) -> None:
-        if ref["kind"] == "admin":
-            daemon.usage.money.set_admin_key(ref["provider"], key, report)
+        if (admin := _reader(ref)) is not None:
+            daemon.usage.money.set_admin_key(admin, key, report)
         else:
             keys.save(key, ref["provider"])
         note_saved(daemon, ref, checked=checked)

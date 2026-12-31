@@ -11,13 +11,15 @@ site claimed: never an SVG, which can carry script. It keeps the page's address,
 on it as its host. A picture is never shown as a supplier's unless it came from that supplier's page.
 
 **Generated.** The provider `pictures_generator` names draws, one picture a call (`providers.py`): `codex`,
-Codex's own image tool on the person's plan (engine/codex.py `draw`), or `openai`, OpenAI's image models on
-their own key, held against the limits before each and settled after (`openai.py`). Each call is on the ledger
+Codex's own image tool on the person's plan (engine/codex.py `draw`), `openai`, OpenAI's image models on
+their own key, held against the limits before each and settled after (`openai.py`), or `leonardo`, Leonardo on
+their own key, which draws new pictures and changes none (`leonardo.py`). Each call is on the ledger
 tagged `picture`. `none` is the default. `draw_one` answers one picture, wide or tall, new or begun from one
 kept in the project, or raises why not (`CannotDraw`); `draw_many` a round of them side by side, each as it
-comes; `price_of` what a round may cost; `generate` is for a caller that goes on without. Tests and a scripted
-play install `scripted`, which writes a small labelled PNG. Each is kept as generated, with the words it was
-asked to draw, up to `pictures_generated_bytes_max`: a page's pictures keep the smaller limit.
+comes; `drawn` one without a project to keep it in; `price_of` what a round may cost; `generate` is for a
+caller that goes on without. Tests and a scripted play install `scripted`, which writes a small labelled
+PNG. Each is kept as generated, with the words it was asked to draw, up to `pictures_generated_bytes_max`: a
+page's pictures keep the smaller limit.
 
 **Stopping.** Whoever asks sets a Stop around it (`with call_limits(CallLimits(cancel=stop))`,
 engine/cli.py) and presses it from anywhere: what is being drawn ends within a moment, what waits is not
@@ -43,7 +45,7 @@ from starlette.routing import BaseRoute, Route
 from athena import admission, web
 from athena import engine as engine_mod
 from athena.codes import Said, said, sentence
-from athena.contracts import ROUTES, PictureRef, Surface
+from athena.contracts import CORE, ROUTES, PictureRef, Surface
 from athena.engine import KEYED, LABELS, NO_KEYS, CannotRun, EngineError
 from athena.engine.cli import STOPPED, Ended, check_stopped
 from athena.engine.codex import GIVEN_NAMES, Given, Shape
@@ -61,7 +63,7 @@ from athena.pictures.kept import (
     read_label,
     size_of,
 )
-from athena.pictures.providers import PROVIDERS, SLOW, Drawer, Provider, Wish, png, scripted
+from athena.pictures.providers import PROVIDERS, SLOW, Drawer, Drawn, Provider, Wish, png, scripted
 from athena.pictures.rounds import side_by_side
 from athena.spend import SpendRefused
 from athena.usage.params import Params
@@ -81,11 +83,13 @@ __all__ = [
     "Ask",
     "CannotDraw",
     "Drawer",
+    "Drawn",
     "Provider",
     "Shape",
     "began_from",
     "draw_many",
     "draw_one",
+    "drawn",
     "from_page",
     "from_site",
     "generate",
@@ -178,9 +182,10 @@ def generator(daemon: Daemon) -> str:
     return "scripted" if DRAW is not None else str(Params(daemon.settings).get("pictures_generator"))
 
 
-def why_none(daemon: Daemon) -> Said | None:
+def why_none(daemon: Daemon, *, changes: bool = False) -> Said | None:
     """Why no picture is generated now, as a code, as far as this computer tells without asking a program;
-    None when one can be tried."""
+    None when one can be tried. `changes`: for one who has to change a picture too, which not everybody
+    can."""
     if not Params(daemon.settings).on("pictures_generate"):
         return said("pictures.generate.off")
     if DRAW is not None:
@@ -188,6 +193,10 @@ def why_none(daemon: Daemon) -> Said | None:
     provider = PROVIDERS.get(generator(daemon))
     if provider is None:
         return said("pictures.generate.none")
+    if changes and not provider.changes:
+        return said("pictures.leonardo.no_change")
+    if provider.engine == "leonardo":  # no engine of hers: it says for itself what is missing
+        return provider.why_not(daemon)
     why = engine_mod.why_not(daemon, KeyStore(daemon.data_dir), provider.engine)
     if why is None:
         return provider.why_not(daemon)
@@ -301,15 +310,7 @@ def _draw(
     daemon: Daemon, space_id: str, ask: Ask, wish: Wish, surface: Surface, reserved: str | None = None
 ) -> PictureRef:
     """The picture drawn, checked and kept. Raises CannotDraw with the reason."""
-    try:
-        if DRAW is not None:
-            drawer = partial(scripted, shape=wish.shape) if DRAW is scripted else DRAW
-            data = next(iter(drawer(wish.words, 1)), b"")
-        else:
-            check_stopped()  # one that waited its turn in a round is not begun, nor put on the ledger
-            data = PROVIDERS[generator(daemon)].draw(daemon, space_id, wish, surface, reserved)
-    except (EngineError, SpendRefused) as e:
-        raise _why(e) from e
+    data = _drawn(daemon, space_id, wish, surface, reserved).data
     most = Params(daemon.settings).number("pictures_generated_bytes_max")
     if not admission.admitted(daemon, space_id):  # erased while it was drawn: its folder stays gone
         raise CannotDraw(said("pictures.unknown"), stands=False)
@@ -320,6 +321,31 @@ def _draw(
     if kept is None:
         raise CannotDraw(said("pictures.generate.nothing"), stands=False)
     return kept
+
+
+def _drawn(daemon: Daemon, space_id: str, wish: Wish, surface: Surface, reserved: str | None = None) -> Drawn:
+    try:
+        if DRAW is not None:
+            drawer = partial(scripted, shape=wish.shape) if DRAW is scripted else DRAW
+            return Drawn(next(iter(drawer(wish.words, 1)), b""))
+        check_stopped()  # one that waited its turn in a round is not begun, nor put on the ledger
+        return PROVIDERS[generator(daemon)].draw(daemon, space_id, wish, surface, reserved)
+    except (EngineError, SpendRefused) as e:
+        raise _why(e) from e
+
+
+def drawn(daemon: Daemon, prompt: str, *, shape: Shape = "wide", surface: Surface = "turn") -> Drawn:
+    """One picture that belongs to no project, booked outside them all and kept by whoever asked. Raises
+    CannotDraw with the reason, also for bytes that are no picture of a kind kept, or more than allowed."""
+    if (why := why_none(daemon)) is not None:
+        raise CannotDraw(why, stands=True)
+    got = _drawn(daemon, CORE, Wish(" ".join(prompt.split())[:PROMPT_MAX], shape), surface)
+    most = Params(daemon.settings).number("pictures_generated_bytes_max")
+    if len(got.data) > int(most * 1_000_000):
+        raise CannotDraw(said("pictures.generate.not_kept", most=most), stands=False)
+    if kind_of(got.data) is None:
+        raise CannotDraw(said("pictures.generate.nothing"), stands=False)
+    return got
 
 
 def generate(daemon: Daemon, space_id: str, prompt: str, *, n: int) -> list[PictureRef]:

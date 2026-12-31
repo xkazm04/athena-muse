@@ -46,7 +46,7 @@ def test_with_no_cap_the_month_is_answered_with_what_is_metered_and_why_the_rest
     assert "month_usd" not in view and view["cost_estimated"] is True
     assert (view["spent_usd"], view["held_usd"]) == (0, 0)
     assert len(view["month"]) == 7 and view["month"][4] == "-"
-    assert view["metered"] == ["muse", "claude_api", "openai_api"]  # the contract's order
+    assert view["metered"] == ["muse", "claude_api", "openai_api", "leonardo"]  # the contract's order
     unmetered = {u["engine"]: u["why"] for u in view["unmetered"]}
     assert list(unmetered) == ["muse_code", "claude_code", "codex", "local", "scripted"]
     # the free trial is in no list while there is no service to call (test_trial_standing.py)

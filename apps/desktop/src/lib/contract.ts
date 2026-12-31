@@ -58,6 +58,8 @@ export type EngineId =
   | "openai_api"
   | "codex"
   | "athena_trial"
+  /** draws pictures and answers nothing (ADR 0229): on the ledger, never offered to think */
+  | "leonardo"
   | "local"
   | "scripted";
 /** docs/concepts/next-gen-ui/LIFECYCLE.md: answered once; a project that waits; one with more work than time. */
@@ -360,6 +362,8 @@ export interface Catalogue {
 export type KeySource = "env" | "sealed" | "file" | "memory" | "absent" | "locked";
 /** Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API, OpenAI's (ADR 0083). */
 export type KeyProvider = "meta" | "anthropic" | "openai";
+/** The same and who only draws (ADR 0229). */
+export type KeyOwner = "meta" | "anthropic" | "openai" | "leonardo";
 /** who decided the engine turns run on */
 export type EngineSource = "env" | "setting" | "default";
 /**
@@ -544,6 +548,36 @@ export interface MeetingAnswer {
   engine: EngineId;
   model: string;
   simulated: boolean;
+}
+/** Who draws for Athena, by the setting `pictures_generator`; `none`: nobody can now. */
+export type MeetingDrawer = "codex" | "openai" | "leonardo" | "scripted" | "none";
+
+/**
+ * GET /meeting/drawing: who would draw her now. `codex` draws on the person's plan; Leonardo says a price
+ * only afterwards, so it has none here.
+ */
+export interface MeetingDraws {
+  by: MeetingDrawer;
+  /** at most, est., where one is known */
+  usd?: number;
+  why?: string;
+  why_code?: Phrase;
+}
+
+/**
+ * POST /meeting/drawing: a picture of herself, drawn in fixed words that hold nothing of the person's.
+ * The last one lies under GET /meeting/picture.
+ */
+export interface MeetingPicture {
+  engine: EngineId;
+  ms: number;
+  simulated: boolean;
+  mime: string;
+  usd?: number;
+  /** false: what the maker itself says it cost */
+  usd_estimated?: boolean;
+  /** the same on an older plan of Leonardo's */
+  credits?: number;
 }
 
 export interface EngineChoiceBody {
@@ -9896,9 +9930,9 @@ export interface HomeView {
 
 /**
  * `model`: Athena's own calls run on it (ADR 0033). `admin`: it reads what a whole organisation spent
- * (ADR 0071); Meta has no such report.
+ * (ADR 0071); Meta has no such report. `drawing`: pictures are drawn on it and nothing else (Leonardo).
  */
-export type KeyKind = "model" | "admin";
+export type KeyKind = "model" | "admin" | "drawing";
 /** What its provider said to a key: it works, it was refused, or nobody could say. */
 export type KeyCheck = "works" | "refused" | "unchecked";
 /**
@@ -9907,15 +9941,17 @@ export type KeyCheck = "works" | "refused" | "unchecked";
  */
 export type KeyUnchecked = "no_answer" | "local_only" | "unclear";
 /** The one host a provider's key is sent to for its check, over https. The field names it. */
-export const KEY_HOSTS: Record<KeyProvider, string> = {
+export const KEY_HOSTS: Record<KeyOwner, string> = {
   meta: "api.meta.ai",
   anthropic: "api.anthropic.com",
   openai: "api.openai.com",
+  leonardo: "cloud.leonardo.ai",
 };
 /**
  * What a provider's key looks like, for one pasted where words go. Read by Python and by the window alike,
  * each after the start or a character no key has. Meta's is from its Llama API and unverified for this one.
  * OpenAI's asks for a capital, a digit and an unbroken run besides: "sk-" also begins ordinary names.
+ * Leonardo's has none: its pages do not say what one looks like.
  */
 export const KEY_SHAPES: Record<KeyProvider, string> = {
   anthropic: "sk-ant-[A-Za-z0-9_-]{16,}",
@@ -9927,7 +9963,7 @@ export const KEY_ADMIN_STARTS = ["sk-ant-admin", "sk-ant-api01-", "sk-admin-"];
 
 /** Which key: whose, and what for. */
 export interface KeyRef {
-  provider: KeyProvider;
+  provider: KeyOwner;
   kind: KeyKind;
 }
 
@@ -9944,7 +9980,7 @@ export interface KeyRow extends KeyRef {
   engine?: EngineId;
   /** model: how many projects run on it by a choice of their own */
   projects?: number;
-  /** model: Athena's own calls this month on it, est. */
+  /** model, drawing: Athena's own calls this month on it, est. */
   spent_usd?: number;
   /** admin: what the provider says the whole organisation spent */
   real?: UsageRealCost;
@@ -11654,6 +11690,8 @@ export const ROUTES = {
   // the first meeting (ADR 0113, 0110)
   settings_person: "/settings/person",
   meeting_ask: "/meeting/ask",
+  meeting_drawing: "/meeting/drawing",
+  meeting_picture: "/meeting/picture",
   // engines and the global cap (ADR 0083)
   engine_candidate_probe: "/engines/{id}/probe",
   engine_models: "/engines/{id}/models",

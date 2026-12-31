@@ -329,7 +329,11 @@ CATALOGUE: tuple[Param, ...] = (
     Param("pictures_site", "Show a supplier's own pictures from its website", "flag", True),
     Param("pictures_generate", "Show generated pictures for a general choice", "flag", True),
     Param(
-        "pictures_generator", "Generate pictures with", "choice", "none", choices=("none", "codex", "openai")
+        "pictures_generator",
+        "Generate pictures with",
+        "choice",
+        "none",
+        choices=("none", "codex", "openai", "leonardo"),
     ),
     Param("pictures_generated_bytes_max", "Keep a generated picture of at most", "number", 6.0, 1, 20, "MB"),
     Param(
@@ -352,6 +356,15 @@ CATALOGUE: tuple[Param, ...] = (
         "choice",
         "high",
         choices=("low", "medium", "high", "xhigh", "max"),
+    ),
+    Param(
+        "pictures_leonardo_month_max",
+        "Spend on pictures on your Leonardo key in a month, at most; 0 for never",
+        "number",
+        5.0,
+        0,
+        100,
+        "USD",
     ),
     Param("overview_thread", "Draw the page's overview beside its parts", "flag", True),
     Param("listings_max", "Similar listings an overview shows, at most", "number", 12.0, 1, 30, "listings"),

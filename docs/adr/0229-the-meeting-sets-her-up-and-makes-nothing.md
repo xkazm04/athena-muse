@@ -33,6 +33,19 @@ completely from the code. A project has its own beginning on the Projects page.
 - **An older meeting still in the window's storage is read, not refused.** Where it stood at the old question it goes on at
   the engine, and what it kept of their mind is dropped at the first reading.
 
+**Leonardo can draw for her**, beside Codex and OpenAI (`pictures/leonardo.py`, read in Leonardo's documentation on
+2026-12-31, never tried on a real key).
+
+- Its key is a third kind, `drawing`, tried and sealed by the same desk as the others (`GET /api/rest/v1/me`). No engine
+  runs on it: `leonardo` is an engine id for the ledger and the manifest only, is in no list to choose from, and a stored
+  choice of it stops with why.
+- Two fixed hosts. The order and the key go to `cloud.leonardo.ai`; the picture is fetched from `cdn.leonardo.ai` without
+  the key. No redirect is followed, and no other address an answer names is asked.
+- **The price is said afterwards, because nobody publishes it.** What the answer says it cost is booked, not an estimate.
+  Where a project or the whole month has a limit, nothing is drawn with it, since no price can be held against the limit;
+  `pictures_leonardo_month_max` ($5) stops the next picture, not the one that passes it.
+- It draws new pictures and changes none, so making an Athena, which begins its second picture from the first, says so.
+
 ## Consequences
 
 - The meeting is shorter by a question and by what followed from it, and nothing of it needs an engine at work.

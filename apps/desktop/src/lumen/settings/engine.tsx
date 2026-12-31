@@ -30,6 +30,7 @@ export const ENGINE_NAME: Record<EngineId, MessageKey> = {
   athena_trial: "settings.engine.name.athena_trial",
   muse: "settings.engine.name.muse",
   muse_code: "settings.engine.name.muse_code",
+  leonardo: "settings.engine.name.leonardo", // on the ledger only: it draws (ADR 0229)
   local: "settings.engine.name.local",
   scripted: "settings.engine.name.scripted",
 };
@@ -42,6 +43,7 @@ const ENGINE_HINT: Record<EngineId, MessageKey> = {
   athena_trial: "settings.engine.hint.athena_trial",
   muse: "settings.engine.hint.muse",
   muse_code: "settings.engine.hint.muse_code",
+  leonardo: "settings.engine.name.leonardo",
   local: "settings.engine.hint.local",
   scripted: "settings.engine.hint.scripted",
 };
