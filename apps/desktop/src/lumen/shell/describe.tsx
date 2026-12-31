@@ -206,6 +206,14 @@ const LINK_TOOL: Record<LinkTool, MessageKey> = {
   device_connect_status: "sheet.link.device_connect_status",
   device_message: "sheet.link.device_message",
   device_check: "sheet.link.device_check",
+  project_show: "sheet.link.project_show",
+  project_add: "sheet.link.project_add",
+  project_configure: "sheet.link.project_configure",
+  project_plan: "sheet.link.project_plan",
+  project_share: "sheet.link.project_share",
+  project_offers: "sheet.link.project_offers",
+  project_take: "sheet.link.project_take",
+  work_settings: "sheet.link.work_settings",
 };
 
 const SETUP_STEP: Record<string, MessageKey> = {

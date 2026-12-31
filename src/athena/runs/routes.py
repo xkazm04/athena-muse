@@ -46,7 +46,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(started)
 
     def puts_in(request: Request) -> Response:
-        """The one door to the standing word that finished work goes in (ADR 0213)."""
+        """The window's door to the standing word that finished work goes in (ADR 0213)."""
         space_id = request.path_params["id"]
         if request.method == "GET":
             return JSONResponse(runs.putting.view(space_id))

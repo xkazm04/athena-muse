@@ -112,6 +112,5 @@ reason and the one next step. Say it is connected only if the first two lines wo
 
 ## 6. Last, and optional
 
-Offer once, and leave it if they do not want it: Claude Code can have these tools of its own, without this skill. The person
-opens Settings, Connected apps in Athena, adds an app, ticks what it may do with their computers and signs it. Athena then
-shows one command for Claude Code, which they run in PowerShell. Even then, only they approve a computer.
+Offer once, and leave it if they do not want it: Claude Code can look after their projects in Athena too, on both computers,
+after one signature on each (`/projects`). Even then, only they approve a computer.

@@ -1,7 +1,8 @@
 """Finished work goes in by the person's standing word (ADR 0213).
 
-The word is given and taken back by the window's own route (`give`, `take_back`), for one branch and, with
-`push`, one address. While it stands, a run that ends in `review` is looked at: `_rules` says what has to
+The word is given and taken back by the window's own route, or by an app the person signed for that
+(`links.projects`, ADR 0231): `give`, `take_back`, for one branch and, with `push`, one address. While it
+stands, a run that ends in `review` is looked at: `_rules` says what has to
 hold, and what holds goes the way a signature takes it (`Gate.resolve` with the word, `Runs.merge`), every
 check of it kept. What does not hold waits for the person, with the reason on the run (`waits`).
 

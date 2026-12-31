@@ -18,7 +18,7 @@ import type { ItemDef } from "./types";
 
 export const useLinks = createRead(() => api.links());
 
-const TOOLS: readonly LinkTool[] = ["projects_list", "cards_waiting", "routines_list", "show_report", "ask_athena", "routine_run", "project_propose", "card_status", "devices_list", "device_connect", "device_connect_status", "device_message", "device_check"];
+const TOOLS: readonly LinkTool[] = ["projects_list", "cards_waiting", "routines_list", "show_report", "ask_athena", "routine_run", "project_propose", "card_status", "devices_list", "device_connect", "device_connect_status", "device_message", "device_check", "project_show", "project_add", "project_configure", "project_plan", "project_share", "project_offers", "project_take", "work_settings"];
 const TOOL_WORDS: Record<LinkTool, [MessageKey, MessageKey]> = {
   projects_list: ["settings.links.tool.projects_list", "settings.links.tool.projects_list.hint"],
   cards_waiting: ["settings.links.tool.cards_waiting", "settings.links.tool.cards_waiting.hint"],
@@ -33,6 +33,14 @@ const TOOL_WORDS: Record<LinkTool, [MessageKey, MessageKey]> = {
   device_connect_status: ["settings.links.tool.device_connect_status", "settings.links.tool.device_connect_status.hint"],
   device_message: ["settings.links.tool.device_message", "settings.links.tool.device_message.hint"],
   device_check: ["settings.links.tool.device_check", "settings.links.tool.device_check.hint"],
+  project_show: ["settings.links.tool.project_show", "settings.links.tool.project_show.hint"],
+  project_add: ["settings.links.tool.project_add", "settings.links.tool.project_add.hint"],
+  project_configure: ["settings.links.tool.project_configure", "settings.links.tool.project_configure.hint"],
+  project_plan: ["settings.links.tool.project_plan", "settings.links.tool.project_plan.hint"],
+  project_share: ["settings.links.tool.project_share", "settings.links.tool.project_share.hint"],
+  project_offers: ["settings.links.tool.project_offers", "settings.links.tool.project_offers.hint"],
+  project_take: ["settings.links.tool.project_take", "settings.links.tool.project_take.hint"],
+  work_settings: ["settings.links.tool.work_settings", "settings.links.tool.work_settings.hint"],
 };
 /** What a new link is offered ticked: reading, never running or asking. */
 const READS: readonly LinkTool[] = ["projects_list", "cards_waiting", "show_report", "card_status"];

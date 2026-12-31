@@ -291,6 +291,10 @@ _CHECKS = re.compile(
 _NOT_A_CHECK = re.compile(r"\b(install|sync|add|upgrade|publish|deploy|push|run dev|serve)\b|[<>|$`]", re.I)
 
 
+#: What goes on until somebody ends it: as a check it would hold a run until its time is over.
+_ENDLESS = re.compile(r"\bwatch\b(?!=false)|--ui\b", re.I)
+
+
 def _is_check(command: str) -> bool:
     return bool(_CHECKS.search(command)) and not _NOT_A_CHECK.search(command) and len(command) <= 500
 
@@ -392,6 +396,7 @@ def commands(repo: Repo) -> list[Command]:
     for c in declared or _from_manifests(repo):
         if (
             len(c["command"]) <= 500
+            and not _ENDLESS.search(c["command"])
             and reads_as_run(c["command"])
             and all(c["command"] != o["command"] for o in out)
         ):

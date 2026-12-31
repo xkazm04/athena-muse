@@ -8885,7 +8885,16 @@ export type LinkTool =
   | "device_connect"
   | "device_connect_status"
   | "device_message"
-  | "device_check";
+  | "device_check"
+  // whole projects (ADR 0231): allowed once on the link's card, and done from then on
+  | "project_show"
+  | "project_add"
+  | "project_configure"
+  | "project_plan"
+  | "project_share"
+  | "project_offers"
+  | "project_take"
+  | "work_settings";
 export type LinkState = "waiting" | "active" | "revoked";
 export const LINKS_MAX = 8;
 export const LINK_LABEL_MAX = 40;

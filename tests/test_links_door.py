@@ -253,6 +253,9 @@ def test_a_routine_runs_when_it_is_on_and_free(
     assert len(daemon.routines.runs(routine_id)) == before and ran == [space]
 
 
+WHOLE = [n for n in ALL if n == "work_settings" or (n.startswith("project_") and n != "project_propose")]
+
+
 def test_every_tool_says_its_words_in_the_structured_part_too(
     client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -292,7 +295,7 @@ def test_every_tool_says_its_words_in_the_structured_part_too(
         "device_message": {"computer": "Laptop", "text": "How are you?"},
         "device_check": {"computer": "Laptop"},
     }
-    assert {*calls, "project_propose"} == set(ALL)
+    assert {*calls, "project_propose"} == set(ALL) - set(WHOLE)  # those: tests/test_links_projects.py
     said = {name: tool(client, token, name, **args) for name, args in calls.items()}
     said["project_propose"] = asked
     expect = {
