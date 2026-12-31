@@ -48,7 +48,6 @@ vi.mock("../lib/windows", () => ({
   isTauri: () => false,
   hideThisWindow: vi.fn().mockResolvedValue(undefined),
   startDrag: vi.fn().mockResolvedValue(undefined),
-  onSetupStart: vi.fn(async () => () => undefined),
 }));
 
 const m = vi.mocked(api);

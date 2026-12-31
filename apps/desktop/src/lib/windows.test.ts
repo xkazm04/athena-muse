@@ -1,8 +1,8 @@
-// Her window is made the first time it is called for, so what is handed to it waits until its page listens.
+// What the page asks of the shell: a page in the person's own browser, and the folder they mean.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Heard = (e: { payload: unknown }) => void;
-const bus = vi.hoisted(() => ({ listeners: [] as { event: string; fn: (e: { payload: unknown }) => void }[], sent: [] as string[], made: () => {} }));
+const bus = vi.hoisted(() => ({ listeners: [] as { event: string; fn: (e: { payload: unknown }) => void }[], sent: [] as string[] }));
 
 const listen = async (event: string, fn: Heard) => {
   const mine = { event, fn };
@@ -11,60 +11,17 @@ const listen = async (event: string, fn: Heard) => {
 };
 vi.mock("@tauri-apps/api/event", () => ({
   listen: (event: string, fn: Heard) => listen(event, fn),
-  emitTo: async (to: string, event: string, payload: unknown) => {
-    bus.sent.push(`${to} ${event}`);
-    for (const l of [...bus.listeners]) if (l.event === event) l.fn({ payload });
-  },
 }));
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ listen: (event: string, fn: Heard) => listen(event, fn) }) }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: async (command: string, args?: { url?: string }) => (bus.sent.push(`invoke ${command}${args?.url ? ` ${args.url}` : ""}`), bus.made()) }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: async (command: string, args?: { url?: string }) => void bus.sent.push(`invoke ${command}${args?.url ? ` ${args.url}` : ""}`) }));
 
-import { DROPPED_EVENT, droppedFolder, pickFolder, SETUP_EVENT, onSetupStart, openExternal, startSetupInAthena } from "./windows";
-
-const settled = () => new Promise((done) => setTimeout(done, 0));
+import { DROPPED_EVENT, droppedFolder, pickFolder, openExternal } from "./windows";
 
 beforeEach(() => {
   Object.assign(window, { __TAURI_INTERNALS__: {} });
-  Object.assign(bus, { listeners: [], sent: [], made: () => {} });
+  Object.assign(bus, { listeners: [], sent: [] });
 });
 afterEach(() => {
   delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
-  vi.useRealTimers();
-});
-
-describe("handing something to her window", () => {
-  it("waits for a window just made until its page listens, and hands it over once", async () => {
-    let answered = false;
-    const handed = startSetupInAthena().then((ok) => (answered = ok));
-    await settled();
-    expect(bus.sent[0]).toBe("invoke show_athena");
-    expect(answered).toBe(false); // nothing listens yet
-    expect(bus.sent).not.toContain(`athena ${SETUP_EVENT}`);
-
-    const begun = vi.fn();
-    await onSetupStart(begun);
-    await handed;
-    expect(answered).toBe(true);
-    expect(begun).toHaveBeenCalledTimes(1);
-  });
-
-  it("hands it at once to one that listens already", async () => {
-    const begun = vi.fn();
-    await onSetupStart(begun);
-    expect(await startSetupInAthena()).toBe(true);
-    expect(begun).toHaveBeenCalledTimes(1);
-    expect(bus.listeners).toHaveLength(2); // the asker listens no longer; her side still does
-  });
-
-  it("says so when her window never listens, and does nothing outside the app", async () => {
-    vi.useFakeTimers();
-    const late = expect(startSetupInAthena()).rejects.toThrow("did not open");
-    await vi.advanceTimersByTimeAsync(20_000);
-    await late;
-    expect(bus.listeners).toHaveLength(0);
-    delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
-    expect(await startSetupInAthena()).toBe(false);
-  });
 });
 
 describe("a page for the person's own browser", () => {

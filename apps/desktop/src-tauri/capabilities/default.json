@@ -18,7 +18,6 @@
     "notification:allow-notify",
     "allow-daemon-info",
     "allow-open-link",
-    "allow-toggle-athena",
-    "allow-show-athena"
+    "allow-toggle-athena"
   ]
 }

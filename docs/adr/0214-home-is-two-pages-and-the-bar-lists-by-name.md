@@ -33,7 +33,7 @@ on the open ground.
   figures).
 - *What happened, and what comes* and *where everything stands* have no page of their own any more. The daemon still answers
   with them in `GET /home`; her days on Athena's page and the sky of the projects show most of it.
-- Nothing starts "Set up with Athena" in her small window any more: she sets a device up on the Devices page. The small
-  window still knows how.
+- She sets a device up on the Devices page alone. Her small window has no part in it any more: its side of the conversation,
+  the event of ADR 0017 and the shell command for it were taken out on 2026-12-31.
 - One computer keeps one key for each provider, so five keys of one provider are five computers. The panel holds them; keys
   with names of their own would need the daemon.

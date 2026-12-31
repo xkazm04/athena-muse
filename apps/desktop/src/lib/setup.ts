@@ -1,12 +1,12 @@
 // The setup conversation's wire (ADR 0017, portable ADR 0140 WP4): what "Set up with Athena" on the
-// Devices page calls. `POST /devices/setup` opens the conversation on this device's daemon; her window
+// Devices page calls. `POST /devices/setup` opens the conversation on this device's daemon; the page
 // then runs its turns on `POST /devices/setup/run` (`{start: true}` makes her speak first, `{text}` is
-// the person's line) and reads it back from `GET /devices/setup/conversation`. It is a conversation of
-// its own, not a project's: no page or browser context, and its tools exist nowhere else. Nothing
-// here decides what is gated; the daemon files a card for every step that changes this computer.
+// the person's line). It is a conversation of its own, not a project's: no page or browser context, and
+// its tools exist nowhere else. Nothing here decides what is gated; the daemon files a card for every
+// step that changes this computer.
 
 import { request, streamNdjson } from "./daemon";
-import type { Turn, TurnEvent } from "./contract";
+import type { TurnEvent } from "./contract";
 
 /** The conversation's own space id, as `athena.peer.setup.SETUP_SPACE` spells it. */
 export const SETUP_SPACE = "setup";
@@ -24,11 +24,6 @@ export async function openSetup(): Promise<SetupOpened> {
   const opened = await request<SetupOpened>("POST", "/devices/setup");
   if (opened?.space_id !== SETUP_SPACE) throw new Error("The daemon answered something that is not the setup conversation.");
   return opened;
-}
-
-/** The setup conversation so far, oldest first. */
-export async function setupConversation(): Promise<Turn[]> {
-  return (await request<{ turns: Turn[] }>("GET", "/devices/setup/conversation")).turns;
 }
 
 /** One setup turn, streamed as `/run` is: `start` with no text makes her speak first. */
