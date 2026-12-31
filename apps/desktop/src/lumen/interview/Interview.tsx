@@ -231,6 +231,8 @@ export function Begin({ grows }: { grows?: { id: string; name: string } }) {
       ask: grows ? t("interview.start.grow", { name: grows.name }) : t("interview.start"),
       changes: t("interview.start.hint"),
       answer: { as: "words", ...(grows ? {} : { invite: t("interview.start.invite") }) },
+      // a question in it is still what they want: "File my VAT. Which receipts count?"
+      own: true,
       can: { back: false, decide: false, unknown: false, later: false },
     }),
     [grows],

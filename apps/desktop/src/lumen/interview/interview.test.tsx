@@ -107,6 +107,14 @@ describe("the talk", () => {
     expect(screen.queryByText(FEE.ask)).toBeNull(); // one at a time
   });
 
+  it("begins with a sentence that has a question in it, too", async () => {
+    await open("#start");
+    const question = "I file VAT for a small shop. Which receipts count?";
+    await type(question);
+    await pass(6000);
+    expect(api.startBuildUp).toHaveBeenCalledWith({ sentence: question });
+  });
+
   it("takes an answer by hand and one in words, then lays the paper down for one signature", async () => {
     await asked();
     await key("1");
