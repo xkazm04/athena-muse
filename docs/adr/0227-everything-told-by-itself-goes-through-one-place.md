@@ -1,6 +1,6 @@
 # 0227 - Everything told by itself goes through one place
 
-Status: accepted
+Status: accepted; amended by [0231](0231-what-is-asked-is-answered-where-it-is-told.md) on 2026-12-31 (point 5: a notice may carry its answer)
 Date: 2026-12-31
 
 ## Context

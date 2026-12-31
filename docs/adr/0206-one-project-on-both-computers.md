@@ -1,6 +1,6 @@
 # 0206 - One project on several computers of one person: a whole copy on each, and one in charge
 
-Status: accepted
+Status: accepted; amended by [0231](0231-what-is-asked-is-answered-where-it-is-told.md) on 2026-12-31 (an offer is answered in its notice)
 Date: 2026-12-30
 
 ## Context

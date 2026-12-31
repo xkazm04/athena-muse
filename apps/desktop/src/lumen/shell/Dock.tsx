@@ -340,7 +340,8 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
   // What the person signed and the sheet no longer shows: still running, or refused and not yet read.
   const mine = Object.values(runs).filter((r) => r.how === "sign" && (!project || !r.item.space || r.item.space === project.id));
   const refused = mine.find((r) => r.status === "refused" && !r.seen && (cards.some((c) => c.id === r.item.id) || held.some((h) => h.id === r.item.id)));
-  const running = open ? [] : mine.filter((r) => r.status === "running" && r.slow);
+  const beside = useSheet((s) => s.beside);
+  const running = open || beside ? [] : mine.filter((r) => r.status === "running" && r.slow);
   const signing = refused ?? running[0];
   // A card the gate just filed: the card pulses (twice, in dock.css), each time one arrives.
   const [pulsing, setPulsing] = useState(false);

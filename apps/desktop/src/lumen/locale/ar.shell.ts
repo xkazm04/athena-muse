@@ -248,6 +248,7 @@ export const shell = {
   "sign.kind.access": "صلاحية",
   "sign.kind.other": "قرار",
   "sign.checked": { zero: "لم يُفحص شيء", one: "فُحص أمر واحد", two: "فُحص أمران", few: "فُحصت {n} أمور", many: "فُحص {n} أمرًا", other: "فُحص {n} أمر" },
+  "sign.page": "فتحه في الصفحة",
   "sign.next": "التالي",
   "sign.done": "تم",
   "setup.try": "الإعداد",

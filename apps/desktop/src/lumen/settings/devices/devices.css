@@ -175,50 +175,6 @@
   gap: 16px;
 }
 
-/* ---------- the card a notice of a request opens ---------- */
-
-[data-lumen] .lm-dv-over {
-  position: absolute;
-  inset: 0;
-  z-index: var(--lm-z-sheet);
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: color-mix(in oklab, var(--lm-bg) 62%, transparent);
-}
-
-[data-lumen] .lm-dv-asked {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 14px;
-  align-items: center;
-  inline-size: min(calc(480px + 26 * var(--fs-grow)), 100%);
-  max-block-size: 100%;
-  padding: 18px 20px 20px;
-  overflow-y: auto;
-  border-radius: var(--lm-r-md);
-  border: 1px solid var(--lm-line2);
-  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
-  box-shadow: var(--lm-shadow-pop);
-  font-size: var(--lm-fs-ui);
-  color: var(--lm-ink);
-  animation: lm-materialize 0.4s var(--lm-ease);
-}
-
-[data-lumen] .lm-dv-asked:focus {
-  outline: none;
-}
-
-[data-lumen] .lm-dv-asked h3 {
-  margin: 0;
-  font-weight: 500;
-  font-size: var(--lm-fs-body);
-}
-
-[data-lumen] .lm-dv-asked__card {
-  grid-column: 1 / -1;
-}
-
 /* ---------- the apps this computer offers ---------- */
 
 [data-lumen] .lm-dv-app {
@@ -233,11 +189,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] .lm-dv-asked,
-  [data-lumen] .lm-dv-asks {
-    animation: none;
-  }
-
   [data-lumen] .lm-dv-tick {
     transition: none;
   }

@@ -140,7 +140,6 @@ export const settingsDevices = {
   "settings.devices.pending.knocks": "يريد {name} الاتصال",
   "settings.devices.pending.knocks.next": "بعد موافقتك هنا، يطلب موافقتك هناك أيضًا.",
   "settings.devices.pending.knocksBack": "وافق {name}. وافق عليه هنا أيضًا فيتصل الحاسوبان",
-  "settings.devices.float": "جهاز يطلب موافقتك",
   "settings.devices.notice": "يريد {name} الاتصال.",
   "settings.devices.pending.from": "يطلب من العنوان {address}.",
   "settings.devices.pending.fromUnknown": "عنوانه غير معروف.",

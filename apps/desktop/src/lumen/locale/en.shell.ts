@@ -231,6 +231,7 @@ export const shell = {
   "sign.kind.access": "Access",
   "sign.kind.other": "Decision",
   "sign.checked": { one: "{n} thing checked", other: "{n} things checked" },
+  "sign.page": "Open it on the page",
   "sign.next": "Next one",
   "sign.done": "Done",
   "setup.try": "Setup",

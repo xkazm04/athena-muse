@@ -1,11 +1,12 @@
 // What is told wherever the person is, each by its own feature: her service is away, a newer Athena, and what waits for a
 // signature. It draws nothing.
 
-import { useMain } from "../../main/store";
 import { t, useLocale } from "../locale/t";
 import { useRenewalNotice } from "../renewal/notice";
 import { useServiceNotice } from "../service/notice";
-import { openSheet } from "../shell/state";
+import { usePending } from "../shell/Dock";
+import { Signs } from "../shell/Signs";
+import { useSheet } from "../shell/state";
 import { useUpdateNotice } from "../shell/updates";
 import { useNotice } from "./store";
 
@@ -18,13 +19,10 @@ export function Telling() {
   return null;
 }
 
-/** The dock tells it already, so it stands in the list only: one press opens the card, where it is read and signed. */
+/** The dock tells it already, so it stands in the list only, where one after the other is read and signed. */
 function useSignNotice(): void {
-  const n = useMain((s) => s.waiting.length);
-  const first = useMain((s) => s.waiting[0]?.id);
-  useNotice(
-    first
-      ? { id: "sign", kind: "asks", urgency: "quiet", keeps: true, words: () => t("notices.sign", { n }), acts: [{ label: () => t("notices.read"), run: () => openSheet(first) }] }
-      : null,
-  );
+  const { count } = usePending(null);
+  // the last one was signed there: what came of it is read before it goes
+  const said = useSheet((s) => s.beside && Object.keys(s.runs).length > 0);
+  useNotice(count || said ? { id: "sign", kind: "asks", urgency: "quiet", keeps: true, words: () => t("notices.sign", { n: count }), Answer: Signs } : null);
 }
