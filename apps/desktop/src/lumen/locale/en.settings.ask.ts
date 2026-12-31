@@ -159,8 +159,6 @@ export const settingsAsk = {
   "settings.f.effects": "effects slow laggy lag fan hot battery glass blur light graphics performance smooth",
   "settings.t.reply": "Where her answers appear",
   "settings.f.reply": "answer answers reply replies bubble corner bar where place floating",
-  "settings.t.theme": "Her small window: light or dark",
-  "settings.f.theme": "dark light theme window mode night",
   "settings.t.form": "Her form and your colour",
   "settings.h.form": "Chosen with her in front of you, under Theming.",
   "settings.f.form": "avatar form face birds flock figure appearance theming accent colour color",

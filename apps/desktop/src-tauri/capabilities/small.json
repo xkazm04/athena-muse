@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "small",
+  "description": "Her small window alone: how high it is, and the way over to the main window, where everything is signed (src/small.rs).",
+  "windows": ["athena"],
+  "permissions": ["allow-open-in-main", "allow-small-height"]
+}

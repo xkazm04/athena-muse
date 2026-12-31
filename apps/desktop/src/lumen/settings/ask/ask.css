@@ -297,6 +297,24 @@
   box-shadow: 0 0 0 4px var(--lm-mt-bg);
 }
 
+/* the shortcut of her small window, as it stands on the keyboard */
+[data-lumen] .lm-set-keys {
+  display: flex;
+  align-self: flex-start;
+  inline-size: fit-content;
+  gap: 6px;
+}
+
+[data-lumen] .lm-set-keys kbd {
+  padding-block: 7px;
+  padding-inline: 11px;
+  border: 1px solid var(--set-hair);
+  border-block-end-width: 2px;
+  border-radius: 8px;
+  color: var(--lm-mt-ink);
+  font: 500 var(--lm-fs-body) / 1 var(--lm-sans);
+}
+
 /* it leads to a view of its own */
 [data-lumen] .lm-set-go {
   display: inline-flex;

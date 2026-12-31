@@ -3,9 +3,9 @@
 // reply is kept whatever page stands, so coming back to Home finds it where it is.
 
 import { create } from "zustand";
-import { addPart, type LivePart } from "../../athena/store";
 import type { BeginPart, ErrorWord, Focus, HandedPart, NudgePart, OpeningPart, TurnEvent, TurnPart } from "../../lib/contract";
 import type { TurnWords } from "../shell/words";
+import { addPart, type LivePart } from "./parts";
 
 /** A part only this conversation has. */
 export type OwnPart = BeginPart | OpeningPart | NudgePart | HandedPart;

@@ -6,62 +6,12 @@ mod daemon;
 mod folders;
 mod links;
 mod pages;
+mod small;
 mod tray;
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
-
-use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Manager, RunEvent, State, WebviewWindow, WebviewWindowBuilder, WindowEvent};
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri::{Manager, RunEvent, State, WindowEvent};
 
 use daemon::{Daemon, DaemonInfo, Refusal};
-
-/// Held while her window is looked for and made, so two calls at once make one.
-static SUMMONING: Mutex<()> = Mutex::new(());
-
-fn front(window: &WebviewWindow) {
-    let _ = window.show();
-    let _ = window.set_focus();
-}
-
-/// Brings her window to the front. It is made the first time it is called for, so a day without it
-/// costs no page of its own, and kept from then on; the first time it shows once its page has loaded.
-/// Never on the main thread: on Windows a window made there waits for itself.
-fn summon(app: &AppHandle) {
-    let _one = SUMMONING.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(window) = app.get_webview_window("athena") {
-        return front(&window);
-    }
-    let Some(config) = app.config().app.windows.iter().find(|w| w.label == "athena") else { return };
-    let shown = AtomicBool::new(false);
-    let made = WebviewWindowBuilder::from_config(app, config).and_then(|window| {
-        window
-            .on_page_load(move |window, load| {
-                // only its first load: a page that loads again leaves a window she put away alone
-                if load.event() == PageLoadEvent::Finished && !shown.swap(true, Ordering::SeqCst) {
-                    front(&window);
-                }
-            })
-            .build()
-    });
-    if let Err(e) = made {
-        eprintln!("could not open her window: {e}");
-    }
-}
-
-/// Hide her window when it is up, else bring it to the front.
-fn toggle(app: &AppHandle) {
-    match app.get_webview_window("athena") {
-        Some(window) if window.is_visible().unwrap_or(false) => {
-            let _ = window.hide();
-        }
-        _ => {
-            let app = app.clone();
-            std::thread::spawn(move || summon(&app));
-        }
-    }
-}
 
 /// `{url, token}` for the daemon; waits through its first start.
 #[tauri::command]
@@ -78,18 +28,11 @@ fn daemon_retry(state: State<'_, Daemon>) {
     daemon::retry(state.inner());
 }
 
-/// Same as the global shortcut, for a button in the main window.
-#[tauri::command]
-fn toggle_athena(app: AppHandle) {
-    toggle(&app);
-}
-
 pub fn run() {
     if links::opened() {
         return;
     }
     let shared = daemon::new_shared();
-    let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
 
     let mut builder = tauri::Builder::default();
     // One Athena on the person's own data: a second launch (the Task Scheduler entry, a second double
@@ -107,11 +50,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(move |app, pressed, event| {
-                    if *pressed == shortcut && event.state() == ShortcutState::Pressed {
-                        toggle(app);
-                    }
-                })
+                .with_handler(|app, _, event| small::pressed(app, event.state()))
                 .build(),
         )
         .manage(shared.clone())
@@ -121,7 +60,11 @@ pub fn run() {
             daemon_info,
             daemon_retry,
             links::open_link,
-            toggle_athena,
+            small::toggle_athena,
+            small::open_in_main,
+            small::small_height,
+            small::small_shortcut,
+            small::choose_small_shortcut,
             browser::browser_reply,
             pages::page_walls,
             pages::page_walls_heard,
@@ -130,14 +73,17 @@ pub fn run() {
             folders::pick_folder
         ])
         .on_window_event(|window, event| {
+            if let (WindowEvent::Focused(is), small::LABEL) = (event, window.label()) {
+                small::focused(*is);
+            }
             if let WindowEvent::Destroyed = event {
                 browser::forget(window.app_handle(), window.label());
             }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if window.label().starts_with("page-") {
                     // A tab of her browser closes alone.
-                } else if window.label() == "athena" {
-                    // Her window is summoned again with the shortcut; closing only puts her away.
+                } else if window.label() == small::LABEL {
+                    // Her small window is summoned again with the shortcut; closing only puts her away.
                     api.prevent_close();
                     let _ = window.hide();
                 } else {
@@ -162,6 +108,7 @@ pub fn run() {
                     })
                 },
             };
+            let kept_in = data_dir.clone();
             daemon::start(shared.clone(), place);
             let hands = browser::new_shared(data_dir);
             app.manage(hands.clone());
@@ -171,10 +118,7 @@ pub fn run() {
                 pages::keep_in(&main, shared.clone());
                 folders::listen(&main);
             }
-            // Another app may own the chord; Athena still works from the button.
-            if let Err(e) = app.global_shortcut().register(shortcut) {
-                eprintln!("could not register Ctrl+Shift+Space: {e}");
-            }
+            small::begin(app.handle(), &kept_in);
             // The app draws the main window's frame itself (ADR 0129); on macOS the system's stays.
             #[cfg(target_os = "macos")]
             if let Some(main) = app.get_webview_window("main") {
@@ -204,10 +148,11 @@ pub fn run() {
 mod tests {
     use serde_json::Value;
 
-    const CAPABILITIES: [&str; 3] = [
+    const CAPABILITIES: [&str; 4] = [
         include_str!("../capabilities/default.json"),
         include_str!("../capabilities/main.json"),
         include_str!("../capabilities/page.json"),
+        include_str!("../capabilities/small.json"),
     ];
     /// Commands no capability has to grant: none today. One listed here is refused to every window.
     const UNGRANTED: [&str; 0] = [];
@@ -258,7 +203,7 @@ mod tests {
         let windows = config["app"]["windows"].as_array().unwrap();
         let made: Vec<_> = windows.iter().filter(|w| w["create"] != false).map(|w| w["label"].as_str().unwrap()).collect();
         assert_eq!(made, ["main"]);
-        assert!(windows.iter().any(|w| w["label"] == "athena"), "`summon` makes it from here");
+        assert!(windows.iter().any(|w| w["label"] == "athena"), "`small::summon` makes it from here");
     }
 
     #[test]
@@ -286,8 +231,11 @@ mod tests {
 
     #[test]
     fn the_shells_own_controls_are_for_the_main_window_and_a_page_gets_one_command() {
-        for command in ["tray_words", "window_closing", "daemon_retry", "page_walls", "page_walls_heard", "pick_folder"] {
+        for command in ["tray_words", "window_closing", "daemon_retry", "page_walls", "page_walls_heard", "pick_folder", "small_shortcut", "choose_small_shortcut"] {
             assert_eq!(granted_to(command), ["main"], "{command}");
+        }
+        for command in ["open_in_main", "small_height"] {
+            assert_eq!(granted_to(command), ["athena"], "{command} is her small window's alone");
         }
         for command in handled() {
             let on_pages = granted_to(command).iter().any(|w| w.starts_with("page"));

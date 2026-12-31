@@ -2,11 +2,11 @@
 // (est.), and what she keeps of it, which can be put right or forgotten.
 
 import { useState } from "react";
-import type { LivePart } from "../../../athena/store";
+import type { LivePart } from "../../partner/parts";
 import * as api from "../../../lib/api";
 import type { MemoryRow } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
-import type { Exchange } from "../../../spread/model";
+import type { Exchange } from "../../partner/exchanges";
 import { Prose } from "../../../ui/Prose";
 import { said } from "../../locale/said";
 import { t } from "../../locale/t";

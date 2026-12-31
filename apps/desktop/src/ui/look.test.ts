@@ -14,15 +14,15 @@ afterEach(() => {
 });
 
 describe("the look", () => {
-  it("paints the three attributes; auto leaves the theme to the system", () => {
-    applyLook({ ...DEFAULT_LOOK, theme: "light", type_scale: "large", motion: "calm" });
+  it("paints the text size and the motion, and light or dark by the palette (ADR 0225)", () => {
+    applyLook({ ...DEFAULT_LOOK, palette: "pearl", type_scale: "large", motion: "calm" });
     const root = document.documentElement;
     expect(root.getAttribute("data-theme")).toBe("light");
     expect(root.getAttribute("data-type-scale")).toBe("large");
     expect(root.getAttribute("data-motion")).toBe("calm");
     expect(motionStilled()).toBe(true);
     applyLook(null);
-    expect(root.hasAttribute("data-theme")).toBe(false);
+    expect(root.getAttribute("data-theme")).toBe("dark");
     expect(root.getAttribute("data-motion")).toBe("system");
   });
 

@@ -312,7 +312,7 @@ In the window:
 - **The room above the line** on the right of *One thing* is empty, kept for what comes there next (ADR 0214).
 - **The last visit is kept on each computer.** What was seen on one is still new on a paired one.
 - **A build-up that was broken off** is not told. It stands among the other ways to begin (`#start`).
-- **Her small window** (400 × 620) has no picture of her.
+- **Her small window** shows her small mark, no picture of her.
 - **Friends are only shown** in the bar. Inviting somebody and ending it are in Settings, People.
 
 In what is read:

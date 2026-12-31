@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, type RefObject, useState } fro
 import type { MemoryRow, Turn } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { motionStilled } from "../../../ui/look";
-import { type Exchange, exchangesOf } from "../../../spread/model";
+import { type Exchange, exchangesOf } from "../../partner/exchanges";
 import { titleOf } from "../../locale/said";
 import { isolated, t } from "../../locale/t";
 import { openSheet } from "../../shell/state";

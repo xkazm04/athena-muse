@@ -5,7 +5,7 @@
 import { create } from "zustand";
 import * as api from "../../../lib/api";
 import type { KeyKind, KeyList, KeyProvider, KeyRef, KeyRow, KeyTried } from "../../../lib/contract";
-import { reasonOf } from "../../../main/store";
+import { reasonOf } from "../../locale/said";
 import { keyIn } from "./shape";
 
 export type Step =

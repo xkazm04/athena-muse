@@ -70,4 +70,4 @@ A yes means the provider knows the key, not that there is credit on it.
 - **Not tried with a real key.** Meta's list of models and the shape of its keys are unverified; an unclear answer leaves
   the choice to the person.
 - Settings, the first meeting and the setup save a key without trying it.
-- Her small window has no field: a key typed there is refused, and the main window's command is named.
+- Her small window has no field: a key typed there is not kept, and it says where one belongs.

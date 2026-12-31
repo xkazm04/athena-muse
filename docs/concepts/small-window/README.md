@@ -1,6 +1,7 @@
 # Her small window: what it is today, and what it could become
 
-Analysis and design of 31 December 2026, asked for by the owner instead of a port: nothing here is built. *Read* comes
+**Built**, see [her small window](../../features/her-window.md) and [ADR 0225](../../adr/0225-her-small-window-is-one-line.md); the owner took all three
+proposed answers. What follows is the analysis and design of 31 December 2026 as it was decided on. *Read* comes
 from the code of that day, *measured* from the build of 30 December, *general* is knowledge that was not tried here.
 
 **In short.** Ctrl+Shift+Space opens a second, older Athena: another look, no Arabic, no voice, no face, and no way over

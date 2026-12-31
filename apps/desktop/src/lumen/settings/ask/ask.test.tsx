@@ -8,6 +8,7 @@ import * as api from "../../../lib/api";
 import type { Look, SettingsView, UsageSetting } from "../../../lib/contract";
 import * as daemon from "../../../lib/daemon";
 import { DaemonError } from "../../../lib/daemon";
+import * as windows from "../../../lib/windows";
 import { Shell } from "../../../main/App";
 import { resetMain, useMain } from "../../../main/store";
 import { herIn } from "../../her/testing/quiet";
@@ -118,6 +119,13 @@ it("reads what it shows already anew once the page stands", async () => {
   await act(async () => pageComes(0));
   await waitFor(() => expect(asks()).toEqual(before.map((n) => n + 1)));
   unmount();
+});
+
+it("puts the shortcut of her small window among what needs the person when another program has it", async () => {
+  vi.mocked(windows.smallShortcut).mockResolvedValue({ keys: "Ctrl+Shift+Space", usual: "Ctrl+Shift+Space", taken: true, free: "Ctrl+Alt+Space" });
+  await open();
+  expect(await screen.findByText("2 things need you.")).toBeTruthy();
+  expect(screen.getByText(/Another program already uses/)).toBeTruthy();
 });
 
 describe("the question", () => {
@@ -424,7 +432,7 @@ describe("a change", () => {
       painted.push(document.documentElement.getAttribute("data-type-scale"));
       return view({ look: { ...useMain.getState().settings!.look, ...patch } as Look });
     });
-    await press(within(row("theme")).getAllByRole("radio").at(-1)!);
+    await press(within(row("effects")).getAllByRole("radio").at(-1)!);
     expect(painted).toEqual([scale]);
   });
 

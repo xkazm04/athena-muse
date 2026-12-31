@@ -30,7 +30,6 @@ const OWN: Record<string, [name: string, item: keyof typeof GROUP_OF, hint?: str
   motion: ["settings.look.motion", "look"],
   effects: ["settings.look.effects", "look"],
   reply: ["settings.t.reply", "look"],
-  theme: ["settings.t.theme", "look"],
   form: ["settings.t.form", "look", "settings.h.form"],
   retention: ["settings.t.retention", "data"],
   export: ["settings.data.export", "data", "settings.data.export.hint"],

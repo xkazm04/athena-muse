@@ -152,3 +152,8 @@ export function refusal(e: unknown, fallback: string): string {
   if (e.status === 0 && e.reason === UNREACHABLE) return t("locale.unreachable");
   return e.reason ? said(e.reason, e.code) : fallback;
 }
+
+/** Plain words for anything thrown at us; a daemon refusal in the reader's words. */
+export function reasonOf(e: unknown, fallback = t("locale.problem")): string {
+  return e instanceof DaemonError ? refusal(e, e.reason) : fallback;
+}

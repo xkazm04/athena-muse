@@ -20,8 +20,6 @@ function sheets(dir: string): string[] {
 /** Moves while nothing happens. Each plays by `--ambient`, so it stops when the person is in another window. */
 const AMBIENT: Record<string, string[]> = {
   "lumen/shell/frame.css": ["lm-drift"], // the aurora's three lights, on one slow clock
-  "theme/coat.css": ["lt-orbit"], // her window's edge
-  "theme/seal.css": ["seal-orbit", "seal-orbit"], // her window's seal: at rest, and while it waits
 };
 
 /** Moves only while something is under way, and is not drawn (or not matched) otherwise. */
@@ -45,8 +43,6 @@ const WHILE: Record<string, string[]> = {
   "lumen/shell/stage.css": ["lm-sweep", "lm-shim", "lm-breathe", "lm-flow"], // a lit panel, a waiting one, the lens, a thread
   "lumen/use/workspace.css": ["lm-w-wait"], // a tile whose figure is not read yet
   "lumen/voice/voice.css": ["lm-micwait", "lm-hearwait", "lm-readwave"], // hearing and reading aloud
-  "spread/spread.css": ["sp-pulse", "sp-pulse"], // a turn under way
-  "theme/seal.css": ["seal-sway"], // she works
 };
 
 interface Endless {

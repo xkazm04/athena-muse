@@ -467,7 +467,8 @@ was kept with).
 ## How it works
 
 - `apps/desktop/src/lumen/shell/`: the shell (`LumenShell.tsx`, `Bar`, `Head`, `Panel`, `Dock`, `Voice`,
-  `Sheet`, `keys.ts`, `attention.ts`, `turn.ts`); its API for the stages is in
+  `Sheet`, `keys.ts`, `attention.ts`, `turn.ts`, which knows what it touches in its window from `around.ts` alone, so it
+  runs in her small window too); its API for the stages is in
   [the shell's README](../../apps/desktop/src/lumen/shell/README.md).
 - `src/lumen/stages.tsx`: who draws each stage; the places register theirs from `src/lumen/places/`.
 - `src/lumen/theme/`: tokens, the three palettes, the faces (Geist, Geist Mono, Instrument Serif, Noto

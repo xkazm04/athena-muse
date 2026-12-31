@@ -1,0 +1,379 @@
+/* Her small window (ADR 0225): one line on a see-through page, and what she says under it. Its colours, letters and light
+ * are the main window's; how high it is, it tells the shell. */
+
+[data-lumen].lm-small {
+  display: block;
+  padding: 24px;
+  background: none;
+}
+
+[data-lumen] .lm-small__card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--lm-line3);
+  border-radius: 20px;
+  background:
+    linear-gradient(115deg, color-mix(in oklab, var(--lm-a1) 9%, transparent), transparent 46%),
+    var(--lm-mt-bg);
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--lm-mt-bg) 40%, transparent);
+  color: var(--lm-mt-ink);
+}
+
+/* ---------- the line ---------- */
+
+[data-lumen] .lm-small__line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  block-size: 62px;
+  padding-inline: 20px 12px;
+  cursor: default;
+}
+
+[data-lumen] .lm-small__line input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-small__line input::placeholder {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-small__go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 13px;
+  color: var(--lm-mt-dim);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+[data-lumen] .lm-small__go:not(:disabled) {
+  background: var(--lm-send-bg);
+  color: var(--lm-send-ink);
+}
+
+[data-lumen] .lm-small__go:not([data-send]) {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-small__go svg {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-small__mic {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  margin-inline-end: -8px;
+  border-radius: 13px;
+  color: var(--lm-mt-dim);
+  touch-action: none;
+}
+
+[data-lumen] .lm-small__mic:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-small__mic[aria-pressed="true"] {
+  color: var(--lm-mt-you);
+}
+
+/* as loud as it is, so wide */
+[data-lumen] .lm-small__mic[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transform: scale(calc(1 + var(--lm-small-level, 0) * 0.35));
+}
+
+[data-lumen] .lm-small__mic svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+/* ---------- her line, and what waits on it ---------- */
+
+[data-lumen] .lm-small__her {
+  position: relative;
+  z-index: var(--lm-z-in);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  block-size: 1px;
+  padding-inline: 16px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14%, var(--lm-mt-cool) 62%, transparent);
+}
+
+/* with nothing under it and nothing on it there is no line; with a bead alone it keeps a little room below */
+[data-lumen] .lm-small__her:last-child {
+  background: none;
+}
+
+[data-lumen] .lm-small__her[data-waits]:last-child {
+  margin-block: -3px 11px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14%, var(--lm-mt-cool) 62%, transparent);
+}
+
+[data-lumen] .lm-small__her button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+[data-lumen] .lm-small__her i {
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-small__her > i {
+  margin-inline: 6.5px;
+}
+
+[data-lumen] .lm-small__her button:hover i,
+[data-lumen] .lm-small__her [aria-current] i {
+  outline: 1.5px solid var(--lm-mt-you);
+  outline-offset: 2px;
+}
+
+[data-lumen] .lm-small__wait p {
+  margin: 2px 0;
+  font-size: var(--lm-fs-lead);
+  font-weight: 540;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-small__wait small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-small__wait small:first-child {
+  color: var(--lm-mt-you);
+}
+
+/* what a reader hears once she is done */
+[data-lumen] .lm-small__heard {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- under it, from her line down ---------- */
+
+[data-lumen] .lm-small__under {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-block-size: 0;
+  padding: 16px 22px 16px;
+  overflow: auto;
+  animation: lm-small-comes 0.28s ease-out both;
+}
+
+@keyframes lm-small-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+/* about six lines of her answer; all of it is in the main window. On a low screen it gives way first, never what is
+ * under it */
+[data-lumen] .lm-small__under > * {
+  flex: none;
+}
+
+[data-lumen] .lm-small__under > .lm-small__words {
+  flex: 0 1 auto;
+  min-block-size: 1.55em;
+  max-block-size: calc(6 * 1.55em);
+  overflow: hidden;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.55;
+}
+
+[data-lumen] .lm-small__words .lm-tk-prose {
+  font-size: inherit;
+  line-height: inherit;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-small__words[data-long] {
+  -webkit-mask-image: linear-gradient(var(--lm-mask) 60%, transparent);
+  mask-image: linear-gradient(var(--lm-mask) 60%, transparent);
+}
+
+[data-lumen] .lm-small__says,
+[data-lumen] .lm-small__note,
+[data-lumen] .lm-small__why {
+  margin: 0;
+  font-size: var(--lm-fs-read);
+  line-height: 1.5;
+}
+
+[data-lumen] .lm-small__note {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-small__why {
+  white-space: pre-line;
+  color: var(--lm-mt-you);
+}
+
+/* a card that waits: hers to file, theirs to look at */
+[data-lumen] .lm-small__filed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+[data-lumen] .lm-small__filed p {
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--lm-fs-read);
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-small__filed b {
+  display: block;
+  font-weight: 540;
+}
+
+[data-lumen] .lm-small__filed small {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-small__look {
+  flex: none;
+  padding: 9px 17px;
+  border-radius: 99px;
+  background: var(--lm-mt-you);
+  font-size: var(--lm-fs-read);
+  font-weight: 540;
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-small__ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-small__ways > button {
+  min-block-size: 26px;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-small__ways > button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+[data-lumen] .lm-small__ways > .lm-small__look {
+  color: var(--lm-mt-on-you);
+}
+
+/* the way to all of it stands at the end */
+[data-lumen] .lm-small__ways > button:last-of-type:not(:first-child) {
+  margin-inline-start: auto;
+}
+
+[data-lumen] .lm-small__ways > .lm-small__about {
+  max-inline-size: 45%;
+  padding-inline: 11px;
+  border: 1px solid var(--lm-line3);
+  border-radius: 99px;
+  color: var(--lm-mt-ink);
+}
+
+/* a long name ends in its own direction */
+[data-lumen] :is(.lm-small__about, .lm-small__choices button) bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-small__sim {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-small__choices {
+  display: flex;
+  order: 9;
+  flex-wrap: wrap;
+  gap: 7px;
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-small__choices button {
+  max-inline-size: 100%;
+  padding: 5px 12px;
+  border: 1px solid var(--lm-line2);
+  border-radius: 99px;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-small__choices button:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-small__choices button[aria-pressed="true"] {
+  border-color: var(--lm-mt-cool);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-small__under {
+    animation: none;
+  }
+
+  [data-lumen] .lm-small__go {
+    transition: none;
+  }
+}

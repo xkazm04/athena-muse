@@ -7,7 +7,7 @@ import * as api from "../../../lib/api";
 import { TIDY_CALLS_A_DAY, type Connection, type Look, type UsageSetting } from "../../../lib/contract";
 import { openExternal, toggleAthena } from "../../../lib/windows";
 import { isClosed, useMain } from "../../../main/store";
-import { applyLook, DEFAULT_LOOK, EFFECTS_CHOICES, MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES } from "../../../ui/look";
+import { applyLook, DEFAULT_LOOK, EFFECTS_CHOICES, MOTION_CHOICES, TYPE_SCALES } from "../../../ui/look";
 import { useEveryone, useStand, whyNot } from "../../athenas/known";
 import { useByClock, useKept } from "../../avatar/now";
 import { WhoElse } from "../../consult/WhoElse";
@@ -34,6 +34,7 @@ import { QUIET, renews, says } from "../version";
 import { Renewal } from "../../renewal/Renewal";
 import { useRenewal } from "../../renewal/read";
 import { sideLine, VoiceSide } from "../voice";
+import { keysLabel, chooseShortcut, readShortcut, ShortcutPanel, useShortcut } from "../shortcut";
 import { Who } from "../who/Who";
 import { filesLine, useVoiceFiles, VoiceFiles, watchVoiceFiles } from "../voicefiles";
 import { CALM, toneName } from "../../setup/tone";
@@ -139,7 +140,7 @@ function useLook(): Control[] {
       way: { kind: "choice", value, options, set },
     });
     // each choice's words are named for it, so one that is added to the look is here as soon as it has words
-    const row = (id: "type_scale" | "theme" | "motion" | "effects", part: "scale" | "theme" | "motion" | "effects", title: MessageKey, choices: readonly string[]) =>
+    const row = (id: "type_scale" | "motion" | "effects", part: "scale" | "motion" | "effects", title: MessageKey, choices: readonly string[]) =>
       of(
         id,
         t(title),
@@ -179,7 +180,6 @@ function useLook(): Control[] {
         REPLY_PLACEMENTS.map((v) => ({ value: v, label: t(REPLY[v]), hint: maybe(`replies.${v}.sub`) })),
         async (v) => useLocalPrefs.getState().set("reply", v as ReplyPlacement),
       ),
-      row("theme", "theme", "settings.t.theme", THEME_CHOICES),
       {
         id: "form",
         group: "look",
@@ -229,6 +229,8 @@ export function useSettings(): Settings {
   const voice = useVoiceStatus((s) => s.status);
   const voiceFiles = useVoiceFiles((s) => filesLine(s.files, s.deleted));
   useEffect(watchVoiceFiles, []);
+  const shortcut = useShortcut((s) => s.now);
+  useEffect(() => void readShortcut(), []);
   const accounts = useConnections((s) => s.value);
   const links = useLinks((s) => s.value);
   const shared = useProjects((s) => s.value);
@@ -403,7 +405,20 @@ export function useSettings(): Settings {
       make("links", { id: "devices", item: null, title: t("settings.devices.title"), hint: t("settings.h.devices"), way: { kind: "away", go: () => navigate({ view: "devices" }) } }),
       make("accounts", { id: "twins", item: null, title: t("settings.prompt.twins"), hint: t("settings.h.twins"), way: { kind: "away", go: () => navigate({ view: "projects" }) } }),
       make("manner", { id: "welcome", item: null, title: t("settings.t.welcome"), hint: t("settings.h.welcome"), way: { kind: "away", go: () => navigate({ view: "meet" }) } }),
-      make("manner", { id: "window", item: null, title: t("settings.t.window"), way: { kind: "act", label: t("settings.prompt.her"), does: toggleAthena } }),
+      make("manner", {
+        id: "window",
+        item: null,
+        title: t("settings.t.window"),
+        ...(shortcut
+          ? {
+              value: shortcut.keys ? keysLabel(shortcut.keys) : t("small.keys.none"),
+              raw: String(shortcut.keys),
+              ...(shortcut.keys === shortcut.usual ? {} : { usual: keysLabel(shortcut.usual), reset: () => chooseShortcut(shortcut.usual) }),
+              ...(shortcut.taken && shortcut.keys ? { needs: { standing: "missing" as const, why: t("small.keys.taken", { keys: keysLabel(shortcut.keys) }) } } : {}),
+              way: panel(() => <ShortcutPanel />),
+            }
+          : { way: { kind: "act", label: t("settings.prompt.her"), does: toggleAthena } as const }),
+      }),
     );
 
     for (const i of items) {
@@ -412,7 +427,7 @@ export function useSettings(): Settings {
       if (detail && !out.some((c) => c.item === i.id)) out.push(make(i.id, { id: i.id, title: i.title, needs: missing(i.id), way: panel(detail) }));
     }
     return out;
-  }, [def, items, view, voice, voiceFiles, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
+  }, [def, items, view, voice, voiceFiles, shortcut, accounts, links, shared, projects, update, renewal, navigate, trial, trialHint]);
 
   const controls = useMemo(() => [...own, ...look, ...chosen], [own, look, chosen]);
   const problems = useMemo(() => {

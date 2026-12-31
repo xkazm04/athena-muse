@@ -2,7 +2,7 @@
 // it counts, and what is not known is said.
 
 import type { AloneItem, Card, MemoryRow, SpaceSummary } from "../../../lib/contract";
-import type { Exchange } from "../../../spread/model";
+import type { Exchange } from "../../partner/exchanges";
 import { dayWord } from "../../home/words";
 import type { MessageKey } from "../../locale/en";
 import { clockOf, dateFormat } from "../../locale/format";

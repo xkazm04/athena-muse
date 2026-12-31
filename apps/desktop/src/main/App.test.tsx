@@ -7,7 +7,6 @@ import { DaemonError } from "../lib/daemon";
 import { App } from "./App";
 import { SKIP_KEY } from "./firstRun";
 import { isRedirected, parseHash, routeSpace, toHash } from "./route";
-import { resetHer } from "../athena/store";
 import { resetMain, useMain } from "./store";
 import { DEFAULT_LOOK } from "../ui/look";
 import { FRESH, readKept, writeKept, type Kept } from "../lumen/meeting/kept";
@@ -62,7 +61,6 @@ async function boot() {
 beforeEach(() => {
   window.location.hash = "#projects";
   resetMain();
-  resetHer();
   localStorage.clear();
   vi.mocked(daemon.subscribe).mockImplementation((fn) => {
     emit = fn;
@@ -148,14 +146,14 @@ describe("boot", () => {
     }
   });
 
-  it("paints the stored look at boot, and a look chosen in her window here too", async () => {
+  it("paints the stored look at boot, and a look chosen elsewhere here too", async () => {
     localStorage.setItem(SKIP_KEY, "1");
     daemonAnswers(muse);
-    vi.mocked(api.settings).mockResolvedValue({ look: { theme: "light", type_scale: "large", motion: "calm", palette: "lumen" } } as never);
+    vi.mocked(api.settings).mockResolvedValue({ look: { theme: "auto", type_scale: "large", motion: "calm", palette: "pearl" } } as never);
     await boot();
     const root = document.documentElement;
     expect([root.getAttribute("data-theme"), root.getAttribute("data-type-scale"), root.getAttribute("data-motion")]).toEqual(["light", "large", "calm"]);
-    await act(async () => emit({ type: "settings", look: { ...DEFAULT_LOOK, theme: "dark" } }));
+    await act(async () => emit({ type: "settings", look: { ...DEFAULT_LOOK, palette: "dune" } }));
     expect([root.getAttribute("data-theme"), root.getAttribute("data-type-scale")]).toEqual(["dark", "standard"]);
   });
 

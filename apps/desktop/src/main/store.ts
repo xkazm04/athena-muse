@@ -23,13 +23,14 @@ import {
 import { DaemonError } from "../lib/daemon";
 import { gathered, joined, resetJoined } from "../lib/joined";
 import { alike, kept } from "../lib/kept";
-import { refusal } from "../lumen/locale/said";
+import { reasonOf } from "../lumen/locale/said";
 import { forgetEchoes, isEcho } from "../lumen/settings/echo";
-import { t } from "../lumen/locale/t";
 import { notifyFinds, notifyNudge, notifyPaper, notifyUsage } from "../lib/notify";
 import { readShelf } from "../lumen/athenas/shelf";
+import { around, readLost } from "../lumen/shell/around";
 import { tellEvent } from "../lumen/notices/events";
 import { voiceEvent } from "../lumen/voice/status";
+import { byUse, isClosed, usedAt } from "../lib/spaces";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
 
@@ -58,10 +59,7 @@ export interface RoutinesState {
 
 export const ROUTINES_IDLE: RoutinesState = { load: "idle", list: [], problem: "" };
 
-/** Plain words for anything thrown at us; a daemon refusal in the reader's words (`lumen/locale/said.ts`). */
-export function reasonOf(e: unknown, fallback = t("locale.problem")): string {
-  return e instanceof DaemonError ? refusal(e, e.reason) : fallback;
-}
+export { reasonOf };
 
 /** How many resolved cards the Athena view keeps. */
 export const DECIDED_SHOWN = 12;
@@ -766,16 +764,19 @@ export function resetMain(): void {
   useMain.setState(initial());
 }
 
-/** When a project was last used: its last turn, or its last change if later. */
-export const usedAt = (project: SpaceSummary): string => project.used ?? project.updated;
-
-/** The project used last comes first. */
-export const byUse = (a: SpaceSummary, b: SpaceSummary): number => usedAt(b).localeCompare(usedAt(a));
-
-export const isClosed = (project: SpaceSummary): boolean => project.phase === "closed";
+export { byUse, isClosed, usedAt };
 
 /** Project name for a space id, or "Core". */
 export function whereName(spaces: SpaceSummary[], spaceId: string): string {
   if (spaceId === CORE) return "Core";
   return spaces.find((s) => s.id === spaceId)?.name ?? "A project that is gone";
 }
+
+// What her turn touches here (lumen/shell/around.ts). A look she chose stands on its project at once, so the frame wears
+// it before the projects are read again (a need's summary is the need store's, which follows the turn's `look`).
+around.cards = () => void useMain.getState().loadCards();
+around.wear = (id, character) => useMain.setState(({ spaces }) => (spaces.some((s) => s.id === id) ? { spaces: spaces.map((s) => (s.id === id ? { ...s, character } : s)) } : {}));
+useMain.subscribe((state, before) => {
+  if (state.resynced !== before.resynced) readLost(); // any may have ended
+  else if (state.turnDone !== before.turnDone) readLost(state.turnDone.turn ?? "");
+});

@@ -6,13 +6,8 @@ import { fileURLToPath } from "node:url";
 const css = (name: string) => readFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), "utf8");
 
 describe("theme css", () => {
-  it.each(["base.css", "coat.css", "seal.css"])("%s stills its motion under prefers-reduced-motion", (name) => {
-    expect(css(name)).toContain("@media (prefers-reduced-motion: reduce)");
-  });
-
-  it("parks the arcs at the upper left", () => {
-    expect(css("coat.css")).toContain("rotate(225deg)");
-    expect(css("seal.css")).toContain("rotate(225deg)");
+  it("stills its motion under prefers-reduced-motion", () => {
+    expect(css("base.css")).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
   it("follows the system unless a theme is pinned, and defines both light blocks equally", () => {

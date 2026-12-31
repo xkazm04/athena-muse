@@ -162,8 +162,6 @@ export const settingsAsk = {
   "settings.f.effects": "مؤثرات بطيء بطيئة مروحة حرارة بطارية زجاج ضوء أداء",
   "settings.t.reply": "أين تظهر إجاباتها",
   "settings.f.reply": "إجابة إجابات رد ردود فقاعة زاوية شريط مكان",
-  "settings.t.theme": "نافذتها الصغيرة: فاتحة أم داكنة",
-  "settings.f.theme": "داكن فاتح سمة نافذة صغيرة ليل",
   "settings.t.form": "هيئتها ولونك",
   "settings.h.form": "تختارهما وهي أمامك، في صفحة المظهر.",
   "settings.f.form": "هيئة شكل وجه طيور سرب لون مظهر",

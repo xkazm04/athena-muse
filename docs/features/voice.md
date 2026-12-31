@@ -130,7 +130,8 @@ The dock in Lumen ([lumen](lumen.md)) is where the person talks; her replies are
 - **Holding her** in the corner of a page is holding the microphone: the same hold, the same field, nothing sent
   ([her corner](home.md#her-corner-on-every-other-page)). While a reply is read out, her lips and the line there move with a
   copy of its sound, which stays in the window.
-- **Not yet:** her window (400 × 620) has no microphone, and her replies there are not read out.
+- **[Her small window](her-window.md)** hears while its shortcut or its microphone is held. **Not yet:** her replies there are
+  not read out.
 - With replies in the Corner, the corner has Stop while she reads and Read again after, as the floating
   reply and the header's island do.
 

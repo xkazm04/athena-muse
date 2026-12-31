@@ -10,7 +10,7 @@ import { DaemonError, subscribe } from "../../../lib/daemon";
 import { joined as once } from "../../../lib/joined";
 import { kept } from "../../../lib/kept";
 import { reasonOf, useMain } from "../../../main/store";
-import { exchangesOf } from "../../../spread/model";
+import { exchangesOf } from "../../partner/exchanges";
 import { t } from "../../locale/t";
 import { readBehind } from "../../motion/turns";
 import { dayAfter, dayKey, joined, PAGE_HOURS, type Paged, pageDayOf, type PageHours, spanOf } from "./model";

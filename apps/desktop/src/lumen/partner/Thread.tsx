@@ -4,7 +4,6 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMain } from "../../main/store";
-import { plainOf } from "../../spread/model";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { Go } from "../places/parts";
@@ -15,6 +14,7 @@ import { threadShows } from "../shell/words";
 import { useReading } from "../voice/readout";
 import { About } from "./About";
 import { Exchange } from "./Exchange";
+import { plainOf } from "./exchanges";
 import { useTalk } from "./live";
 import { lastExchange, saidOf, type Said } from "./model";
 import { loadTalk, openDay, usePartner } from "./store";

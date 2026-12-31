@@ -1,11 +1,8 @@
 // Loop Tide: what the windows import. `applyTheme()` is called once by each entry.
 import "./tokens.css";
 import "./base.css";
-import "./coat.css";
-import "./seal.css";
 
 export { watchAway } from "./away";
-export { Seal, SETTLE_MS, type SealProps, type SealState } from "./Seal";
 
 export type ThemeChoice = "dark" | "light" | "auto";
 

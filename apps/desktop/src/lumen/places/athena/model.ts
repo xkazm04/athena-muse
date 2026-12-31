@@ -2,7 +2,7 @@
 // day gathered by project. Arithmetic over what the daemon answered; it reads nothing itself.
 
 import type { AloneCount, AloneDay, AloneItem, Card, JournalDay, MemoryRow } from "../../../lib/contract";
-import type { Exchange } from "../../../spread/model";
+import type { Exchange } from "../../partner/exchanges";
 
 const DAY = 86_400_000;
 

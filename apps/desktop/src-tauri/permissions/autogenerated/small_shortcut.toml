@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-small-shortcut"
+description = "Enables the small_shortcut command without any pre-configured scope."
+commands.allow = ["small_shortcut"]
+
+[[permission]]
+identifier = "deny-small-shortcut"
+description = "Denies the small_shortcut command without any pre-configured scope."
+commands.deny = ["small_shortcut"]
