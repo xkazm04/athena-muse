@@ -2,7 +2,7 @@
 // daemon kept and the reply being written in, a list of exchanges out, oldest first, each said once.
 
 import type { Focus, Turn } from "../../lib/contract";
-import { exchangesOf } from "../../spread/model";
+import { exchangesOf } from "./exchanges";
 import { addTalk, isOwn, type Talk, type TalkPart } from "./live";
 
 export interface Said {

@@ -1,7 +1,7 @@
-// What only the conversation outside any project has (ADR 0119), in her small window and on her page: words,
+// What only the conversation outside any project has (ADR 0119), on her page: words,
 // with no button of their own, and never a part this version does not know.
 import { expect, it } from "vitest";
-import { settledParts } from "./store";
+import { settledParts } from "./parts";
 
 it("what she offers and what she says first are lines of their own", () => {
   const parts = settledParts([

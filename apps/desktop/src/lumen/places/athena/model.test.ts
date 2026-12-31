@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AloneItem, Card, MemoryRow } from "../../../lib/contract";
-import type { Exchange } from "../../../spread/model";
+import type { Exchange } from "../../partner/exchanges";
 import { beginningOf, came, dayAfter, dayKey, daysBetween, daysOf, groupsOf, isGoing, joined, layRows, matters, needsEye, openingOf, opensOn, PAGE_HOURS, pageDayOf, paragraphsOf, partsOf, spanOf } from "./model";
 
 const TODAY = "2026-12-28";

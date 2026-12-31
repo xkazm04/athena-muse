@@ -4,11 +4,11 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ReplyBlocks } from "../athena/ReplyBlocks";
-import type { LivePart } from "../athena/store";
 import type { Card } from "../lib/contract";
 import { openInMain } from "../lib/windows";
 import { titleOf } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
+import type { LivePart } from "../lumen/partner/parts";
 import { CardView } from "../ui";
 import { Prose } from "../ui/Prose";
 import { motionStilled } from "../ui/look";

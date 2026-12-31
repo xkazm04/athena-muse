@@ -9,10 +9,10 @@ import { create } from "zustand";
 import { CORE, type Character, type OfferPart, type OutlineMode, type OutlineSlot, type Phrase, type RecalledItem, type RunBody, type ShapeAsk, type ShownBlocks, type SlotState, type Turn, type TurnEvent } from "../../lib/contract";
 import * as api from "../../lib/api";
 import { streamRun } from "../../lib/daemon";
-import { reasonOf, useMain } from "../../main/store";
-import { said } from "../locale/said";
+import { reasonOf, said } from "../locale/said";
 import { t } from "../locale/t";
 import { resetTalk, talks } from "../partner/live";
+import { around, lost } from "./around";
 import { goesAgain, keepUnsent } from "./drafts";
 import { catchKey } from "./keys/store";
 import { useSheet } from "./state";
@@ -95,14 +95,6 @@ function tellStop(space: string, turnId: string): void {
       if (now?.turnId === turnId) setComing(space, { ...now, stopping: false });
     });
 }
-
-/** The turns whose stream was lost, by id: each reads its kept reply back. */
-const lost = new Map<string, { space: string; read: () => void }>();
-
-useMain.subscribe((state, before) => {
-  if (state.resynced !== before.resynced) for (const turn of [...lost.values()]) turn.read(); // any may have ended
-  else if (state.turnDone !== before.turnDone) lost.get(state.turnDone.turn ?? "")?.read();
-});
 
 /** The page the turn drew on is left: it draws no more parts there. The turn runs on and its words are
  *  still read (ADR NEXT-i). */
@@ -201,9 +193,9 @@ export async function runTurn(
             if (e.memory) words.remembered(e.memory);
             break;
           case "card":
-            // The gate filed a card: the sheet's card pulses; the store reads the cards again.
+            // The gate filed a card: the sheet's card pulses, and what waits is read again.
             useSheet.setState({ pulse: useSheet.getState().pulse + 1 });
-            void useMain.getState().loadCards();
+            around.cards();
             break;
           case "blocks":
             draw({ blocks: [e.shown, ...useTurn.getState().blocks] });
@@ -219,7 +211,7 @@ export async function runTurn(
             break;
           case "outline":
             draw({ outline: e.slots, slots: {}, ...(e.character ? { look: { spaceId: key, character: e.character } } : {}) });
-            if (e.character && current === mine) wearCharacter(key, e.character);
+            if (e.character && current === mine) around.wear(key, e.character);
             break;
           case "slot":
             draw({ slots: { ...useTurn.getState().slots, [e.id]: { state: e.state, reason: e.reason, reason_code: e.reason_code } } });
@@ -339,13 +331,6 @@ function stopInDaemon(turnId: string): void {
   void Promise.resolve()
     .then(() => api.stopTurn(turnId))
     .catch(() => undefined); // a turn that ended already has nothing to stop
-}
-
-/** A look chosen in a turn, on its space in the main store at once, so the frame wears it before the
- *  projects are read again (a need's summary is the need store's, which follows `look`). */
-function wearCharacter(spaceId: string, character: Character): void {
-  const { spaces } = useMain.getState();
-  if (spaces.some((s) => s.id === spaceId)) useMain.setState({ spaces: spaces.map((s) => (s.id === spaceId ? { ...s, character } : s)) });
 }
 
 /** The turn on screen is put away (its need was forgotten): it is read no more. Other projects' turns

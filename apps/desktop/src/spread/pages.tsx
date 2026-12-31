@@ -5,8 +5,9 @@ import { forwardRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { useHer } from "../athena/store";
 import { TEXT_MAX, type Card } from "../lib/contract";
 import { ACTION_WORDS } from "../ui";
+import type { Exchange } from "../lumen/partner/exchanges";
 import { Answer, Clock, InlineCard, Receipts, Stopped, Tally } from "./parts";
-import { dateShort, formatCost, receiptsOf, triedAgainNext, waitsWords, type Exchange } from "./model";
+import { dateShort, formatCost, receiptsOf, triedAgainNext, waitsWords } from "./model";
 import { phaseOf, SHOWS } from "./phase";
 
 /** A page of the book, as the book draws it and its ribbon names it. */

@@ -5,13 +5,15 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { STATE_WORDS, sealOf, useHer, waitingCount, type Live, type LivePart } from "../athena/store";
+import { STATE_WORDS, sealOf, useHer, waitingCount, type Live } from "../athena/store";
+import { exchangesOf } from "../lumen/partner/exchanges";
+import type { LivePart } from "../lumen/partner/parts";
 import { Seal } from "../theme";
 import { ProjectPill } from "../ui";
 import { motionStilled } from "../ui/look";
 import { bookCommand, turnTo } from "./keymap";
 import { LookSwitches } from "./look";
-import { bookmarkTarget, exchangesOf, NOW, strayWaiting, WAITING, waitsWords } from "./model";
+import { bookmarkTarget, NOW, strayWaiting, WAITING, waitsWords } from "./model";
 import { exchangePage, NowLeft, NowRight, WaitingLeft, WaitingRight, type BackPage, type Page } from "./pages";
 import "./spread.css";
 
