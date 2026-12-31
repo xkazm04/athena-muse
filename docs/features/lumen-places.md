@@ -80,6 +80,10 @@ again. A place's blueprint chip says nothing on it was composed for the person.
     fact; one opened has its facts, exchanges, and whether core's facts reach it;
   - **what she knows of you** (`#athena/you`, `#projects/core`): what core keeps, and what a paired computer holds otherwise;
   - **how the two of you work** (`#athena/us`): what always holds, how she writes, what she never does without a signature.
+  Three ways to show each of the two memory places, to be compared and chosen from, are in `places/athena/tries/keeps`: for
+  the projects a mosaic, one table and threads through time; for the person the words that come back, one table and circles
+  by who finds it. They read what is there (`GET /spaces/core/memory?everywhere=true`, page after page, at most 4,000
+  facts), so no route was added; what she let go is shown for one project at a time, as before.
   A fact shows where it came from and what held before; its words are edited in place, it is forgotten on a hold and
   restored within a day, made core or moved into a project, and one line says what was done and takes it back.
 - **Monitoring** (`#monitoring`). Every account she thinks with is a lane in time. The monthly subscriptions stand on one
