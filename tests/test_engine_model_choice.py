@@ -118,4 +118,4 @@ def test_a_coding_agent_follows_it(daemon: Daemon) -> None:
     agent: CodingAgent = "claude_code"
     daemon.settings.set_engine(agent, OPUS)
     space = daemon.spaces.create({"name": "Songs"})["id"]
-    assert runs._model(daemon, agent, space) == OPUS
+    assert runs.run_model(daemon, agent, space) == OPUS
