@@ -97,8 +97,7 @@ export const enginePickOf = (id: EngineId): MindPick | null => PICK_OF[id] ?? nu
 
 /** How much of her is decided by each answer, in whatever order it comes. */
 const SHARE: Partial<Record<StepId, number>> = {
-  wish: 0.03,
-  engine: 0.17,
+  engine: 0.2,
   sign: 0.17,
   voice: 0.1,
   light: 0.1,
@@ -456,9 +455,8 @@ export function createHer(m: Meet): Her {
       scene.stage.set("draw", !open("engine"));
     },
     progress() {
-      let share = m.kept.wish ? SHARE.wish! : 0;
+      let share = 0;
       for (const [step, s] of Object.entries(SHARE) as [StepId, number][]) {
-        if (step === "wish") continue;
         if (step === "sign" ? awake : m.kept.did.includes(step) && !m.kept.later.includes(step)) share += s;
       }
       scene.stage.to({ prog: Math.min(0.97, share) });

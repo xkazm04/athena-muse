@@ -100,8 +100,6 @@ const SCORES: Record<ScoreId, (count: number) => readonly Stroke[]> = {
     { who: "hers", d: `M2 ${LINE + 7}H34C46 ${LINE + 7} 44 ${LINE - 7} 56 ${LINE - 7}H${WIDE - 2}` },
   ],
   rest: () => [{ who: "line", as: "maybe", d: `M0 ${LINE}H${WIDE}` }],
-  // she asks, and there is a place for what you say
-  asked: () => [THE_LINE, { who: "hers", d: leap(6, 40, 12) }, { who: "yours", as: "maybe", d: `M48 ${LINE + 9}H${WIDE - 4}` }],
 };
 
 /** Her line where it presses on yours, a little above it. */

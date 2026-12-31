@@ -524,8 +524,6 @@ export interface CandidateProbe extends Probe {
 export const MEETING_TEXT_MAX = 600;
 /** Characters of what the window tells her about the meeting so far (`MeetingAskBody.about`). */
 export const MEETING_ABOUT_MAX = 1200;
-/** `question`: they asked her something. `said`: they told her something, and she says one thing about it. */
-export type MeetingKind = "question" | "said";
 
 /**
  * POST /meeting/ask: what the person said in the first meeting that no prepared line answers. It runs on
@@ -534,7 +532,6 @@ export type MeetingKind = "question" | "said";
  */
 export interface MeetingAskBody {
   text: string;
-  kind: MeetingKind;
   /** where the meeting is and what was said so far, in plain words */
   about?: string;
 }
@@ -8269,9 +8266,6 @@ export interface TurnStopped {
 /** POST /needs: the first words of a need. It is talked to through POST /run with its space id. */
 export interface NeedBody {
   text: string;
-  // ADR 0113: what it is about, when its first words hold more than that (a wish the first meeting
-  // asked about); its page is headed by it. Without it, by the words themselves.
-  title?: string;
 }
 
 export interface NeedAnswer {

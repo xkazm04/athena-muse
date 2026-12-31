@@ -15,12 +15,10 @@ import { pace } from "./pace";
 import { sign } from "./sign";
 import { summary } from "./summary";
 import { voice } from "./voice";
-import { wish } from "./wish";
 
 export const steps = (m: Meet): Steps => ({
   ears: ears(m),
   name: name(m),
-  wish: wish(m),
   engine: engine(m),
   sign: sign(m),
   pace: pace(m),

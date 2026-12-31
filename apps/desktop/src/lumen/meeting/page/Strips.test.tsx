@@ -104,8 +104,8 @@ describe("the strip at the foot", () => {
     fireEvent.submit(field.form!);
     expect(meeting.hands.typed).toHaveBeenCalledWith("Al");
     expect(meeting.hands.send).toHaveBeenCalledWith("Al");
-    set({ foot: { ...FOOT, invite: "wish" } });
-    expect(field.placeholder).toBe("Tell me in your own words");
+    set({ foot: { ...FOOT, invite: "about" } });
+    expect(field.placeholder).toBe("Ask me anything about it");
   });
 
   it("answers to nothing while it is on its way out", () => {

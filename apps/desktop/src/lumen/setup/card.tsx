@@ -295,7 +295,7 @@ function WhyLine({ why }: { why: string }) {
   );
 }
 
-export function Summary({ onChange, onStart, onSkip }: { onChange: (p: SetupPhase) => void; onStart: () => void; onSkip: () => void }) {
+export function Summary({ onChange, onEnd, onSkip }: { onChange: (p: SetupPhase) => void; onEnd: () => void; onSkip: () => void }) {
   const walk = useWalk((s) => s.walk);
   const view = useMain((s) => s.settings);
   const unread = useMain((s) => s.settingsProblem);
@@ -368,8 +368,8 @@ export function Summary({ onChange, onStart, onSkip }: { onChange: (p: SetupPhas
             </div>
           ) : null}
           <div className="lm-su-row">
-            <button type="button" className="lm-su-btn" data-primary="" data-enter="" data-big="" disabled={!ok} onClick={onStart}>
-              {t("setup.ready.start")}
+            <button type="button" className="lm-su-btn" data-primary="" data-enter="" data-big="" disabled={!ok} onClick={onEnd}>
+              {t("setup.ready.end")}
             </button>
             <span className="lm-su-sp" />
             {ok ? null : (

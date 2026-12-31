@@ -47,15 +47,10 @@ precision highp float;
 precision highp int;
 ${LINES}
 uniform float paper;
-uniform vec3 bg, line, low, high, yoursLow, yoursHigh, ovalColour, tipColour;
-uniform vec2 thick;
+uniform vec3 bg, line, high, ovalColour, tipColour;
 uniform float fan, eyes, field, below, stringY;
 uniform vec4 oval;                        // middle, half width, half height
 uniform float ovalShows, ovalWidth, ovalDone, asMark, crest;
-uniform sampler2D relief;                 // height, presence, brightness, and what of it is yours
-uniform vec4 picture;                     // middle, half width, half height
-uniform float rise, sun, made;
-uniform vec3 from;                        // where light falls on it from
 uniform vec4 words;                       // middle, half width, half height
 uniform float veil;
 uniform float opened;                     // the window of another light
@@ -68,29 +63,8 @@ void main() {
   bool ink = paper > .5;
   float fanned = max(fan, .004), u = (q.y - eyes) / fanned;
 
-  // the picture the lines can rise into: every point has a height, and light falls on it
-  vec2 at = (q - picture.xy) / picture.zw;
-  vec4 point = vec4(0);
-  float there = 0., bright = 0.;
-  if (rise > .002 && abs(at.x) < 1. && abs(at.y) < 1.) {
-    vec2 uv = at * .5 + .5, one = 1. / vec2(textureSize(relief, 0));
-    point = texture(relief, uv);
-    float edge = down(.86, 1., abs(at.x)) * down(.86, 1., abs(at.y));
-    point.r *= edge;
-    vec2 step_ = 4. * picture.zw * one;
-    vec2 slope = vec2(
-      texture(relief, uv + vec2(one.x, 0)).r - texture(relief, uv - vec2(one.x, 0)).r,
-      texture(relief, uv + vec2(0, one.y)).r - texture(relief, uv - vec2(0, one.y)).r) / step_;
-    vec3 n = normalize(vec3(-slope * rise * picture.w, 1.)), l = normalize(from);
-    float lit = max(0., dot(n, l)), shine = pow(max(0., dot(n, normalize(l + vec3(0, 0, 1)))), 24.);
-    there = point.g * edge * smoothstep(0., .6, rise);
-    bright = clamp(.03 + (.70 * lit * lit + .35 * shine) * point.b, 0., 1.);
-    // light falls on it as far as it is worked out; from there on every line is a thin one
-    bright = mix(ink ? .84 : .13, bright, down(made - .05, made + .05, uv.x * 1.1 - .05));
-  }
-
   // the lines
-  float f = count(u + eyes, push(q) * fan + .62 * point.r * rise * picture.w);
+  float f = count(u + eyes, push(q) * fan);
   float voice = voiceFrom(q);
   vec2 e = q - pointer.xy;
   float a = lineAt(f, .05, 9.) * .5 * (1. + voice * 1.5 + pointer.z * 1.1 * exp(-dot(e, e) * .03));
@@ -98,15 +72,6 @@ void main() {
   a *= down(34., 60., abs(u)) * field * smoothstep(0., .05, fan)
      * mix(1., .30, smoothstep(.35, 1., side)) * mix(1., below, down(-.6, .6, q.y - stringY));
 
-  // the picture is drawn by their width: thick where light falls, on paper where shade does
-  float yours = point.a * sun;
-  bright = mix(bright * mix(1., .30, point.a), min(1., bright * .72 + .30), yours);
-  float dark = 1. - bright;
-  float drawn = lineAt(f, mix(thick.x, thick.y, ink ? dark : bright), 9.);
-  vec3 drawnColour = mix(
-    mix(low, high, ink ? dark : smoothstep(.1, .8, bright)),
-    mix(yoursLow, yoursHigh, ink ? dark : smoothstep(.1, .9, bright)), yours);
-  vec3 c = mix(bg, mix(mix(line, high, clamp(voice * .6, 0., .5)), drawnColour, there), clamp(mix(a, drawn, there), 0., 1.));
 
   // a little light where she is
   vec2 g = (q - oval.xy) / oval.zw;
@@ -147,7 +112,7 @@ void main() {
   o = vec4(c, 1.);
 }`;
 
-/** A living form on the ground: where she ends, and what steps back for words and pictures. */
+/** A living form on the ground: where she ends, and what steps back for words. */
 export const LAY = `#version 300 es
 precision highp float;
 uniform sampler2D her;
@@ -157,8 +122,6 @@ uniform vec4 frame;                       // where her picture lies, px from the
 uniform vec2 cut;                         // the two heights between which she fades into the ground
 uniform float bust, gain, alpha;
 uniform vec4 window_;                     // the window of another light: middle, half width, half height
-uniform vec4 picture;                     // the picture in the lines, and how far she opens for it
-uniform float open;
 uniform vec4 words;                       // px from the bottom left: left, bottom, right, top
 uniform float veil, ratio;
 out vec4 o;
@@ -171,10 +134,6 @@ void main() {
     vec2 q = (vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) - frame.xy) / frame.zw;
     c *= smoothstep(-.34, -.22, q.x) * (1. - smoothstep(1.22, 1.34, q.x)) * smoothstep(-.2, -.1, q.y);
     c *= smoothstep(cut.x, cut.y, w.y);
-  }
-  if (open > 0.) {
-    vec2 z = (w - picture.xy) / picture.zw;
-    c *= 1. - open * (1. - smoothstep(.52, 1.18, length(vec2(z.x, z.y * (z.y < 0. ? .72 : 1.)))));
   }
   if (window_.w > 0.) {
     vec2 g = w - window_.xy;

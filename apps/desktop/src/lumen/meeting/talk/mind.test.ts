@@ -7,7 +7,7 @@ import { settings, type SmallDaemon } from "../testing/daemon";
 import { begun, type Room } from "../testing/room";
 import { engineName, wroteTag } from "./mind";
 
-const known: Partial<Kept> = { name: "Alex", wish: { text: "I want to sell my car.", short: "sell my car", picture: "own", asked: "Which part?", told: "The papers." }, awake: true, did: ["engine", "voice"], at: "light" };
+const known: Partial<Kept> = { name: "Alex", awake: true, did: ["engine", "voice"], at: "light" };
 const ask = async (over: Partial<SmallDaemon> = {}): Promise<Room> => {
   const room = await begun({ kept: known, daemon: { view: { ...settings(), engine: "claude_code" }, ...over } });
   await room.asked("light");
@@ -44,12 +44,9 @@ describe("a question for her mind", () => {
     await room.type(QUESTION);
     await room.pass(100);
     const [body] = room.daemon.told<MeetingAskBody>("ask");
-    expect(body).toMatchObject({ text: QUESTION, kind: "question" });
+    expect(body).toMatchObject({ text: QUESTION });
     expect(body!.about!.split("\n")).toEqual([
       "You are asking short questions about how you should be.",
-      'First on your list for them: "I want to sell my car."',
-      "You are working on it right now, while you talk. They see it when the setup is done.",
-      'You asked them about it: "Which part?" They answered: "The papers."',
       `They said: "${QUESTION}"`,
     ]);
     // the daemon adds the name by itself, so it is not sent twice

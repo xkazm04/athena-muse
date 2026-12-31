@@ -112,7 +112,7 @@ describe("what stands on a card", () => {
 
   it("takes a card of another step for that step, and leaves the open question alone", () => {
     expect(say(read("make it dark", QUESTIONS.candour))).toBe("many light=night");
-    expect(say(read("Use Claude, keep it short, and make it dark", QUESTIONS.wish))).toBe("many engine=claude manner=10 light=night");
+    expect(say(read("Use Claude, keep it short, and make it dark", QUESTIONS.name))).toBe("many engine=claude manner=10 light=night");
   });
 
   it("keeps the other side of how she talks", () => {

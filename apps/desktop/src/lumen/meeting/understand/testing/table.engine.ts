@@ -28,8 +28,6 @@ export const ENGINE: Table = {
     fix name Claude: my name is claude | call me claude
     fix name Radim: no, it's Radim | my name is Radim | actually my name is Radim | call me Radim | change my name to Radim
     fix name خالد: اسمي خالد
-    fix wish a new garden: my wish is a new garden
-    fix wish the garden: I meant the garden | no I meant the garden
     decide: whatever is best | the one you suggested | claude or chatgpt, you decide | the best one | you choose
     keep: yes, start with that | that one | that's it
     next: the next one
@@ -37,7 +35,6 @@ export const ENGINE: Table = {
     yes: yes | sounds good | نعم | why not | do it
     back: go back | back | رجوع | ارجعي
     go name: that's not my name | change my name
-    go wish: go back to my wish
     hush: stop
     later: can I do this later? | nothing | I don't know | لا أعرف | I'm not sure because I don't know them
     repeat: both | all of them
@@ -181,11 +178,9 @@ export const ENGINE: Table = {
   paper: `
     many engine=chatgpt: use chatgpt instead
     many light=night: make it dark | yes and make it dark
-    fix wish the garden: no, I meant the garden
     no: don't send | cancel | I don't want to | never | that's not true | no | no, because that's wrong
     yes: do it | I accept | sounds good to me | sign it for me | this one | send send send | sure
     back: I didn't say that | back | go back | can I change it? | I want to change it | that's not what I said
-    go wish: change my wish
     hush: stop
     later: don't send it yet | not yet | later | nothing | tomorrow
     repeat: read it to me
@@ -212,15 +207,5 @@ export const ENGINE: Table = {
     yes: again | try again | yes | the first one | you decide | try once more | go on
     later: go on without | without | later | forget it | never mind
     ask why: what went wrong? | why did it fail? | what happened?
-  `,
-  thought: `
-    fix name Radim: my name is Radim
-    later: not yet | I don't know | later
-    skip: skip
-    ask cost: how much does it cost?
-    ask why: What do you mean? | why do you ask?
-    said: I meant the garden | in April, me and my partner | yes | no | the garden | about five thousand euros | the last one | use claude | you choose | because I want to
-    said: the garden, because it matters
-    said hello: hello
   `,
 };

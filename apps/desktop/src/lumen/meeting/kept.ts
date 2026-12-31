@@ -1,18 +1,17 @@
 // What the first meeting remembers while it is going on (ADR 0113): the order of its steps, and how far
 // this person got. The answers themselves live where every other part of Athena reads them, in the daemon's
-// settings; here stands only what the settings cannot say: which questions were asked, which were put off,
-// and what is on their mind. It is kept in the webview's storage, so a meeting that was interrupted goes on
+// settings; here stands only what the settings cannot say: which questions were asked, and which were put
+// off. It is kept in the webview's storage, so a meeting that was interrupted goes on
 // where it was, and it is emptied when the meeting is over.
 
 import { localKey } from "../../lib/local";
 import { VOICES } from "./voices";
-import type { PictureOf, VoiceId } from "./types";
+import type { VoiceId } from "./types";
 
 /** The meeting, in its order. */
 export const ORDER = [
   "ears", // she asks whether she may hear you
   "name",
-  "wish", // what you want off your mind
   "engine", // what she thinks with; the only step nobody can skip
   "sign", // her first message, which goes out when you sign it, and her first thought
   "pace", // the short questions, or she chooses
@@ -23,7 +22,7 @@ export const ORDER = [
   "candour",
   "hear", // how you talk with each other every day
   "summary",
-  "next", // what was on your mind goes on in the app
+  "next", // she becomes the mark on the line, and the app is theirs
 ] as const;
 
 export type StepId = (typeof ORDER)[number];
@@ -36,25 +35,10 @@ const at = (s: StepId): number => ORDER.indexOf(s);
 /** `a` comes before `b` in the meeting. */
 export const before = (a: StepId, b: StepId): boolean => at(a) < at(b);
 
-/** What the person wants off their mind, as they said it. */
-export interface Wish {
-  text: string;
-  /** In a few words, for a label and for "about ...". */
-  short: string;
-  /** What the lines rise into when she thinks about it. */
-  picture: PictureOf;
-  /** It was one of her cards: the words are hers. */
-  card?: true;
-  /** Her first thought about it, and what they answered: both go with it into the app. */
-  asked?: string;
-  told?: string;
-}
-
 export interface Kept {
   /** The step the meeting stands at. */
   at: StepId;
   name: string;
-  wish: Wish | null;
   /** The voice of this meeting, once they chose one: speaking may still be off in the settings. */
   voice?: VoiceId;
   /** Answered, by the person or by her for them. */
@@ -65,50 +49,22 @@ export interface Kept {
   awake: boolean;
   /** The person answers fast, so she speaks shorter. */
   quick: boolean;
-  /** The page that was made for the wish. It asks these words when it opens, unless she has begun there. */
-  made?: MadePage;
   /** They went on to the plain pages in the middle. */
   left?: true;
   /** The meeting came to its end. */
   done: boolean;
 }
 
-export interface MadePage {
-  id: string;
-  words: string;
-  /** She was asked for it there while the meeting went on (talk/work.ts): the page does not ask these words again. */
-  begun?: true;
-}
-
-export const FRESH: Kept = { at: "ears", name: "", wish: null, did: [], later: [], awake: false, quick: false, done: false };
+export const FRESH: Kept = { at: "ears", name: "", did: [], later: [], awake: false, quick: false, done: false };
 
 export const KEPT_KEY = "athena.meeting";
 
 const isStep = (v: unknown): v is StepId => typeof v === "string" && (ORDER as readonly string[]).includes(v);
 const steps = (v: unknown): StepId[] => (Array.isArray(v) ? [...new Set(v.filter(isStep))] : []);
-const PICTURES: readonly string[] = ["japan", "wedding", "flat", "own"] satisfies readonly PictureOf[];
-
-function wishOf(v: unknown): Wish | null {
-  const w = v as Partial<Wish> | null | undefined;
-  if (!w || typeof w.text !== "string" || !w.text.trim()) return null;
-  return {
-    text: w.text,
-    short: typeof w.short === "string" && w.short ? w.short : w.text,
-    picture: typeof w.picture === "string" && PICTURES.includes(w.picture) ? w.picture : "own",
-    ...(w.card === true ? { card: true } : {}),
-    ...(typeof w.asked === "string" ? { asked: w.asked } : {}),
-    ...(typeof w.told === "string" ? { told: w.told } : {}),
-  };
-}
-
-function madeOf(v: unknown): MadePage | null {
-  const p = v as Partial<MadePage> | null | undefined;
-  return p && typeof p.id === "string" && p.id && typeof p.words === "string" ? { id: p.id, words: p.words, ...(p.begun === true ? { begun: true } : {}) } : null;
-}
-
-/** An earlier Athena asked about a twin before the summary: whoever stopped there goes on after it, and is not asked
- *  again what they had answered already. */
-const standsAt = (v: unknown): StepId => (isStep(v) ? v : v === "twin" ? "summary" : FRESH.at);
+/** Where an earlier Athena asked something that is asked no more: whoever stopped there goes on after it, and is not
+ *  asked again what they had answered already. */
+const GONE: Readonly<Record<string, StepId>> = { wish: "engine", twin: "summary" };
+const standsAt = (v: unknown): StepId => (isStep(v) ? v : typeof v === "string" && Object.hasOwn(GONE, v) ? GONE[v]! : FRESH.at);
 
 /** What storage holds, made whole: a step this version no longer has, or a value it does not know, is left out. */
 export function parseKept(raw: string | null): Kept {
@@ -119,17 +75,14 @@ export function parseKept(raw: string | null): Kept {
     // storage that cannot be read starts afresh
   }
   if (!v || typeof v !== "object") v = {};
-  const made = madeOf(v.made);
   return {
     at: standsAt(v.at),
     name: typeof v.name === "string" ? v.name : "",
-    wish: wishOf(v.wish),
     ...(VOICES.some((x) => x.id === v.voice) ? { voice: v.voice as VoiceId } : {}),
     did: steps(v.did),
     later: steps(v.later),
     awake: v.awake === true,
     quick: v.quick === true,
-    ...(made ? { made } : {}),
     ...(v.left === true ? { left: true } : {}),
     done: v.done === true,
   };
@@ -160,23 +113,20 @@ export function keptToGoOn(): Kept {
   return kept;
 }
 
-/** It ended before she had a mind: their words wait at home, and only without an engine does it go on. */
+/** It ended before she had a mind: only without an engine does it go on. */
 const asleepToTheEnd = (kept: Kept): boolean => kept.at === "summary" && !kept.awake;
 
 /** The window was closed in the middle of a meeting that had begun: it goes on where it was. */
 export function brokenOff(): boolean {
   const kept = readKept();
   if (kept.done || kept.left || asleepToTheEnd(kept)) return false;
-  return kept.name !== "" || kept.wish !== null || kept.did.length > 0;
+  return kept.name !== "" || kept.did.length > 0;
 }
 
-/** They left it in the middle, and are at home now: it is over, and nothing that was said in it stays here. Answers
- *  what they had on their mind, for the field there. */
-export function closeLeft(): string {
+/** They left it in the middle, and are at home now: it is over, and nothing that was said in it stays here. */
+export function closeLeft(): void {
   const kept = readKept();
-  if (!kept.left || kept.done) return "";
-  writeKept({ ...kept, done: true });
-  return kept.wish?.text ?? "";
+  if (kept.left && !kept.done) writeKept({ ...kept, done: true });
 }
 
 /** She has a mind by now that did not come from the first message: nobody goes on with the meeting that waited for it. */

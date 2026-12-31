@@ -68,7 +68,7 @@ export const voiceHere = (hear = absent(149), speak = absent(356)): VoiceStatus 
 });
 
 /** Her first thought about whatever they wrote. */
-export const THOUGHT = "I would start with the date, because everything else hangs on it. Which part worries you most?";
+export const THOUGHT = "Good to be here. I am best at long lists and loose ends, so tell me first what you do all day.";
 
 const probe = (engine: EngineId, text: string, over: Partial<CandidateProbe> = {}): CandidateProbe => ({
   ok: true,

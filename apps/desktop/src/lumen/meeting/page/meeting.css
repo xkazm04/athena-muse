@@ -10,10 +10,6 @@
   --lm-mt-up: 0px;
   --lm-mt-lift: 0px;
   --lm-mt-drop: 0px;
-  --lm-mt-cx: 0px;
-  --lm-mt-cy: 0px;
-  --lm-mt-ch: 0px;
-  --lm-mt-cw: 0px;
   --lm-mt-top: calc(52 * var(--lm-mt-u));
   --lm-mt-foot: calc(62 * var(--lm-mt-u));
   --lm-mt-over: calc(22 * var(--lm-mt-u));
@@ -527,8 +523,8 @@
   opacity: 0.95;
 }
 
-/* she opens her eyes, or shows what she has made: nobody reads labels then */
-[data-lumen]:not([data-blueprint]):is([data-mode="hush"], [data-mode="show"], [data-mode="end"]) :is(.lm-mt-labels, .lm-mt-wires) {
+/* she opens her eyes: nobody reads labels then */
+[data-lumen]:not([data-blueprint]):is([data-mode="hush"], [data-mode="end"]) :is(.lm-mt-labels, .lm-mt-wires) {
   opacity: 0;
 }
 
@@ -539,95 +535,6 @@
 
 [data-lumen][data-turning]:not([data-blueprint]) .lm-mt-labels {
   opacity: 0.45;
-}
-
-/* ---------- what she works on meanwhile: its picture stands small in the free corner, and this is under it ---------- */
-
-[data-lumen] .lm-mt-work {
-  position: absolute;
-  inset-block-start: calc(var(--lm-mt-cy) + 4 * var(--lm-mt-u));
-  inset-inline-start: calc(var(--lm-mt-cx) - var(--lm-mt-cw) / 2);
-  inline-size: var(--lm-mt-cw);
-  /* the corner is counted from the left, whichever way the words run */
-  direction: ltr;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.7s,
-    visibility 0.7s,
-    inset-block-start 0.7s var(--lm-mt-ease),
-    inset-inline-start 0.7s var(--lm-mt-ease);
-}
-
-/* the words wait for the picture, which comes from where it was large */
-[data-lumen] .lm-mt-work[data-on] {
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 1.5s, 1.5s, 0s, 0s;
-}
-
-[data-lumen] .lm-mt-work button {
-  display: grid;
-  justify-items: center;
-  inline-size: 100%;
-  padding: 4px 6px 6px;
-  border-radius: 10px;
-  text-align: center;
-  text-shadow: var(--lm-mt-halo);
-}
-
-/* the picture is part of what is touched */
-[data-lumen] .lm-mt-work button::before {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--lm-mt-ch)) 0 0;
-}
-
-[data-lumen] .lm-mt-work__what {
-  position: relative;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  font-size: var(--lm-fs-mt-value);
-  font-weight: 540;
-  line-height: 1.3;
-  text-wrap: balance;
-  color: var(--lm-mt-ink);
-}
-
-/* how far she is, and under a hand where it leads: one takes the place of the other */
-[data-lumen] .lm-mt-work__says {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  font-size: var(--lm-fs-mt-name);
-  line-height: 1.4;
-  text-wrap: balance;
-  color: var(--lm-mt-cool);
-}
-
-[data-lumen] .lm-mt-work__says > * {
-  grid-area: 1 / 1;
-  transition: opacity 0.25s;
-}
-
-[data-lumen] .lm-mt-work__says > :last-child {
-  color: var(--lm-mt-you);
-  opacity: 0;
-}
-
-[data-lumen] .lm-mt-work button:enabled:is(:hover, :focus-visible) .lm-mt-work__says > :first-child {
-  opacity: 0;
-}
-
-[data-lumen] .lm-mt-work button:enabled:is(:hover, :focus-visible) .lm-mt-work__says > :last-child {
-  opacity: 1;
-}
-
-/* she needs something from them for it */
-[data-lumen] .lm-mt-work:is([data-at="asks"], [data-at="done"]) .lm-mt-work__says {
-  color: var(--lm-mt-hot);
 }
 
 /* ---------- the strips: quiet, and out of the way while she introduces herself ---------- */

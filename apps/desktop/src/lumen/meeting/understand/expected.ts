@@ -72,7 +72,7 @@ const ANSWERS: ReadonlySet<Meaning["kind"]> = new Set<Meaning["kind"]>(
   ["pick", "many", "keep", "next", "previous", "all", "decide", "later", "back", "skip", "repeat", "shorter", "wait", "hush", "quiet", "speak", "deaf", "listen", "go", "no"],
 );
 
-/** This already answers the question. A name, a wish and a question may always go on, so they never do. */
+/** This already answers the question. A name and a question may always go on, so they never do. */
 export function counts(text: string, asked: Asked): boolean {
   if (UNDER_WAY.test(text.trim().replace(/[.!?]+$/, "")) && !/[.!?]\s*$/.test(text.trim())) return false;
   const m = read(text, asked);

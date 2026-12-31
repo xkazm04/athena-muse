@@ -5,42 +5,38 @@ import { describe, expect, it } from "vitest";
 import type { LookBody, ToneBody } from "../../../lib/contract";
 import { ALL_FORMS } from "../forms";
 import { parseKept, type Kept, type StepId } from "../kept";
+import { t } from "../../locale/t";
 import { settings, THOUGHT } from "../testing/daemon";
-import { begun, saidWish, type Room } from "../testing/room";
+import { begun, type Room } from "../testing/room";
 
-const WISH = { text: "I want to sell my car.", short: "sell my car", picture: "own" as const };
-const known: Partial<Kept> = { name: "Alex", wish: WISH };
+const known: Partial<Kept> = { name: "Alex" };
 /** Everything up to the short questions is done, and she is awake. */
 const awake: Partial<Kept> = { ...known, did: ["engine"], awake: true };
 /** Claude is in force already. */
 const thinking = (room: Room) => (room.daemon.view = { ...room.daemon.view, engine: "claude_code" });
 
 describe("a whole meeting", () => {
-  it("goes from the first touch to the page of what was on their mind", async () => {
+  it("goes from the first touch to the app", async () => {
     const room = await begun();
     const { daemon, meeting } = room;
     await room.asked("name");
     expect(room.said).toEqual(["hi.e", "n.name"]);
     await room.type("Alex");
-    await room.asked("wish");
-    expect(room.said).toContain("n.name.a");
-    await room.press("wedding");
     await room.asked("engine", "claude");
+    expect(room.said).toContain("n.name.a");
     // she says herself that she only reads from a script so far, and nobody was asked to think
-    expect(room.said).toContain("in.mind");
+    expect(room.said).toContain("in.mind.l");
     expect(daemon.calls.map((c) => c.what)).toEqual(["setPerson"]);
     await room.press("claude");
 
     await room.sign();
-    expect(daemon.told("send")).toEqual([{ engine: "claude_code", text: expect.stringContaining(saidWish("wedding")) }]);
+    expect(daemon.told("send")).toEqual([{ engine: "claude_code", text: t("meet.paper.wake") }]);
     // her first thought stands there with who wrote it and how long it took
-    await room.asked("sign");
-    await room.until(() => room.words === THOUGHT);
+    await room.until(() => room.words === THOUGHT, "her first thought");
     expect(room.view.caption!.tag).toBe("Written by Claude just now");
     expect(room.kept.awake).toBe(true);
     expect(daemon.told("choose")).toEqual([{ engine: "claude_code" }]);
-    await room.type("The seating plan.");
-
+    // it asks nothing back: the setup goes on right after it
     await room.asked("pace");
     await room.press("ask");
     await room.asked("voice");
@@ -63,7 +59,7 @@ describe("a whole meeting", () => {
     await room.press("text");
 
     await room.until(() => room.page.ended !== null, "the end");
-    expect(room.page.ended).toEqual({ at: "page", words: `${saidWish("wedding")}\n\nYou asked me: “${THOUGHT}”\nMy answer: The seating plan.`, begun: true });
+    expect(room.page.ended).toBe("home");
     expect(room.kept.done).toBe(true);
     const { look, tone, person } = daemon.view;
     expect(person.name).toBe("Alex");
@@ -162,7 +158,6 @@ describe("a whole meeting", () => {
 describe("a meeting that was interrupted", () => {
   const steps: { at: StepId; did: StepId[]; asks: StepId }[] = [
     { at: "name", did: [], asks: "name" },
-    { at: "wish", did: [], asks: "wish" },
     { at: "engine", did: [], asks: "engine" },
     { at: "pace", did: ["engine"], asks: "pace" },
     { at: "voice", did: ["engine"], asks: "voice" },
@@ -177,6 +172,15 @@ describe("a meeting that was interrupted", () => {
     await room.asked(asks);
     expect(room.said[0]).toBe("hi.back");
     expect(room.said).not.toContain("hi.e");
+  });
+
+  it("goes on with the engine where an earlier Athena asked what is on their mind", async () => {
+    const wish = { text: "I want to sell my car.", short: "sell my car", picture: "own" };
+    const kept = parseKept(JSON.stringify({ ...known, at: "wish", wish, made: { id: "spc_1", words: wish.text } }));
+    expect(kept).toMatchObject({ at: "engine", name: "Alex" });
+    expect(JSON.stringify(kept)).not.toContain("car");
+    const room = await begun({ kept });
+    await room.asked("engine", "claude");
   });
 
   it("goes on after a step there is no longer, and asks nothing twice", async () => {
@@ -212,34 +216,6 @@ describe("how it ends", () => {
     const room = await begun({ kept: last });
     room.daemon.view = { ...room.daemon.view, engine: "claude_code" };
     await room.until(() => room.page.ended !== null, "the end");
-    expect(room.said).toEqual(["hi.back", "z.all", "z.o.11", "z.c.once", "z.any", "f.on"]);
-  });
-
-  it("leaves the words at home when their page cannot be made, and gives the reason", async () => {
-    const room = await begun({ kept: last });
-    room.page.refuse = new Error("three projects are open");
-    await room.until(() => room.said.includes("f.page"), "the reason");
-    expect(room.view.note!.text).toBe("Something went wrong here.");
-    await room.until(() => room.page.ended !== null, "the end");
-    expect(room.page.ended).toEqual({ at: "home", words: WISH.text });
-    expect(room.said).not.toContain("f.go");
-  });
-
-  it("asks once more for a wish that was put off", async () => {
-    const room = await begun({ kept: { ...last, at: "next", wish: null } });
-    await room.asked("wish");
-    expect(room.said).toContain("f.q");
-    await room.type("I want to sell my car");
-    await room.until(() => room.page.ended !== null, "the end");
-    expect(room.page.ended).toEqual({ at: "page", words: "I want to sell my car." });
-  });
-
-  it("goes home when there is still nothing on their mind", async () => {
-    const room = await begun({ kept: { ...last, at: "next", wish: null } });
-    await room.asked("wish");
-    await room.type("later");
-    await room.until(() => room.page.ended !== null, "the end");
-    expect(room.page.ended).toEqual({ at: "home" });
-    expect(room.said.slice(-2)).toEqual(["f.none", "f.bye"]);
+    expect(room.said).toEqual(["hi.back", "z.all", "z.o.11", "z.c.once", "z.any", "f.bye"]);
   });
 });

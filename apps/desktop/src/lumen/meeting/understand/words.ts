@@ -35,14 +35,6 @@ const NAME = table({
   no: "=that's not my name, =that isn't my name, =not my name, =wrong name, =not quite, =almost, =you didn't, =not exactly, =close, =try again, =once more",
 });
 
-const WISH = table({
-  wedding: "=wedding, =the wedding, =our wedding, =my wedding, =the wedding one, =plan a wedding, =plan the wedding, =plan my wedding, =زفاف, =الزفاف, =حفل الزفاف, =زفافنا",
-  flat: "=flat, =the flat, =the flat one, =sell my flat, =sell our flat, =selling the flat, =selling a flat, =sell a flat, =sell the apartment, =sell my apartment, =the apartment, =الشقه, =بيع الشقه",
-  japan: "=japan, =a trip to japan, =trip to japan, =the trip to japan, =the japan trip, =the japan one, =اليابان, =رحله الى اليابان",
-  yes: "=that, =that's it, =that one, =exactly that",
-  no: "=not that, =almost, =not quite, =not exactly, =close, let me say it again, i'll say it again, let me try again",
-});
-
 const ENGINE = table({
   claude: "claude, anthropic, claude code, claude plan, كلود",
   chatgpt: "chatgpt, gpt, openai, codex, تشات جي بي تي, شات جي بي تي",
@@ -128,7 +120,6 @@ const SIGN = table({
 const OTHER: Partial<Record<StepId, Ways>> = {
   ears: EARS,
   name: NAME,
-  wish: WISH,
   engine: ENGINE,
   sign: SIGN,
   pace: PACE,
@@ -176,7 +167,6 @@ export const misheardWays = (step: StepId, id: string): readonly Way[] => MISHEA
 /** What a step is called when somebody wants to go back to it. */
 export const STEP_NAMES: ReadonlyMap<StepId, readonly Way[]> = new Map([
   ["name", ways("name, my name, اسمي")],
-  ["wish", ways("wish, my wish, project, my project, what i said")],
   ["engine", ways("engine, mind, model, brain, provider, المحرك")],
   ["voice", ways("voice, voices, accent, الصوت, صوتك")],
   ["light", ways("light, lights, colours, colour, theme, background, brightness, الاضاءه, الالوان, الضوء")],

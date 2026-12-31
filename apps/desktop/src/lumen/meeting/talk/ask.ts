@@ -116,7 +116,7 @@ export function createAsks(m: Meet): Asks {
           ...(tried ? { tried } : {}),
           ...(q?.suggested !== undefined ? { suggested: q.suggested } : {}),
           can: { back: c.back, later: c.later, skip: m.view.getState().mode === "intro", decide: c.decide },
-          settled: [...(m.kept.name ? (["name"] as const) : []), ...(m.kept.wish ? (["wish"] as const) : []), ...m.kept.did],
+          settled: [...(m.kept.name ? (["name"] as const) : []), ...m.kept.did],
           all: stepChoices(),
           now: m.her.manner() ? { manner: m.her.manner()! } : {},
         };

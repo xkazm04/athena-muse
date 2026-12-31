@@ -67,9 +67,9 @@ def require(daemon: Daemon, space_id: str) -> None:
 
 
 def start(daemon: Daemon, text: Any, title: Any = None, *, talk: bool = False) -> SpaceSummary:
-    """A need from the person's first words, headed by `title` when those words hold more than what it is
-    about (ADR 0113). Nothing is asked and nothing is signed. `talk`: the place of the page a build-up is
-    still talked about, which no day takes."""
+    """A need from the person's first words, headed by `title` where the caller has a shorter name for it
+    (the made-up homes of `scripts/home_fixture.py`). Nothing is asked and nothing is signed.
+    `talk`: the place of the page a build-up is still talked about, which no day takes."""
     for words in (text,) if title is None else (text, title):
         if not isinstance(words, str) or not 1 <= len(words.strip()) <= TEXT_MAX:
             raise ApiError("bad_request", f"say something between 1 and {TEXT_MAX} characters")

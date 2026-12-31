@@ -14,7 +14,7 @@ describe("what the ears lean towards", () => {
 
   it("has a person's name only where one is asked for", () => {
     expect(expected(QUESTIONS.name).person).toBe(true);
-    for (const id of ["ears", "wish", "engine", "voice"] as const) expect(expected(QUESTIONS[id]).person, id).toBeUndefined();
+    for (const id of ["ears", "engine", "voice"] as const) expect(expected(QUESTIONS[id]).person, id).toBeUndefined();
   });
 
   it("says amounts as people say them", () => {
@@ -39,7 +39,6 @@ describe("a text that already answers", () => {
     ["form", "the birds | the statue. | next | like this | show me the third one"],
     ["ears", "yes | no"],
     ["cap", "twenty five | twenty dollars | Twenty."],
-    ["wish", "sell the flat | our wedding | later"],
     ["between", "be quiet | stop | what does this cost? | who are you?"],
   ];
   it.each(COUNTS)("at %s", (id, texts) => {
@@ -51,13 +50,11 @@ describe("a text that already answers", () => {
     ["engine", "I'd take | I'd take the | take Claude, but | Claude or | hmm | tell me about Claude"],
     ["form", "show me the | I don't | the one with | I'd like the one with"],
     ["cap", "twenty | a hundred | ten or"],
-    // a name, a wish and a question may always go on
+    // a name and a question may always go on
     ["name", "Radek | my name is | I'd rather not"],
-    ["wish", "my garden | how do I sell my house?"],
     ["ears", "can you hear me?"],
     // at the paper a yes changes nothing
     ["paper", "yes | send it"],
-    ["thought", "in April | yes"],
     ["between", "yes | why?"],
   ];
   it.each(GOES_ON)("not yet at %s", (id, texts) => {

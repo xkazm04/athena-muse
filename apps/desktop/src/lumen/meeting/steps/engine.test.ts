@@ -3,12 +3,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { CandidateProbe, EngineOption } from "../../../lib/contract";
+import { t } from "../../locale/t";
 import type { Kept } from "../kept";
 import { engines, invited, settings, TAKEN } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
 import { commandsIn, stateOf } from "./engine";
 
-const known: Partial<Kept> = { name: "Alex", wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" }, at: "engine" };
+const known: Partial<Kept> = { name: "Alex", at: "engine" };
 const OUT = { sign_in: "signed_out", sign_in_reason: "Claude Code is signed out: run `claude` and type `/login`." } as const;
 const withEngines = (over: Parameters<typeof engines>[0], more: How["daemon"] = {}): How => ({ kept: known, daemon: { view: settings(engines(over)), ...more } });
 /** An engine changes on this computer while she is talking. */
@@ -92,17 +93,17 @@ describe("the engine", () => {
     expect(room.view.labels.mind).toMatchObject({ at: "set", value: "Simulated" });
     await room.sign();
     await room.until(() => room.kept.awake, "her eyes");
-    expect(room.daemon.told("send")).toEqual([{ engine: "scripted", text: "I want to sell my car." }]);
+    expect(room.daemon.told("send")).toEqual([{ engine: "scripted", text: t("meet.paper.wake") }]);
     expect(room.daemon.told("choose")).toEqual([]);
   });
 });
 
 describe("the paper they sign", () => {
   it.each([
-    ["a plan", {}, null, ["claude"], "I think with Claude, and start on what's on your mind. What you tell me goes there, with your name and what we said before, until you change it"],
-    ["a key", { claude_api: { readiness: "ready" } }, null, ["key", "20"], "I think with Claude on your key, up to $20 a month, and start on what's on your mind. What you tell me goes there, with your name and what we said before"],
-    ["a model here", { claude_code: OUT }, ["llama3.2"], ["local"], "I think with the model on this computer, and start on what's on your mind. What you tell me goes there, with your name and what we said before, until you change it"],
-  ] as const)("says what goes to the engine from then on, and that she starts there: %s", async (_what, over, local, presses, words) => {
+    ["a plan", {}, null, ["claude"], "I think with Claude. What you tell me goes there, with your name and what we said before, until you change it"],
+    ["a key", { claude_api: { readiness: "ready" } }, null, ["key", "20"], "I think with Claude on your key, up to $20 a month. What you tell me goes there, with your name and what we said before"],
+    ["a model here", { claude_code: OUT }, ["llama3.2"], ["local"], "I think with the model on this computer. What you tell me goes there, with your name and what we said before, until you change it"],
+  ] as const)("says what goes to the engine from then on: %s", async (_what, over, local, presses, words) => {
     const room = await begun(withEngines(over, { local }));
     for (const id of presses) {
       await room.asked("engine", id);
@@ -110,17 +111,6 @@ describe("the paper they sign", () => {
     }
     await room.hangs("paper");
     expect(room.deck?.kind === "paper" && room.deck.rows.at(-1)).toMatchObject({ term: "From then on", text: words });
-  });
-});
-
-describe("the paper of somebody with nothing on their mind", () => {
-  it("promises no work", async () => {
-    const how = withEngines({});
-    const room = await begun({ ...how, kept: { ...how.kept, wish: null } });
-    await room.asked("engine", "claude");
-    await room.press("claude");
-    await room.hangs("paper");
-    expect(room.deck?.kind === "paper" && room.deck.rows.at(-1)!.text).toBe("I think with Claude. What you tell me goes there, with your name and what we said before, until you change it");
   });
 });
 
@@ -284,7 +274,7 @@ describe("an invitation", () => {
     const rows = room.deck?.kind === "paper" ? room.deck.rows : [];
     expect(rows.find((r) => r.term === "It goes to")!.text).toBe("Our service, then Anthropic");
     expect(rows.at(-1)).toMatchObject({ term: "From then on" });
-    expect(rows.at(-1)!.text).toMatch(/^I think with Claude through our service, .*The service keeps what each call cost, never a word of it$/);
+    expect(rows.at(-1)!.text).toMatch(/^I think with Claude through our service\. .*The service keeps what each call cost, never a word of it$/);
   });
 });
 

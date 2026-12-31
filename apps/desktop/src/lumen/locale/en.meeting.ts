@@ -31,15 +31,9 @@ export const meeting = {
   "meet.line.n.huh": "Just the name you'd like to hear.",
   "meet.line.in.ai": "I'm an AI. I live on this computer, and I keep my notes here.",
   "meet.line.in.work": "I take on the work around your projects. You keep the decisions.",
-  "meet.line.n.q": "What would you like off your mind? ^Pick one, or tell me in your own words.",
   "meet.line.n.a": "I've written it down.",
-  "meet.line.n.go": "Good. ^I'll start on it now.",
-  "meet.line.n.go.l": "Then ^I'll start with what I know.",
-  "meet.line.n.a.l": "Then we'll find one later.",
-  "meet.line.n.sure": "Is that what you'd like off your mind?",
   "meet.line.n.you": "That one only you can know. Say later, and we find it together.",
   "meet.line.n.idle": "No hurry. We can also do this later.",
-  "meet.line.in.mind": "So far, I'm only reading from a script. To think about it, I need a mind.",
   "meet.line.in.mind.l": "So far, I'm only reading from a script. To think, I need a mind.",
 
   // ---------- the engine: what is true on this computer decides which of these she says ----------
@@ -77,8 +71,6 @@ export const meeting = {
   "meet.line.cap.a": "I'll stop there.",
 
   // ---------- the first message, and what comes back ----------
-  "meet.line.s.q": "This is what I'd send, in your words. ^It goes out when you sign it, and from then on I do my thinking there.",
-  "meet.line.s.q.c": "This is what I'd send. ^It goes out when you sign it, and from then on I do my thinking there.",
   "meet.line.s.q.l": "One short message, to see if I can think. ^It goes out when you sign it, and from then on I do my thinking there.",
   "meet.line.s.early": "One moment. You should see it before you sign it.",
   "meet.line.s.more": "A little longer.",
@@ -116,8 +108,6 @@ export const meeting = {
   "meet.line.t.n": "It's the middle of the night, and you're spending it on me. I'll try to be worth it.",
 
   // ---------- the short questions, or she chooses ----------
-  "meet.line.m.q.v": "Hold on to that thought. ^A few short questions about how we work, or I choose for you.",
-  "meet.line.m.q.w.v": "While I work on that, ^a few short questions about how we work. Or I choose for you.",
   "meet.line.m.q.l.v": "^A few short questions about how we work, or I choose for you.",
   "meet.line.m.ask.a": "Good. One at a time.",
 
@@ -223,14 +213,6 @@ export const meeting = {
   "meet.line.z.open.1": "One thing is still open. ^Shall we settle it now, or another day?",
 
   // ---------- on to the work ----------
-  "meet.line.f.q": "So. ^What would you like off your mind?",
-  "meet.line.f.go": "And now to what's on your mind.",
-  "meet.line.f.done": "And here's what I did while we talked. ^Shall we take a look?",
-  "meet.line.f.asks": "I've made a start. ^Before I go on, there's something I need to ask you. Shall we?",
-  "meet.line.f.on": "I'm still on it. ^Come and look.",
-  "meet.line.f.page": "I couldn't open a page for it. ^Your words are waiting at home.",
-  "meet.line.f.wait": "Your words are waiting at home. ^Nothing goes out until you send them.",
-  "meet.line.f.none": "Then we start when you're ready.",
   "meet.line.f.bye": "I'm on the line whenever you need me.",
 
   // ---------- any time ----------
@@ -260,7 +242,6 @@ export const meeting = {
   "meet.line.g.think.2": "That one deserves a real thought. I'll come back to it.",
   "meet.line.g.still": "Still thinking. I'll tell you as soon as I have it.",
   "meet.line.g.about": "About your question.",
-  "meet.line.g.about.s": "I thought about what you said.",
   "meet.line.g.nomind": "My mind didn't answer. Ask me again in a moment.",
   "meet.line.g.limit": "My engine says: enough for now. We go on without it.",
 
@@ -300,7 +281,6 @@ export const meeting = {
   // ---------- why she asks ----------
   "meet.line.y.ear": "So we can talk like two people do. Typing works just as well.",
   "meet.line.y.name": "So I know what to put under your letters.",
-  "meet.line.y.n": "So there's something to work on when we're done here.",
   "meet.line.y.e": "A model does the thinking. You choose which one, and who gets paid.",
   "meet.line.y.cap": "So a busy week can't surprise you.",
   "meet.line.y.s": "It's the first thing I ever send. I want you to see exactly what it is.",
@@ -312,13 +292,11 @@ export const meeting = {
   "meet.line.y.c": "I'll see things you miss, and you'll know things I don't. We should agree how I say so.",
   "meet.line.y.h": "Talking is quicker, and typing is quiet. You can change your mind any day.",
   "meet.line.y.z": "So nothing about me surprises you later.",
-  "meet.line.y.f": "It was on your mind, so I didn't wait.",
 
   // ---------- with a name or a number in it: her quick voice, or written ----------
   "meet.new.meet": "Good to meet you, {name}.",
   "meet.new.name": "{name}. Did I get that right?",
   "meet.new.name.fixed": "{name}. Now I have it.",
-  "meet.new.wish": "{wish}. I've written it down.",
 
   // ---------- what stands on the page ----------
   "meet.title": "The first meeting",
@@ -357,9 +335,7 @@ export const meeting = {
   "meet.invite.sayOrType": "Just say it, or type it",
   "meet.invite.earsComing": "My ears are on their way. Type, if you like",
   "meet.invite.name": "Type your name",
-  "meet.invite.wish": "Tell me in your own words",
   "meet.invite.about": "Ask me anything about it",
-  "meet.invite.own": "Or type it in your own words",
 
   "meet.label.mind": "Mind",
   "meet.label.form": "Form",
@@ -378,19 +354,6 @@ export const meeting = {
   "meet.ears.no.sub": "You can change that any time",
   "meet.name.yes": "Yes",
   "meet.name.no": "No",
-  "meet.wish.wedding": "Plan our wedding",
-  "meet.wish.wedding.said": "We're planning our wedding.",
-  "meet.wish.wedding.short": "Our wedding",
-  "meet.wish.flat": "Sell the flat",
-  "meet.wish.flat.said": "I'm selling my flat.",
-  "meet.wish.flat.short": "Selling the flat",
-  "meet.wish.japan": "Two weeks in Japan",
-  "meet.wish.japan.said": "I'm planning two weeks in Japan.",
-  "meet.wish.japan.short": "Two weeks in Japan",
-  "meet.wish.sure": "Yes, that",
-  "meet.wish.again": "No, let me say it again",
-  "meet.wish.quoted": "“{text}”",
-  "meet.wish.note": "First on my list: {wish}",
 
   "meet.engine.claude": "Claude",
   "meet.engine.chatgpt": "ChatGPT",
@@ -458,6 +421,7 @@ export const meeting = {
   "meet.cap.sub.50": "Every day, est.",
 
   "meet.paper.whole": "What I'd send, word for word",
+  "meet.paper.quoted": "“{text}”",
   "meet.paper.with": "What goes with it",
   "meet.paper.with.words": "A short instruction: who I am, that we've only just met, and to answer you in a few words.",
   "meet.paper.with.all": "Show all of it",
@@ -468,10 +432,7 @@ export const meeting = {
   "meet.paper.cost": "It costs",
   "meet.paper.from": "From then on",
   "meet.paper.from.words": "I think with {engine}. What you tell me goes there, with your name and what we said before, until you change it",
-  "meet.paper.from.wish": "I think with {engine}, and start on what's on your mind. What you tell me goes there, with your name and what we said before, until you change it",
-  "meet.paper.from.wish.cap": "I think with {engine} on your key, up to {cap} a month, and start on what's on your mind. What you tell me goes there, with your name and what we said before",
   "meet.paper.from.words.cap": "I think with {engine} on your key, up to {cap} a month. What you tell me goes there, with your name and what we said before",
-  "meet.paper.from.wish.kept": "I think with Claude through our service, and start on what's on your mind. What you tell me goes there, with your name and what we said before. The service keeps what each call cost, never a word of it",
   "meet.paper.from.words.kept": "I think with Claude through our service. What you tell me goes there, with your name and what we said before, until you change it. The service keeps what each call cost, never a word of it",
   "meet.paper.how": "Sign on the line with your mouse, or hold Enter to approve.",
   "meet.paper.how.name": "Trace your name on the line, hold Enter, or type {name} below.",
@@ -582,14 +543,7 @@ export const meeting = {
   "meet.sum.sleep": "Not today",
   "meet.sum.sleep.sub": "You stay asleep",
   "meet.sum.open": "Still open: {list}",
-  "meet.work.on": "I'm on it",
-  "meet.work.part": "Ready: {part}",
-  "meet.work.done": "Ready",
   "meet.work.asks": { one: "{n} question for you", other: "{n} questions for you" },
-  "meet.work.failed": "It didn't work. We'll try again at the end",
-  "meet.work.open": "Go there now",
-  "meet.work.answer": "My answer so far",
-  "meet.next.text": "{wish}\n\nYou asked me: “{asked}”\nMy answer: {told}",
 
   "meet.tone.push": "pushes back",
   "meet.tone.once": "says it once",

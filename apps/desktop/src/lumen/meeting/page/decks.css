@@ -221,18 +221,6 @@
 }
 
 /* her mind wrote these words: they have more room, and end where the card does */
-[data-lumen] .lm-mt-card[data-hers] {
-  inline-size: calc(276 * var(--lm-mt-u));
-}
-
-[data-lumen] .lm-mt-card[data-hers] :is(.lm-mt-card__title, .lm-mt-card__sub) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
 /* it cannot be chosen now; a touch says why */
 [data-lumen] .lm-mt-card[data-closed] :is(.lm-mt-card__mark, .lm-mt-card__title) {
   opacity: 0.6;
@@ -304,34 +292,13 @@
   scale: -1 1;
 }
 
-/* the picture that rises beside her when the card is taken, cut small (engraved.ts) */
-[data-lumen] .lm-mt-card__mark[data-kind="picture"] {
-  block-size: calc(88 * var(--lm-mt-u));
-  margin-block: calc(-4 * var(--lm-mt-u)) calc(8 * var(--lm-mt-u));
-}
-
-[data-lumen] .lm-mt-cut {
-  overflow: visible;
-  stroke: none;
-  fill: color-mix(in oklab, var(--lm-mt-cool), currentColor 60%);
-}
-
-[data-lumen] .lm-mt-cut [data-who="yours"] {
-  fill: var(--lm-mt-you);
-}
-
-[data-lumen]:not([data-light="day"]) .lm-mt-cut [data-on="paper"],
-[data-lumen][data-light="day"] .lm-mt-cut [data-on="night"] {
-  display: none;
-}
-
 /* each of them is drawn along the line when its card has come down, and once more under the hand */
-[data-lumen] .lm-mt-card__mark > :is(.lm-mt-score, .lm-mt-cut) {
+[data-lumen] .lm-mt-card__mark > .lm-mt-score {
   clip-path: inset(-8px 100% -8px -8px);
   transition: clip-path 0.3s;
 }
 
-[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-card__mark > :is(.lm-mt-score, .lm-mt-cut) {
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-card__mark > .lm-mt-score {
   clip-path: inset(-8px);
   transition: clip-path 1s var(--lm-mt-ease) calc(var(--lm-mt-i, 0) * 110ms + 0.22s);
 }
@@ -920,11 +887,6 @@
     margin-block: -5px 5px;
   }
 
-  [data-lumen] .lm-mt-card__mark[data-kind="picture"] {
-    block-size: 80px;
-    margin-block: -3px 5px;
-  }
-
   [data-lumen] .lm-mt-paper {
     --lm-mt-under: 46px;
 
@@ -966,7 +928,7 @@
     transition-delay: 0s;
   }
 
-  [data-lumen] .lm-mt-deck .lm-mt-card__mark > :is(.lm-mt-score, .lm-mt-cut) {
+  [data-lumen] .lm-mt-deck .lm-mt-card__mark > .lm-mt-score {
     clip-path: none;
     transition: none;
     animation: none;

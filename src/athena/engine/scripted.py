@@ -520,12 +520,11 @@ def _fetch_json(system: str, user: str) -> str | None:
 
 def _meeting(system: str, user: str) -> str | None:
     """What she says in the first meeting (ADR 0113), in the language of the person's words: to the first
-    message a first step and a question, to a question that no model thinks here. None for any other call."""
+    message and to a question that no model thinks here. None for any other call."""
     if system == meeting_words.FIRST:
         kind, words = "first", user
     elif system.startswith(meeting_words.WHO):
-        kind = "question" if meeting_words.WANTED["question"] in system else "said"
-        words = user.rpartition(meeting_words.JUST_SAID)[2]
+        kind, words = "question", user.rpartition(meeting_words.JUST_SAID)[2]
     else:
         return None
     topic = _cut(" ".join(words.split()).rstrip(".!?\u061f"), 80)
@@ -723,18 +722,11 @@ ARABIC_LETTER = re.compile("[\u0620-\u064a]")
 #: Her lines in the first meeting, by what was asked (`_meeting`); the Arabic is a draft as above.
 MEETING: dict[str, str] = {
     "first": (
-        "(Simulated) You said: {topic} A good first step is to write down what is already decided. "
-        "What has to be true when it is done?"
+        "(Simulated) You said: {topic} No model thinks here yet; an engine's first answer stands here."
     ),
     "question": "(Simulated) No model thinks here yet, so I cannot answer that. Ask me again with an engine.",
-    "said": "(Simulated) I heard you: {topic} With an engine behind me I would make something of it.",
 }
 MEETING_AR: dict[str, str] = {
-    "first": (
-        "(محاكاة) رسالتك: \u2068{topic}\u2069 "
-        "خطوة أولى جيدة: كتابة ما تقرر حتى الآن. "
-        "ما الذي يجب أن يتحقق عند الانتهاء؟"
-    ),
+    "first": ("(محاكاة) رسالتك: \u2068{topic}\u2069 لا يفكر نموذج هنا بعد؛ مع محرك يظهر جوابه الأول هنا."),
     "question": "(محاكاة) لا يفكر نموذج هنا بعد، لذلك لا جواب لدي. بعد اختيار محرك يمكنني الإجابة.",
-    "said": "(محاكاة) وصلتني كلماتك: \u2068{topic}\u2069 مع محرك خلفي يمكنني البناء عليها.",
 }

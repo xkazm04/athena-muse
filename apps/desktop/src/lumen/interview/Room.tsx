@@ -40,7 +40,7 @@ export function standIn(w: number, h: number, line: number, rtl: boolean, page =
   // the room she has ends at the line, and earlier where the words over it would lie on her face
   const over = Math.min(h * line, (h * line - high - APART) / CHIN);
   const face = Math.min(over * FACE.high, wide * FACE.half);
-  return { line, her: { eyeX: middle, eyeY: (over * FACE.y) / h, zoom: Math.min(h, w / 1.12) * (0.4 / Math.max(face, 1)), near: 1, ringA: 0, cutA: line - 0.004, cutB: line - 0.16, turn: 0, rel: 0 } };
+  return { line, her: { eyeX: middle, eyeY: (over * FACE.y) / h, zoom: Math.min(h, w / 1.12) * (0.4 / Math.max(face, 1)), near: 1, ringA: 0, cutA: line - 0.004, cutB: line - 0.16, turn: 0 } };
 }
 
 export function Room({ talk, beside, ways, whole, line, high = 0 }: RoomProps) {

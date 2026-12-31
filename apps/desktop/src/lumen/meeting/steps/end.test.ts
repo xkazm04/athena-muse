@@ -6,12 +6,10 @@ import type { Kept, StepId } from "../kept";
 import { candourOf, dialsOf, hearOf, mannerOf, type MannerPick } from "../talk/her";
 import { engines, settings, voiceHere } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
-import { wordsFor } from "../talk/work";
 
 const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
-const WISH = { text: "I want to sell my car.", short: "sell my car", picture: "own" as const };
 const at = (step: StepId, how: How = {}): How => {
-  const kept: Partial<Kept> = { name: "Alex", wish: WISH, awake: true, at: step, did: ORDER.slice(0, ORDER.indexOf(step)) };
+  const kept: Partial<Kept> = { name: "Alex", awake: true, at: step, did: ORDER.slice(0, ORDER.indexOf(step)) };
   return { ...how, kept: { ...kept, ...how.kept } };
 };
 const cards = (room: Room) => (room.deck?.kind === "cards" ? Object.fromEntries(room.deck.cards.map((c) => [c.id, c])) : {});
@@ -168,18 +166,16 @@ describe("a meeting without the first message", () => {
     await room.type("yes");
     await room.sign();
     await room.until(() => room.kept.awake, "her eyes");
-    await room.asked("sign");
-    await room.type("The papers.");
     await room.until(() => room.page.ended !== null, "the end");
-    expect(room.page.ended).toEqual({ at: "page", words: expect.stringContaining("My answer: The papers."), begun: true });
+    expect(room.page.ended).toBe("home");
     expect(room.kept.done).toBe(true);
   });
 
   it.each([
     ["the day it is, where her voice has it", [], "t.0.e"],
     ["something else, where it has not", ["t.0.e"], "t.woke"],
-  ] as const)("and nothing was on their mind: she wakes up with %s", async (_, stale, line) => {
-    const room = await asleep({ stale, kept: { wish: null } });
+  ] as const)("and she wakes up with %s", async (_, stale, line) => {
+    const room = await asleep({ stale });
     await room.type("yes");
     await room.sign();
     await room.until(() => room.kept.awake, "her eyes");
@@ -187,22 +183,13 @@ describe("a meeting without the first message", () => {
     expect(room.said.filter((x) => x === "t.0.e" || x === "t.woke")).toEqual([line]);
   });
 
-  it("is not over when they say no: the words wait at home, and nothing has gone out", async () => {
+  it("is not over when they say no, and nothing has gone out", async () => {
     const room = await asleep();
     await room.press("no");
     await room.until(() => room.page.ended !== null, "the end");
-    expect(room.said).toContain("f.wait");
-    expect(room.said).not.toContain("f.go");
-    expect(room.page.ended).toEqual({ at: "home", words: WISH.text });
-    expect(room.kept).toMatchObject({ done: false, at: "summary", wish: WISH });
+    expect(room.said.at(-1)).toBe("f.bye");
+    expect(room.page.ended).toBe("home");
+    expect(room.kept).toMatchObject({ done: false, at: "summary" });
     expect(room.daemon.told("send")).toEqual([]);
-  });
-});
-
-describe("what the wish's own page begins with", () => {
-  it("is only what they wrote, and her question when they answered it", () => {
-    expect(wordsFor(WISH)).toBe(WISH.text);
-    expect(wordsFor({ ...WISH, asked: "Which part?" })).toBe(WISH.text);
-    expect(wordsFor({ ...WISH, asked: "Which part?", told: "The papers." })).toBe("I want to sell my car.\n\nYou asked me: “Which part?”\nMy answer: The papers.");
   });
 });

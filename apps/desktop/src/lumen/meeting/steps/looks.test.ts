@@ -8,7 +8,7 @@ import { begun, type How, type Room } from "../testing/room";
 
 const at = (step: StepId, how: How = {}): How => {
   const before: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
-  const kept: Partial<Kept> = { name: "Alex", wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" }, awake: true, at: step, did: before.slice(0, before.indexOf(step)) };
+  const kept: Partial<Kept> = { name: "Alex", awake: true, at: step, did: before.slice(0, before.indexOf(step)) };
   return { ...how, kept: { ...kept, ...how.kept } };
 };
 const last = (room: Room) => room.said.at(-1);

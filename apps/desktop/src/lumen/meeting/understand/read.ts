@@ -10,7 +10,7 @@ import { nameOf } from "./name";
 import { choicesNamed, isCard, wordsNamed, waysOf } from "./named";
 import { doubts, ordered, waits } from "./orders";
 import { ALL, BACK, DECIDE, DISLIKE, HELLO, KEEP, LATER, NO, NOD, ONWARD, OTHER, phrases, PRAISE, PREVIOUS, says, SEND, SKIP, SKIP_ALL, THANKS, YES } from "./phrases";
-import { answeredName, answeredWish, renamed, rewished } from "./own";
+import { answeredName, renamed } from "./own";
 import { aboutOf, wantsToKnow } from "./questions";
 import { revisited } from "./revisit";
 import { partsOf, sentence, type Sentence } from "./sentence";
@@ -206,7 +206,7 @@ function rest(s: Sentence): Meaning {
 
 /** What can be said whatever is asked. */
 const anyTime = (s: Sentence, asked: Asked): Meaning | null =>
-  ordered(s, asked) ?? (doubts(s, asked) ? { kind: "ask", about: "trust" } : null) ?? renamed(s, asked) ?? rewished(s, asked) ?? revisited(s, asked);
+  ordered(s, asked) ?? (doubts(s, asked) ? { kind: "ask", about: "trust" } : null) ?? renamed(s, asked) ?? revisited(s, asked);
 
 /** To an open question of hers everything is an answer, "yes" and "no" too; only what is said to her is not. */
 const ownWords = (s: Sentence, asked: Asked): Meaning => {
@@ -225,7 +225,6 @@ function answered(s: Sentence, asked: Asked): Meaning {
   if (many) return many;
   const small = phrase(s, asked) ?? phraseInParts(s, asked);
   if (asked.step === "name") return answeredName(s, asked, small ?? courtesy(s), question);
-  if (asked.step === "wish") return answeredWish(s, asked, small ?? courtesy(s), question);
   return (
     small ??
     choose(s, asked) ??

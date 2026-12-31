@@ -10,21 +10,15 @@ export type Rgb = readonly [number, number, number];
 /** 0 to 255, as a 2D canvas takes them. */
 export type Rgb255 = readonly [number, number, number];
 
-/** The ground of lines, the oval, and the pictures the lines rise into. */
+/** The ground of lines, and the oval. */
 export interface GroundColours {
   /** 1 where the ground is paper: lines are darker than it, and nothing glows. */
   paper: 0 | 1;
   ground: Rgb;
   /** The lines while they only lie there. */
   line: Rgb;
-  /** A picture made of lines, from its shade to its light, and the part of it that is yours. */
-  low: Rgb;
+  /** A line her voice runs through. */
   high: Rgb;
-  yoursLow: Rgb;
-  yoursHigh: Rgb;
-  /** The thinnest and the thickest a line gets in a picture, in shares of a row. */
-  thin: number;
-  thick: number;
   /** The oval, and the bright tip where it is being drawn. */
   oval: Rgb;
   tip: Rgb;
@@ -60,12 +54,7 @@ export const COLOURS: Record<Light, Colours> = {
       paper: 0,
       ground: [0.014, 0.021, 0.046],
       line: [0.34, 0.47, 0.86],
-      low: [0.25, 0.41, 0.84],
       high: [0.93, 0.965, 1],
-      yoursLow: [0.62, 0.36, 0.17],
-      yoursHigh: [1, 0.925, 0.8],
-      thin: 0.055,
-      thick: 0.6,
       oval: [0.42, 0.58, 1],
       tip: [0.6, 0.73, 1],
       glow: 0.3,
@@ -81,12 +70,7 @@ export const COLOURS: Record<Light, Colours> = {
       paper: 0,
       ground: [0.07, 0.044, 0.042],
       line: [0.62, 0.46, 0.3],
-      low: [0.12, 0.47, 0.47],
       high: [0.94, 1, 0.975],
-      yoursLow: [0.62, 0.33, 0.12],
-      yoursHigh: [1, 0.9, 0.68],
-      thin: 0.055,
-      thick: 0.6,
       oval: [0.36, 0.74, 0.68],
       tip: [0.62, 0.94, 0.88],
       glow: 0.28,
@@ -102,12 +86,7 @@ export const COLOURS: Record<Light, Colours> = {
       paper: 1,
       ground: [0.957, 0.941, 0.91],
       line: [0.45, 0.55, 0.55],
-      low: [0.16, 0.33, 0.36],
       high: [0.02, 0.11, 0.14],
-      yoursLow: [0.62, 0.4, 0.2],
-      yoursHigh: [0.36, 0.17, 0.04],
-      thin: 0.05,
-      thick: 0.6,
       oval: [0.05, 0.25, 0.28],
       tip: [0.02, 0.42, 0.45],
       glow: 0,

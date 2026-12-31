@@ -2,7 +2,7 @@
 // understand.ts, without a model; here it becomes an answer, a reply, a change, or a question for her mind.
 // Nothing said here can ever sign anything: that needs a hand (signature.ts).
 
-import { counts, expected, pictureOf, shorten, type Meaning } from "../understand";
+import { counts, expected, type Meaning } from "../understand";
 import { before, type StepId } from "../kept";
 import type { Expected } from "../types";
 import { answerTo } from "./answers";
@@ -10,7 +10,6 @@ import { plainly, writes } from "./her";
 import type { LineId, Meet, Question } from "./meet";
 import { call, readName, sounds, tune, unspell } from "./names";
 import { isTheirName } from "./signature";
-import { t } from "../../locale/t";
 
 export type FootAct = "back" | "later" | "decide" | "why" | "skip";
 
@@ -49,7 +48,7 @@ export function createHearing(m: Meet): Hearing {
   let asked_to_wait = false;
   let patience: ReturnType<typeof setTimeout> | undefined;
   let early: { text: string; at: number; spoken: boolean } | null = null;
-  /** The question at which something was said once that is neither a name nor a wish. */
+  /** The question at which something was said once that is no name. */
   let odd: Question | null = null;
   const wrong = new Set<string>();
 
@@ -75,21 +74,6 @@ export function createHearing(m: Meet): Hearing {
     call(m, name);
     tune(m, name);
     await m.mouth.say("meet.new.name.fixed", { name }, "n.a", { aside, hold: 300, once: true });
-  }
-
-  /** What is on their mind was understood wrongly, or changes. What they signed with other words is called back,
-   *  and they sign what they mean now. */
-  async function rewish(text: string, aside: boolean): Promise<void> {
-    const short = shorten(text);
-    const { due } = m.first;
-    m.first.callBack();
-    m.work.drop();
-    m.keep({ wish: { text, short, picture: pictureOf(text) } });
-    m.note({ text: t("meet.wish.note", { wish: short }) }, 2600);
-    if (m.asks.waiting && m.asks.now?.kind === "sign") return m.asks.answer({ kind: "changed" });
-    const begun = await m.run.keep(m.work.begin());
-    await m.mouth.speak(begun ? "n.go.l" : "n.a", { aside, hold: 200, once: true });
-    if (due && m.walk.at !== "sign") m.walk.revisit("sign");
   }
 
   /** What takes more than a word: another mind has to be signed, and a download has a size. She remembers it, and the
@@ -161,7 +145,7 @@ export function createHearing(m: Meet): Hearing {
     m.asks.answer({ kind: "pick", id, by: "words" });
   }
 
-  /** Where any words are an answer, these are none: "I'm tired" is no name, and "you look like glass" no wish.
+  /** Where any words are an answer, these are none: "I'm tired" is no name.
    *  Said once more it is meant, and the step reads it back: nobody has to find the words she waits for. */
   function neither(q: Question, text: string, x: Meaning, spoken: boolean): void | Promise<void> {
     if (odd === q && /[\p{L}\p{N}]/u.test(text)) return m.asks.answer({ kind: "text", text, spoken, meant: x });
@@ -243,16 +227,10 @@ export function createHearing(m: Meet): Hearing {
         if (isOpen(q)) mouth.back();
         return;
       case "fix":
-        if (x.what === "name") {
-          if (q.step === "name") return asks.answer({ kind: "text", text: x.text, spoken });
-          await rename(x.text, spoken, true);
-        } else if (q.step === "wish") return asks.answer({ kind: "text", text: x.text, spoken });
-        else await rewish(x.text, true);
+        if (q.step === "name") return asks.answer({ kind: "text", text: x.text, spoken });
+        await rename(x.text, spoken, true);
         if (isOpen(q)) mouth.back();
         return;
-      case "wish":
-        if (q.step === "wish") return asks.answer({ kind: "text", text, spoken, meant: x });
-        return ponder();
       case "ask": {
         // whoever cannot hear her, because she was quiet, hears her now
         if (x.about === "loud" && !m.view.getState().soundOn) {
@@ -267,12 +245,12 @@ export function createHearing(m: Meet): Hearing {
         const id = politely(x.as);
         if (id) return asks.reply(id);
         if (!q.free) return ponder();
-        if (q.step === "name" || q.step === "wish") return neither(q, text, x, spoken);
+        if (q.step === "name") return neither(q, text, x, spoken);
         return asks.answer({ kind: "text", text, spoken, meant: x });
       }
       case "nothing":
         if (spoken) return;
-        return q.free && (q.step === "name" || q.step === "wish") ? neither(q, text, x, spoken) : asks.reply("g.huh");
+        return q.free && q.step === "name" ? neither(q, text, x, spoken) : asks.reply("g.huh");
     }
   }
 
@@ -301,7 +279,7 @@ export function createHearing(m: Meet): Hearing {
             return rename(x.name, spoken, true);
           case "fix":
             m.mouth.drop();
-            return x.what === "name" ? rename(x.text, spoken, true) : rewish(x.text, true);
+            return rename(x.text, spoken, true);
           case "many":
             return settle(x.set, true);
           case "skip":
@@ -337,7 +315,6 @@ export function createHearing(m: Meet): Hearing {
             if (politely(x.as)) await say(politely(x.as)!);
             else early = { text, at: performance.now(), spoken };
             return;
-          case "wish":
           case "yes":
           case "no":
           case "pick":

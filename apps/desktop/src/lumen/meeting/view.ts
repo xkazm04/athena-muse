@@ -6,7 +6,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Caption, HangingOf, Heard } from "../talk/view";
 import type { ShortStep, StepId } from "./kept";
-import type { AthenaForm, LabelId, Light, PictureOf, VoiceId } from "./types";
+import type { AthenaForm, LabelId, Light, VoiceId } from "./types";
 
 export type { Caption, Heard };
 export { sentencesOf } from "../talk/words";
@@ -30,31 +30,13 @@ export type MarkId =
   | "all"
   | "ear"
   | "six"
-  | "wedding"
-  | "flat"
-  | "japan"
   | "night"
   | "dusk"
   | "day"
   | "sun"
-  | "talk"
-  | "list"
-  | "check"
-  | "time";
+  | "talk";
 
 // ---------- words ----------
-
-/** What is on their mind, small in the free corner beside the labels, while she works on it: its picture is the
- *  stage's (talk/work.ts), and these are the words under it. */
-export interface WorkView {
-  /** What it is, in a few words of theirs. */
-  title: string;
-  at: "on" | "done" | "asks" | "failed";
-  /** How far she is, in hers. */
-  says: string;
-  /** Nothing larger goes on right now. */
-  shown: boolean;
-}
 
 /** A quiet line under the line: what is under way, or what follows. `strong` stands out in it. */
 export interface Note {
@@ -81,24 +63,19 @@ export type ScoreId =
   | "awaits"
   | "again"
   | "other"
-  | "rest"
-  | "asked";
+  | "rest";
 
 export interface CardView {
   id: string;
   title: string;
   sub?: string;
-  /** One of these three stands over the words: a brand or a plain sign, the line in small, or the picture that rises
-   *  beside her when it is taken. */
+  /** One of these two stands over the words: a brand or a plain sign, or the line in small. */
   mark?: MarkId;
   score?: ScoreId;
-  picture?: Exclude<PictureOf, "own">;
   /** How many questions a score is about, or how many of its ten steps she may go. */
   count?: number;
   /** It cannot be chosen now; touching it says why. */
   closed?: boolean;
-  /** Her mind wrote it: it may be long, and in any language. */
-  hers?: true;
   /** What she would take. */
   suggested?: boolean;
 }
@@ -166,7 +143,7 @@ export interface Foot {
   invite: Invite;
 }
 
-export type Invite = "answer" | "sayOrType" | "earsComing" | "name" | "wish" | "about" | "own";
+export type Invite = "answer" | "sayOrType" | "earsComing" | "name" | "about";
 
 export type EarsAt =
   /** This window cannot hear. */
@@ -210,8 +187,6 @@ export type Mode =
   | "talk"
   /** She opens her eyes: the labels step back. */
   | "hush"
-  /** What she has made in the meantime is large beside her. */
-  | "show"
   /** She says what she is. */
   | "sum"
   /** She is a mark on the line again. */
@@ -243,8 +218,6 @@ export interface View {
   labels: Readonly<Record<LabelId, LabelView>>;
   /** The part of her the question is about. */
   about: LabelId | null;
-  /** She works on what they want off their mind. */
-  work: WorkView | null;
   /** The whole blueprint is open. */
   blueprint: boolean;
   /** There is a mind that works: the app can be used without the rest of the meeting. */
@@ -264,9 +237,6 @@ export interface Lay {
   lift: number;
   /** The cards hang this much lower. */
   drop: number;
-  /** The free corner beside the labels: its middle, where a small picture in it begins and ends, and how wide words
-   *  may be under that. `high` is 0 in a window that has no room for a picture there. */
-  corner: { x: number; top: number; high: number; wide: number };
 }
 
 export const LABELS: readonly LabelId[] = ["mind", "form", "hear", "light", "voice", "tone"];
@@ -293,11 +263,10 @@ export const FIRST_VIEW: View = {
   hint: "",
   labels: none(),
   about: null,
-  work: null,
   blueprint: false,
   works: false,
   keys: false,
-  lay: { line: 0, z: 1, lift: 0, drop: 0, corner: { x: 0, top: 0, high: 0, wide: 0 } },
+  lay: { line: 0, z: 1, lift: 0, drop: 0 },
 };
 
 export type ViewStore = StoreApi<View>;

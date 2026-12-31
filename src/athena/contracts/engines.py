@@ -143,8 +143,6 @@ class CandidateProbe(Probe):
 MEETING_TEXT_MAX = 600
 #: Characters of what the window tells her about the meeting so far (`MeetingAskBody.about`).
 MEETING_ABOUT_MAX = 1200
-#: `question`: they asked her something. `said`: they told her something, and she says one thing about it.
-MeetingKind = Literal["question", "said"]
 
 
 class MeetingAskBody(TypedDict):
@@ -153,7 +151,6 @@ class MeetingAskBody(TypedDict):
     tool, no file and no memory. Nothing of it is stored but its ledger row."""
 
     text: str
-    kind: MeetingKind
     about: NotRequired[str]  # where the meeting is and what was said so far, in plain words
 
 

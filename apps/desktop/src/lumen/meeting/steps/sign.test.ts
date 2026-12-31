@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { CandidateProbe } from "../../../lib/contract";
+import { t } from "../../locale/t";
 import type { Kept, StepId } from "../kept";
-import { engines, settings, THOUGHT } from "../testing/daemon";
+import { engines, settings } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
 
-const CAR = { text: "I want to sell my car.", short: "sell my car", picture: "own" as const };
-const known: Partial<Kept> = { name: "Alex", wish: CAR, at: "engine" };
+const known: Partial<Kept> = { name: "Alex", at: "engine" };
 const BOTH = engines({ codex: { readiness: "ready", sign_in: "signed_in", reason: undefined } });
 const both = (how: How = {}): How => ({ ...how, kept: { ...known, ...how.kept }, daemon: { view: settings(BOTH), ...how.daemon } });
 
@@ -51,19 +51,7 @@ describe("the paper", () => {
     await room.pass(1000);
     expect(rows(room).map((r) => r.text)).toContain("OpenAI");
     await room.sign();
-    expect(room.daemon.told("send")).toEqual([{ engine: "codex", text: CAR.text }]);
-  });
-
-  it("is written anew when they put it in other words, and those go out", async () => {
-    const room = await begun(both());
-    await paper(room);
-    await room.type("No, I meant I want to sell my boat.");
-    await room.until(() => rows(room)[0]?.text.includes("boat") === true, "the other words");
-    expect(room.said).toContain("n.a");
-    await room.quiet();
-    await room.sign();
-    expect(room.daemon.told<{ text: string }>("send").map((x) => x.text)).toEqual([room.kept.wish!.text]);
-    expect(room.kept.wish!.text).toContain("boat");
+    expect(room.daemon.told("send")).toEqual([{ engine: "codex", text: t("meet.paper.wake") }]);
   });
 
   it("names the model of this computer that will answer, and that one it is", async () => {
@@ -74,7 +62,7 @@ describe("the paper", () => {
     await room.hangs("paper");
     await room.sign();
     await room.until(() => room.kept.awake, "her eyes");
-    expect(room.daemon.told("send")).toEqual([{ engine: "local", text: CAR.text, model: "qwen3:8b" }]);
+    expect(room.daemon.told("send")).toEqual([{ engine: "local", text: t("meet.paper.wake"), model: "qwen3:8b" }]);
     expect(room.daemon.told("choose")).toEqual([{ engine: "local", model: "qwen3:8b" }]);
   });
 
@@ -158,44 +146,19 @@ describe("a message that is still out", () => {
     expect(room.daemon.told("send")).toHaveLength(1);
   });
 
-  it("is called back when they want something else, and when that is not sent, nothing wakes her", async () => {
+  it("is called back when they want another mind, and when that is not sent, nothing wakes her", async () => {
     const room = await out(60_000);
     room.meeting.act("back");
-    await room.asked("engine", "claude");
-    room.meeting.act("back");
-    await room.asked("wish");
-    await room.type("I want to plan my mother's birthday.");
-    await paper(room);
-    expect(rows(room)[0]!.text).toContain("birthday");
+    await paper(room, "chatgpt");
     room.meeting.deck({ do: "other" });
     await room.asked("pace", "ask");
     expect(room.said).toContain("s.asleep");
     await room.pass(70_000);
     await room.press("ask");
     await room.asked("voice");
-    expect(room.kept).toMatchObject({ awake: false, wish: { text: expect.stringContaining("birthday") } });
-    expect(room.kept.wish!.asked).toBeUndefined();
+    expect(room.kept).toMatchObject({ awake: false });
     expect(room.daemon.told("choose")).toEqual([]);
     expect(room.view.labels.mind.busy).toBeFalsy();
-  });
-
-  it("is called back when they correct their words later on, and the new ones are signed", async () => {
-    const room = await out();
-    await room.press("ask");
-    await room.asked("voice");
-    await room.type("My wish is to sell my boat.");
-    await room.hangs("paper");
-    await whole(room);
-    expect(rows(room)[0]!.text).toContain("boat");
-    room.daemon.think = 500;
-    await room.sign();
-    await room.until(() => room.kept.awake, "her eyes");
-    await room.until(() => room.words === THOUGHT && room.view.foot !== null, "her first thought");
-    expect(room.view.foot).toMatchObject({ later: true });
-    await room.type("The papers.");
-    // and the meeting goes on where it was
-    await room.asked("voice");
-    expect(room.kept.wish).toMatchObject({ text: expect.stringContaining("boat"), told: "The papers." });
   });
 
   const did: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
@@ -225,8 +188,8 @@ describe("a message that is still out", () => {
     await room.type("no");
     await room.until(() => room.page.ended !== null, "the end");
     expect(room.said).not.toContain("z.wake");
-    expect(room.said.at(-1)).toBe("f.wait");
-    expect(room.page.ended).toEqual({ at: "home", words: CAR.text });
+    expect(room.said.at(-1)).toBe("f.bye");
+    expect(room.page.ended).toBe("home");
     await room.pass(600_000);
     expect(room.daemon.told("choose")).toEqual([]);
   });
@@ -235,7 +198,7 @@ describe("a message that is still out", () => {
 describe("another mind for somebody who is awake", () => {
   const awake = (at: StepId, did: StepId[]): How => {
     const view = { ...settings(BOTH), engine: "claude_code" as const, choice: "claude_code" as const, source: "setting" as const };
-    return both({ kept: { at, did, awake: true, wish: { ...CAR, asked: "Which part?" } }, daemon: { view } });
+    return both({ kept: { at, did, awake: true }, daemon: { view } });
   };
 
   it("takes over only when its message was signed", async () => {

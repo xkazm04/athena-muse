@@ -21,7 +21,7 @@ import type {
   VoiceStatus,
 } from "../../../lib/contract";
 import type { MessageKey } from "../../locale/t";
-import type { Kept, StepId, MadePage } from "../kept";
+import type { Kept, StepId } from "../kept";
 import type { Asked, Choice, Meaning } from "../understand";
 import type { Box, LabelId, Light, Live, Scene, Sound, VoiceId } from "../types";
 import type { Deck, Invite, Note, ViewStore } from "../view";
@@ -38,7 +38,6 @@ import type { Run } from "./run";
 import type { Pen } from "./signature";
 import type { Mouth } from "./speak";
 import type { Walk } from "./walk";
-import type { Work } from "./work";
 
 // ---------- her lines ----------
 
@@ -90,28 +89,6 @@ export interface Daemon {
   limit(e: unknown): boolean;
 }
 
-/** One thing she makes for the wish. */
-export interface PartNow {
-  id: string;
-  title: string;
-  /** What it shows, in a few words. */
-  holds: string;
-  /** How it will be drawn: a table, a list to tick off, a run of dates, or all of it in one picture. */
-  as: "list" | "check" | "time" | "whole";
-  /** `waits`: for its turn, or for an answer of the person's. */
-  at: "waits" | "on" | "done" | "failed";
-}
-
-/** How far she is with the wish, as its own page has it. */
-export interface WorkNow {
-  at: "on" | "done" | "failed";
-  parts: readonly PartNow[];
-  /** What she has to know before she goes on: then the parts wait for the answers. */
-  asks: readonly { id: string; ask: string; options: readonly string[] }[];
-  /** How her answer begins, once it is there. */
-  answer: string;
-}
-
 /** What the conversation asks of the page. */
 export interface Page {
   size(): { w: number; h: number };
@@ -125,19 +102,8 @@ export interface Page {
   dress(light: Light): void;
   /** How names are written where the person lives (Tomas, or Tomáš), and which language the computer speaks. */
   home(): boolean;
-  /** Makes the wish's own page, and answers its id. `words`: what it begins with; `wish`: what it is called;
-   *  `made`: the one this meeting made before it was interrupted, which is taken when it is still there. Rejects
-   *  with the reason when it cannot be made. */
-  begin(words: string, wish: string, made?: string): Promise<string>;
-  /** She works on that page while nobody looks at it. It is asked its words, unless that was done (`begun`), and `tell`
-   *  says how far she is, now and with every change. Answers how to stop listening; she goes on. */
-  work(page: MadePage, tell: (now: WorkNow) => void): () => void;
-  /** Nobody wants that page any more: she stops, and it is thrown away. */
-  undo(id: string): void;
-  /** Leaves the meeting for that page. */
-  open(page: MadePage): void;
-  /** Leaves the meeting for the home. `words`: they wait there in the field, for the person to send. */
-  leave(words?: string): void;
+  /** Leaves the meeting for the home. */
+  leave(): void;
   /** Leaves it for the plain pages of the setup. `met`: she has said who she is, and nobody greets them again. */
   plain(met: boolean): void;
 }
@@ -166,14 +132,12 @@ export type By = "hand" | "words" | "her";
 
 export type Answer =
   | { kind: "pick"; id: string; by: By }
-  /** Something of their own: a name, a wish, an amount. `meant`: how it was understood. */
+  /** Something of their own: a name, an amount. `meant`: how it was understood. */
   | { kind: "text"; text: string; spoken: boolean; meant?: Meaning }
   | { kind: "later" }
   | { kind: "back" }
   /** They said no to what lies on the page. */
   | { kind: "no" }
-  /** What lies there is not what they mean any more: they have put it in other words. */
-  | { kind: "changed" }
   | { kind: "signed" };
 
 /** What a hand does inside a deck beside choosing a card. */
@@ -282,7 +246,6 @@ export interface Meet {
   readonly cast: Cast;
   readonly pen: Pen;
   readonly first: First;
-  readonly work: Work;
   readonly walk: Walk;
   /** What is remembered of this meeting. Change it through `keep`. */
   readonly kept: Kept;

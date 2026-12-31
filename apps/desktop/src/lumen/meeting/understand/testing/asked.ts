@@ -21,7 +21,7 @@ const NONE: Asked["can"] = { back: false, later: false, skip: false, decide: fal
 const MOST: Asked["can"] = { back: true, later: true, skip: false, decide: true };
 const BACK: Asked["can"] = { ...NONE, back: true };
 
-const ORDER: readonly StepId[] = ["ears", "name", "wish", "engine", "sign", "pace", "voice", "light", "form", "manner", "candour", "hear", "summary"];
+const ORDER: readonly StepId[] = ["ears", "name", "engine", "sign", "pace", "voice", "light", "form", "manner", "candour", "hear", "summary"];
 /** One question, with everything before it settled. */
 const ask = (step: StepId, choices: readonly Choice[], more: Partial<Asked> = {}): Asked => ({
   step,
@@ -49,8 +49,6 @@ function questions() {
     ears: ask("ears", [card("yes", "meet.ears.yes"), card("no", "meet.ears.no")], { can: { ...NONE, skip: true } }),
     name: ask("name", [], { can: { ...NONE, later: true, skip: true } }),
     nameRight: ask("name", [card("yes", "meet.name.yes"), card("no", "meet.name.no")], { can: { ...NONE, skip: true } }),
-    wish: ask("wish", [card("wedding", "meet.wish.wedding"), card("flat", "meet.wish.flat"), card("japan", "meet.wish.japan")], { can: { ...NONE, later: true, skip: true } }),
-    wishRight: ask("wish", [card("yes", "meet.wish.sure"), card("no", "meet.wish.again")], { can: { ...NONE, skip: true } }),
     engine: ask("engine", engines, { suggested: "claude" }),
     /** Claude, ChatGPT or a model here still needs a program or a sign-in. */
     claudeWaits: waiting("claude", [there]),
@@ -62,8 +60,6 @@ function questions() {
     /** The paper with her first message lies there, to be signed by hand. */
     paper: ask("sign", [], { can: BACK }),
     failed: ask("sign", [card("again", "meet.fail.again"), card("other", "meet.fail.other"), card("later", "meet.fail.later")], { suggested: "again", can: { ...NONE, decide: true } }),
-    /** Her first thought ends with a question of her own. */
-    thought: ask("sign", [], { can: { ...NONE, later: true } }),
     pace: ask("pace", [card("ask", "meet.pace.ask"), card("auto", "meet.pace.auto")], { can: BACK }),
     voice: ask("voice", voices, { suggested: "af_heart" }),
     /** Emma has just spoken. */
@@ -112,10 +108,8 @@ export function say(m: Meaning): string {
       return `go ${m.step}`;
     case "name":
       return `${m.spelled ? "spelled" : "name"} ${m.name}`;
-    case "wish":
-      return `wish${m.asks ? "?" : ""} ${m.picture === "own" ? "" : `[${m.picture}] `}${m.short}`;
     case "fix":
-      return `fix ${m.what} ${m.what === "name" ? nameOf(m.text)?.name : m.text}`;
+      return `fix name ${nameOf(m.text)?.name}`;
     case "said":
       return m.as ? `said ${m.as}` : "said";
     default:

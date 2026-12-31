@@ -1,5 +1,5 @@
-// The first thing she ever sends. It is the person's own sentence, it lies on the page whole, with everything
-// that goes with it in the daemon's own words, and it goes out when they sign it. The engine becomes hers only
+// The first thing she ever sends: one short message, to see whether she can think there. It lies on the page whole,
+// with everything that goes with it in the daemon's own words, and it goes out when they sign it. The engine becomes hers only
 // when an answer has come back; when none does, the reason stands there and nothing has changed.
 
 import type { CandidateProbe, EngineId } from "../../../lib/contract";
@@ -13,21 +13,18 @@ import { engineName } from "../talk/mind";
 import type { Paper } from "../talk/signature";
 import { choicesOf } from "./common";
 
-/** What goes out: what is on their mind, or, when that waits, a first word to her. */
-const firstWords = (m: Meet): string => m.kept.wish?.text ?? t("meet.paper.wake");
-
-/** The person's words in front, and with them all that goes along: the instruction, and, when a program wants
+/** The words in front, and with them all that goes along: the instruction, and, when a program wants
  *  the words wrapped in marks of its own, how they stand in it. */
 function rowsOf(m: Meet, p: CandidateProbe, text: string): Row[] {
   const engine = engineName(p.engine);
   const sent = worded(p.sent);
   const wrapped = sent.text.trim() === text.trim() ? "" : t("meet.paper.wrapped", { text: sent.text });
-  // with this signature she thinks there, and begins on what is on their mind (talk/work.ts)
+  // with this signature she thinks there from now on
   const cap = m.cap && (p.engine === "claude_api" || p.engine === "openai_api") ? wholeUsdOf(m.cap) : "";
   // where a service of ours stands between, what it keeps is said here too, before anything goes
-  const from = `meet.paper.from.${m.kept.wish && !m.work.page ? "wish" : "words"}${cap ? ".cap" : sent.kept ? ".kept" : ""}` as const;
+  const from = `meet.paper.from.words${cap ? ".cap" : sent.kept ? ".kept" : ""}` as const;
   return [
-    { term: t("meet.paper.whole"), text: t("meet.wish.quoted", { text }), long: true },
+    { term: t("meet.paper.whole"), text: t("meet.paper.quoted", { text }), long: true },
     { term: t("meet.paper.with"), text: [sent.framing, wrapped].filter(Boolean).join("\n\n"), long: true, fine: true, short: t("meet.paper.with.words") },
     { term: t("meet.paper.to"), text: sent.to },
     { term: t("meet.paper.back"), text: t("meet.paper.back.words") },
@@ -124,11 +121,11 @@ export const sign = (m: Meet) => {
 
   return async (): Promise<StepEnd> => {
     if (!m.engine) return { to: "engine" };
-    // she has a mind, and no other one is being tried; or her first message is on its way with these very words
+    // she has a mind, and no other one is being tried; or her first message is on its way
     if (!m.walk.swap && (m.her.awake || m.first.due)) return;
     m.view.setState({ mode: "talk", big: false, met: true });
     for (;;) {
-      const letter: Letter = { engine: m.engine, text: firstWords(m) };
+      const letter: Letter = { engine: m.engine, text: t("meet.paper.wake") };
       let got: Sent | "later";
       if (here?.letter.engine === letter.engine && here.letter.text === letter.text) got = await m.run.keep(take(letter, here.probe, false));
       else {
@@ -137,7 +134,7 @@ export const sign = (m: Meet) => {
         const paper = await m.run.keep(Promise.race([later, m.run.real(250).then(() => null)]));
         const a = await m.pen.sign({
           step: "sign",
-          line: !m.kept.wish ? "s.q.l" : m.kept.wish.card ? "s.q.c" : "s.q",
+          line: "s.q.l",
           why: "y.s",
           about: "mind",
           paper,
@@ -145,11 +142,6 @@ export const sign = (m: Meet) => {
           no: t("meet.paper.no"),
         });
         if (a.kind === "back") return "back";
-        if (a.kind === "changed") {
-          // they put it in other words: what they sign is what they mean now
-          await m.mouth.speak("n.a", { hold: 200, once: true });
-          continue;
-        }
         if (a.kind !== "signed") {
           await m.mouth.speak(m.walk.swap ? "s.no" : "s.asleep", { hold: 300 });
           return;

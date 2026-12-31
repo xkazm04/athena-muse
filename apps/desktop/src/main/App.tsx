@@ -5,8 +5,7 @@ import { showcase } from "../lib/dev/devModes";
 import { useAppEvents } from "../ui";
 import { needsSetup, opensMeeting } from "./firstRun";
 import { useLocale } from "../lumen/locale/t";
-import { comeHome } from "../lumen/meeting/home";
-import { closeAsleep } from "../lumen/meeting/kept";
+import { closeAsleep, closeLeft } from "../lumen/meeting/kept";
 import { useKeptLocale, useKeptLook } from "../lumen/service/boot";
 import { useFirstPicture } from "../lumen/service/first";
 import { Waking } from "../lumen/service/Waking";
@@ -105,9 +104,9 @@ export const Shell = memo(function Shell() {
     return () => window.removeEventListener("hashchange", on);
   }, [syncRoute]);
 
-  // A meeting they left in the middle is over once they are at home, and what was on their mind waits there.
+  // A meeting they left in the middle is over once they are at home.
   useEffect(() => {
-    if (route.view === "home") comeHome();
+    if (route.view === "home") closeLeft();
   }, [route.view]);
 
   // An older address that now names another place gives way to the new one, without a step in the history.

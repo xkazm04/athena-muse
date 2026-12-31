@@ -23,8 +23,7 @@ const far = (step: StepId) => ORDER.indexOf(at) >= ORDER.indexOf(step);
 const kept: Kept = {
   ...FRESH,
   at,
-  ...(far("wish") ? { name: "Tomas" } : {}),
-  ...(far("engine") ? { wish: { text: "My sister's wedding in June", short: "the wedding", picture: "wedding" as const, ...(far("pace") ? { asked: "Who is coming?", told: "About forty." } : {}) } } : {}),
+  ...(far("engine") ? { name: "Tomas" } : {}),
   did: (["voice", "light", "form", "manner", "candour", "hear"] as const).filter((s) => ORDER.indexOf(s) < ORDER.indexOf(at)),
   awake: far("pace"),
 };

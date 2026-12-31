@@ -53,16 +53,8 @@ def test_a_need_starts_from_words_and_is_no_project(client: TestClient, daemon: 
         {"text": "   "},
         {},
         {"text": 3},
-        {"text": FLAT, "title": ""},
-        {"text": FLAT, "title": 3},
     ):
         assert client.post("/needs", json=bad).status_code == 400
-
-
-def test_a_need_is_headed_by_what_it_is_about_when_its_words_hold_more(client: TestClient) -> None:
-    words = "My sister's wedding in May\n\nYou asked me: “Who has to be there?”\nMy answer: Just the family."
-    need = client.post("/needs", json={"text": words, "title": " My sister's wedding in May "}).json()["need"]
-    assert need["name"] == need["brief"] == "My sister's wedding in May"
 
 
 def test_a_need_shows_parts_with_no_project_and_writes_nothing_to_memory(

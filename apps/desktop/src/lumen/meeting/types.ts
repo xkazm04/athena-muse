@@ -75,16 +75,6 @@ export interface StageGoals {
   /** The lines under the line, 0 to 1. */
   below: number;
 
-  /** The lines rise into a picture: how far, and how much the sun in it is up. */
-  rel: number;
-  sun: number;
-  /** How much of that picture is worked out, from its left edge: beyond it there are only thin lines, 0 to 1. */
-  made: number;
-  /** Where that picture stands: its middle and its height, in shares of the window. */
-  rx: number;
-  ry: number;
-  rh: number;
-
   /** How far whatever is behind her words steps back. */
   veil: number;
 }
@@ -143,17 +133,11 @@ export interface Stage {
 
   /** Where her words are on the page (null = none): what lies behind them steps back. */
   words(box: Box | null): void;
-  /** The picture the lines can rise into, chosen from the wish. `wish`: its words, for `own`: the one that
-   *  matters stands up out of the lines. */
-  picture(of: PictureOf, wish?: string): void;
-  /** Any other picture for the lines (stage/reliefs.ts). The same key again changes nothing. */
-  engrave(sheet: Sheet): void;
   /** She is seen through a round window that is all there is: her own cut for small sizes fills it. */
   through: boolean;
 
   /** Where things are on the page. */
   at(anchor: Anchor): Point;
-  on(u: number, v: number): Point;
   css(x: number, y: number): Point;
   ring(): { x: number; y: number; rx: number; ry: number };
   /** Pixels of the page for one unit of her world. */
@@ -174,27 +158,6 @@ export interface SleepPose {
   /** How far a touch wakes her, and how long it holds before she goes back into the line. */
   stir?: number;
   pause?: number;
-}
-
-/** What the lines can rise into. `own` is the picture for a wish that has none of its own. */
-export type PictureOf = "japan" | "wedding" | "flat" | "own";
-
-/** One point of a picture: its height, how much of it is there, how bright it is, and 1 where it is yours. */
-export type ReliefPoint = [height: number, there: number, bright: number, yours: number];
-/** x from -aspect to aspect, y from -1 at the bottom to 1. Nothing is there unless it is said. */
-export type DrawPoint = (x: number, y: number, out: ReliefPoint, column: number, row: number) => void;
-
-/** A picture the lines can rise into: how it is drawn, and in how many points. */
-export interface Sheet {
-  key: string;
-  /** Made when its turn comes. */
-  draw: () => DrawPoint;
-  columns?: number;
-  rows?: number;
-  /** In the dark, light falls on it from before it, not from above: it is seen from its foot, like a landscape. */
-  before?: boolean;
-  /** It needs something that may still be on its way: it is drawn again when that is there. */
-  when?: (again: () => void) => void;
 }
 
 // ---------- the line ----------------------------------------------------------------------------------

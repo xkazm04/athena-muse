@@ -173,7 +173,6 @@ describe("a meeting before this start", () => {
     ...FRESH,
     at: "light",
     name: "Alex",
-    wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" },
     did: ["engine", "voice"],
     awake: true,
   };
@@ -200,13 +199,11 @@ describe("a meeting before this start", () => {
     expect(readKept()).toEqual(MIDDLE);
   });
 
-  it("is over when they left it: what was on their mind waits at home, and nothing stays in the window", async () => {
+  it("is over when they left it, and nothing stays in the window", async () => {
     await start("#setup/tone", { ...MIDDLE, left: true });
     expect(readKept().left).toBe(true);
     await act(async () => useMain.getState().navigate({ view: "home" }));
-    await wait(200);
-    expect(useWritten.getState().text).toBe("I want to sell my car.");
-    expect([readKept().done, JSON.stringify({ ...localStorage }).includes("car")]).toEqual([true, false]);
+    expect([readKept().done, JSON.stringify({ ...localStorage }).includes("Alex")]).toEqual([true, false]);
   });
 
   it("that waited for its first message goes on without an engine, and is over with one", async () => {

@@ -30,8 +30,8 @@ changes by opening it.
   reply shows them, and the dials can be adjusted by hand. Whether she talks, in which voice and at what
   pace, and what hears you (this computer, your ChatGPT plan, or typing only) follow; your computer's own
   speech service is shown as planned with its reason.
-- **The summary** names what is set, what is left at its default, and what to revisit; Start opens the
-  first project.
+- **The summary** names what is set, what is left at its default, and what to revisit, and its button goes
+  to Home. A project starts from the Projects page (ADR 0229).
 - **Her voice lines** (voicelines). Every line she says in the setup has a voice line beside its text,
   shorter and more direct, written to be heard. Once speaking is on, the setup speaks the voice line and
   shows the text whole ([voice](voice.md)). Her words stand in the panel's slot without her name row, so

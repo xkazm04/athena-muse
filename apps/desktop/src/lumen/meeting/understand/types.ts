@@ -5,7 +5,6 @@
 // `said` or `ask`, never `pick`, and there is no meaning that signs.
 
 import type { StepId } from "../kept";
-import type { PictureOf } from "../types";
 import type { About } from "./questions";
 
 export type { StepId };
@@ -78,9 +77,8 @@ export type Meaning =
   /** Go back to that step, or change what was decided there. */
   | { kind: "go"; step: StepId }
   | { kind: "name"; name: string; spelled: boolean }
-  /** `asks`: it was put as a question about the world ("how do I sell my house?"), so it is read back before it counts. */
-  | { kind: "wish"; text: string; short: string; picture: PictureOf; asks?: true }
-  | { kind: "fix"; what: "name" | "wish"; text: string }
+  /** The name they gave was heard or written wrongly. */
+  | { kind: "fix"; text: string }
   | { kind: "yes"; onward?: true }
   | { kind: "no" }
   /** A question. `about`: the prepared answer that fits, or null for her mind. */

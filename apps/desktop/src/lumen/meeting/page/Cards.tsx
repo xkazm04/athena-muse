@@ -6,7 +6,7 @@ import { numberFormat } from "../../locale/format";
 import { t } from "../../locale/t";
 import type { Meeting } from "../talk";
 import type { CardView, Deck, Hanging } from "../view";
-import { Engraving, Mark } from "./marks";
+import { Mark } from "./marks";
 import { dirFor, nth } from "./part";
 import { Score } from "./Score";
 import { shapeOf } from "./waves";
@@ -27,8 +27,7 @@ const stateOf = (hanging: Hanging, id: string) => ({
 });
 
 /** What stands over the words. */
-function head({ mark, score, picture, count }: CardView) {
-  if (picture) return ["picture", <Engraving of={picture} />] as const;
+function head({ mark, score, count }: CardView) {
   if (score) return ["score", <Score id={score} count={count} />] as const;
   return mark ? (["mark", <Mark id={mark} />] as const) : null;
 }
@@ -46,7 +45,6 @@ export function Cards({ deck, hanging, meeting }: { deck: Extract<Deck, { kind: 
         data-chip={deck.chips ? "" : undefined}
         data-closed={c.closed ? "" : undefined}
         data-pick={c.suggested ? "" : undefined}
-        data-hers={c.hers ? "" : undefined}
         onClick={() => meeting?.press(c.id)}
         {...touch(meeting, c.id)}
       >

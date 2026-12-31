@@ -8,10 +8,9 @@ import { engines, settings, voiceHere } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
 
 const ORDER: StepId[] = ["engine", "voice", "light", "form", "manner", "candour", "hear"];
-const WISH = { text: "I want to sell my car.", short: "sell my car", picture: "own" as const };
 const at = (step: StepId, how: How = {}): How => ({
   ...how,
-  kept: { name: "Alex", wish: WISH, awake: true, at: step, did: step === "pace" ? ["engine"] : ORDER.slice(0, ORDER.indexOf(step)), ...how.kept },
+  kept: { name: "Alex", awake: true, at: step, did: step === "pace" ? ["engine"] : ORDER.slice(0, ORDER.indexOf(step)), ...how.kept },
 });
 
 /** Somebody who set her up long ago, and opens the welcome again: dials between two places, a gist read aloud,
@@ -136,12 +135,12 @@ describe("what she thinks with", () => {
   it("is suggested as they had it, as long as it works", async () => {
     const both = engines({ codex: { readiness: "ready", sign_in: "signed_in", reason: undefined } });
     const view: SettingsView = { ...settings(both), choice: "codex" };
-    const room = await begun({ kept: { name: "Alex", wish: WISH, at: "engine" }, daemon: { view } });
+    const room = await begun({ kept: { name: "Alex", at: "engine" }, daemon: { view } });
     await room.asked("engine");
     expect(suggested(room)).toEqual(["chatgpt"]);
     room.meeting.dispose();
     const out: SettingsView = { ...settings(engines({ codex: { readiness: "ready", sign_in: "signed_out" } })), choice: "codex" };
-    const other = await begun({ kept: { name: "Alex", wish: WISH, at: "engine" }, daemon: { view: out } });
+    const other = await begun({ kept: { name: "Alex", at: "engine" }, daemon: { view: out } });
     await other.asked("engine");
     expect(suggested(other)).toEqual(["claude"]);
   });

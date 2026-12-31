@@ -1,16 +1,12 @@
 // The page as the conversation asks it (talk/meet.ts `Page`): where a card hangs, the field at the foot, the
 // light the window stands in, and the ways out of the meeting.
 
-import * as api from "../../../lib/api";
 import { useMain } from "../../../main/store";
 import { dateFormat } from "../../locale/format";
-import { makeNeed, openNeed } from "../../needs/store";
 import { useWalk } from "../../setup/walk";
-import { handOver } from "../home";
 import { PALETTE_OF } from "../lights";
 import type { Page } from "../talk/meet";
 import type { Light } from "../types";
-import { undo, workOn } from "./work";
 
 const CZECH = /^(cs|sk)\b/i;
 const CZECH_ZONES: readonly string[] = ["Europe/Prague", "Europe/Bratislava"];
@@ -25,9 +21,6 @@ export function dress(root: HTMLElement, light: Light): void {
 export function atHome(languages: readonly string[], zone: string): boolean {
   return languages.some((l) => CZECH.test(l)) || CZECH_ZONES.includes(zone);
 }
-
-/** It was made by a meeting that was interrupted, and nobody has thrown it away since. */
-const stands = async (id: string): Promise<boolean> => !!(await api.needs().catch(() => null))?.needs.some((n) => n.id === id);
 
 export function createPage(root: HTMLElement, input: () => HTMLInputElement | null): Page {
   const cards = () => [...root.querySelectorAll<HTMLElement>('.lm-mt-deck[data-hang="down"] [data-card]')].filter((c) => c.tabIndex >= 0 || c.closest(".lm-seats"));
@@ -57,15 +50,7 @@ export function createPage(root: HTMLElement, input: () => HTMLInputElement | nu
     },
     dress: (light) => dress(root, light),
     home: () => atHome(navigator.languages ?? [navigator.language], dateFormat({}).resolvedOptions().timeZone),
-    begin: async (words, wish, made) => (made && (await stands(made)) ? made : makeNeed(words, wish)),
-    work: workOn,
-    undo: (id) => void undo(id),
-    // where she has begun already nothing is asked again: it is only looked at
-    open: ({ id, words, begun }) => openNeed(id, begun ? null : words),
-    leave(words) {
-      useMain.getState().navigate({ view: "home" });
-      handOver(words ?? "");
-    },
+    leave: () => useMain.getState().navigate({ view: "home" }),
     plain(met) {
       if (met)
         useWalk.getState().set((w) => {

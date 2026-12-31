@@ -103,7 +103,6 @@ function liesFor(open: AthenaIn | null, w: number, h: number): Lies {
         near: (TALL * ry) / ly,
         ringA: 0,
         ringR: 1,
-        rel: 0,
         cutA,
         cutB: cutA - FADES,
         field: 1,

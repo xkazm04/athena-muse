@@ -11,12 +11,6 @@ export const ASKED: Table = {
     ask listen: Are you always on? | Is anyone else listening?
     ask who: Do you have a name?
   `,
-  wish: `
-    ask without: What if I don't? | What if I don't want to?
-    ask why: What do you need from me?
-    ask theirs: Will Claude keep it? | Does OpenAI sell my data?
-    ask which: What if I make a mistake? | What if I get it wrong?
-  `,
   engine: `
     no: What if I don't have any of them? | I have none of them
     ask which: What would you do? | Can I try it first? | Is the local one good enough? | What if I don't know? | What if I don't like it? | Can I use both? | How do I choose?

@@ -14,7 +14,6 @@ anything is sent. Nothing of it is kept but its ledger row, so it ends with the 
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import get_args
 
 import httpx
 from starlette.requests import Request
@@ -25,7 +24,7 @@ from athena import engine as engine_mod
 from athena import language, meeting_words, person
 from athena.app import Daemon
 from athena.codes import Said
-from athena.contracts import MEETING_ABOUT_MAX, ROUTES, MeetingAnswer, MeetingKind
+from athena.contracts import MEETING_ABOUT_MAX, ROUTES, MeetingAnswer
 from athena.driven import attended
 from athena.engine import Engine, EngineError, TextDelta
 from athena.engine.candidate import NO_WORDS, bound_reply
@@ -36,11 +35,11 @@ from athena.spend import SpendRefused
 ASK_MAX_S = 120.0
 
 
-def ask(daemon: Daemon, engine: Engine, text: str, kind: MeetingKind, about: str) -> MeetingAnswer:
+def ask(daemon: Daemon, engine: Engine, text: str, about: str) -> MeetingAnswer:
     """One call on `engine`, which is built for it and closed after it."""
     settings = daemon.settings
     messages = meeting_words.asked(
-        kind, text, about, person.line(settings), language.reply_lines(language.of(settings))
+        text, about, person.line(settings), language.reply_lines(language.of(settings))
     )
     bound_reply(engine)
     parts: list[str] = []
@@ -71,14 +70,6 @@ def _why(stop: EngineError | SpendRefused) -> str | Said:
     return stop.reason if code is None else Said(stop.reason, code)
 
 
-def _kind(raw: object) -> MeetingKind:
-    for kind in get_args(MeetingKind):
-        if raw == kind:
-            found: MeetingKind = kind
-            return found
-    raise ApiError("bad_request", f"kind is one of {', '.join(get_args(MeetingKind))}")
-
-
 def routes(
     daemon: Daemon, keys: KeyStore, transport: Callable[[], httpx.BaseTransport | None]
 ) -> list[BaseRoute]:
@@ -89,11 +80,11 @@ def routes(
             data = None
         if not isinstance(data, dict):
             raise ApiError("bad_request", "send a JSON object")
-        text, kind = meeting_words.said(data.get("text")), _kind(data.get("kind"))
+        text = meeting_words.said(data.get("text"))
         about = meeting_words.checked(data.get("about", ""), "about", MEETING_ABOUT_MAX)
         try:
             engine = engine_mod.for_daemon(daemon, keys, transport=transport())
-            answer = await attended(request, lambda: ask(daemon, engine, text, kind, about), ASK_MAX_S)
+            answer = await attended(request, lambda: ask(daemon, engine, text, about), ASK_MAX_S)
         except (EngineError, SpendRefused) as e:
             raise ApiError("engine_unavailable", _why(e)) from e
         return JSONResponse(answer)

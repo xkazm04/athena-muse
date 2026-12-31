@@ -174,22 +174,6 @@ export class Card {
     this.gl.deleteTexture(s.texture);
   }
 
-  /** A texture whose numbers come from the page: four for each point. */
-  numbers(): WebGLTexture {
-    const t = had(this.gl.createTexture());
-    this.textures.push(t);
-    this.fill(t, 1, 1, new Float32Array(4));
-    return t;
-  }
-  fill(texture: WebGLTexture, width: number, height: number, data: Float32Array): void {
-    const { gl } = this;
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.FLOAT, data);
-    this.edges(true);
-  }
-
   private edges(smooth: boolean): void {
     const { gl } = this;
     const near = smooth ? gl.LINEAR : gl.NEAREST;

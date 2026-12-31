@@ -107,4 +107,5 @@ export const name = (m: Meet) => async (): Promise<StepEnd> => {
   m.view.setState({ met: true });
   sound.load("previews").catch(() => {});
   if (!early) await intro();
+  if (!m.her.awake) await m.mouth.speak("in.mind.l", { hold: 380 });
 };

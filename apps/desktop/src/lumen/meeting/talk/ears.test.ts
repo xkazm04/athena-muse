@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { begun, type Room } from "../testing/room";
 import type { Kept } from "../kept";
 
-const known: Partial<Kept> = { name: "Alex", wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" }, awake: true, did: ["engine", "voice"], at: "light" };
+const known: Partial<Kept> = { name: "Alex", awake: true, did: ["engine", "voice"], at: "light" };
 const card = (room: Room, id: string) => (room.deck?.kind === "cards" ? room.deck.cards.find((c) => c.id === id) : undefined);
 
 describe("her ears", () => {
@@ -203,7 +203,7 @@ describe("her ears", () => {
     await room.asked("name");
     expect(room.said).toContain("ear.fail");
     await room.type("Alex");
-    await room.asked("wish");
+    await room.asked("engine");
   });
 
   it("that did not arrive are given up, once and in plain words", async () => {

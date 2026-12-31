@@ -32,13 +32,6 @@ export const NUMBERS: Record<StageKey, readonly [start: number, speed: number]> 
   field: [0, 3],
   below: [0.35, 3],
 
-  rel: [0, 1.3],
-  sun: [0, 1.6],
-  made: [1, 1.1],
-  rx: [0.5, 2.4],
-  ry: [0.4, 2.4],
-  rh: [0.5, 2.4],
-
   veil: [0, 6],
 };
 
@@ -58,10 +51,6 @@ const MOVES: readonly StageKey[] = [
   "ringR",
   "ringW",
   "fan",
-  "rel",
-  "rx",
-  "ry",
-  "rh",
 ];
 
 export const isMove = (k: StageKey): boolean => MOVES.includes(k);

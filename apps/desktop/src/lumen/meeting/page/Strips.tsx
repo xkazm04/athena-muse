@@ -75,9 +75,7 @@ const INVITE: Record<FootView["invite"], MessageKey> = {
   sayOrType: "meet.invite.sayOrType",
   earsComing: "meet.invite.earsComing",
   name: "meet.invite.name",
-  wish: "meet.invite.wish",
   about: "meet.invite.about",
-  own: "meet.invite.own",
 };
 
 export function Foot({ view, meeting, live, field }: Part & { live: Live | null; field: RefObject<HTMLInputElement> }) {
