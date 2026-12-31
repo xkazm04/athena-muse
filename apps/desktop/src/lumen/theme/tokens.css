@@ -46,7 +46,6 @@
   --lm-chip-h: 30px;
   --lm-field-h: 52px;
   --lm-bubble-w: 360px;
-  --lm-sheet-w: 540px;
   --lm-column: minmax(360px, 36%);
 
   /* motion: one ease for what settles, one spring for what lands */

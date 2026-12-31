@@ -137,7 +137,10 @@ The sheet holds the item it shows; what is typed and each decision under way liv
 shell's own are in `describe.tsx`): `fields` in the reader's words, and `shown`, the args those fields carry
 whole; every other arg stands in the folded exact details. A new action with no describer says so on the
 sheet, and `gates/cards.test.ts` fails.
-Its warm dark (`--lm-sig-*`) is the same in every palette.
+It fills the page above the dock in the page's own light (ADR 0218): her line with everything that waits as beads, a
+project's together, what is asked above it and the person's stroke below. `items.tsx` has the items and decides them,
+`signing.tsx` what an item is made of, `Sheet.tsx` where it stands. The dock's card keeps its warm dark (`--lm-sig-*`);
+on the sheet those names have the theme's colours, so what a card draws itself needs no colours of its own.
 
 ## Keys
 

@@ -128,6 +128,8 @@ export interface SignItem {
 /** One item on the sheet, whether a card or a track's. */
 export interface SheetItem {
   id: string;
+  /** What kind of thing is signed (`Card.action`); absent for what a track holds. */
+  act?: string;
   /** The project it belongs to; absent: what a track holds, shown wherever the person is. */
   space?: string;
   title: string;

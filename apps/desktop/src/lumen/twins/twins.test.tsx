@@ -406,7 +406,7 @@ describe("its voice, a new mission, a mission and a draft", () => {
     expect(within(panel("The message it answers")).getByText("What would I get out of it?")).toBeTruthy();
     await act(async () => void fireEvent.click(within(d).getByRole("button", { name: "Mark it as yours to send" })));
     const sheet = screen.getByRole("dialog", { name: "Review and sign" });
-    expect(within(sheet).getByRole("list", { name: "What was checked" }).textContent).toContain("Signing sends nothing");
+    expect(within(sheet).getByText(/^Signing sends nothing/).closest("[data-warn]")).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: "Copy" })).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: "Hold: I send it myself" })).toBeTruthy();
   });

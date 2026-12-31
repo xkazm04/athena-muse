@@ -3,9 +3,8 @@
  * (warm dark, gold #e8c07a, turquoise #7fd3c0, headings in Instrument Serif). Values from the prototype's
  * lumen.css :root and looks.css. A palette changes colour and type, never layout or behaviour.
  *
- * This is the only Lumen sheet that names a colour. The trusted frame (--lm-sig-*) is set once, outside
- * every palette, so the signature sheet looks the same in all three; in Pearl only the dock's card for it
- * turns light. */
+ * This is the only Lumen sheet that names a colour. The dock's card for the trusted frame (--lm-sig-*) is set
+ * once, outside every palette, and turns light in Pearl; the signature sheet itself wears the palette (ADR 0218). */
 
 [data-lumen] {
   color-scheme: dark;
@@ -99,20 +98,12 @@
   --lm-sig-ink2: #c9bfae;
   --lm-sig-ink3: #a59c8c;
   --lm-sig-ink4: #8d8576;
-  --lm-sig-badge: #d9c49c;
   --lm-sig-gold: #f3dfb8;
   --lm-sig-gold-hot: #fff3dc;
   --lm-sig-gold-ink: #1a1408;
   --lm-sig-wash: rgba(255, 236, 200, 0.07);
   --lm-sig-hover: rgba(255, 255, 255, 0.06);
-  --lm-sig-field: rgba(0, 0, 0, 0.25);
   --lm-sig-good: #5ef0a8;
-  --lm-sig-good-wash: rgba(94, 240, 168, 0.07);
-  --lm-sig-good-line: rgba(94, 240, 168, 0.2);
-  --lm-sig-warn: #ffc857;
-  --lm-sig-warn-wash: rgba(255, 200, 87, 0.08);
-  --lm-sig-bad: #ff8a96;
-  --lm-sig-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 240, 210, 0.07);
 
   /* the setup (setup/setup.css): its blueprint, the question panel, and the looks' ornaments */
   --lm-su-sky: radial-gradient(120% 90% at 70% 40%, rgba(14, 30, 62, 0.9), rgba(4, 9, 20, 0.96));

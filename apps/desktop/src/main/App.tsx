@@ -10,6 +10,7 @@ import { closeAsleep } from "../lumen/meeting/kept";
 import { useKeptLocale, useKeptLook } from "../lumen/service/boot";
 import { useFirstPicture } from "../lumen/service/first";
 import { Waking } from "../lumen/service/Waking";
+import { Tryout } from "../lumen/shell/Tryout";
 import { isLumenRoute, LumenShell, placeOf } from "../lumen/shell/LumenShell";
 import type { StageKey } from "../lumen/shell/types";
 import { takeFrame } from "../lumen/shell/window";
@@ -85,6 +86,7 @@ export function App() {
   return (
     <>
       {up ? <Shell /> : null}
+      {up ? <Tryout /> : null}
       <Waking gone={up && (!coming || shown.current) && (!meets || drawn)} failed={boot.phase === "down" ? boot : null} onRetry={() => void retryService().then(wake, wake)} />
     </>
   );

@@ -11,7 +11,7 @@ import { runs } from "../locale/en.runs";
 import { codes } from "../locale/en.codes";
 import { setLocale } from "../locale/t";
 import { registerRuns } from "../runs/register";
-import { cardItem } from "../shell/Sheet";
+import { cardItem } from "../shell/items";
 import { resetShell } from "../shell/state";
 import { hold } from "../../testing/hands";
 import { tidy } from "../../testing/tidy";

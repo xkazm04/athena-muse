@@ -1,0 +1,54 @@
+/* Tabs over the window that put two versions of a page side by side (Tryout.tsx); only where the app is developed. */
+
+/* the names of the colours, and no box */
+[data-lumen].lm-tries {
+  display: contents;
+}
+
+[data-lumen] .lm-try {
+  position: fixed;
+  inset-block-start: 12px;
+  inset-inline-start: 50%;
+  z-index: var(--lm-z-win);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px dashed var(--lm-mt-you);
+  border-radius: 999px;
+  background: var(--lm-mt-bg);
+  font: 450 var(--lm-fs-ui) / 1.2 var(--lm-sans);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-try:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .lm-try > span {
+  padding-inline: 12px 8px;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-try button {
+  padding: 7px 14px;
+  transition: background-color 0.15s;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-try button:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-try button[aria-selected="true"] {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-try button {
+    transition: none;
+  }
+}

@@ -629,7 +629,7 @@ class Walk:
         self.rec["develop"]["signed"] = (
             answer.json().get("path") if answer.status < 400 else f"refused {answer.status}"
         )
-        self.pg.wait_for_selector(".lm-sheet .lm-receipt", timeout=20000)
+        self.pg.wait_for_selector(".lm-sheet .lm-sg-end[data-over]", timeout=20000)
         self.rec["signatures"]["held"] += 1
         self.settle(1200)
         self.check("developed")

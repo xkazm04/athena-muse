@@ -264,7 +264,8 @@ export function Bubble({ slotted = false }: { slotted?: boolean }) {
   }, [layered, sheetOpen, speaking]);
 
   // At rest in the dock its whole line reads there, so hovering or focusing it no longer opens it.
-  const isFolded = folded && !speaking;
+  // While something is read and signed her words stay there too, so they never stand over it.
+  const isFolded = sheetOpen || (folded && !speaking);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -274,7 +275,6 @@ export function Bubble({ slotted = false }: { slotted?: boolean }) {
       const f = frame.getBoundingClientRect();
       const bar = frame.querySelector("[data-lm-bar]")?.getBoundingClientRect();
       const ask = frame.querySelector("[data-lm-ask]")?.getBoundingClientRect();
-      const sheet = sheetOpen ? frame.querySelector("[data-lm-sheet]")?.getBoundingClientRect() : undefined;
       const rtl = dirOf(getLocale()) === "rtl";
       // She stands in the corner: her words come from her, and at rest they stand on her line.
       const corner = frame.querySelector(".lm-hc__her")?.getBoundingClientRect();
@@ -296,8 +296,7 @@ export function Bubble({ slotted = false }: { slotted?: boolean }) {
       // the dock's height rarely holds a whole number of lines: the last one shown is never cut through
       fitWholeLines(el.querySelector<HTMLElement>(".lm-line"));
       const w = el.offsetWidth;
-      let end = f.width - 20;
-      if (sheet) end = rtl ? end : Math.max(20 + w, Math.min(end, sheet.left - f.left - 12));
+      const end = f.width - 20;
       const p = placeBubble(
         { w: f.width },
         { w, h: el.offsetHeight },

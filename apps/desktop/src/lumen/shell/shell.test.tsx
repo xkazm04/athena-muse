@@ -178,7 +178,10 @@ describe("Lumen in the booted app", () => {
     expect(within(sheet).queryByText("Elsewhere")).toBeNull();
     const checks = within(sheet).getByRole("list", { name: "What was checked" });
     expect(checks.textContent).toContain("Athena stopped and asked");
-    expect(checks.textContent).toContain("Simulated");
+    // what the person must know stands open above, not among what was in order
+    expect(checks.textContent).not.toContain("Simulated");
+    expect(within(sheet).getByText(/^Simulated: her words/)).toBeTruthy();
+    expect(sheet.querySelector(".lm-sg-kicker")!.textContent).toContain("Music");
     expect((within(sheet).getByRole("textbox", { name: "Message text" }) as HTMLTextAreaElement).value).toBe("Thanks, the mix is on its way.");
     expect(api.decide).not.toHaveBeenCalled();
 
@@ -211,7 +214,7 @@ describe("Lumen in the booted app", () => {
     });
     const why = await within(sheet).findByRole("alert");
     expect(why.textContent).toContain("not committed");
-    expect(why.closest(".lm-sb")).toBeNull();
+    expect(why.closest(".lm-sg-hers")).toBeNull();
     expect(within(sheet).getByRole("button", { name: "Hold to send" })).toBeTruthy();
   });
 
@@ -256,7 +259,7 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use", { waiting: [commitment] });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
     const sheet = screen.getByRole("dialog", { name: "Review and sign" });
-    const meta = sheet.querySelector<HTMLElement>(".lm-meta")!;
+    const meta = sheet.querySelector<HTMLElement>(".lm-sg-facts")!;
     // no JSON of the body anywhere, and the body as its own fields
     expect(meta.textContent).not.toContain('{"');
     const inner = meta.querySelector<HTMLElement>(".lm-meta--in")!;
@@ -284,7 +287,7 @@ describe("Lumen in the booted app", () => {
   const onSheet = async (c: Card, spaces: SpaceSummary[] = [A, B]) => {
     await open("#p/spc_a/use", { waiting: [c], spaces });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
-    return screen.getByRole("dialog", { name: "Review and sign" }).querySelector<HTMLElement>(".lm-meta")!;
+    return screen.getByRole("dialog", { name: "Review and sign" }).querySelector<HTMLElement>(".lm-sg-facts")!;
   };
   const request = (over: Record<string, unknown> = {}) =>
     card({
@@ -305,8 +308,8 @@ describe("Lumen in the booted app", () => {
 
   it("shows a record card as what it changes, in words: what it was and what is proposed", async () => {
     const meta = await onSheet(request());
-    expect(rows(meta).map((r) => r[0])).toEqual(["Project", "Kind", "Due"]);
-    const due = rows(meta)[2]![1]!;
+    expect(rows(meta).map((r) => r[0])).toEqual(["Kind", "Due"]);
+    const due = rows(meta)[1]![1]!;
     expect(due).toContain("When the card was made");
     expect(due).toContain("Dec 22");
     expect(due).toContain("Proposed");
@@ -316,15 +319,15 @@ describe("Lumen in the booted app", () => {
 
   it("says a record changed after its card was made, with what it is now", async () => {
     const meta = await onSheet(request({ named: { due: "2026-12-30" }, moved: true }));
-    expect(rows(meta)[2]![1]).toContain("Now");
-    expect(rows(meta)[2]![1]).toContain("Dec 30");
+    expect(rows(meta)[1]![1]).toContain("Now");
+    expect(rows(meta)[1]![1]).toContain("Dec 30");
     expect(meta.textContent).not.toContain("moved");
-    expect(screen.getByRole("list", { name: "What was checked" }).textContent).toContain("changed after this card was made");
+    expect(screen.getByRole("dialog", { name: "Review and sign" }).querySelector("[data-warn]")!.textContent).toContain("changed after this card was made");
   });
 
   it("shows a new record's card, or one filed before, as its fields in words", async () => {
     const meta = await onSheet(request({ named: { asked_by: null, status: null }, kept: false }));
-    expect(rows(meta).slice(2)).toEqual([
+    expect(rows(meta).slice(1)).toEqual([
       ["Asked by", "Mara"],
       ["Status", "open"],
     ]);
@@ -332,16 +335,16 @@ describe("Lumen in the booted app", () => {
 
   it("shows a proposed brief beside the brief there is now", async () => {
     const meta = await onSheet(card({ action: "propose_brief", label: "Change the brief", args: { brief: "Two tracks a week", was: "A track a week" } }));
-    expect(rows(meta).slice(1)).toEqual([
+    expect(rows(meta)).toEqual([
       ["Brief now", "A channel that releases a track a week"],
       ["Proposed brief", "Two tracks a week"],
     ]);
-    expect(screen.getByRole("list", { name: "What was checked" }).textContent).toContain("changed after this card was made");
+    expect(screen.getByRole("dialog", { name: "Review and sign" }).querySelector("[data-warn]")!.textContent).toContain("changed after this card was made");
   });
 
   it("lists none of a card's own bookkeeping as a field", async () => {
     const meta = await onSheet(card({ action: "card_status", label: "Run the tool", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z" }, pending: { key: "k" }, resend: true, idempotency_key: "k", turn_id: "turn_1", replaces: "mem_1", replaces_sha: "ab" } }));
-    expect(rows(meta).map((r) => r[0])).toEqual(["Project", "Action", "tool"]);
+    expect(rows(meta).map((r) => r[0])).toEqual(["Action", "tool"]);
   });
 
   const holdDown = async (name: string) => {
@@ -356,7 +359,7 @@ describe("Lumen in the booted app", () => {
     const note = screen.getByRole("note");
     expect(note.textContent).toContain("may already have happened");
     expect(note.textContent).toContain("Dec 21");
-    expect(note.closest(".lm-sb")).toBeNull();
+    expect(note.closest(".lm-sg-hers")).toBeNull();
     expect(screen.getByRole("button", { name: "Hold to try a second time" })).toBeTruthy();
   });
 
@@ -405,9 +408,9 @@ describe("Lumen in the booted app", () => {
     ] as never);
     await onSheet(card({ action: "app_act", label: "Post it", args: { app_id: "app_1", tool: "post", arguments: {}, peer_id: "peer_1" } }));
     const sheet = screen.getByRole("dialog", { name: "Review and sign" });
-    await waitFor(() => expect(sheet.querySelector(".lm-note")!.textContent).toContain("Office PC"));
-    expect(sheet.querySelector(".lm-note")!.textContent).not.toContain("this computer");
-    expect(sheet.querySelector(".lm-meta")!.textContent).not.toContain("peer_1");
+    await waitFor(() => expect(sheet.querySelector(".lm-sg-note")!.textContent).toContain("Office PC"));
+    expect(sheet.querySelector(".lm-sg-note")!.textContent).not.toContain("this computer");
+    expect(sheet.querySelector(".lm-sg-facts")!.textContent).not.toContain("peer_1");
   });
 
   it("streams a question's reply into the floating bubble, with the project's id, and refuses another turn's words", async () => {

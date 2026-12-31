@@ -93,7 +93,7 @@ describe("the card you are reading stays", () => {
     await openSheetByDock();
     await file([card("c2"), card("c1")]);
     expect(text().value).toBe("Draft of c1");
-    expect(within(sheet()).getByRole("tab", { name: "Reply c2" })).toBeTruthy();
+    expect(within(sheet()).getByRole("button", { name: "Reply c2" })).toBeTruthy();
   });
 
   it("says in its place that the card was decided elsewhere, before moving on", async () => {
@@ -103,7 +103,7 @@ describe("the card you are reading stays", () => {
     expect(sheet().textContent).toContain("This was decided elsewhere");
     expect(text().value).toBe("Draft of c1");
     expect(within(sheet()).queryByRole("button", { name: /Hold/ })).toBeNull();
-    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Next card" })));
+    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Next one" })));
     expect(text().value).toBe("Draft of c2");
   });
 
@@ -113,16 +113,16 @@ describe("the card you are reading stays", () => {
     await type("My own words");
     expect(sheet().textContent).toContain("You changed this text");
     await file([card("c2"), card("c1")]);
-    await act(async () => void fireEvent.click(within(sheet()).getByRole("tab", { name: "Reply c2" })));
+    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Reply c2" })));
     expect(text().value).toBe("Draft of c2");
     expect(sheet().textContent).not.toContain("You changed this text");
-    await act(async () => void fireEvent.click(within(sheet()).getByRole("tab", { name: "Reply c1" })));
+    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Reply c1" })));
     expect(text().value).toBe("My own words");
     await closeByButton();
     await go("#p/spc_b/use");
     await go("#p/spc_a/use");
     await openSheetByDock();
-    await act(async () => void fireEvent.click(within(sheet()).queryByRole("tab", { name: "Reply c1" }) ?? sheet()));
+    await act(async () => void fireEvent.click(within(sheet()).queryByRole("button", { name: "Reply c1" }) ?? sheet()));
     expect(text().value).toBe("My own words");
     await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Put the original back" })));
     expect(text().value).toBe("Draft of c1");
@@ -160,7 +160,7 @@ describe("the card you are reading stays", () => {
     const second = deferred<Card>();
     vi.mocked(api.decide).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     await hold();
-    await act(async () => void fireEvent.click(within(sheet()).getByRole("tab", { name: "Reply c2" })));
+    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Reply c2" })));
     await hold();
     await slow();
     await closeByButton();
@@ -177,9 +177,9 @@ describe("the card you are reading stays", () => {
 /** The fields of the card on the sheet, by label. */
 const facts = () =>
   Object.fromEntries(
-    [...sheet().querySelector(".lm-sb > .lm-meta")!.querySelectorAll(":scope > div")].map((d) => [d.querySelector("dt")!.textContent!.replace(/[\u2066-\u2069]/g, ""), d.querySelector("dd")!.textContent!]),
+    [...sheet().querySelector(".lm-sg-in > .lm-sg-facts")!.querySelectorAll(":scope > div")].map((d) => [d.querySelector("dt")!.textContent!.replace(/[\u2066-\u2069]/g, ""), d.querySelector("dd")!.textContent!]),
   );
-const exact = () => sheet().querySelector<HTMLDetailsElement>("details.lm-exact")!;
+const exact = () => within(sheet()).getByText(/^(Exact details|Details)$/).closest("details")!;
 const bare = (s: string | null | undefined) => (s ?? "").replace(/[\u2066-\u2069]/g, "");
 
 const filedAs = (action: Card["action"], args: Record<string, unknown>, over: Partial<Card> = {}) => card("c9", { action, args, label: "Do it", ...over });
@@ -225,7 +225,7 @@ describe("read what you sign", () => {
 
   it("says an agent's limits, and copes when the card does not carry the newer ones", async () => {
     await show(filedAs("agent_grant", { lease_id: "lse_1", tools: ["a__post"], max_calls: 3 }));
-    expect(Object.keys(facts())).toEqual(["Project", "Tools", "Calls without asking"]);
+    expect(Object.keys(facts())).toEqual(["Tools", "Calls without asking"]);
     cleanup();
     resetShell();
     await show(filedAs("agent_grant", { lease_id: "lse_1", tools: ["a__post"], max_calls: 3, label: "Builder", minutes: 30, file_bytes: 2048 }));
@@ -271,24 +271,55 @@ describe("read what you sign", () => {
     expect(sheet().textContent).toContain("new");
   });
 
-  it("past four cards, says which one of how many, steps through them and lists them by project", async () => {
-    const cards = ["c1", "c2", "c3", "c4", "c5"].map((id) => card(id, id > "c3" ? { space_id: "spc_b" } : {}));
+  it("has every card on the line, each project's together, and steps from one to the next", async () => {
+    const cards = ["c1", "c2", "c3", "c4", "c5"].map((id) => card(id, id === "c2" || id === "c5" ? { space_id: "spc_b" } : {}));
     await open(cards, "#home");
     await openSheetByDock();
-    expect(within(sheet()).queryByRole("tablist")).toBeNull();
-    expect(bare(sheet().textContent)).toContain("1 of 5");
-    const previous = within(sheet()).getByRole<HTMLButtonElement>("button", { name: "Previous card" });
-    expect(previous.disabled).toBe(true);
+    const names = (project: string) =>
+      within(within(sheet()).getByRole("group", { name: project }))
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label"));
+    expect(names("Music")).toEqual(["Reply c1", "Reply c3", "Reply c4"]);
+    expect(names("Shop")).toEqual(["Reply c2", "Reply c5"]);
+    expect(within(sheet()).getByRole<HTMLButtonElement>("button", { name: "Previous card" }).disabled).toBe(true);
     await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Next card" })));
-    expect(text().value).toBe("Draft of c2");
-    expect(bare(sheet().textContent)).toContain("2 of 5");
-    const all = within(sheet()).getByRole("button", { name: "All waiting" });
-    expect(within(sheet()).queryByRole("group", { name: "Shop" })).toBeNull();
-    await act(async () => void fireEvent.click(all));
-    expect(within(sheet()).getByRole("group", { name: "Music" })).toBeTruthy();
-    await act(async () => void fireEvent.click(within(within(sheet()).getByRole("group", { name: "Shop" })).getByRole("button", { name: "Reply c5" })));
+    expect(text().value).toBe("Draft of c3");
+    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Reply c5" })));
     expect(text().value).toBe("Draft of c5");
-    expect(within(sheet()).queryByRole("group", { name: "Shop" })).toBeNull();
+    expect(within(sheet()).getByRole<HTMLButtonElement>("button", { name: "Next card" }).disabled).toBe(true);
+    expect(within(sheet()).getByRole("button", { name: "Reply c5" }).getAttribute("aria-current")).toBe("true");
+  });
+
+  it("counts them once they are too many to stand on the line", async () => {
+    await open(Array.from({ length: 25 }, (_, i) => card(`c${i + 1}`)), "#home");
+    await openSheetByDock();
+    expect(within(sheet()).queryByRole("group", { name: "Music" })).toBeNull();
+    expect(bare(sheet().textContent)).toContain("1 of 25");
+  });
+
+  it("says before anything else what the person must know, and folds what was in order", async () => {
+    await show(filedAs("card_status", { something: "new" }));
+    const warned = within(sheet()).getByText(/has no plain words for this kind of action/);
+    expect(warned.compareDocumentPosition(sheet().querySelector(".lm-sg-facts")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(sheet()).getByText("3 things checked").closest("details")!.open).toBe(false);
+  });
+
+  it("says what came of a signature in the sheet, and goes on to the next", async () => {
+    vi.mocked(api.decide).mockResolvedValue({ ...card("c1"), state: "approved", outcome: "Sent." });
+    await open([card("c1"), card("c2")]);
+    await openSheetByDock();
+    await type("Mine");
+    await hold();
+    expect(api.decide).toHaveBeenCalledWith("c1", "approve", { text: "Mine" });
+    expect(within(sheet()).getByRole("status").textContent).toContain("Sent.");
+    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Next one" })));
+    expect(text().value).toBe("Draft of c2");
+    // the last one: nothing to go on to
+    vi.mocked(api.decide).mockResolvedValue({ ...card("c2"), state: "approved", outcome: "Sent." });
+    waiting = [];
+    await hold();
+    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Done" })));
+    expect(useSheet.getState().open).toBe(false);
   });
 
   it("offers no hold on a merge built on one that waits too, and leads to that one", async () => {

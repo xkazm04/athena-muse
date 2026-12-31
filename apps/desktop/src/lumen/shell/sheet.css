@@ -1,190 +1,534 @@
-/* The trusted frame: the signature sheet over the dock's end. Its warm dark (--lm-sig-*) is set once
- * outside every palette, so it looks the same in Lumen, Pearl and Dune: what asks for a signature always
- * looks like this. Logical properties only (ADR 0087). */
+/* The trusted frame (ADR 0218), on the line, in the page's own light: what is hers is cool, and what the person does,
+ * signing, is the one warm thing on it. The parts a card draws itself (Signed, offers, a look) read the names of the
+ * trusted frame's colours (--lm-sig-*), so those names are given the theme's colours here. Logical properties only (ADR 0087). */
 
 [data-lumen] .lm-sheet {
+  --sg-hers: var(--lm-mt-cool);
+  --sg-hair: color-mix(in srgb, var(--sg-hers) 17%, transparent);
+  --sg-card: linear-gradient(var(--lm-mt-glass), color-mix(in srgb, var(--lm-mt-glass) 55%, transparent)), color-mix(in srgb, var(--lm-mt-bg) 46%, transparent);
+  --sg-solid: linear-gradient(var(--lm-mt-glass), color-mix(in srgb, var(--lm-mt-glass) 60%, transparent)), var(--lm-mt-bg);
+  --lm-fs-sg-title: clamp(calc(var(--fs-xl) + 1px), calc(3.3vh + var(--fs-grow)), calc(var(--fs-2xl) + 2px));
+  --lm-fs-sg-lead: calc(var(--fs-lg) + var(--fs-grow));
+  --lm-fs-sg-text: calc(var(--fs-md) + 1px);
+
+  /* the small sizes of the parts a card draws itself, one step up */
+  --lm-fs-label: calc(var(--fs-md) - 1px);
+  --lm-fs-meta: calc(var(--fs-md) - 1px);
+  --lm-fs-ui: var(--fs-md);
+  --lm-fs-body: var(--lm-fs-sg-text);
+
+  --lm-sig-line: var(--sg-hair);
+  --lm-sig-line2: var(--lm-mt-edge);
+  --lm-sig-line3: color-mix(in srgb, var(--lm-mt-you) 60%, transparent);
+  --lm-sig-ink: var(--lm-mt-ink);
+  --lm-sig-ink-strong: var(--lm-mt-ink);
+  --lm-sig-ink2: var(--lm-mt-dim);
+  --lm-sig-ink3: var(--lm-mt-dim);
+  --lm-sig-ink4: var(--lm-mt-dim);
+  --lm-sig-gold: var(--lm-mt-you);
+  --lm-sig-gold-ink: var(--lm-mt-on-you);
+  --lm-sig-wash: var(--lm-mt-glass);
+  --lm-sig-hover: var(--lm-mt-glass2);
+
   position: absolute;
-  inset-inline-end: var(--lm-gutter);
-  inset-block-end: calc(var(--lm-dock) - 8px);
   z-index: var(--lm-z-sheet);
-  display: flex;
-  flex-direction: column;
-  inline-size: min(var(--lm-sheet-w), calc(100% - 2 * var(--lm-gutter)));
-  max-block-size: calc(100% - var(--lm-dock) - var(--lm-bar) - 10px);
-  overflow: hidden;
-  border-radius: 22px;
-  background: var(--lm-sig-bg);
-  border: 1px solid var(--lm-sig-line2);
-  box-shadow: var(--lm-sig-shadow);
-  color: var(--lm-sig-ink);
-  color-scheme: dark;
-  transform-origin: 90% 100%;
-  animation: lm-sheet-in 0.45s var(--lm-ease);
+  outline: none;
+  font-size: var(--lm-fs-sg-text);
+  line-height: 1.5;
+  color: var(--lm-mt-ink);
 }
 
-[data-lumen] .lm-sheet:dir(rtl) {
-  transform-origin: 10% 100%;
+/* on a project's own stages what is hers has the project's colour, as everything there */
+[data-lumen][data-tint] .lm-sheet {
+  --sg-hers: var(--lm-a1);
 }
 
-@keyframes lm-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.97);
-  }
+[data-lumen] .lm-sheet :is(h2, h3, h4, p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: inherit;
+  letter-spacing: normal;
 }
 
 [data-lumen] .lm-sheet :focus-visible {
-  outline-color: var(--lm-sig-gold);
+  outline-color: var(--lm-mt-you);
 }
 
-[data-lumen] .lm-sh {
-  display: flex;
-  flex: none;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 16px 20px;
-  border-block-end: 1px solid var(--lm-sig-line);
-}
+/* ---------- what is read ---------- */
 
-[data-lumen] .lm-sh__t {
-  flex: 1;
-  min-inline-size: 0;
-  font-weight: 500;
-  font-size: var(--lm-fs-lead);
-  overflow-wrap: anywhere;
-}
-
-[data-lumen] .lm-badge {
-  flex: none;
-  padding: 5px 7px;
-  border-radius: 6px;
-  border: 1px solid var(--lm-sig-line2);
-  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--lm-sig-badge);
-}
-
-[data-lumen] .lm-sheet .lm-x {
-  inline-size: 30px;
-  block-size: 30px;
-  border-radius: 9px;
-  color: var(--lm-sig-ink3);
-}
-
-[data-lumen] .lm-sheet .lm-x:hover {
-  background: var(--lm-sig-hover);
-  color: var(--lm-sig-ink-strong);
-}
-
-[data-lumen] .lm-sb {
+[data-lumen] .lm-sg-mark {
   display: grid;
-  /* one card with a long name does not widen the sheet */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  min-block-size: 0;
-  overflow: auto;
-  padding: 16px 20px;
-}
-
-[data-lumen] .lm-sheet__tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-[data-lumen] .lm-sheet__tabs button {
-  max-inline-size: 100%;
-  padding: 5px 10px;
-  overflow: hidden;
-  border-radius: 999px;
-  border: 1px solid var(--lm-sig-line2);
-  font-size: var(--lm-fs-label);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--lm-sig-ink3);
-}
-
-[data-lumen] .lm-sheet__tabs button[aria-selected="true"] {
-  border-color: var(--lm-sig-line3);
-  background: var(--lm-sig-wash);
-  color: var(--lm-sig-ink-strong);
-}
-
-/* Past four cards: which one, the ones beside it, and the list, above the card that scrolls. */
-[data-lumen] .lm-sheet__places {
-  display: flex;
   flex: none;
-  flex-wrap: wrap;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border: 1px solid var(--sg-hair);
+  border-radius: 11px;
+  color: var(--sg-hers);
+}
+
+[data-lumen] .lm-sg-mark svg {
+  inline-size: 19px;
+  block-size: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-sheet .lm-sg-kicker {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 20px;
-  border-block-end: 1px solid var(--lm-sig-line);
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-sig-ink2);
+  gap: 12px;
+  margin-block-end: 14px;
+  color: var(--sg-hers);
 }
 
-[data-lumen] .lm-sheet__places .lm-decline {
-  block-size: 30px;
-  padding-inline: 10px;
-  border-radius: 9px;
+[data-lumen] .lm-sg-kicker > span + span + span {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--lm-mt-faint);
+  color: var(--lm-mt-dim);
 }
 
-[data-lumen] .lm-sheet__places .lm-decline:disabled {
-  opacity: 0.5;
-}
-
-[data-lumen] .lm-sheet__places .lm-sheet__all {
-  margin-inline-start: auto;
-}
-
-[data-lumen] .lm-sheet__list {
-  display: grid;
-  flex-basis: 100%;
-  gap: 10px;
-  max-block-size: 180px;
-  overflow: auto;
-}
-
-[data-lumen] .lm-sheet__list > div {
-  display: grid;
-  gap: 2px;
-}
-
-[data-lumen] .lm-sheet__list button {
-  padding: 4px 8px;
-  border-radius: 8px;
-  text-align: start;
+[data-lumen] .lm-sheet .lm-sg-title {
+  font-weight: 500;
+  font-size: var(--lm-fs-sg-title);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
   overflow-wrap: anywhere;
-  color: var(--lm-sig-ink);
+  text-wrap: balance;
 }
 
-[data-lumen] .lm-sheet__list button:hover,
-[data-lumen] .lm-sheet__list button[aria-current] {
-  background: var(--lm-sig-wash);
-}
-
-[data-lumen] .lm-sheet__does {
-  margin: 0;
-  font-size: var(--lm-fs-body);
+[data-lumen] .lm-sheet .lm-sg-does {
+  margin-block-start: 10px;
+  max-inline-size: 62ch;
+  font-size: var(--lm-fs-sg-lead);
   line-height: 1.45;
-  color: var(--lm-sig-ink2);
+  color: var(--lm-mt-dim);
 }
 
-/* Ids and anything with no words of its own: folded, and open to anyone. */
-[data-lumen] .lm-exact {
-  font-size: var(--lm-fs-meta);
+[data-lumen] .lm-sg-facts {
+  overflow: hidden;
+  border: 1px solid var(--sg-hair);
+  border-radius: 18px;
+  background: var(--sg-card);
+}
+
+[data-lumen] .lm-sg-facts > div {
+  display: grid;
+  grid-template-columns: minmax(104px, 24%) minmax(0, 1fr);
+  gap: 4px 20px;
+  padding: 12px 20px;
+}
+
+[data-lumen] .lm-sg-facts > div + div {
+  border-block-start: 1px solid var(--sg-hair);
+}
+
+[data-lumen] .lm-sg-facts dt {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sg-facts dd {
   overflow-wrap: anywhere;
-  color: var(--lm-sig-ink3);
+  white-space: pre-line;
 }
 
-[data-lumen] .lm-exact summary {
+[data-lumen] .lm-sg-words textarea {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 150px;
+  max-block-size: 46vh;
+  padding: 18px 20px;
+  field-sizing: content;
+  resize: vertical;
+  border: 1px solid var(--sg-hair);
+  border-radius: 18px;
+  background: var(--sg-card);
+  font: 400 var(--lm-fs-sg-lead) / 1.55 var(--lm-sans);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-sg-words textarea:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--lm-mt-you) 60%, transparent);
+}
+
+[data-lumen] .lm-sheet .lm-sg-words > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-block-start: 10px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sg-link {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sg-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+[data-lumen] .lm-sg-checks {
+  display: grid;
+  gap: 10px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sg-checks p[data-warn] {
+  padding: 12px 20px;
+  border-inline-start: 3px solid var(--lm-mt-you);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lm-mt-you) 9%, transparent);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-sg-checks summary {
+  inline-size: fit-content;
   cursor: pointer;
 }
 
-[data-lumen] .lm-exact > .lm-meta {
-  margin-block-start: 8px;
+[data-lumen] .lm-sg-checks summary:hover {
+  color: var(--lm-mt-ink);
 }
+
+[data-lumen] .lm-sg-checks details > :not(summary) {
+  margin-block-start: 10px;
+}
+
+[data-lumen] .lm-sg-checks li {
+  padding-block: 4px;
+  padding-inline-start: 18px;
+}
+
+[data-lumen] .lm-sheet .lm-sg-trouble {
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lm-mt-bad) 12%, transparent);
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-sheet .lm-sg-none {
+  padding: 40px 24px;
+  font-size: var(--lm-fs-sg-lead);
+  text-align: center;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sg-shut {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 14px;
+  z-index: var(--lm-z-in);
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sg-shut:hover {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-sg-shut svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* yes, no, or what came of it */
+[data-lumen] .lm-sg-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+[data-lumen] .lm-sg-end > p {
+  flex: 1;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sg-end[data-over="signed"] > p {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-sg-quiet, .lm-sg-go) {
+  flex: none;
+  min-block-size: 52px;
+  padding-inline: 22px;
+  border: 1px solid var(--lm-mt-edge);
+  border-radius: 16px;
+  font-size: var(--lm-fs-sg-text);
+}
+
+[data-lumen] .lm-sg-quiet {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sg-quiet:hover:not(:disabled) {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-sg-go {
+  border-color: color-mix(in srgb, var(--lm-mt-you) 60%, transparent);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sheet .lm-hold {
+  block-size: 52px;
+  padding-inline: 30px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--lm-mt-you) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lm-mt-you) 62%, transparent);
+  font-weight: 550;
+  font-size: var(--lm-fs-sg-lead);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sheet .lm-hold:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--lm-mt-you) 26%, transparent);
+}
+
+/* the fill comes under the letters, which turn to its ink where it has reached them */
+[data-lumen] .lm-sheet .lm-hold::before {
+  background: var(--lm-mt-you);
+  opacity: 1;
+}
+
+[data-lumen] .lm-sheet .lm-hold > span {
+  background: linear-gradient(90deg, var(--lm-mt-on-you) calc(var(--lm-p, 0) * 130% - 15%), var(--lm-mt-you) 0);
+  background-clip: text;
+  color: transparent;
+}
+
+[data-lumen] .lm-sheet .lm-hold:dir(rtl) > span {
+  background-image: linear-gradient(270deg, var(--lm-mt-on-you) calc(var(--lm-p, 0) * 130% - 15%), var(--lm-mt-you) 0);
+}
+
+[data-lumen] .lm-sheet .lm-hold[data-held] {
+  background: var(--lm-mt-you);
+}
+
+/* ---------- on the line: hers above it, the person's name-stroke below ---------- */
+
+[data-lumen] .lm-sheet {
+  inset-inline: 0;
+  inset-block: var(--lm-bar) calc(var(--lm-dock) - 18px);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  background: color-mix(in srgb, var(--lm-mt-bg) 90%, transparent);
+  backdrop-filter: blur(18px);
+  animation: lm-sg-dim 0.35s var(--lm-ease) both;
+}
+
+[data-lumen] .lm-sg-hers {
+  display: grid;
+  min-block-size: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+}
+
+[data-lumen] .lm-sg-in {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 20px;
+  align-content: start;
+  inline-size: min(820px, 100% - 2 * var(--lm-gutter));
+  margin: auto;
+  padding-block: 28px 32px;
+  animation: lm-sg-rise 0.45s var(--lm-ease) both;
+}
+
+/* words and what is said about them side by side */
+[data-lumen] .lm-sg-in[data-words] {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+  column-gap: 28px;
+  inline-size: min(1160px, 100% - 2 * var(--lm-gutter));
+}
+
+[data-lumen] .lm-sg-in[data-words] > header {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-sg-in[data-words] > .lm-sg-words {
+  grid-row: 2 / span 8;
+}
+
+[data-lumen] .lm-sg-string {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  block-size: 40px;
+}
+
+[data-lumen] .lm-sg-string::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: 1.5px;
+  translate: 0 -50%;
+  background: linear-gradient(90deg, transparent, var(--sg-hers) 14% 86%, transparent);
+  opacity: 0.75;
+}
+
+[data-lumen] .lm-sg-string > * {
+  position: relative;
+}
+
+[data-lumen] .lm-sg-at {
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-sg-string > [role="group"] {
+  display: flex;
+}
+
+/* another project's begin after a stretch of bare line */
+[data-lumen] .lm-sg-string > [role="group"] + [role="group"] {
+  margin-inline-start: 18px;
+}
+
+[data-lumen] .lm-sg-string button {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 40px;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-sg-string button:disabled {
+  opacity: 0;
+}
+
+[data-lumen] .lm-sg-string b {
+  inline-size: 11px;
+  block-size: 11px;
+  border: 1.5px solid var(--sg-hers);
+  border-radius: 50%;
+  background: var(--lm-mt-bg);
+  transition: scale 0.2s var(--lm-ease);
+}
+
+[data-lumen] .lm-sg-string button:hover b {
+  scale: 1.35;
+}
+
+[data-lumen] .lm-sg-string [data-done] b {
+  background: var(--sg-hers);
+}
+
+[data-lumen] .lm-sg-string [aria-current] b {
+  scale: 1.5;
+  border-color: var(--lm-mt-you);
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sg-string i {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  background: var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-sg-string i::after {
+  content: "";
+  display: block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin: 8.5px;
+  border-block-start: 1.75px solid currentColor;
+  border-inline-end: 1.75px solid currentColor;
+  rotate: 45deg;
+}
+
+[data-lumen] .lm-sg-string i[data-back]::after {
+  rotate: -135deg;
+}
+
+/* drawn mirrored already where it is read from the right */
+[data-lumen] .lm-sg-string i:dir(rtl)::after {
+  rotate: -45deg;
+}
+
+[data-lumen] .lm-sg-string i[data-back]:dir(rtl)::after {
+  rotate: 135deg;
+}
+
+[data-lumen] .lm-sg-yours {
+  display: grid;
+  gap: 8px;
+  inline-size: min(820px, 100% - 2 * var(--lm-gutter));
+  margin-inline: auto;
+  padding-block: 12px 20px;
+}
+
+[data-lumen] .lm-sg-yours .lm-sg-end {
+  justify-content: center;
+  min-block-size: 76px;
+}
+
+[data-lumen] .lm-sg-yours .lm-sg-end:not([data-over]) > p {
+  flex: none;
+}
+
+/* where a yes runs */
+[data-lumen] .lm-sheet .lm-sg-note {
+  font-size: var(--lm-fs-label);
+  text-align: center;
+  color: var(--lm-mt-dim);
+}
+
+/* the signature: a dashed line that is drawn from its beginning to its end while it is held, and what stands on it is
+   lit as the light goes by */
+[data-lumen] .lm-sg-yours .lm-hold {
+  inline-size: min(460px, 100%);
+  block-size: 72px;
+  padding-inline: 12px;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--lm-mt-faint) 55%, transparent 0) 0 100% / 13px 2px repeat-x;
+  box-shadow: none;
+  font-weight: 500;
+  font-size: var(--lm-fs-sg-title);
+}
+
+[data-lumen] .lm-sg-yours .lm-hold:hover:not(:disabled) {
+  background: linear-gradient(90deg, var(--lm-mt-you) 55%, transparent 0) 0 100% / 13px 2px repeat-x;
+}
+
+[data-lumen] .lm-sg-yours .lm-hold::before {
+  inset-block: auto 0;
+  block-size: 2px;
+  box-shadow: 0 0 16px 2px color-mix(in srgb, var(--lm-mt-you) 70%, transparent);
+}
+
+[data-lumen] .lm-sg-yours .lm-hold > span {
+  background-image: linear-gradient(90deg, var(--lm-mt-you) calc(var(--lm-p, 0) * 130% - 15%), var(--lm-mt-ink) 0);
+}
+
+[data-lumen] .lm-sg-yours .lm-hold:dir(rtl) > span {
+  background-image: linear-gradient(270deg, var(--lm-mt-you) calc(var(--lm-p, 0) * 130% - 15%), var(--lm-mt-ink) 0);
+}
+
+/* ---------- values a card draws itself, and the hold wherever something is held ---------- */
 
 [data-lumen] .lm-meta {
   display: grid;
@@ -231,24 +575,6 @@
   color: var(--lm-sig-ink);
 }
 
-[data-lumen] .lm-sheet textarea {
-  inline-size: 100%;
-  min-block-size: 118px;
-  padding: 12px 14px;
-  resize: vertical;
-  border-radius: 12px;
-  border: 1px solid var(--lm-sig-line2);
-  background: var(--lm-sig-field);
-  outline: 0;
-  font-size: var(--lm-fs-body);
-  line-height: 1.5;
-  color: var(--lm-sig-ink-strong);
-}
-
-[data-lumen] .lm-sheet textarea:focus {
-  border-color: var(--lm-sig-line3);
-}
-
 /* A message the person sends themselves (a WhatsApp draft): its words copied out, on the sheet's own dark. */
 [data-lumen] .lm-sheet .lm-sheet__copy {
   justify-self: start;
@@ -260,101 +586,6 @@
 [data-lumen] .lm-sheet .lm-sheet__copy:hover:not(:disabled) {
   background: var(--lm-sig-hover);
   border-color: var(--lm-sig-line3);
-}
-
-/* The person's own words over a draft: said under them, with the way back. */
-[data-lumen] .lm-sheet__edited {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-sig-ink2);
-}
-
-[data-lumen] .lm-note--gone {
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-sig-ink2);
-}
-
-[data-lumen] .lm-checks {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-sig-ink2);
-}
-
-[data-lumen] .lm-checks li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-[data-lumen] .lm-checks li::before {
-  content: "";
-  flex: none;
-  inline-size: 14px;
-  block-size: 14px;
-  margin-block-start: 2px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, var(--lm-sig-good) 0 3px, transparent 3.5px),
-    var(--lm-sig-good-wash);
-}
-
-[data-lumen] .lm-checks li[data-warn]::before {
-  background:
-    radial-gradient(circle, var(--lm-sig-warn) 0 3px, transparent 3.5px),
-    var(--lm-sig-warn-wash);
-}
-
-[data-lumen] .lm-sheet__empty,
-[data-lumen] .lm-sheet__problem {
-  margin: 0;
-  font-size: var(--lm-fs-body);
-  line-height: 1.5;
-  color: var(--lm-sig-ink2);
-}
-
-[data-lumen] .lm-sheet__problem {
-  flex: none;
-  padding: 12px 20px;
-  border-block-start: 1px solid var(--lm-sig-line);
-  color: var(--lm-sig-bad);
-}
-
-[data-lumen] .lm-sf {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 20px 18px;
-  border-block-start: 1px solid var(--lm-sig-line);
-}
-
-[data-lumen] .lm-note {
-  flex: 1;
-  font-size: var(--lm-fs-label);
-  line-height: 1.4;
-  color: var(--lm-sig-ink4);
-}
-
-[data-lumen] .lm-decline {
-  flex: none;
-  block-size: 46px;
-  padding-inline: 14px;
-  border-radius: 14px;
-  border: 1px solid var(--lm-sig-line2);
-  font-size: var(--lm-fs-ui);
-  color: var(--lm-sig-ink2);
-}
-
-[data-lumen] .lm-decline:hover:not(:disabled) {
-  background: var(--lm-sig-hover);
-  color: var(--lm-sig-ink-strong);
 }
 
 /* Hold to sign: the fill grows in the reading direction while held (--lm-p, 0 to 1). */
@@ -400,34 +631,50 @@
   opacity: 0.6;
 }
 
-[data-lumen] .lm-receipt {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--lm-sig-good-line);
-  background: var(--lm-sig-good-wash);
-  font-size: var(--lm-fs-meta);
-  color: var(--lm-sig-ink2);
-  animation: lm-stamp 0.5s var(--lm-spring) both;
-}
-
-[data-lumen] .lm-receipt > span {
-  color: var(--lm-sig-good);
-}
-
-@keyframes lm-stamp {
+@keyframes lm-sg-dim {
   from {
-    transform: scale(1.04);
     opacity: 0;
   }
 }
 
+@keyframes lm-sg-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+/* a low window: what is read keeps the room */
+@media (max-height: 800px) {
+  [data-lumen] .lm-sg-in {
+    gap: 14px;
+    padding-block: 18px 20px;
+  }
+
+  [data-lumen] .lm-sheet .lm-sg-kicker {
+    margin-block-end: 8px;
+  }
+
+  [data-lumen] .lm-sg-yours {
+    gap: 6px;
+    padding-block: 2px 20px;
+  }
+
+  [data-lumen] .lm-sg-yours .lm-sg-end {
+    min-block-size: 58px;
+  }
+
+  [data-lumen] .lm-sg-yours .lm-hold {
+    block-size: 56px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] .lm-sheet,
-  [data-lumen] .lm-receipt {
+  [data-lumen] :is(.lm-sheet, .lm-sg-in) {
     animation: none;
+  }
+
+  [data-lumen] .lm-sg-string b {
+    transition: none;
   }
 }
