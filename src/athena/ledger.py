@@ -101,7 +101,7 @@ def totals_of(r: sqlite3.Row) -> LedgerTotals:
     return out
 
 
-def _added(a: LedgerTotals, b: LedgerTotals) -> LedgerTotals:
+def added(a: LedgerTotals, b: LedgerTotals) -> LedgerTotals:
     out: LedgerTotals = {
         "calls": a["calls"] + b["calls"],
         "cost_usd": a["cost_usd"] + b["cost_usd"],
@@ -215,7 +215,7 @@ class Ledger:
         out: LedgerPage
         if space_id is None:
             by_month = self._everything()
-            out = {"rows": [_row(r) for r in rows], "totals": reduce(_added, by_month.values(), NOTHING)}
+            out = {"rows": [_row(r) for r in rows], "totals": reduce(added, by_month.values(), NOTHING)}
             if months is not None:
                 newest = sorted(by_month, reverse=True)[:months]
                 out["months"] = [{"month": month, **by_month[month]} for month in newest]
@@ -250,12 +250,16 @@ class Ledger:
                 )
                 for r in rows:
                     month, came_to = r["month"], totals_of(r)
-                    self._summed[month] = _added(self._summed.get(month, NOTHING), came_to)
+                    self._summed[month] = added(self._summed.get(month, NOTHING), came_to)
                     for by, parts in self._parts.items():
                         part = (month, r["space_id"] if by == "space" else r["surface"])
-                        parts[part] = _added(parts.get(part, NOTHING), came_to)
+                        parts[part] = added(parts.get(part, NOTHING), came_to)
                 self._upto = newest
             return dict(self._summed)
+
+    def months(self) -> list[str]:
+        """The calendar months (UTC) that have calls, newest first."""
+        return sorted(self._everything(), reverse=True)
 
     def _in_parts(self, by: LedgerBy, months: list[str]) -> list[LedgerPart]:
         """What `_everything` summed of these months in its parts. An erased project's calls are filed under
@@ -267,7 +271,7 @@ class Ledger:
         for month, key, came_to in found:
             if by == "space" and key != CORE and key not in there:
                 key = ERASED_SPACE
-            out[month, key] = _added(out.get((month, key), NOTHING), came_to)
+            out[month, key] = added(out.get((month, key), NOTHING), came_to)
         order = {month: n for n, month in enumerate(months)}
         parts = sorted((p for p in out if p[0] in order), key=lambda p: (order[p[0]], -out[p]["calls"], p[1]))
         return [{"month": month, "key": key, **out[month, key]} for month, key in parts]

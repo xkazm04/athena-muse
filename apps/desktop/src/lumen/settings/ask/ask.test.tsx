@@ -76,6 +76,7 @@ const escape = () => act(async () => void fireEvent.keyDown(document.activeEleme
 const row = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
 
 beforeEach(() => {
+  vi.mocked(api.ledgerActivities).mockResolvedValue({ rows: [], months: [] });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   localStorage.clear();
   useKeptSettings.setState({ seen: {}, changes: [] });
@@ -319,6 +320,7 @@ describe("the address", () => {
     people: "Projects you share",
     spend: "#monitoring",
     costs: "#monitoring",
+    who: "Who does what",
   };
   it.each(ITEMS)("#settings/%s", async (item) => {
     vi.mocked(api.usageSettings).mockResolvedValue([...NIGHT, { key: "lab_ahead", label: "Draft ahead", kind: "flag", value: true, default: true }]);
@@ -329,7 +331,7 @@ describe("the address", () => {
       return waitFor(() => expect(window.location.hash).toBe(to));
     }
     await open(`#settings/${item}`);
-    if (item === "links" || item === "people") expect(await screen.findByRole("heading", { level: 2, name: to })).toBeTruthy();
+    if (item === "links" || item === "people" || item === "who") expect(await screen.findByRole("heading", { level: 2, name: to })).toBeTruthy();
     else await waitFor(() => expect(row(to)).toBeTruthy());
     expect(window.location.hash).toBe(`#settings/${item}`);
     await escape();

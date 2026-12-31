@@ -39,6 +39,7 @@ const OWN: Record<string, [name: string, item: keyof typeof GROUP_OF, hint?: str
   devices: ["settings.devices.title", "links", "settings.h.devices"],
   spend: ["settings.spend.title", "spend", "settings.h.spend"],
   costs: ["settings.costs.title", "costs", "settings.h.costs"],
+  who: ["settings.who.title", "who", "settings.h.who"],
 };
 
 const python = readFileSync(fileURLToPath(new URL("../../../../../../src/athena/usage/params.py", import.meta.url)), "utf8");
@@ -92,6 +93,7 @@ const ASKED: [language: keyof typeof PAGE, sentence: string, ...first: string[]]
 
 /** Written after the thirty, and asked before a word was changed for them. */
 const MORE: typeof ASKED = [
+  ["en", "which model does the work", "who"],
   ["en", "can you stop talking to me all the time", "manner"],
   ["en", "the letters are blurry and tiny", "type_scale"],
   ["en", "my computer gets hot", "effects"],

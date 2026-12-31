@@ -68,6 +68,22 @@ Surface = Literal[
     "journal",  # the page of a day
     "tidy",  # her memory gone over by herself, once a day
 ]
+#: What a person would call the work a call was a part of, and would choose a model for (ADR 0226). Which
+#: surface and tag are which: `activities.activity_of`.
+Activity = Literal[
+    "talk",
+    "twins",
+    "reading",  # and sorting: files, what was typed into a page, her memory, the journal
+    "search",
+    "reports",
+    "pages",
+    "plans",  # a project thought through before and beside the work on it
+    "code",
+    "routines",
+    "second",  # opinions of other makers' models
+    "pictures",
+    "checks",  # engines tried out
+]
 ActionName = Literal[
     "recall",
     "remember",
@@ -553,6 +569,30 @@ class LedgerPage(TypedDict):
     #: With `?called=N`, and no `space`: when each engine was called in the last N hours, however many calls
     #: that were. An engine that was not called then is not among them.
     called: NotRequired[list[LedgerCalled]]
+
+
+class ActivityRow(TypedDict):
+    """What one model did of one activity in the time asked for."""
+
+    activity: Activity
+    engine: EngineId
+    model: str
+    took: LedgerTotals
+    input_tokens: int
+    output_tokens: int
+    untold: int  # calls that said nothing of their tokens, which the two sums are without
+    failed: int
+    #: The middle one of its calls that were answered, by how long they took; absent where none was.
+    ms: NotRequired[int]
+
+
+class ActivitiesPage(TypedDict):
+    """GET /ledger/activities (ADR 0226): who does what. With `?month=YYYY-MM` that month (UTC), else the last
+    30 days; with `?space=` one project's."""
+
+    rows: list[ActivityRow]
+    month: NotRequired[str]
+    months: list[str]  # every month that has calls, in any project, newest first
 
 
 class LedgerCalled(TypedDict):

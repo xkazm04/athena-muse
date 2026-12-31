@@ -6,6 +6,7 @@ import {
   CORE,
   CORE_ITEM,
   ROUTES,
+  type ActivitiesPage,
   type ActiveSpace,
   type AgentConnect,
   type AgentLeaseNew,
@@ -564,6 +565,8 @@ export const ledger = (limit?: number, spaceId?: string, months?: number, by?: L
     "GET",
     ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId), months, by, called }),
   );
+/** Who does what (ADR 0226): in a month ("2026-12") or the last 30 days, in one project ("core" for her own work) or in all. */
+export const ledgerActivities = (month?: string, space?: string) => request<ActivitiesPage>("GET", ROUTES.ledger_activities + query({ month, space }));
 
 // A project's sites (ADR 0014): listed (stale ones are looked at again, changes arrive as `site`),
 // looked at now, or opened in her browser for the person to sign in again.

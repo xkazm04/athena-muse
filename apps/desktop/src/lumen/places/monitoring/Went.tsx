@@ -136,6 +136,11 @@ function Parted({ by, title, month, of }: { by: LedgerBy; title: string; month: 
   return (
     <Group title={title} note={partedFailed ? t("monitoring.foot.failed") : !parts ? t("monitoring.went.asking") : all.length ? undefined : t("monitoring.went.none", { month: monthLong(month.month) })}>
       <Shares rows={all.map((r) => ({ ...r, words: measured(r.n, of) }))} whole={Math.max(...all.map((r) => r.n), 0)} />
+      {by === "surface" ? (
+        <button type="button" className="lm-monitoring__pick" onClick={() => useMain.getState().navigate({ view: "settings", item: "who" })}>
+          {t("settings.who.title")}
+        </button>
+      ) : null}
     </Group>
   );
 }

@@ -1,0 +1,114 @@
+/* Who does what (Who.tsx, ADR 0226): one table as wide as the page, sorted and sifted in its head. */
+
+[data-lumen] .lm-set-one:has(.lm-doers) {
+  align-items: stretch;
+  max-inline-size: none;
+}
+
+[data-lumen] .lm-doers {
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-doers table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+[data-lumen] .lm-doers thead th {
+  padding-block: 0 10px;
+  padding-inline: 0 22px;
+  font-weight: 400;
+  text-align: start;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-doers select {
+  max-inline-size: 13em;
+  margin: 0;
+  margin-inline-end: 14px;
+  padding: 0;
+  border: 0;
+  outline-offset: 4px;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  text-overflow: ellipsis;
+  color: inherit;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-doers option {
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-doers :is(select[data-on], [aria-sort] button) {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-doers button:hover {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-doers :is(tbody, tfoot) :is(th, td) {
+  padding-block: 9px;
+  padding-inline: 0 22px;
+  font-weight: 400;
+  text-align: start;
+  vertical-align: baseline;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-doers :is(tbody tr:not([data-part]), tfoot tr) > * {
+  border-block-start: 1px solid var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-doers tbody th {
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-doers [data-part] td {
+  padding-block: 2px 9px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-doers small {
+  margin-inline-start: 0.6em;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-doers tbody td {
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-doers .lm-set-chev {
+  display: inline-block;
+  margin-inline: 6px 3px;
+  translate: 0 -2px;
+}
+
+/* so much of the most any activity took */
+[data-lumen] .lm-doers td:nth-child(4) {
+  inline-size: 22%;
+}
+
+[data-lumen] .lm-doers td > i {
+  display: block;
+  block-size: 3px;
+  margin-block-start: 5px;
+  border-radius: 3px;
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-doers [data-part] td > i {
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-doers > p {
+  margin: 14px 0 0;
+  color: var(--lm-mt-dim);
+}

@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { PanelState } from "../shell/types";
 
 /** The names `#settings/<item>` is opened by, from everywhere in the app. */
-export const ITEMS = ["engine", "spend", "look", "manner", "voice", "accounts", "links", "people", "lab", "costs", "data", "version"] as const;
+export const ITEMS = ["engine", "spend", "look", "manner", "voice", "accounts", "links", "people", "lab", "costs", "who", "data", "version"] as const;
 export type Item = (typeof ITEMS)[number];
 
 export function isItem(name: string | null | undefined): name is Item {

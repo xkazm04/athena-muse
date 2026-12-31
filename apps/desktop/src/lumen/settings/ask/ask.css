@@ -327,13 +327,20 @@
   rotate: -45deg;
 }
 
-[data-lumen] .lm-set-chev[data-down],
-[data-lumen] .lm-set-chev[data-down]:dir(rtl) {
+[data-lumen] .lm-set-chev[data-down] {
   rotate: 135deg;
+}
+
+[data-lumen] .lm-set-chev[data-down]:dir(rtl) {
+  rotate: -135deg;
 }
 
 [data-lumen] [aria-expanded="true"] > .lm-set-chev[data-down] {
   rotate: -45deg;
+}
+
+[data-lumen] [aria-expanded="true"] > .lm-set-chev[data-down]:dir(rtl) {
+  rotate: 45deg;
 }
 
 [data-lumen] .lm-set-chev[data-back] {

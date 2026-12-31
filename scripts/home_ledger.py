@@ -54,8 +54,17 @@ WORK: tuple[tuple[Surface, float, int, float], ...] = (
     ("consult", 0.7, 16, 1.5),
     ("journal", 7, 22, 2.5),
     ("reading", 4, 3, 2.0),
+    ("design", 3, 10, 2.5),
+    ("tidy", 7, 4, 1.5),
+    ("page_mend", 2, 19, 3.0),
 )
-OF_HER_OWN: frozenset[Surface] = frozenset({"journal"})
+#: On Claude Code the steps of a page, and the tidying, are asked of a model of their own (`athena.calls`).
+STEP_ON: dict[Surface, str] = {
+    "page": "claude-sonnet-5-5",
+    "fill": "claude-sonnet-5-5",
+    "tidy": "claude-haiku-5-5",
+}
+OF_HER_OWN: frozenset[Surface] = frozenset({"journal", "tidy"})
 
 
 @dataclass(frozen=True)
@@ -130,7 +139,8 @@ def _calls(daemon: Daemon, since: str, until: str, draw: random.Random) -> list[
                 there = [i for i, began, left in used if began <= at <= left]
                 if when <= last and there:
                     space_id = CORE if surface in OF_HER_OWN else draw.choice(there)
-                    out.append(Call(at, space_id, surface, longer))
+                    on = STEP_ON.get(surface, home_around.MODEL)
+                    out.append(Call(at, space_id, surface, longer, model=on))
     return sorted(out, key=_when)
 
 
