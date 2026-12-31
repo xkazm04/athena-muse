@@ -15,7 +15,7 @@ from athena.contracts import ROUTES, Roadmap
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.offloop import body_of
-from athena.openwork import draft, store, versions
+from athena.openwork import draft, refill, store, versions
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -39,7 +39,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return _with_draft(space_id, store.roadmap(daemon, space_id))
 
     def _with_draft(space_id: str, plan: Roadmap) -> Roadmap:
-        return cast("Roadmap", {**plan, **draft.state(space_id)})
+        return cast("Roadmap", {**plan, **draft.state(space_id), **refill.state(daemon, space_id, plan)})
 
     def drafting(space_id: str) -> Roadmap:
         draft.start(daemon, space_id)

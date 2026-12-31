@@ -35,6 +35,10 @@ later read failed, and when it is empty. A refusal is shown beside the control t
 daemon's words, and the control shows the kept value again. A key, a token, a client secret or a pairing
 secret is never shown back: only whether one is kept and where it rests.
 
+**Working on several projects**, under what she does alone, has the settings of ADRs 0215, 0216 and 0217 on one
+card: how many projects at once, by day too, which agent first, the goals she writes, and from how much memory and
+processors on nothing new begins. The figures behind them are on [Monitoring](lumen-places.md).
+
 The overview's prompts: show the welcome again ([the first meeting](first-meeting.md), nothing changed), open her window, and twins
 and channels, which leads to the projects (a twin stands in one).
 

@@ -295,9 +295,10 @@ def _elsewhere(path: Path) -> bool:
         return True
 
 
-def documents(root: Path, limits: Limits, *, fetch: bool = True) -> Repo:
+def documents(root: Path, limits: Limits, *, fetch: bool = True, first: tuple[str, ...] = ()) -> Repo:
     """The folder's telling files and the planning documents they link, within the limits; git is not asked.
-    `root` is resolved already. `fetch` false leaves what a cloud folder would first have to bring."""
+    `first`: files read before them, as planning documents. `root` is resolved already.
+    `fetch` false leaves what a cloud folder would first have to bring."""
     repo = Repo(root=root)
     listed: dict[Path, list[Path]] = {}
     left = limits.total_bytes
@@ -322,11 +323,14 @@ def documents(root: Path, limits: Limits, *, fetch: bool = True) -> Repo:
         left -= len(text.encode("utf-8"))
         repo.docs.append(Doc(path=rel, kind=kind, text=redact(text), cut=cut))
 
+    for pattern in first:
+        for path in _found(root, pattern, listed):
+            take(path, "plan")
     for kind, pattern in ALLOWED:
         for path in _found(root, pattern, listed):
             take(path, kind)
     # the planning documents the agent instructions and the docs index point at, then the ones those link
-    queue = [d for d in repo.docs if d.kind in ("agents", "docs")]
+    queue = [d for d in repo.docs if d.kind in ("agents", "docs", "plan")]
     while queue:
         doc = queue.pop(0)
         had = len(repo.docs)
@@ -336,9 +340,9 @@ def documents(root: Path, limits: Limits, *, fetch: bool = True) -> Repo:
     return repo
 
 
-def read(root: Path, limits: Limits) -> Repo:
+def read(root: Path, limits: Limits, first: tuple[str, ...] = ()) -> Repo:
     """The folder's documents (`documents`) and its last commits. `root` is resolved already."""
-    repo = documents(root, limits)
+    repo = documents(root, limits, first=first)
     log = git(root, "log", "--no-show-signature", "--no-decorate", "-n", str(limits.commits), "--format=%s")
     repo.commits = [redact(line.strip()) for line in (log or "").splitlines() if line.strip()]
     tracked = git(root, "ls-files", "-z", "--", *(f"*{name}" for name in LOCKFILES))

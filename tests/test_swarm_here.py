@@ -22,6 +22,7 @@ from athena.swarm import here
 from athena.swarm.brief import brief
 from athena.swarm.hands import Order, Outcome
 from athena.swarm.here import HereBench, HereHands
+from athena.vitals.probe import Reading
 from runs_kit import Kit, alive, git, kit, until
 
 __all__ = ["kit"]
@@ -287,19 +288,26 @@ def test_no_more_at_once_than_the_person_allows(kit: Kit, tmp_path: Path) -> Non
     ear.outcome()
 
 
-@pytest.mark.parametrize(("held", "slots"), [("Waiting for room: RAM is at 95%.", 2), (None, 0)])
-def test_a_busy_computer_has_no_room(
-    kit: Kit, monkeypatch: pytest.MonkeyPatch, held: str | None, slots: int
-) -> None:
-    class Peers:
-        class presence:
-            own = staticmethod(lambda: {"held": held, "slots": slots})
-
-    monkeypatch.setattr(kit.daemon, "peers", Peers)
+@pytest.mark.parametrize(("ram", "code"), [(95.0, "vitals.memory"), (89.0, "sandbox.no_room")])
+def test_a_busy_computer_has_no_room(kit: Kit, ram: float, code: str) -> None:
+    """One gate for runs and tries (`athena.vitals.room`), and tries leave a little more free."""
+    service = kit.daemon.room.service
+    assert service is not None
+    free = round(64_000 * (100 - ram) / 100)
+    service.gate.observe(Reading("now", 10.0, 16, 64_000, free, [], "mains", None, 100_000))
     room = HereHands(kit.daemon).room(kit.space)
-    assert room.free == 0 and room.why is not None and room.why.code["code"] == "sandbox.no_room"
-    assert refused(kit) == "sandbox.no_room"
-    monkeypatch.setattr(kit.daemon, "peers", None)
+    assert room.free == 0 and room.why is not None and room.why.code["code"] == code
+    assert refused(kit) == code
+
+
+def test_a_try_counts_against_the_room_while_it_works(kit: Kit, tmp_path: Path) -> None:
+    plays(kit, hang=str(tmp_path / "pids.json"))
+    ear, hands = Ear(), HereHands(kit.daemon)
+    hands.start(order(kit), ear)
+    assert kit.daemon.room._owed() > 0
+    hands.stop("swt_1")
+    ear.outcome()
+    assert kit.daemon.room._owed() == 0
 
 
 @pytest.mark.parametrize("wall", ["private", "computer", "internet", "git", "temp", "copy"])

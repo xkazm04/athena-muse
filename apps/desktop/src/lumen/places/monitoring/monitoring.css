@@ -1028,6 +1028,59 @@
   background: color-mix(in srgb, var(--lm-mt-cool) 11%, transparent);
 }
 
+/* ---------- how hard this computer works ---------- */
+
+/* over each picture: what it is, and the limit that is its line */
+[data-lumen] .lm-monitoring__loadname {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+[data-lumen] .lm-monitoring__loadname b {
+  font-weight: 540;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-monitoring__loadname small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+/* the marks over the projects, told where they are named */
+[data-lumen] .lm-monitoring__loadname small[data-waited] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__loadname small[data-waited]::before {
+  content: "";
+  display: inline-block;
+  inline-size: 1.5px;
+  block-size: 8px;
+  margin-inline-end: 7px;
+  background: currentcolor;
+}
+
+[data-lumen] .lm-monitoring__loadwaited {
+  stroke: var(--lm-mt-you);
+  stroke-width: 1.2;
+}
+
+[data-lumen] .lm-monitoring__loadlimit {
+  stroke: var(--lm-mt-you);
+  stroke-width: 1;
+  stroke-dasharray: 5 5;
+  opacity: 0.75;
+}
+
+[data-lumen] .lm-monitoring__whole[data-kind="load"] .lm-monitoring__crest {
+  stroke-width: 1.4;
+}
+
+[data-lumen] .lm-monitoring__list tbody th {
+  white-space: nowrap;
+}
+
 /* ---------- what hangs under the line ---------- */
 
 [data-lumen] .lm-monitoring__groups {

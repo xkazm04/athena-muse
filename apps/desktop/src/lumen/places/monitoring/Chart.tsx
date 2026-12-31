@@ -109,7 +109,7 @@ export function Chart(props: ChartProps) {
 }
 
 /** The days or hours written under the line, as many as have room. */
-function ticksOf(from: number, to: number, w: number): { at: number; words: string }[] {
+export function ticksOf(from: number, to: number, w: number): { at: number; words: string }[] {
   const steps = [HOUR, 2 * HOUR, 6 * HOUR, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 28 * DAY];
   const step = steps.find((s) => ((to - from) / s) * 84 <= w) ?? 56 * DAY;
   const first = new Date(from);

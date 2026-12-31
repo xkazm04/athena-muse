@@ -75,4 +75,20 @@ CODES: dict[str, Entry] = {
     "openwork.draft.folder": "Its roadmap comes from reading its folder, when you adopted it.",
     "openwork.draft.has": "It has a roadmap already. Change it in place.",
     "openwork.draft.failed": "She could not draft a roadmap: {reason}",
+    # GET /spaces/{id}/roadmap, while she may write further goals and wrote none (ADR 0216)
+    "openwork.refill.nothing": (
+        "She finds nothing left to do for {priority}. {next} would be next. "
+        "Move it to the top if she is to go on with it."
+    ),
+    "openwork.refill.nothing_last": (
+        "She finds nothing left to do for {priority}. Say what comes next as a new priority."
+    ),
+    "openwork.refill.same": (
+        "She thought of no new goal that an agent can do alone. She looks again later, or write one yourself."
+    ),
+    "openwork.refill.full": (
+        "The roadmap holds {n} goals, and she fills it no further. There is still room for yours."
+    ),
+    "openwork.refill.failed": "She could not write further goals, and tries again later: {reason}",
+    "openwork.refill.folder": "She could not write further goals: the project's folder is not there.",
 }

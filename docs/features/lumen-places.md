@@ -84,6 +84,9 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   person allows, est.), and with each the devices at work on it. A lane pressed has the whole of it; what the months cost
   and where it went is a view of its own. Each side lies on a card (ADR 0214). **What can wait** lists everything she does on her own, in all projects: its
   project, when it runs next, and whether it is held while there is little room ([usage](usage.md)).
+  **How hard this computer works** (ADR 0217) opens from the line at the foot that says how it stands now, or why nothing
+  begins: memory, processors and projects at work of the last 24 hours, each against its limit, as a picture or by the hour.
+  A minute nobody wrote down is a gap, and no line leads over it. A daemon without `GET /load` has no such line.
 - **Devices** (`#devices`). Everything the person has stands on one line, what is here now large, what was away for long
   small and together. Adding one starts with her: she looks at what is there, does what she can and says the one step
   that is the person's; by hand it is only offered beside a step that came to a stop ([devices](devices.md)).

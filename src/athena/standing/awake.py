@@ -73,16 +73,18 @@ class Look:
 def wanted(daemon: Daemon) -> bool:
     """Whether she has something to stay awake for: work that is going, or a night, under way or coming,
     in which something can still start."""
-    if daemon.runs.working() or daemon.swarms.working():
+    if daemon.runs.working() or daemon.runs.owes() or daemon.swarms.working():
         return True
     params = daemon.usage.params
-    coming = nights.coming(
-        clock.now().astimezone(),
-        int(params.number("night_from_hour")),
-        int(params.number("night_until_hour")),
-        timedelta(hours=params.number("awake_before_h")),
-    )
-    return coming is not None and not daemon.runs.over(coming) and night.startable(daemon)
+    first, last, always = nights.hours(params)
+    now, soon = clock.now().astimezone(), timedelta(hours=params.number("awake_before_h"))
+    coming: list[str | None]
+    if always:  # one night follows the other at once: this one may be over and the next one near
+        coming = [nights.night_of(at, first, last, always) for at in (now, now + soon)]
+    else:
+        coming = [nights.coming(now, first, last, soon)]
+    open_ = [one for one in coming if one is not None and not daemon.runs.over(one)]
+    return bool(open_) and night.startable(daemon)
 
 
 class Keeper:

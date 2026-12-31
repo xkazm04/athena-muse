@@ -27,7 +27,6 @@ from athena.peer import work as peer_work
 from athena.peer.listener import PeerHost
 from athena.peer.presence import build_here
 from athena.people import delivery as people_delivery
-from athena.vitals.service import VitalsService
 
 
 def check_of(host: PeerHost, daemon: Daemon) -> Callable[[Request], Awaitable[Response]]:
@@ -77,8 +76,6 @@ def install(daemon: Daemon) -> list[BaseRoute]:
     loopback.append(Route("/devices/{peer_id}/check", check_of(host, daemon), methods=["POST"]))
     peer_setup.of(daemon)  # the hello's setup_phase and the listener's setup hold
     loopback.extend(peer_setup.routes(daemon))
-    if daemon.data_dir is not None:
-        loopback.extend(VitalsService(data_dir=daemon.data_dir, host=host).routes())
     # Specific loopback routes (/devices/<peer>/message ...) go BEFORE the catch-all DELETE
     # /devices/{peer_id} in devices.routes, so extend `loopback` first and append devices last.
     loopback.extend(peer_devices.routes(host))

@@ -4,14 +4,28 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from datetime import datetime, timedelta
+from typing import TYPE_CHECKING
 
 from athena.contracts import Goal, Roadmap, Tonight
 
+if TYPE_CHECKING:
+    from athena.usage.params import Params
 
-def night_of(now: datetime, start_hour: int, end_hour: int) -> str | None:
+
+def hours(params: Params) -> tuple[int, int, bool]:
+    """The hours the night's work starts and ends at, and whether goals start by day too (`runs_by_day`):
+    then the window is always open, and a "night" is the 24 hours from one start to the next (ADR
+    0215)."""
+    first, last = int(params.number("night_from_hour")), int(params.number("night_until_hour"))
+    return first, last, params.on("runs_by_day")
+
+
+def night_of(now: datetime, start_hour: int, end_hour: int, always: bool = False) -> str | None:
     """The night `now` (local time) falls in, named by the day it began; None outside the window. A window
     whose start is after its end passes midnight; one that starts when it ends is never open."""
     hour = now.hour
+    if always:
+        return (now.date() - timedelta(days=int(hour < start_hour))).isoformat()
     if start_hour == end_hour:
         return None
     if start_hour < end_hour:
@@ -23,21 +37,23 @@ def night_of(now: datetime, start_hour: int, end_hour: int) -> str | None:
     return None
 
 
-def latest_night(now: datetime, start_hour: int, end_hour: int) -> str | None:
+def latest_night(now: datetime, start_hour: int, end_hour: int, always: bool = False) -> str | None:
     """The night that is under way, or the last one that was, named by the day it began; None when the
     window never opens."""
-    if start_hour == end_hour:
+    if start_hour == end_hour and not always:
         return None
-    inside = night_of(now, start_hour, end_hour)
+    inside = night_of(now, start_hour, end_hour, always)
     if inside is not None:
         return inside
     began = now.date() if now.hour >= start_hour else now.date() - timedelta(days=1)
     return began.isoformat()
 
 
-def span_of(night: str, start_hour: int, end_hour: int) -> tuple[datetime, datetime]:
+def span_of(night: str, start_hour: int, end_hour: int, always: bool = False) -> tuple[datetime, datetime]:
     """When the night named `night` begins and ends, by this computer's clock."""
     began = datetime.fromisoformat(night).replace(hour=start_hour)
+    if always:
+        return began.astimezone(), (began + timedelta(days=1)).astimezone()
     ended = began.replace(hour=end_hour) + timedelta(days=int(start_hour >= end_hour))
     return began.astimezone(), ended.astimezone()
 

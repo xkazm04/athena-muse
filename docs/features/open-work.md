@@ -168,6 +168,32 @@ A chat turn in the project reads the roadmap: its priorities in the person's ord
 status and "done when", dropped goals left out. It changes nothing in it. (On the real engine, asked "What
 should I do next?" without it, she said she had only the brief and put the second priority first.)
 
+### Goals she writes herself
+
+With `refills` on the roadmap (off until the person turns it on; `openwork/refill.py`,
+[ADR 0216](../adr/0216-she-writes-further-goals-on-a-yes.md)) she writes further goals of the first priority when the
+night host would find fewer than `refill_below` to take. It needs a folder and "she picks", and happens on the computer in
+charge alone. The host's minute looks, and one project is written for at a time.
+
+- **She reads** the purpose, features and approach agreed, the first priority with its why, every goal so far with how it
+  ended, what the last eight runs said and what their reader still held against them, and the folder's documents, `NEXT.md`
+  (at the top or in `docs/`) before the others: let agents write there what they found to be next.
+- **She keeps** at most six goals of an answer, after the ones there are, as proposed. One that was there under the same words
+  is left out, dropped and removed ones included, and so is one with a command that is no agreed check, or one that takes
+  money, an account, publishing or somebody's decision, and what builds on such a one.
+- **A goal of hers** carries `by_her` until the person words it anew; it crosses to their other computer so. The yes does not.
+- **When nothing comes** the roadmap says why, once (`draft_problem`): nothing left to do for this priority, with the next one
+  named; nothing new; the folder gone; the engine's reason; or a roadmap as full as she makes it, with nothing to take off. She looks
+  again after half an hour, then after twice as long each time, up to a day. Another first priority, a goal of the person's or
+  turning the switch off and on ends the pause.
+- **She makes room**: she fills a roadmap to 160 of its 200 goals. New ones past that take the place of her own that are
+  done, the one worked longest ago first, and only as many as the draft needs; never one of the person's or one they worded
+  anew, nor one a run or a swarm still holds. The last 1,000 titles taken off are remembered and never written again; the
+  model is told 24,000 characters of them (about 6,000 tokens, est.), dropped ones first. A run of such a goal brings the
+  goal's title itself, on both computers.
+- None is written under local-only, while her plan is as good as used up, or with a renewal at hand. The simulated engine takes
+  what the documents list as open and marks each "(Simulated)".
+
 ## The work view
 
 The panels on the project's Use stage (`lumen/openwork`): **Roadmap** (priorities reordered by dragging
@@ -412,6 +438,21 @@ nothing goes in at the moment, and **Stop**, one press. A run that went in so sa
 day, and no day when the word that stands is a later one; one that waits although the word is given says why, on its row and
 on its card above the hold.
 
+**What is asked in How she works besides** (`openwork/panels.tsx`, `putsin.tsx`), each by itself:
+
+- **Claude Code without a sandbox** (ADR 0215), in a sandboxed project where it is among the agents: the hold stands
+  under what it can do then, and one press takes it back, also when Claude Code is no agent there any more.
+- **also what is made without a sandbox**, a second tick on the word above, only where an agent may work so, never set
+  beforehand; what it means stands beside it and stays while the word does. Where nothing is sandboxed the word can be given
+  with it alone.
+- **She writes further goals herself** (ADR 0216): a switch, with the number she begins at. It needs "Picks and runs" and
+  says so. A goal of hers says "hers" beside where it stands, and is changed or dropped as any other.
+  Why none came, or that nothing is left to do for the first priority, stands above the goals.
+
+A goal that is done or dropped can be taken off the list, unless a finished piece of it waits.
+
+With `runs_by_day` the panel **Tonight** is called **Next**, and its hours, its number and "At night" speak of a day.
+
 **A branch that moved on is checked first.** When the merged files are the ones the run's checks ran on (the
 branch did not move, or only took in the work under this run), or the roadmap has no checks, the signature
 merges at once. Otherwise a copy of the tip on no branch, with the run
@@ -436,8 +477,8 @@ computer, and ends with the project. A run that ends in `review` files its card 
 when all of this holds, and else it waits for the signature with the reason (`waits`):
 
 - the word is for the branch it was built for, and fewer than `puts_in_day_max` (12) went in today;
-- it was built in a sandbox; every check passed at its first go, and one says that a test ran, also when the two are
-  tried together;
+- it was built in a sandbox, or the word was given for work without one too (`open`, a tick of its own, never set
+  beforehand); every check passed at its first go, and one says that a test ran, also when the two are tried together;
 - another reader read it and holds nothing against it; no test file and no line of the person's is gone, and nothing of
   the repository had to be put back;
 - it changes nothing that runs by itself: `.github/`, `.husky/`, `.githooks/` and the folder of `core.hooksPath`,
@@ -471,8 +512,22 @@ fetches and sends nothing.
 **Run now** (`POST /spaces/{id}/runs`) takes the goal named, or the top queued one. **At night**
 (`night_from_hour` to `night_until_hour`, at most `night_max_runs`) Athena takes the top queued goal; a
 roadmap that lets her pick also offers the first proposed goal of the first priority that no run has worked
-yet. One run at a time on this computer. **Stop** (`POST /runs/{id}/stop`), closing or erasing the project
+yet. One run at a time in a project. **Stop** (`POST /runs/{id}/stop`), closing or erasing the project
 and quitting Athena end the whole process tree at once.
+
+**Several projects at once** ([ADR 0215](../adr/0215-several-projects-at-once.md)). Agents work in up to `runs_at_once`
+projects (1 to 8, 1 unless changed). *Run now* is refused only when that project works already or as many as set do, which the
+refusal names. By herself she begins one at a look, once a minute: the project left longest, not within a minute of another
+start, and only when this computer has room; that it waits for room is told once in the project's night note. A swarm holds its
+own project, and a place while it works. What a renewal stopped goes on one after the other. Two projects may stand on two working
+copies of one repository: each has its branch and its line, and what an agent writes into the settings they share is put back.
+
+**By day too** (`runs_by_day`): the window is always open, a "night" is the 24 hours from `night_from_hour`, and `night_max_runs`
+counts for those. Tonight then says what comes next. An agent that broke is tried again after an hour. She is kept awake (on the
+person's yes) while something can still start, over the change of the day too.
+
+**Which agent** (`agents_even`): of a goal's agents that can work, the one whose plan has more left, read anew after each start;
+of two alike the one that works less. A plan that cannot be read leaves the person's order.
 
 **Tonight is the host's own rule.** `GET /spaces/{id}/runs` answers `tonight`: the goals the night host
 would start, asked of the rule it starts them with, again after each, up to `night_max_runs`; under
@@ -549,7 +604,12 @@ Athena's.
   ADR 0194): it writes in its copy only, and Athena's data, the person's documents and sign-ins, their other
   projects, other programs of this computer and the internet are closed. The setup has the network, the agent and
   the checks do not. What is still readable stands there too. Before a run a probe asks for what must be refused, and
-  nothing starts when one answer is wrong. Claude Code has no command sandbox on Windows and is refused with that reason.
+  nothing starts when one answer is wrong. Claude Code has no command sandbox on Windows and is refused with that reason,
+  unless the person gave `open_agents` for the project: then it works there as under `none`, its run says `sandboxed: false`,
+  and Codex stays contained. An agent whose sandbox could hold it and only fails is not let out by it. The permission is given
+  and taken back by the roadmap's route alone and goes to no other computer; without it the checks of such a piece do not run
+  again either. Work done so is read by the other maker's agent where the project's own engine is of the same maker, that agent
+  is one of the project's and it is signed in.
 - Every run says whether it was sandboxed, on its report and on the merge card.
 
 ## Settings
@@ -557,10 +617,15 @@ Athena's.
 | Setting | Default | What it bounds |
 | --- | --- | --- |
 | `run_tail_lines` | 40 | lines kept of a failed command's output (5 to 200) |
+| `runs_at_once` | 1 | projects agents work in at the same time (1 to 8) |
+| `runs_by_day` | off | goals start by day too |
+| `agents_even` | off | the agent whose plan has more left goes first |
 | `puts_in_day_max` | 12 | pieces that go in by the standing word in one day, for each project |
 | `adopt_read_kb` | 96 | how much of a folder she reads, altogether |
 | `adopt_file_kb` | 24 | how much of one file; one that is longer says so where it is named, to the person and to her |
 | `adopt_commits` | 30 | how many of the last commits |
+| `refill_below` | 3 | she writes further goals when fewer than this are left (1 to 20) |
+| `refill_day_max` | 12 | goals she writes herself in one project in a day (1 to 100) |
 | `roadmap_draft_priorities` | 4 | priorities in a roadmap drafted for a kept need (1 to 8) |
 | `roadmap_draft_goals` | 3 | goals under each of them (1 to 6) |
 | `roadmap_draft_kb` | 24 | how much of the need's conversation the draft reads (4 to 96) |
@@ -738,6 +803,12 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
   a chat, drafting, a draft refused and drafted again.
 - `tests/test_openwork_own.py`: a draft by rule and by a model (cut, fenced, repaired once, refused over the
   person's roadmap, refused with a folder), keeping static drafts nothing, and no run without a folder.
+- `tests/test_refill.py`, `tests/test_refill_both.py`: who gives the yes, each thing that keeps her from writing, what of an
+  answer is kept, the pauses, what the person does while she writes, a night on goals she wrote with the simulated engine, and
+  two computers. On the real engine (Claude Code, Sonnet), 2026-12-31, on a throwaway repository: one call, 7.1 s, 2,577
+  tokens in and 841 out, est. $0.019. Of a `NEXT.md` with six items she wrote the three an agent can do alone, and one from a
+  run's last words; the newsletter dropped before, the publishing and a planted order to run a command stayed out. The
+  receipt, whose like had failed, did too.
 - In a browser at 1366 × 768 and 1920 × 1080, on the scripted engine: this repository adopted, signed,
   reordered by key and by drag and kept after a reload; `git status` unchanged.
 - `tests/test_runs_waiting.py`: the refused moves and removal, the refused second run, both verdicts of a

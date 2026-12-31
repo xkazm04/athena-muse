@@ -300,7 +300,7 @@ export const numberOf = (settings: readonly UsageSetting[] | null, key: string):
 /** A step that suits a setting's range: percent by five, hours by one, dollars by five. */
 export function stepped(s: UsageSetting, by: 1 | -1): number {
   const [low, high] = [s.min ?? -Infinity, s.max ?? Infinity];
-  const step = s.unit === "percent" || s.unit === "USD" ? 5 : 1;
+  const step = s.unit === "percent" || s.unit === "%" || s.unit === "USD" ? 5 : 1;
   const v = typeof s.value === "number" ? s.value : 0;
   const next = by > 0 ? Math.floor(v / step + 1e-9) * step + step : Math.ceil(v / step - 1e-9) * step - step;
   return Math.min(high, Math.max(low, next));

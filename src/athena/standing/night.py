@@ -46,11 +46,10 @@ def open_projects(daemon: Daemon) -> list[str]:
 
 
 def _opens(daemon: Daemon) -> bool:
-    """Whether any night's work starts: an agent sends code out, and equal hours never open."""
-    hours = Params(daemon.settings)
-    return not daemon.settings.local_only() and (
-        hours.number("night_from_hour") != hours.number("night_until_hour")
-    )
+    """Whether any night's work starts: an agent sends code out, and equal hours never open, but by day too
+    (`runs_by_day`)."""
+    first, last, always = nights.hours(Params(daemon.settings))
+    return not daemon.settings.local_only() and (always or first != last)
 
 
 def _starts_in(daemon: Daemon, space_id: str, road: Roadmap) -> bool:
@@ -100,21 +99,21 @@ def _next_night(daemon: Daemon, now: datetime) -> tuple[datetime, int]:
     """When the next night's work begins, and how many runs it has: the night under way while a run is left
     in it and something may still start, else the one after it."""
     params = Params(daemon.settings)
-    first, last = int(params.number("night_from_hour")), int(params.number("night_until_hour"))
+    hours = nights.hours(params)
     most = int(params.number("night_max_runs"))
     here = now.astimezone()
-    night = nights.night_of(here, first, last)
+    night = nights.night_of(here, *hours)
     if night is not None and not daemon.runs.over(night):
         left = most - RunTable(daemon.store).on_night(night, spared=most)
         if left > 0:
-            return nights.span_of(night, first, last)[0], left
-    return nights.span_of(nights.next_after(here, first), first, last)[0], most
+            return nights.span_of(night, *hours)[0], left
+    return nights.span_of(nights.next_after(here, hours[0]), *hours)[0], most
 
 
 def coming(daemon: Daemon, now: datetime) -> list[NightWork]:
-    """What the next night would take of each project as this computer stands, by the host's own rules: one
-    run goes at a time, the project left longest is first, and the night's number of runs is for all of them
-    together. A project it would take nothing of is not in it, nor is one that cannot be read."""
+    """What the next night would take of each project as this computer stands, by the host's own rules: the
+    project left longest is first, one run in each at a time, and the night's number of runs is for all
+    of them together. A project it would take nothing of is not in it, nor is one that cannot be read."""
     adopted = openwork.adopted(daemon) if _opens(daemon) else []
     found = [project for project in adopted if not charged_elsewhere(daemon, project.space_id)]
     if not found:

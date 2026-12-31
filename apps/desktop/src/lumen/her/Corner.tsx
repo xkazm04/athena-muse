@@ -22,9 +22,11 @@ const HOLD_MS = 320;
 /** What she does, in a word; "" while she rests: then there is nothing to say. */
 export function useSaid(doing: Doing): string {
   const spaces = useMain((s) => s.spaces);
-  const where = useComing((s) => Object.keys(s.turns).find(Boolean));
-  const name = where ? spaces.find((s) => s.id === where)?.name : undefined;
+  const known = useComing((s) => s.turns);
+  const where = Object.keys(known).filter(Boolean);
+  const name = where[0] ? spaces.find((s) => s.id === where[0])?.name : undefined;
   if (doing === "resting") return "";
+  if (doing === "working" && where.length > 1) return t("her.working.many", { n: where.length });
   if (doing === "working" && name) return t("her.working.in", { name });
   return t(`her.${doing}`);
 }

@@ -25,6 +25,7 @@ import { accountsOf, halfOf, type Head, headOf, numberOf, unusedOf, withoutAccou
 import { chosenOf, readWhole } from "./spans";
 import { FIRST, followWatch, followWhole, type PartKey, readParts, readWholeSoon, useWatch } from "./store";
 import { useViews, useWayBack, type View } from "./view";
+import { Load, LoadLine } from "./Computer";
 import { Waits } from "./Waits";
 import { Went } from "./Went";
 import { Whole } from "./Whole";
@@ -181,6 +182,8 @@ export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; sea
             <Whole id={open.view.id} across={ways} mirror={mirror} />
           ) : open.view.kind === "went" ? (
             <Went of={open.view.of} />
+          ) : open.view.kind === "load" ? (
+            <Load mirror={mirror} />
           ) : (
             <Waits />
           )}
@@ -312,6 +315,7 @@ export const Foot = memo(function Foot({ across }: { across: UsageAcross }) {
         </Door>
       ) : null}
       {apart.length ? <span>{t("monitoring.foot.apart", { n: apart.length, list: andList(apart.map((o) => o.name)) })}</span> : null}
+      <LoadLine />
       {again ? <ReadAgain ways={accountsOf(across.ways)} now={now} /> : null}
       {failed.length ? <span className="lm-monitoring__failed">{failedWord(failed)}</span> : null}
     </div>
@@ -336,7 +340,12 @@ export function Goes() {
   if (!going?.length) return null;
   const names = [...new Set(going.map((g) => spaces.find((s) => s.id === g.space_id)?.name ?? g.title).filter(Boolean))];
   const n = names.length || going.length;
-  return <p className="lm-monitoring__goes">{n === 1 && names[0] ? t("monitoring.going", { what: names[0] }) : t("monitoring.going.many", { n })}</p>;
+  // two are still named; of more the number says it, and their names stand behind it
+  return (
+    <p className="lm-monitoring__goes" title={n > 1 && names.length ? andList(names) : undefined}>
+      {names.length && n <= 2 ? t("monitoring.going", { what: andList(names) }) : t("monitoring.going.many", { n })}
+    </p>
+  );
 }
 
 // ---------- nothing to show ----------

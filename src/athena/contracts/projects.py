@@ -342,7 +342,7 @@ class LoadPoint(TypedDict):
 
 
 class LoadView(TypedDict):
-    """GET /load?hours=24 (1 to 168): how hard this computer worked (ADR NEXT-fc), the oldest minute first. A
+    """GET /load?hours=24 (1 to 168): how hard this computer worked (ADR 0217), the oldest minute first. A
     longer time than 24 hours answers one point for each ten minutes."""
 
     points: list[LoadPoint]
@@ -408,7 +408,7 @@ class PutsIn(TypedDict):
     branch: str  # the one branch it is for, as it was read; checked out on another one, nothing goes in
     push: bool  # what goes in is sent to `remote` first, and stands here once it is there
     remote: NotRequired[str]  # the address it was given for; another one ends the sending
-    #: It is given for work an agent did without a sandbox too (ADR NEXT-fa); omitted when not.
+    #: It is given for work an agent did without a sandbox too (ADR 0215); omitted when not.
     open: NotRequired[bool]
     today: int  # how many pieces went in by it today
 
@@ -451,10 +451,10 @@ class Roadmap(TypedDict):
     own_tests: NotRequired[bool]
     folder: NotRequired[str]  # the folder it was adopted from; omitted when it has none
     #: With containment `sandbox`: an agent that no sandbox on this computer can hold may work without one all
-    #: the same; the others stay contained (ADR NEXT-fa). A consent of its own, of this computer. Omitted when
+    #: the same; the others stay contained (ADR 0215). A consent of its own, of this computer. Omitted when
     #: not given.
     open_agents: NotRequired[bool]
-    #: She writes further goals of the first priority when few are left (ADR NEXT-fb). Omitted when not.
+    #: She writes further goals of the first priority when few are left (ADR 0216). Omitted when not.
     refills: NotRequired[bool]
     simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
     #: A project kept from a need has no folder: she drafts its first roadmap from what was said in it
@@ -555,9 +555,9 @@ class AgentRun(TypedDict):
     #: it found went back to an agent, and then nothing more; `open`, it still holds what `objections` says.
     #: Omitted when nobody read it.
     reading: NotRequired[Literal["clean", "mended", "open"]]
-    title: NotRequired[
-        str
-    ]  # the chapter's own name, since a swarm's chapters share one goal; with `swarm` alone
+    #: The chapter's own name with `swarm`, since a swarm's chapters share one goal; else the goal's, once
+    #: that is off the roadmap's list. Omitted otherwise.
+    title: NotRequired[str]
     #: The declined runs whose work it was taken off, since it had been built on them; the checks have not
     #: seen the result, so its signature runs them.
     taken_off: NotRequired[list[str]]

@@ -115,7 +115,7 @@ CATALOGUE: tuple[Param, ...] = (
     Param("night_from_hour", "Night work starts at this hour", "number", 22.0, 0, 23, "hour"),
     Param("night_until_hour", "Night work ends at this hour", "number", 7.0, 0, 23, "hour"),
     Param("night_max_runs", "Agent runs in one night, at most", "number", 3.0, 1, 300, "runs"),
-    # Several projects at once (ADR NEXT-fa), and how hard this computer may work (ADR NEXT-fc).
+    # Several projects at once (ADR 0215), and how hard this computer may work (ADR 0217).
     Param(
         "runs_at_once", "Projects Athena works on at the same time, at most", "number", 1.0, 1, 8, "projects"
     ),
@@ -134,7 +134,7 @@ CATALOGUE: tuple[Param, ...] = (
         100,
         "%",
     ),
-    # Goals she writes herself (ADR NEXT-fb)
+    # Goals she writes herself (ADR 0216)
     Param("refill_below", "Write further goals when fewer than this are left", "number", 3.0, 1, 20, "goals"),
     Param(
         "refill_day_max",

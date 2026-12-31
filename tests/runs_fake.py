@@ -59,6 +59,11 @@ def main() -> int:
     seen["git"] = ran
     note()
 
+    if gate := spec.get("until"):  # it works until the test lets it end
+        for _ in range(1200):
+            if Path(gate).exists():
+                break
+            time.sleep(0.05)
     if pids := spec.get("hang"):
         child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
         Path(pids).write_text(json.dumps([os.getpid(), child.pid]), encoding="utf-8")

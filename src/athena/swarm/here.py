@@ -228,9 +228,9 @@ class _Desk:
             free = most - len(self.live)
         if free <= 0:
             return Room(0, said("sandbox.workers"))
-        vitals = self.daemon.peers.presence.own() if self.daemon.peers is not None else None
-        if vitals is not None:  # an unknown reading holds nothing back
-            free = 0 if vitals["held"] is not None else min(free, vitals["slots"])
+        if (why := self.daemon.room.why()) is not None:
+            return Room(0, why)
+        free = min(free, self.daemon.room.slots())
         return Room(free, None if free > 0 else said("sandbox.no_room"))
 
     def program(self) -> list[str]:
@@ -321,6 +321,7 @@ class _Desk:
             log.warning("a try of a swarm was not written down (%s)", type(e).__name__)
         with self.lock:
             self.live.pop(order.id, None)
+        self.daemon.room.ended(order.id)
         heard(order.id, outcome)
 
     def _try(self, order: Order, live: _Live, heard: Heard, result: Result) -> Outcome:
@@ -602,6 +603,7 @@ class HereHands:
             if len(desk.live) >= int(desk.daemon.usage.params.number("swarm_workers")):
                 raise ApiError("space_busy", said("sandbox.workers"))
             desk.live[order.id] = live
+            desk.daemon.room.began(order.id, "codex")
         live.thread.start()
 
     def stop(self, order_id: str) -> None:

@@ -88,6 +88,7 @@ from athena.trial import routes as routes_trial
 from athena.twins import poller
 from athena.twins import routes as routes_twins
 from athena.usage import routes as routes_usage
+from athena.vitals import load as routes_load
 from athena.voice import routes as routes_voice
 
 # The desktop's origins: Tauri on Windows/Linux and macOS, and the Vite dev server.
@@ -173,6 +174,7 @@ def create_app(
         *routes_swarms.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
+        *routes_load.routes(daemon),  # how hard this computer works (ADR 0217)
         *routes_usage.routes(daemon),  # plan limits, key budgets, Claude accounts (ADR 0071)
         *routes_renewal.routes(daemon),  # ADR 0212: she brings herself up to date
         *routes_trial.routes(daemon),  # the free trial: an invitation, what is left, the ways on
@@ -244,6 +246,7 @@ def create_app(
 
             running = Host(daemon, engine, tick_s=min(TICK_S, seconds), engine_for=engine)
             running.start()
+            await asyncio.to_thread(daemon.room.start)  # with no other device too
             watching = asyncio.create_task(daemon.usage.watch(daemon))
             daemon.awake.watch(daemon)  # the screen and the lid, until it is closed below
             night = asyncio.create_task(daemon.runs.watch())  # agent runs overnight
@@ -288,6 +291,8 @@ def create_app(
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.trial.close()  # no browser is waited for any more
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.room.stop)
             daemon.awake.close()  # the computer sleeps again as it always did
             if daemon.peers is not None:
                 await asyncio.to_thread(daemon.peers.close)

@@ -5,6 +5,7 @@
 
 import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { Goal, Priority, Roadmap } from "../../lib/contract";
+import { said as worded } from "../locale/said";
 import { t } from "../locale/t";
 import { openSheet } from "../shell/state";
 import { ACTS, AFTER, goalsOf, moved, OWN_ACTS, queuedFrom, undropped, withKept, withStatus, type GoalAct, type Held } from "./model";
@@ -87,6 +88,11 @@ export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting,
       <p className="ow-sr" role="status">
         {said}
       </p>
+      {plan.draft_problem && !own ? (
+        <p className="ow-meta" role="status" dir="auto">
+          {worded(plan.draft_problem, plan.draft_problem_code)}
+        </p>
+      ) : null}
       <ol ref={list} className="ow-priorities" data-dragging={drag ? "" : undefined}>
         {shown.map((p, i) => (
           <PriorityItem
@@ -208,6 +214,7 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept
     if (a === "merge") openSheet(card);
     else if (a === "run") onRun(goal);
     else if (a === "work") own?.onWork(goal);
+    else if (a === "remove") void handle.save({ goals: plan.goals.filter((g) => g.id !== goal.id) }, true);
     else if (a === "continue" || a === "startover") void handle.save({ goals: queuedFrom(plan.goals, goal.id, a === "continue" ? kept?.get(goal.id) : undefined) }, true);
     else void handle.save({ goals: withStatus(plan.goals, new Set([goal.id]), AFTER[a]) }, true);
   };
@@ -223,6 +230,7 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept
         <span className="ow-goal__t" dir="auto">
           {goal.title}
         </span>
+        {goal.by_her ? <small className="ow-hers">{t("openwork.roadmap.byHer")}</small> : null}
         <span className="ow-status" data-status={goal.status}>
           {own && goal.status === "queued" ? t("openwork.own.status.queued") : t(`openwork.status.${goal.status}`)}
         </span>
@@ -233,8 +241,10 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept
           <p>
             <b>{t("openwork.roadmap.doneWhen")}</b> <span dir="auto">{goal.done_when}</span>
           </p>
+          {goal.by_her ? <p className="ow-meta">{t("openwork.roadmap.byHer.long")}</p> : null}
           {held ? <p className="ow-meta">{t("openwork.roadmap.waiting")}</p> : null}
           {goal.status === "queued" && goal.continues ? <p className="ow-meta">{t("openwork.roadmap.continues")}</p> : null}
+          {plan.refills && goal.status === "dropped" && acts.includes("remove") ? <p className="ow-meta">{t("openwork.roadmap.keptAway")}</p> : null}
           {several?.note ? <p className="ow-meta">{several.note}</p> : null}
           {several?.refused ? (
             <p className="ow-warn" role="alert" dir="auto">

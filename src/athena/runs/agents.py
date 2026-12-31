@@ -477,6 +477,7 @@ class Session:
             stdin=command.stdin,
             errors=errors,
             background=True,
+            agent=agent.id,
         )
 
     def events(self) -> Iterator[dict[str, Any]]:

@@ -1,7 +1,7 @@
 // The work view's other panels: what tonight holds, the runs, what is left of the plans, and how she
 // works (with the one consent the person gives by holding the button).
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { AgentRun, CodingAgent, Containment, ElsewhereRun, Goal, NightAutonomy, NightGap, NightReport, PutsInView, Roadmap, RunCheck, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
 import { clockOf, comma, dateFormat, lengthOf, numberFormat, stampOf } from "../locale/format";
 import { said } from "../locale/said";
@@ -15,7 +15,7 @@ import { useWhole } from "../use/whole";
 import { choice, numberOf, setting, type RoadmapHandle } from "./data";
 import { Helping } from "./helping";
 import { byWord, PutsIn, putsInWords, type PutsInHandle } from "./putsin";
-import { inOrder, mayRun, withStatus } from "./model";
+import { bare, inOrder, mayRun, withStatus } from "./model";
 
 const AGENTS: readonly CodingAgent[] = ["claude_code", "codex"];
 
@@ -116,6 +116,9 @@ export function TonightBody({
   );
 }
 
+/** She starts goals by day too (ADR 0215): then nothing here waits for a night. */
+export const byDay = (settings: readonly UsageSetting[] | undefined): boolean => settings?.some((s) => s.key === "runs_by_day" && (s.value ?? s.default) === true) ?? false;
+
 /** The night's hours and how many runs it takes, once the settings are read. The number is every project's
  *  together, so what is listed above may wait for a later night. */
 function NightHours({ settings, children }: { settings?: readonly UsageSetting[]; children?: ReactNode }) {
@@ -123,9 +126,10 @@ function NightHours({ settings, children }: { settings?: readonly UsageSetting[]
   const to = numberOf(settings, "night_until_hour");
   const max = numberOf(settings, "night_max_runs");
   if (from === undefined || to === undefined || max === undefined) return null;
+  const day = byDay(settings);
   return (
     <p className="ow-meta" data-line-first="">
-      {from === to ? t("openwork.tonight.never") : t("openwork.tonight.hours", { from: hour(from), to: hour(to), n: max })} {children}
+      {day ? t("openwork.tonight.day", { from: hour(from), n: max }) : from === to ? t("openwork.tonight.never") : t("openwork.tonight.hours", { from: hour(from), to: hour(to), n: max })} {children}
     </p>
   );
 }
@@ -138,11 +142,18 @@ function nightChoice(key: (typeof NIGHT_SETTINGS)[number], n: number): string {
   return key === "awake_before_h" ? numberFormat({ style: "unit", unit: "hour", unitDisplay: "long" }).format(n) : hour(n);
 }
 
+/** What a list offers of a range: each number up to 24, then ever rounder ones; and the one that is set. */
+export function numbers(low: number, high: number, set: number): number[] {
+  const all = Array.from({ length: high - low + 1 }, (_, i) => low + i);
+  return all.filter((n) => n <= 24 || n === set || n === high || n % (n <= 60 ? 5 : n <= 100 ? 10 : 25) === 0);
+}
+
 /** L1: the night's hours and number of runs, to change, within each setting's range; and, once she may keep
  *  the computer awake, from when. */
 export function NightControls({ settings, closed, onSet }: { settings?: readonly UsageSetting[]; closed: boolean; onSet: (key: string, value: number) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const keeps = useStanding((s) => !!s.view?.awake.available && s.view.awake.answer === "yes");
+  const day = byDay(settings);
   const set = (key: string, value: number) => {
     setBusy(true);
     void onSet(key, value).finally(() => setBusy(false));
@@ -151,15 +162,15 @@ export function NightControls({ settings, closed, onSet }: { settings?: readonly
     <div className="ow-stack ow-controls">
       {closed
         ? null
-        : NIGHT_SETTINGS.filter((key) => keeps || key !== "awake_before_h").map((key) => {
+        : NIGHT_SETTINGS.filter((key) => (key === "awake_before_h" ? keeps && !day : !day || key !== "night_until_hour")).map((key) => {
             const found = settings?.find((s) => s.key === key);
             const value = numberOf(settings, key);
             if (value === undefined || found?.min === undefined || found.max === undefined) return null;
             const low = found.min;
-            const choices = Array.from({ length: found.max - low + 1 }, (_, i) => low + i);
+            const choices = numbers(low, found.max, value);
             return (
               <label key={key} className="ow-field">
-                <span>{t(`openwork.tonight.set.${key}`)}</span>
+                <span>{t(day && (key === "night_from_hour" || key === "night_max_runs") ? `openwork.tonight.day.${key}` : `openwork.tonight.set.${key}`)}</span>
                 <select className="lm-pl-input" value={value} disabled={busy} onChange={(e) => set(key, Number(e.target.value))}>
                   {choices.map((n) => (
                     <option key={n} value={n}>
@@ -189,9 +200,9 @@ function gapLines(gaps: readonly NightGap[]): string[] {
   });
 }
 
-/** What came of the last night, above the runs: how they stand, or why nothing started, and how much of
+/** What came of the last night (`day`: of the 24 hours that stand for one, where goals start by day too), above the runs: how they stand, or why nothing started, and how much of
  *  the night the computer slept through. */
-export function LastNight({ report, runs }: { report: NightReport; runs: AgentRun[] }) {
+export function LastNight({ report, runs, day }: { report: NightReport; runs: AgentRun[]; day: boolean }) {
   const mine = runs.filter((r) => report.runs.includes(r.id));
   const counted = (["review", "failed", "running", "done", "stopped"] as const).flatMap((status) => {
     const n = mine.filter((r) => r.status === status).length;
@@ -203,10 +214,10 @@ export function LastNight({ report, runs }: { report: NightReport; runs: AgentRu
   const left = report.night_min !== undefined && report.lost_min !== undefined ? report.night_min - report.lost_min : 0;
   // a run that did start and whose agent broke is not "one more that did not start"
   const code = report.problem_code?.code;
-  const after = code === "runs.agent_failed" || code === "runs.no_start" ? "openwork.night.broke" : "openwork.night.next";
+  const after = code === "runs.agent_failed" || code === "runs.no_start" ? (day ? "openwork.night.broke.day" : "openwork.night.broke") : "openwork.night.next";
   return (
     <div className="ow-night">
-      <h4>{t("openwork.night.title")}</h4>
+      <h4>{t(day ? "openwork.night.title.day" : "openwork.night.title")}</h4>
       {mine.length ? <p className="ow-meta">{[t("openwork.night.ran", { n: mine.length }), ...counted].join(" · ")}</p> : null}
       {why ? (
         <p className="ow-warn" dir="auto">
@@ -215,7 +226,7 @@ export function LastNight({ report, runs }: { report: NightReport; runs: AgentRu
       ) : null}
       {gaps.length || left ? (
         <p className="ow-meta">
-          {[...gaps, left ? t("openwork.night.left", { left: lengthOf(left), night: lengthOf(report.night_min ?? 0) }) : ""].filter(Boolean).join(" ")}
+          {[...gaps, left ? t(day ? "openwork.night.left.day" : "openwork.night.left", { left: lengthOf(left), night: lengthOf(report.night_min ?? 0) }) : ""].filter(Boolean).join(" ")}
         </p>
       ) : null}
     </div>
@@ -469,8 +480,11 @@ export function PlansBody({ plans, settings }: { plans: UsagePlan[]; settings: r
   );
 }
 
+/** What she does with nobody there: at night, or whenever there is room. */
+const ownWord = (settings: readonly UsageSetting[] | undefined) => t(byDay(settings) ? "openwork.how.night.day" : "openwork.how.night");
+
 const containmentWords = (plan: Roadmap) =>
-  plan.containment === "sandbox" ? t("openwork.how.sandbox") : plan.unsandboxed_agreed ? t("openwork.how.consent.on") : t("openwork.how.consent.off");
+  plan.containment === "sandbox" ? t(bare(plan) ? "openwork.how.open.row" : "openwork.how.sandbox") : plan.unsandboxed_agreed ? t("openwork.how.consent.on") : t("openwork.how.consent.off");
 
 // one line each, cut at the panel's edge: the whole command is in its title and one level in
 const oneLines = (commands: string[]) =>
@@ -561,11 +575,11 @@ export function Commands({
 }
 
 /** L0: how she works, in a few short rows. */
-export function HowSummary({ plan, puts = null, plans = false }: { plan: Roadmap; puts?: PutsInView | null; plans?: boolean }) {
+export function HowSummary({ plan, puts = null, plans = false, settings }: { plan: Roadmap; puts?: PutsInView | null; plans?: boolean; settings?: readonly UsageSetting[] }) {
   return (
     <>
     <dl className="ow-how">
-      <dt>{t("openwork.how.night")}</dt>
+      <dt>{ownWord(settings)}</dt>
       <dd>{t(`openwork.how.night.${plan.autonomy}`)}</dd>
       <dt>{t("openwork.how.containment")}</dt>
       <dd data-warn={mayRun(plan) ? undefined : ""}>{containmentWords(plan)}</dd>
@@ -597,6 +611,57 @@ export function HowSummary({ plan, puts = null, plans = false }: { plan: Roadmap
   );
 }
 
+/** A sandboxed project's one exception (ADR 0215): Claude Code, which no sandbox here can hold. Given by a hold on what
+ *  it means, taken back with one press; and to be taken back for as long as it stands, also where it is of no use just now. */
+function OpenAgents({ plan, handle, closed, off }: { plan: Roadmap; handle: RoadmapHandle; closed: boolean; off: boolean }) {
+  const given = !!plan.open_agents;
+  if (!given && (closed || !plan.agents.includes("claude_code"))) return <p className="ow-meta">{t("openwork.sign.sandboxNote")}</p>;
+  return (
+    <>
+      {plan.containment === "sandbox" ? <p className="ow-meta">{t("openwork.how.open.codex")}</p> : null}
+      <div className="ow-consent" role="group" aria-label={t("openwork.how.open")}>
+        <p>{t("openwork.how.open.consent")}</p>
+        <p className="ow-meta" role="status">
+          {t(given ? (bare(plan) ? "openwork.how.open.on" : "openwork.how.open.stands") : "openwork.how.open.off")}
+        </p>
+        {closed ? null : given ? (
+          <button type="button" className="ow-mini" disabled={off} onClick={() => void handle.save({ open_agents: false }, true)}>
+            {t("openwork.how.open.stop")}
+          </button>
+        ) : (
+          <HoldButton disabled={off} onDone={() => handle.save({ open_agents: true })}>
+            {t("openwork.how.open.hold")}
+          </HoldButton>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** She writes further goals when few are left (ADR 0216): of use only where she picks. It can be turned off in any case. */
+function Refills({ plan, handle, closed, off, settings }: { plan: Roadmap; handle: RoadmapHandle; closed: boolean; off: boolean; settings?: readonly UsageSetting[] }) {
+  const on = !!plan.refills;
+  const picks = plan.autonomy === "picks";
+  const below = numberOf(settings, "refill_below");
+  const id = useId();
+  if (closed && !on) return null;
+  return (
+    <fieldset className="ow-field">
+      <legend>{t("openwork.refills.title")}</legend>
+      <div className="ow-agent">
+        <label>
+          <input type="checkbox" role="switch" aria-describedby={id} checked={on} disabled={off || (!on && !picks)} onChange={() => void handle.save({ refills: !on }, true)} />
+          <span>{t("openwork.refills")}</span>
+        </label>
+      </div>
+      <p id={id} className="ow-meta">
+        {below === undefined ? t("openwork.refills.what") : t("openwork.refills.what.n", { n: below })}
+        {picks ? null : <b className="ow-bare"> {t("openwork.refills.picks", { night: ownWord(settings), picks: t("openwork.how.night.picks") })}</b>}
+      </p>
+    </fieldset>
+  );
+}
+
 /** L1: the same, to change. */
 export function HowControls({ space, plan, handle, puts, closed, settings }: { space: string; plan: Roadmap; handle: RoadmapHandle; puts: PutsInHandle; closed: boolean; settings?: readonly UsageSetting[] }) {
   const off = closed || handle.saving;
@@ -604,7 +669,7 @@ export function HowControls({ space, plan, handle, puts, closed, settings }: { s
   return (
     <div className="ow-stack ow-controls">
       <label className="ow-field">
-        <span>{t("openwork.how.night")}</span>
+        <span>{ownWord(settings)}</span>
         <select className="lm-pl-input" value={plan.autonomy} disabled={off} onChange={(e) => void handle.save({ autonomy: e.target.value as NightAutonomy }, true)}>
           {(["picks", "approves", "written"] as const).map((v) => (
             <option key={v} value={v}>
@@ -636,10 +701,10 @@ export function HowControls({ space, plan, handle, puts, closed, settings }: { s
             </HoldButton>
           )}
         </div>
-      ) : (
-        <p className="ow-meta">{t("openwork.sign.sandboxNote")}</p>
-      )}
-      {plan.folder ? <PutsIn space={space} handle={puts} closed={closed} /> : null}
+      ) : null}
+      {plan.containment === "sandbox" || plan.open_agents ? <OpenAgents plan={plan} handle={handle} closed={closed} off={off} /> : null}
+      {plan.folder ? <PutsIn space={space} handle={puts} closed={closed} bare={bare(plan)} /> : null}
+      {plan.folder ? <Refills plan={plan} handle={handle} closed={closed} off={off} settings={settings} /> : null}
       <fieldset className="ow-field">
         <legend>{t("openwork.how.agents")}</legend>
         {AGENTS.map((a) => (

@@ -86,7 +86,7 @@ const first = mirrorOf(FIRST);
 const whole = mirrorOf(["usage", "accounts", "spend", "routines"]);
 
 /** Holds one of them, and reads it again every minute while somebody could see it. */
-function follow(mirror: Mirror): () => void {
+export function follow(mirror: Mirror): () => void {
   const stop = mirror.hold();
   const tick = setInterval(() => !document.hidden && mirror.nudge(), MINUTE_MS);
   return () => {

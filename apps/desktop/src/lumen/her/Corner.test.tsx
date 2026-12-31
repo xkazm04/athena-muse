@@ -100,6 +100,8 @@ describe("her corner", () => {
     act(() => useComing.setState({ turns: { spc_flat: { turnId: "t1", stopping: false } } }));
     await waitFor(() => expect(corner()!.getAttribute("data-doing")).toBe("working"));
     expect(corner()!.querySelector(".lm-hc__how")!.textContent).toBe(`Working in ${flat.name}`);
+    act(() => useComing.setState({ turns: { "": { turnId: "t0", stopping: false }, spc_flat: { turnId: "t1", stopping: false }, spc_other: { turnId: "t2", stopping: false } } }));
+    expect(corner()!.querySelector(".lm-hc__how")!.textContent).toBe("Working in 2 projects"); // no one of them stands for the others
     await act(async () => useMain.setState({ engine: { ...engine, blocked: "No engine is signed in." } }));
     expect(corner()!.querySelector(".lm-hc__how")!.textContent).toBe("Not reachable");
     expect(name()).toMatch(/^Athena: Not reachable\./);

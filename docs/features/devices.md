@@ -56,7 +56,18 @@ A computer you share `memory` with is pulled every minute and whenever a device 
 
 ## Vitals
 
-Each computer shows how much room it has: the gate's word under its name ("Online - room ok", "tight", "full") and, in its details, the room with its task slots, CPU and RAM meters, GPU, power and disk. When work has to wait the details say why in the gate's own sentence (RAM at 92 %, CPU high three readings running, battery under 30 %, less than 1 GB free on the data folder). Unknown is never zero: a figure that could not be measured reads "unknown" with no bar, and a computer not heard from in 90 s says "Not heard lately". A phone is not measured. Tests: `tests/test_vitals_probe.py`, `tests/test_vitals_gate.py`, `tests/test_vitals_service.py` (hello, presence, `GET /devices`), `devices/vitals.test.tsx`. See ADR 0017 "Vitals".
+Each computer shows how much room it has: the gate's word under its name ("Online - room ok", "tight", "full") and, in its details, the room with its task slots, CPU and RAM meters, GPU, power and disk. When work has to wait the details say why in the gate's own sentence (memory at the line set for it, the processors at theirs three readings running, battery under 30 %, less than 1 GB free on the data folder). Unknown is never zero: a figure that could not be measured reads "unknown" with no bar, and a computer not heard from in 90 s says "Not heard lately". A phone is not measured. Tests: `tests/test_vitals_probe.py`, `tests/test_vitals_gate.py`, `tests/test_vitals_service.py` (hello, presence, `GET /devices`), `devices/vitals.test.tsx`. See ADR 0017 "Vitals".
+
+### How hard this computer works
+
+[ADR 0217](../adr/0217-one-gate-and-a-ceiling-for-what-works.md). With another device or without, Athena reads this computer every 5 s while she is open.
+
+- **Before an agent begins** (a run, a try of a swarm, help for a paired computer) `daemon.room.held()` (`vitals/room.py`) says why it has to wait, or nothing. *Begin nothing new while memory is this full* (`room_ram_pct`, 92) and *while the processors are this busy* (`room_cpu_pct`, 90) are the person's; it goes on a little below them, and a change counts at once. An agent that has just begun counts with what one like it took before, until the reading shows it. What works is never paused or ended for room.
+- **While agents work**, *Give agents and their tests at most this much of the processors, all together* (`work_cpu_pct`) is a hard limit, on Windows only; elsewhere it does nothing. 100 is no limit. A change counts for what works already.
+- **The record.** One row a minute for 14 days, figures only: `GET /load?hours=24`, up to 168; more than 24 hours in points of ten minutes. A minute when the computer slept or Athena was closed is missing, and a figure that could not be read is left out. `uv run python scripts/load_report.py --data <the app's data folder>` prints a day on one screen: how full memory was, how busy the processors, runs at once, how long work waited, and what each project got done.
+- **Memory under 60 % is no fault.** The lines say when to begin nothing more; nothing is begun to reach them. More of it is used by more projects at once (`runs_at_once`) or several agents on one goal (`run_hands`). Agents that wait for their model need little of either.
+
+Tests: `tests/test_vitals_room.py`, `tests/test_work_ceiling.py` (real programs, and Codex's sandbox where it is installed).
 
 ## Messages and the phone page
 

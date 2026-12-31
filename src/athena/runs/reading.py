@@ -8,16 +8,18 @@ tests and 40 hidden ones all passed, for a two-hundredth of the tokens the featu
 
 from __future__ import annotations
 
+import logging
 import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast, get_args
 
 from athena import engine as engine_mod
 from athena.calls import call_measured, first_object
 from athena.connectors._fence import wrap_untrusted
-from athena.contracts import SwarmReview, SwarmVerdict
+from athena.contracts import CodingAgent, SwarmReview, SwarmVerdict
 from athena.engine import EngineError
 from athena.keys import KeyStore
 from athena.openwork import reader
@@ -28,6 +30,8 @@ from athena.runs.git import Git
 if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.engine import Engine
+
+log = logging.getLogger(__name__)
 
 #: What one review call reads of a change, and how many calls one change may take: a larger one is not read
 #: in part and accepted, it goes back. Whole is better than in parts: a reader of a part misses what stands
@@ -141,15 +145,61 @@ def engine_for(daemon: Daemon, space_id: str) -> Engine:
     return engine_mod.for_daemon(daemon, KeyStore(daemon.data_dir), space_id=space_id)
 
 
-def asking(daemon: Daemon, space_id: str) -> Ask | None:
-    """Who reads a run's work, each call on the ledger; None when nobody can."""
+#: Whose model an engine asks, of the two makers whose agents work here.
+_MAKERS = {
+    "claude_code": "anthropic",
+    "claude_api": "anthropic",
+    "athena_trial": "anthropic",
+    "codex": "openai",
+    "openai_api": "openai",
+}
+
+
+@dataclass(frozen=True)
+class Apart:
+    """Work that somebody of another maker is to read: who made it, the project's agents, and whether one of
+    them is signed in here."""
+
+    made_by: CodingAgent
+    agents: Sequence[CodingAgent]
+    signed_in: Callable[[CodingAgent], bool]
+
+
+def of_another_maker(daemon: Daemon, engine: Engine, apart: Apart) -> Engine | None:
+    """The project's agent of the other maker, where its own `engine` is of the one that made the work. None
+    when there is no need of one, or none can. It gets no tools, as nobody here does."""
+    maker = _MAKERS[apart.made_by]
+    if _MAKERS.get(engine.id) != maker:
+        return None
+    for name in apart.agents:
+        if _MAKERS[name] != maker and apart.signed_in(name):
+            try:
+                return engine_mod.one_of(daemon, KeyStore(daemon.data_dir), name)
+            except EngineError:
+                continue
+    return None
+
+
+def asking(daemon: Daemon, space_id: str, apart: Apart | None = None) -> Ask | None:
+    """Who reads a run's work, each call on the ledger; None when nobody can. With `apart` the other maker's
+    model is asked first, and the project's own when that one gives no answer."""
     try:
         engine = engine_for(daemon, space_id)
     except EngineError:
         return None
     if engine.simulated:
         return None
-    return lambda messages, tag: call_measured(daemon, engine, space_id, messages, "run", tag).text
+    other = of_another_maker(daemon, engine, apart) if apart is not None else None
+
+    def ask(messages: list[dict[str, Any]], tag: str) -> str:
+        if other is not None:
+            try:
+                return call_measured(daemon, other, space_id, messages, "run", tag).text
+            except EngineError as e:
+                log.info("the other maker's reader gave no answer (%s)", type(e).__name__)
+        return call_measured(daemon, engine, space_id, messages, "run", tag).text
+
+    return ask
 
 
 def of_run(

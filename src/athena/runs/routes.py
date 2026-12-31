@@ -58,7 +58,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             body = None
         if not isinstance(body, dict):
             raise ApiError("bad_request", "send a JSON object")
-        given = runs.putting.give(space_id, body.get("branch"), body.get("push"), body.get("remote"))
+        given = runs.putting.give(
+            space_id, body.get("branch"), body.get("push"), body.get("remote"), body.get("open")
+        )
         return JSONResponse(given)
 
     def stop(request: Request) -> Response:

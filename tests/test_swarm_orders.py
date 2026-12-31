@@ -279,6 +279,8 @@ def _worker_edits_a_test(patch: pytest.MonkeyPatch) -> None:
 
 
 def _runs_beside_it(patch: pytest.MonkeyPatch) -> None:
+    """Its project does not know that a swarm holds it, nor does this computer that one goes."""
+    patch.setattr(Conductor, "holds", lambda self, space_id: False)
     patch.setattr(Conductor, "going", lambda self: False)
 
 

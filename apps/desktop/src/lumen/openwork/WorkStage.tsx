@@ -18,7 +18,7 @@ import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { usePlans, useRoadmap, useRuns, useVersions } from "./data";
 import { heldElsewhere, keptRuns, mayRun, undropped, waitingRuns } from "./model";
-import { HowControls, HowSummary, LastNight, NightControls, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
+import { byDay, HowControls, HowSummary, LastNight, NightControls, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
 import { OwnWork } from "./own";
 import { usePutsIn, viewOf } from "./putsin";
 import { RoadmapBody } from "./roadmap";
@@ -153,7 +153,7 @@ function Work({ project }: { project: SpaceSummary }) {
   const tonight = runsLoad.state === "ready" && runsLoad.data.built ? (runsLoad.data.tonight ?? { runs: [], proposes: [] }) : null;
   const tonightPanel: PanelDef = {
     id: "tonight",
-    title: t("openwork.tonight.title"),
+    title: t(byDay(settings) ? "openwork.tonight.title.day" : "openwork.tonight.title"),
     span: 3,
     ...fromPlan(),
     body: plan ? <TonightBody plan={plan} tonight={tonight} handle={handle} closed={closed} settings={settings} /> : undefined,
@@ -191,7 +191,7 @@ function Work({ project }: { project: SpaceSummary }) {
       runs.length || elsewhere.length || note || lastNight || swarm.line || swarm.questions ? (
         <div className="ow-stack">
           {swarm.questions ? swarm.questions.body : swarm.line}
-          {lastNight ? <LastNight report={lastNight} runs={runs} /> : null}
+          {lastNight ? <LastNight report={lastNight} runs={runs} day={byDay(settings)} /> : null}
           {note}
           {runs.length || elsewhere.length ? <RunsBody runs={runs} elsewhere={elsewhere} plan={plan} puts={viewOf(puts)} onStop={onStop} /> : <p className="ow-none">{t("openwork.runs.none")}</p>}
         </div>
@@ -244,7 +244,7 @@ function Work({ project }: { project: SpaceSummary }) {
     title: t("openwork.how.title"),
     span: 3,
     ...fromPlan(),
-    body: plan ? <HowSummary plan={plan} puts={closed ? null : viewOf(puts)} plans={plansLoad.state === "ready" && plansLoad.data.plans.length > 0} /> : undefined,
+    body: plan ? <HowSummary plan={plan} puts={closed ? null : viewOf(puts)} plans={plansLoad.state === "ready" && plansLoad.data.plans.length > 0} settings={settings} /> : undefined,
     more: plan ? () => <HowControls space={project.id} plan={plan} handle={handle} puts={puts} closed={closed} settings={settings} /> : undefined,
   };
 

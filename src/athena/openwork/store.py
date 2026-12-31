@@ -124,6 +124,10 @@ def _view(folder: str, body: dict[str, Any]) -> Roadmap:
     out["goals"] = _homed(out["goals"], out["priorities"])
     if body.get("own_tests"):
         out["own_tests"] = True
+    if body.get("refills"):
+        out["refills"] = True
+    if body.get("open_agents"):
+        out["open_agents"] = True
     if folder:
         out["folder"] = folder
     if body.get("simulated"):
@@ -348,6 +352,72 @@ def half_moved(daemon: Daemon) -> list[str]:
     return [r["space_id"] for r in rows]
 
 
+# --- the goals she writes herself (ADR 0216) --------------------------------------------------------
+
+#: In the row beside the roadmap, of this computer alone: how many she wrote today and when she may try again
+#: (`openwork/refill.py`), and the goals taken off the list, which she is not to write again.
+_REFILL, _GONE = "refill", "goals_gone"
+#: Some 80 days of 12 goals: about 80 KB in the row, which is read with the roadmap. What of them a model is
+#: told is a smaller share (`refill.GONE_CHARS`); all of them are held against its answer.
+GONE_KEPT = 1000
+
+
+def refilling(daemon: Daemon) -> list[str]:
+    """The projects with a folder, not closed, where the person agreed that she writes further goals."""
+    rows = daemon.store.query(
+        "SELECT p.space_id FROM open_projects p JOIN spaces s ON s.id = p.space_id"
+        " WHERE p.folder != '' AND COALESCE(s.phase, '') != 'closed' AND json_valid(p.body)"
+        " AND json_extract(p.body, '$.refills') = 1 ORDER BY s.rowid"
+    )
+    return [r["space_id"] for r in rows]
+
+
+def refill_kept(daemon: Daemon, space_id: str) -> dict[str, Any]:
+    row = _row(daemon, space_id)
+    return dict(row[1].get(_REFILL) or {}) if row is not None else {}
+
+
+def keep_refill(daemon: Daemon, space_id: str, kept: dict[str, Any]) -> None:
+    with daemon.store.tx():
+        if daemon.spaces.exists(space_id):  # erased meanwhile: no row is made for it again
+            _beside(daemon, space_id, _REFILL, kept)
+
+
+def gone(daemon: Daemon, space_id: str) -> list[dict[str, str]]:
+    """The goals taken off the list that she is not to write again: `title` and how each stood, the last taken
+    off last."""
+    row = _row(daemon, space_id)
+    return list(row[1].get(_GONE, [])) if row is not None else []
+
+
+def _note_gone(body: dict[str, Any], goals: list[Goal]) -> None:
+    """Remembers goals taken off: all where she may write further ones, else those she wrote, since the
+    other computer may be the one that writes next. Past the limit the oldest done ones go first."""
+    was = {"done": "done"}
+    added = [
+        {"title": g["title"], "status": was.get(g["status"], "dropped")}
+        for g in goals
+        if body.get("refills") or g.get("by_her")
+    ]
+    if added:
+        kept = [*body.get(_GONE, []), *added]
+        while len(kept) > GONE_KEPT:
+            kept.pop(next((n for n, one in enumerate(kept) if one["status"] == "done"), 0))
+        body[_GONE] = kept
+
+
+def add_goals(daemon: Daemon, space_id: str, goals: list[Goal], off: typing.Collection[str] = ()) -> None:
+    """Puts goals after the ones there are and takes those with the ids `off` from the list, in the caller's
+    transaction, which has looked whether they may come and go. The caller calls `announce` after it."""
+    with daemon.store.tx():
+        row = _row(daemon, space_id)
+        if row is not None:
+            body = dict(row[1])
+            _note_gone(body, [g for g in body["goals"] if g["id"] in off])
+            body["goals"] = [*(g for g in body["goals"] if g["id"] not in off), *goals]
+            _put(daemon, space_id, row[0], body)
+
+
 # --- what came of the last night -----------------------------------------------------------------------
 
 _NIGHT = "last_night"  # in the row beside the roadmap, so it goes with the project
@@ -489,6 +559,7 @@ def _goals(
     another computer of the person holds, what that computer is called."""
     known = {g["id"]: g["status"] for g in had}
     went_on = {g["id"]: g["continues"] for g in had if "continues" in g}
+    hers = {g["id"]: (g["title"], g["done_when"]) for g in had if g.get("by_her")}
     seen: set[str] = set()
     out: list[Goal] = []
     for item in _items(value, "goals", GOALS_MAX):
@@ -514,6 +585,8 @@ def _goals(
                 "status": cast("GoalStatus", status),
             }
         )
+        if hers.get(gid) == (out[-1]["title"], out[-1]["done_when"]):  # one the person words anew is theirs
+            out[-1]["by_her"] = True
         # kept only while it is queued for it or worked; a new one only for work there is
         given = item.get("continues")
         if status == "running" and gid in went_on:
@@ -554,7 +627,7 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
     """The person's change: an omitted part stays, a list given replaces the list."""
     daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
     daemon.spaces.ensure_open(space_id, "nothing starts in it")
-    unknown = set(body) - {*empty(), "own_tests"}
+    unknown = set(body) - {*empty(), "own_tests", "open_agents", "refills"}
     if unknown:
         raise _bad(f"a roadmap has no {str(sorted(unknown)[0])[:40]}")
     with daemon.store.tx():
@@ -570,7 +643,10 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
             work = work_kept(table.of_space(space_id))
             held = table.held_elsewhere(space_id)
             away = {goal: daemon.both.name_of(device) for goal, device in held.items()}
-            kept["goals"] = _goals(body["goals"], kept["goals"], table.waiting(space_id), work, away)
+            before = kept["goals"]
+            kept["goals"] = _goals(body["goals"], before, table.waiting(space_id), work, away)
+            stay = {g["id"] for g in kept["goals"]}
+            _note_gone(kept, [g for g in before if g["id"] not in stay])
         if strays and ("priorities" in body or "goals" in body):  # settled with the person's own change
             homed = {g["id"]: g for g in _homed(kept["goals"], kept["priorities"])}
             kept["goals"] = [homed[g["id"]] if g["id"] in strays else g for g in kept["goals"]]
@@ -591,11 +667,19 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
         for part in ("checks", "setup"):
             if part in body:
                 kept[part] = _commands(body[part], part)
-        for part in ("unsandboxed_agreed", "own_tests"):
+        for part in ("unsandboxed_agreed", "own_tests", "open_agents"):
             if part in body:
                 if not isinstance(body[part], bool):
                     raise _bad(f"{part} is true or false")
                 kept[part] = body[part]
+        if "refills" in body:
+            if not isinstance(body["refills"], bool):
+                raise _bad("refills is true or false")
+            if not body["refills"]:
+                kept.pop("refills", None)
+            elif not kept.get("refills"):  # given anew: she looks at once, and the day's number stands
+                kept["refills"] = True
+                kept[_REFILL] = {k: v for k, v in kept.get(_REFILL, {}).items() if k in ("day", "wrote")}
         # Commands that are none of its tests stand in for them, and so does none once the last is taken away.
         asked = body.get("own_tests") and not kept["checks"]
         if (had or kept["checks"]) and not asked and not any(map(runs_tests, kept["checks"])):
@@ -682,8 +766,10 @@ def put_listed(
         items: dict[str, Any] = {one["id"]: one for one in body.get(shelf, [])}
         if item is not None:
             items[item_id] = item
-        elif items.pop(item_id, None) is None:
+        elif (taken := items.pop(item_id, None)) is None:
             return
+        elif shelf == "goals":
+            _note_gone(body, [taken])
         _put(daemon, space_id, folder, _shelve(body, shelf, order_of(body, shelf), items))
         touch(daemon, space_id)
 
@@ -733,7 +819,8 @@ def agree_way(daemon: Daemon, space_id: str, agreed: BothWay) -> None:
     runs without a sandbox is asked for here by itself."""
     with daemon.store.tx():
         folder, body = _row(daemon, space_id) or ("", empty())
-        _put(daemon, space_id, folder, {**body, **agreed, "unsandboxed_agreed": False})
+        kept = {k: v for k, v in body.items() if k != "open_agents"}
+        _put(daemon, space_id, folder, {**kept, **agreed, "unsandboxed_agreed": False})
 
 
 # --- what a chat turn in the project reads --------------------------------------------------------------
@@ -781,6 +868,11 @@ def markdown(name: str, plan: Roadmap) -> str:
     }
     if plan["containment"] == "sandbox":
         held = "a sandbox"
+        if plan.get("open_agents"):
+            held += (
+                "; an agent that none here can hold works without one, and can do anything you can, "
+                "approving its own work included (you turned this on)"
+            )
     elif plan["unsandboxed_agreed"]:
         held = (
             "none: a run is you on this computer and can do anything you can, approving its own work "
@@ -798,6 +890,8 @@ def markdown(name: str, plan: Roadmap) -> str:
     if plan.get("simulated"):
         lines += ["", "Simulated: the scripted engine wrote its priorities and goals."]
     lines += ["", f"- At night: {night[plan['autonomy']]}", f"- Containment: {held}", f"- Agents: {agents}"]
+    if plan.get("refills"):
+        lines.append("- Further goals: she writes some herself when few are left (you turned this on)")
     lines.append("- Setup, before each run:" if plan["setup"] else "- Setup: none")
     lines += [f"  - `{c}`" for c in plan["setup"]]
     none = "the project's own tests, once it has some" if plan.get("own_tests") else "none agreed"

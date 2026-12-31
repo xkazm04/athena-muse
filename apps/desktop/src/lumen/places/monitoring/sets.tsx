@@ -29,7 +29,7 @@ export function Row({ says, hint, refused, children }: { says: string; hint?: st
 
 function valueWord(s: UsageSetting): string {
   if (typeof s.value !== "number") return "";
-  if (s.unit === "percent") return shareWord(s.value / 100);
+  if (s.unit === "percent" || s.unit === "%") return shareWord(s.value / 100);
   if (s.unit === "USD") return wholeUsdOf(s.value);
   if (s.unit === "hours") return numberFormat({ style: "unit", unit: "hour", unitDisplay: "short" }).format(s.value);
   return numberFormat().format(s.value);

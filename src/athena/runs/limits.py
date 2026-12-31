@@ -44,6 +44,11 @@ class PlanReadings:
             return None
         return max((w.used_pct for w in reading.windows if counts(w.id, model)), default=None)
 
+    def forget(self, agent: CodingAgent) -> None:
+        """A run of that agent began: before the next one its plan is read anew. A reading is kept for a night
+        in which nothing starts, and several runs would else all begin on the same one."""
+        self._kept.pop(agent, None)
+
     def opens(self, agent: CodingAgent, model: str, line: float) -> datetime | None:
         """When the plan last read has room under `line` again: the last reset of the windows past it. None
         when that is not known."""

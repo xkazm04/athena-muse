@@ -34,7 +34,7 @@ Simulated; such a plan cannot be signed. The person changes the plan until they 
 with `hand_over` false). Each change raises `rev`, and the signature names the `rev` that was read.
 
 **What must hold at the signature.** The project is trusted and open to agents that build, the goal is still
-free, no run and no other swarm works, this computer can contain an agent, the engine can read, every rule of the
+free, no run works in the project, a place among `runs_at_once` is free, no other swarm works, this computer can contain an agent, the engine can read, every rule of the
 plan holds, and `test_with` holds a command with `{files}`. An agent names files, never commands.
 
 **Limits.** Agents at once, tokens, minutes awake and tries. The tries are for the whole swarm: from one for each
@@ -166,7 +166,8 @@ used goes to the ledger as a run's does.
   its own cache); her check can.
 - With more than one signed way to run tests, a try is not checked here: which way fits is the conductor's.
 - An order given twice starts once; one that has ended answers with its outcome again.
-- Nothing starts beyond `swarm_workers`, or while the computer's own gate says there is no room.
+- Nothing starts beyond `swarm_workers`, or while the computer's own gate says there is no room
+  ([How hard this computer works](devices.md#how-hard-this-computer-works)).
 - A stop ends the agent and everything it started. After a crash, the next start deletes the copies.
 
 **What an agent can reach.** Writing: its copy, a temp folder of its own, and the package store during setup.

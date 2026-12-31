@@ -290,10 +290,10 @@ it("writes to her on another computer, and shows what she said there", async () 
 });
 
 it("has the apps this computer offers, and says why its background work waits", async () => {
-  const vitals = { room: "full", slots: 0, held: "Waiting for room: RAM is at 93% (resumes below 85%).", cpu_pct: 34.5, ram_pct: 93, ram_total_mb: 65536, gpus: null, power: "mains", battery_pct: null, disk_free_mb: null } as unknown as Vitals;
+  const vitals = { room: "full", slots: 0, held: "Waiting for room: memory is 93% full (goes on below 85%).", cpu_pct: 34.5, ram_pct: 93, ram_total_mb: 65536, gpus: null, power: "mains", battery_pct: null, disk_free_mb: null } as unknown as Vitals;
   open({ ...VIEW, self: { ...VIEW.self, vitals } });
   fireEvent.click(line().find((b) => b.dataset.key === VIEW.self.device_id || b.dataset.key === "self")!);
-  expect(screen.getByText(/^Waiting for room: RAM is at 93%/)).toBeTruthy();
+  expect(screen.getByText(/^Waiting for room: memory is 93% full/)).toBeTruthy();
   expect(screen.getByText("CPU 35% · RAM 93% of 64 GB")).toBeTruthy();
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: "The apps I offer" })));
   expect(screen.getByRole("heading", { name: "Apps this computer offers" })).toBeTruthy();

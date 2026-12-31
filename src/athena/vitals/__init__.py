@@ -17,7 +17,8 @@ Two properties hold everywhere in this package:
 The modules: :mod:`~athena.vitals.probe` (one reading of the host, per OS),
 :mod:`~athena.vitals.sampler` (the thread that keeps it fresh), :mod:`~athena.vitals.gate` (slots,
 room and the held reason, with hysteresis), :mod:`~athena.vitals.wire` (a peer's view cleaned) and
-:mod:`~athena.vitals.service` (the pieces for one daemon, and ``GET /vitals``).
+:mod:`~athena.vitals.service` (the pieces for one daemon, and ``GET /vitals``). What an agent's start asks
+is :mod:`~athena.vitals.room`, and :mod:`~athena.vitals.load` is the record a minute (ADR 0217).
 
 Trimmed from the portable build: this daemon has no sleep cycle, no task runner and no ledger runs
 summary, so ``runs`` and ``sleep`` are always ``None`` and the slots count the tasks that would fit.
@@ -49,7 +50,8 @@ __all__ = [
 #: CPU and RAM are sampled this often; a GPU reading costs a subprocess, so it is taken less often.
 SAMPLE_EVERY_S = 5.0
 GPU_EVERY_S = 30.0
-#: RAM above this holds background work until it falls below the resume line (hysteresis).
+#: RAM above this holds background work until it falls below the resume line (hysteresis). The default of
+#: `room_ram_pct`, as CPU_HOLD_PCT is of `room_cpu_pct`.
 RAM_HOLD_PCT = 92.0
 RAM_RESUME_PCT = 85.0
 #: The share of RAM the slot arithmetic lets tasks fill.

@@ -107,7 +107,7 @@ class Daemon:
     helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0193)
     away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
     both: Both = field(default_factory=Both)  # projects on several computers of the person (ADR 0206)
-    room: Room = field(default_factory=Room)  # whether an agent may begin now (ADR NEXT-fc)
+    room: Room = field(default_factory=Room)  # whether an agent may begin now (ADR 0217)
     renewal: Renewal = field(default_factory=Renewal)  # she brings herself up to date (ADR 0212)
     trial: Trial = field(init=False)  # the free trial: its pass and how it stands (docs/features/trial.md)
 
@@ -187,6 +187,7 @@ class Daemon:
         from athena.partner import handover  # the same
         from athena.portfolio import news  # the same
 
+        daemon.room.bind(daemon)  # before whatever starts an agent
         news.attach(daemon)  # ADR 0197: the windows hear when what she wrote is shown no more, or again
         streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger

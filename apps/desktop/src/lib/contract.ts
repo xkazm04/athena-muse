@@ -4340,7 +4340,7 @@ export interface LoadPoint {
 }
 
 /**
- * GET /load?hours=24 (1 to 168): how hard this computer worked (ADR NEXT-fc), the oldest minute first. A
+ * GET /load?hours=24 (1 to 168): how hard this computer worked (ADR 0217), the oldest minute first. A
  * longer time than 24 hours answers one point for each ten minutes.
  */
 export interface LoadView {
@@ -4417,7 +4417,7 @@ export interface PutsIn {
   push: boolean;
   /** the address it was given for; another one ends the sending */
   remote?: string;
-  /** It is given for work an agent did without a sandbox too (ADR NEXT-fa); omitted when not. */
+  /** It is given for work an agent did without a sandbox too (ADR 0215); omitted when not. */
   open?: boolean;
   /** how many pieces went in by it today */
   today: number;
@@ -4469,11 +4469,11 @@ export interface Roadmap {
   folder?: string;
   /**
    * With containment `sandbox`: an agent that no sandbox on this computer can hold may work without one all
-   * the same; the others stay contained (ADR NEXT-fa). A consent of its own, of this computer. Omitted when
+   * the same; the others stay contained (ADR 0215). A consent of its own, of this computer. Omitted when
    * not given.
    */
   open_agents?: boolean;
-  /** She writes further goals of the first priority when few are left (ADR NEXT-fb). Omitted when not. */
+  /** She writes further goals of the first priority when few are left (ADR 0216). Omitted when not. */
   refills?: boolean;
   /** its priorities and goals were written by the scripted engine */
   simulated?: boolean;
@@ -4604,7 +4604,10 @@ export interface AgentRun {
    * Omitted when nobody read it.
    */
   reading?: "clean" | "mended" | "open";
-  /** the chapter's own name, since a swarm's chapters share one goal; with `swarm` alone */
+  /**
+   * The chapter's own name with `swarm`, since a swarm's chapters share one goal; else the goal's, once
+   * that is off the roadmap's list. Omitted otherwise.
+   */
   title?: string;
   /**
    * The declined runs whose work it was taken off, since it had been built on them; the checks have not
@@ -11460,7 +11463,7 @@ export const ROUTES = {
   space_seen: "/spaces/{id}/seen",
   space_since: "/spaces/{id}/since",
   standing: "/standing",
-  /** ADR NEXT-fc */
+  /** ADR 0217 */
   load: "/load",
   standing_backstop: "/standing/backstop",
   standing_awake: "/standing/awake",

@@ -228,6 +228,13 @@
   text-decoration: line-through;
 }
 
+/* a goal she wrote says so quietly, beside where it stands */
+[data-lumen] .ow-hers {
+  flex: none;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
 [data-lumen] .ow-there {
   padding: 0 6px 4px;
 }

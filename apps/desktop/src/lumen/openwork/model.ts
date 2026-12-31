@@ -23,7 +23,7 @@ export function inOrder(plan: Roadmap): Goal[] {
 /** The goals that still count: a dropped one is off the roadmap, as the daemon counts them (ADR 0106). */
 export const undropped = (goals: readonly Goal[]): Goal[] => goals.filter((g) => g.status !== "dropped");
 
-export type GoalAct = "queue" | "unqueue" | "drop" | "restore" | "done" | "reopen" | "requeue" | "run" | "work" | "merge" | "continue" | "startover";
+export type GoalAct = "queue" | "unqueue" | "drop" | "restore" | "done" | "reopen" | "requeue" | "run" | "work" | "merge" | "continue" | "startover" | "remove";
 
 /** What the person may do with a goal, by where it stands. A running goal is the run's. */
 export const ACTS: Record<GoalStatus, readonly GoalAct[]> = {
@@ -31,9 +31,9 @@ export const ACTS: Record<GoalStatus, readonly GoalAct[]> = {
   queued: ["run", "unqueue", "drop"],
   running: [],
   review: ["done", "requeue", "drop"],
-  done: ["reopen"],
+  done: ["reopen", "remove"],
   failed: ["requeue", "done", "drop"],
-  dropped: ["restore"],
+  dropped: ["restore", "remove"],
 };
 
 /**
@@ -45,9 +45,9 @@ export const OWN_ACTS: Record<GoalStatus, readonly GoalAct[]> = {
   queued: ["work", "done", "unqueue", "drop"],
   running: [],
   review: ["done", "requeue", "drop"],
-  done: ["reopen"],
+  done: ["reopen", "remove"],
   failed: ["requeue", "done", "drop"],
-  dropped: ["restore"],
+  dropped: ["restore", "remove"],
 };
 
 /** The goals planned for today or tonight, in the person's order. */
@@ -98,7 +98,7 @@ export const queuedFrom = (goals: readonly Goal[], id: string, run?: string): Go
     return run ? { ...next, continues: run } : next;
   });
 
-export const AFTER: Record<Exclude<GoalAct, "run" | "work" | "merge" | "continue" | "startover">, GoalStatus> = {
+export const AFTER: Record<Exclude<GoalAct, "run" | "work" | "merge" | "continue" | "startover" | "remove">, GoalStatus> = {
   queue: "queued",
   unqueue: "proposed",
   drop: "dropped",
@@ -113,3 +113,7 @@ export const withStatus = (goals: readonly Goal[], ids: ReadonlySet<string>, sta
 
 /** Whether a run could start at all: contained, or the person turned unsandboxed runs on. */
 export const mayRun = (plan: Roadmap): boolean => plan.containment === "sandbox" || plan.unsandboxed_agreed;
+
+/** Whether an agent may work without a sandbox here: all of them by the one consent, or in a sandboxed project the one that
+ *  no sandbox can hold, by its own (ADR 0215). */
+export const bare = (plan: Roadmap): boolean => (plan.containment === "sandbox" ? !!plan.open_agents && plan.agents.includes("claude_code") : plan.unsandboxed_agreed);

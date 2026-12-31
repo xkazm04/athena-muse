@@ -8,6 +8,7 @@ export const home = {
   "her.listening": "تستمع",
   "her.working": "تعمل",
   "her.working.in": "تعمل في {name}",
+  "her.working.many": { zero: "لا تعمل في أي مشروع", one: "تعمل في مشروع واحد", two: "تعمل في مشروعين", few: "تعمل في {n} مشاريع", many: "تعمل في {n} مشروعًا", other: "تعمل في {n} مشروع" },
   "her.speaking": "تتحدث",
   "her.stuck": "لا يمكن الوصول إليها",
   "her.waits": {

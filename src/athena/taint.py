@@ -200,6 +200,11 @@ AN_OUTCOME = Fence(
 A_FOLDER = Fence(
     None, "a folder's onboarding call: it offers no tools; its answer is a roadmap the person reads and signs"
 )
+A_REFILL = Fence(
+    None,
+    "the call that writes further goals: it offers no tools; its answer is titles and done-whens held to "
+    "rules, on a roadmap where the person agreed to them",
+)
 A_GROWTH = Fence(
     None, "a growing project's plan call: it offers no tools; its answer is a plan the person reads and signs"
 )
@@ -310,6 +315,7 @@ FENCES: dict[str, Fence] = {
     "athena.buildup.adopt._messages": A_FOLDER,  # LIFECYCLE.md, 6: a folder she is pointed at
     "athena.buildup.idea.by_engine": AN_IDEA,  # ADR 0104: an idea that has no folder yet
     "athena.buildup.reading.about_project": A_GROWTH,  # the records and facts of a project being grown
+    "athena.openwork.refill._messages": A_REFILL,  # ADR 0216: further goals, when few are left
     "athena.openwork.first._messages": A_FOLDER,  # its goals, drafted from the answers and the folder
     "athena.connectors._fence._markers": THE_FENCE,
     "athena.connectors._fence.wrap_untrusted": THE_FENCE,

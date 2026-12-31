@@ -6,6 +6,7 @@ export const home = {
   "her.listening": "Listening",
   "her.working": "Working",
   "her.working.in": "Working in {name}",
+  "her.working.many": { one: "Working in {n} project", other: "Working in {n} projects" },
   "her.speaking": "Speaking",
   "her.stuck": "Not reachable",
   "her.waits": { one: "{n} thing waits for you", other: "{n} things wait for you" },

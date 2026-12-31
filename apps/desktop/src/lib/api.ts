@@ -65,6 +65,7 @@ import {
   type OfferedList,
   type LedgerBy,
   type LedgerPage,
+  type LoadView,
   type LookBody,
   type MarkBody,
   type MemoryBody,
@@ -1150,6 +1151,8 @@ export const changesSince = (spaceId: string) =>
   request<SinceAnswer>("GET", path(ROUTES.space_since, { id: spaceId }));
 export const removeRoutine = (id: string) => request<RoutineRemoved>("DELETE", path(ROUTES.routine, { id }));
 export const standing = () => request<StandingView>("GET", ROUTES.standing);
+/** How hard this computer worked in the last so many hours, 1 to 168. */
+export const load = (hours: number) => request<LoadView>("GET", `${ROUTES.load}?hours=${hours}`);
 export const answerBackstop = (agree: boolean) =>
   request<StandingView>("POST", ROUTES.standing_backstop, { agree } satisfies BackstopBody);
 export const answerAwake = (agree: boolean) =>

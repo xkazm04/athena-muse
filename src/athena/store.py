@@ -303,6 +303,10 @@ CREATE TABLE IF NOT EXISTS agent_runs (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, status TEXT NOT NULL, started TEXT NOT NULL,
   night TEXT, body TEXT NOT NULL, place TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS agent_runs_space ON agent_runs (space_id, started);
+CREATE INDEX IF NOT EXISTS agent_runs_working ON agent_runs (id) WHERE status = 'running';
+CREATE TABLE IF NOT EXISTS work_load (
+  at TEXT PRIMARY KEY, ram REAL, cpu REAL, runs INTEGER NOT NULL, agents INTEGER NOT NULL,
+  agents_mb INTEGER, waited INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS project_readings (
   space_id TEXT PRIMARY KEY, body TEXT NOT NULL, at TEXT NOT NULL, own TEXT);
 CREATE TABLE IF NOT EXISTS journal (

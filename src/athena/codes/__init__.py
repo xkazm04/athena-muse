@@ -71,6 +71,7 @@ from athena.codes import (
     tools,
     trial,
     twins,
+    vitals,
 )
 from athena.contracts import Phrase, PhraseValue
 
@@ -117,6 +118,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "makings": makings.CODES,  # one of the person's own, being made
     "renewal": renewal.CODES,  # she brings herself up to date
     "trial": trial.CODES,  # the free trial: how it stands, and our service's refusals
+    "vitals": vitals.CODES,  # why nothing new begins on this computer now
 }
 
 

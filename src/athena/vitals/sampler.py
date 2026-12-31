@@ -3,10 +3,10 @@
 Every :data:`~athena.vitals.SAMPLE_EVERY_S` it takes one reading through the :class:`Probe` and
 hands it to the :class:`Gate`; the GPUs are asked only every :data:`~athena.vitals.GPU_EVERY_S`,
 because a GPU reading is a subprocess and the others are a few system calls. The latest reading is
-all that is kept: there is no history here, and nothing is written to disk.
+all that is kept here; :mod:`~athena.vitals.load` makes a record of the minutes.
 
-It runs in the served daemon only (``athena serve`` starts it, like the routines and the peer
-lifecycle), so a test or a second Athena built in the same process never spawns ``nvidia-smi``.
+It runs in the served daemon only (the server starts it, with other devices or without), so a test or
+a second Athena built in the same process never spawns ``nvidia-smi``.
 A reading taken on demand (:meth:`Sampler.sample`) serves ``GET /vitals`` before the thread's first.
 """
 
@@ -36,12 +36,15 @@ class Sampler:
         every_s: float = SAMPLE_EVERY_S,
         gpu_every_s: float = GPU_EVERY_S,
         clock: Callable[[], float] = time.monotonic,
+        read: Callable[[Reading], None] = lambda reading: None,
     ) -> None:
+        """``read`` hears of each reading just before the gate does."""
         self.probe = probe
         self.gate = gate
         self.every_s = every_s
         self.gpu_every_s = gpu_every_s
         self._clock = clock
+        self._read = read
         self._lock = threading.Lock()
         self._gpu_at: float | None = None
         self._ram_unknown = False
@@ -57,6 +60,7 @@ class Sampler:
             if gpu:
                 self._gpu_at = now
             reading = self.probe.read(gpu=gpu)
+            self._read(reading)
             self.gate.observe(reading)
             self._say_ram(reading)
         return reading

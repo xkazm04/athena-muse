@@ -24,9 +24,10 @@ from athena.runs import puts_in
 from athena.runs.service import Runs
 from athena.runs.store import RunTable
 from athena.server import create_app
+from athena.standing import awake
 from athena.told import cards as told_cards
 from puts_in_kit import Side, here, quiet
-from runs_kit import git, kit, until
+from runs_kit import git, goal, kit, until
 
 __all__ = ["here", "kit", "quiet"]
 
@@ -508,3 +509,99 @@ def test_she_looks_by_herself_when_a_piece_is_finished(kit: Any, monkeypatch: py
     until(lambda: side.run(run)["status"] == "done")
     until(lambda: side.putting._thread is None)
     assert puts_in.PAUSES_MIN[-1] == 60
+
+
+# --- work that was done without a sandbox (ADR 0215) ----------------------------------------------------
+
+
+def opens(side: Side) -> None:
+    """Claude Code works in the project without a sandbox, as the person let it."""
+    side.kit.road.update({"agents": ["claude_code"], "open_agents": True})
+    side.kit.fakes.set("claude_code", fixture="runs_claude.jsonl", files={"open.txt": "open\n"})
+
+
+def built_open(side: Side, **files: str) -> Any:
+    side.kit.road["goals"].append(goal("g-open", "Make it open"))
+    if files:
+        side.kit.fakes.set("claude_code", fixture="runs_claude.jsonl", files=files)
+    run = side.kit.run("g-open")
+    assert (run["status"], run["sandboxed"]) == ("review", False), run.get("reason")
+    return run
+
+
+def test_open_work_goes_in_only_by_a_word_that_says_so(here: Side) -> None:
+    opens(here)
+    run = built_open(here)
+    here.give()
+    here.look()
+    assert here.waits(run) == "runs.waits_open" and "open" not in here.putting.view(here.space)["given"]
+    here.putting.take_back(here.space)
+    given = here.putting.give(here.space, "main", False, None, True)["given"]
+    assert given["open"] is True
+    here.look()
+    assert here.run(run)["status"] == "done" and here.run(run)["by_word"] is True
+
+
+def test_the_word_for_open_work_is_ticked_and_read(here: Side) -> None:
+    here.kit.road.update({"containment": "none", "unsandboxed_agreed": True, "agents": ["claude_code"]})
+    view = here.putting.view(here.space)
+    assert (view["branch"], view["reason_code"]["code"]) == ("main", "runs.word_no_sandbox")
+    at = f"/spaces/{here.space}/puts-in"
+    with window(here) as client:
+        read = {"branch": "main", "push": False}
+        assert client.post(at, json=read).status_code == 400
+        assert client.post(at, json={**read, "open": "yes"}).status_code == 400
+        given = client.post(at, json={**read, "open": True}).json()
+        assert given["given"]["open"] is True and "reason" not in given
+        opened = built_open(here, **{"plain.txt": "plain\n"})
+        here.look()
+        assert here.run(opened)["status"] == "done"
+
+
+@pytest.mark.parametrize(
+    ("found", "why"),
+    [
+        ({"checks": [{"command": "x", "ok": False}]}, "runs.waits_check"),
+        ({"checks": [{"command": "x", "ok": True}]}, "runs.waits_untested"),
+        ({"tests_gone": ["test_a.py"]}, "runs.waits_tests_gone"),
+        ({"objections": ["no"]}, "runs.waits_objections"),
+        ({"reading": "open"}, "runs.waits_unread"),
+        ({"restored": ["hooks/pre-commit"]}, "runs.waits_restored"),
+        ({"yours_gone": ["mine"]}, "runs.waits_yours_gone"),
+    ],
+)
+def test_nothing_else_is_weaker_for_open_work(here: Side, found: dict[str, Any], why: str) -> None:
+    opens(here)
+    run = built_open(here)
+    here.alter(run, **found)
+    here.putting.give(here.space, "main", False, None, True)
+    here.look()
+    assert here.waits(run) == why
+
+
+def test_what_runs_by_itself_waits_in_open_work_too(here: Side) -> None:
+    opens(here)
+    run = built_open(here, **{".github/workflows/x.yml": "on: push\n"})
+    here.putting.give(here.space, "main", False, None, True)
+    here.look()
+    assert here.waits(run) == "runs.waits_by_itself"
+
+
+def test_she_builds_again_when_there_is_room(here: Side, monkeypatch: pytest.MonkeyPatch) -> None:
+    """What does not go together is built again by herself: a start like any other of hers."""
+    from athena.codes import said
+    from athena.vitals.room import Room
+
+    full = [said("sandbox.no_room")]
+    monkeypatch.setattr(Room, "held", lambda room: full[0] if full else None)
+    run = here.build("a", {"both.txt": "hers\n"})
+    here.commit("both.txt", "theirs\n")
+    here.give()
+    here.look()
+    assert here.run(run)["status"] == "stopped" and here.kit.work.status(here.space, "g-a") == "queued"
+    assert here.daemon.runs.tick() is None and not here.daemon.runs.working()
+    assert awake.wanted(here.daemon)  # it waits for room alone, so the computer does not go to sleep on it
+    full.clear()
+    again = here.daemon.runs.tick()  # by day, as she would have without waiting
+    assert again is not None and again["goal"] == "g-a" and "night" not in again
+    here.kit.ended(again["id"])

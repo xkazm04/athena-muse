@@ -100,7 +100,7 @@ class Goals(_Listed):
 
     kind = "goal"
     shelf = "goals"
-    fields = ("priority", "title", "done_when", "status")
+    fields = ("priority", "title", "done_when", "status", "by_her")
 
     def write(self, daemon: Daemon, space_id: str, key: str, body: Body, device: str) -> None:
         if body.get("status") not in openwork.STATUSES:
@@ -112,6 +112,8 @@ class Goals(_Listed):
             "done_when": _text(body, "done_when", openwork.TEXT_MAX, required=False),
             "status": body["status"],
         }
+        if body.get("by_her") is True:  # says whose words they are; it allows nothing
+            made["by_her"] = True
         old = next((g for g in openwork.listed(daemon, space_id, self.shelf) if g["id"] == key), None)
         if old is not None and "continues" in old and old["status"] == made["status"]:
             made["continues"] = old["continues"]
@@ -158,13 +160,17 @@ class Runs(Part):
     kind = "run"
 
     @staticmethod
-    def _body(run: Run) -> Body:
-        return {k: v for k, v in run.wire().items() if k not in _OF_ITS_COMPUTER}
+    def _body(run: Run, goals: set[str]) -> Body:
+        return {k: v for k, v in run.wire(goals).items() if k not in _OF_ITS_COMPUTER}
+
+    @staticmethod
+    def _goals(daemon: Daemon, space_id: str) -> set[str]:
+        return {g["id"] for g in openwork.listed(daemon, space_id, "goals")}
 
     def scan(self, daemon: Daemon, space_id: str) -> Iterable[tuple[str, Body]]:
-        own = RunTable(daemon.store).of_space(space_id)
+        own, goals = RunTable(daemon.store).of_space(space_id), self._goals(daemon, space_id)
         for run in reversed(own):
-            yield run.id, self._body(run)
+            yield run.id, self._body(run, goals)
         # One without a version is from an earlier time together. It is not this computer's to tell of:
         # whoever made it does, and knows how it ended.
         mine = {run.id for run in own}
@@ -179,7 +185,7 @@ class Runs(Part):
     def read(self, daemon: Daemon, space_id: str, key: str) -> Body | None:
         own = RunTable(daemon.store).get(key)
         if own is not None:
-            return self._body(own) if own.space_id == space_id else None
+            return self._body(own, self._goals(daemon, space_id)) if own.space_id == space_id else None
         rows = daemon.store.query("SELECT body FROM both_runs WHERE space_id = ? AND id = ?", (space_id, key))
         body: Body | None = json.loads(rows[0]["body"]) if rows else None
         return body

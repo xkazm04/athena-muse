@@ -3,12 +3,14 @@
 :class:`VitalsService` puts the pieces together - the :class:`Probe` on the data directory's volume,
 the :class:`Gate`, the :class:`Sampler` thread - and serves ``GET /vitals``. Given the peer host it
 sets ``host.presence.own_vitals`` itself, publishes ``vitals.changed`` on the host bus, and starts
-and stops the sampler with the host (``on_start`` / ``on_close``), so a test or a second Athena in
-the same process never spawns ``nvidia-smi``.
+and stops the sampler with the host (``on_start`` / ``on_close``). Without one the server starts it
+(:mod:`athena.vitals.room`, which makes the one of a daemon), so a test or a second Athena in the same
+process never spawns ``nvidia-smi``.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -17,8 +19,8 @@ from starlette.responses import JSONResponse
 from starlette.routing import BaseRoute, Route
 
 from athena.vitals import VitalsView
-from athena.vitals.gate import Gate
-from athena.vitals.probe import Probe
+from athena.vitals.gate import Gate, Lines
+from athena.vitals.probe import Probe, Reading
 from athena.vitals.sampler import Sampler
 
 if TYPE_CHECKING:
@@ -30,11 +32,20 @@ __all__ = ["VitalsService"]
 class VitalsService:
     """The probe, the gate and the sampler of one daemon, and what it serves."""
 
-    def __init__(self, *, data_dir: Path, host: PeerHost | None = None, probe: Probe | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        data_dir: Path,
+        host: PeerHost | None = None,
+        probe: Probe | None = None,
+        lines: Callable[[], Lines] = Lines,
+        owed: Callable[[], int] = lambda: 0,
+        read: Callable[[Reading], None] = lambda reading: None,
+    ) -> None:
         self.host = host
         self.probe = probe or Probe(data_dir)
-        self.gate = Gate(publish=host.publish if host is not None else None)
-        self.sampler = Sampler(self.probe, self.gate)
+        self.gate = Gate(publish=host.publish if host is not None else None, lines=lines, owed=owed)
+        self.sampler = Sampler(self.probe, self.gate, read=read)
         if host is not None:
             host.presence.own_vitals = self.gate.vitals
             host.on_start.append(self.start)

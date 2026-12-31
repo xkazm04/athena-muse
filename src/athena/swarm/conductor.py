@@ -201,8 +201,17 @@ class Conductor:
                 log.warning("a swarm's step broke (%s)", type(e).__name__, exc_info=True)
 
     def going(self) -> bool:
-        """Whether a signed swarm is not over: no ordinary run starts meanwhile, and no other swarm."""
+        """Whether a signed swarm is not over: no other swarm starts meanwhile."""
         return self._daemon is not None and bool(self._table().standing())
+
+    def holds(self, space_id: str) -> bool:
+        """Whether that swarm is in this project: no ordinary run starts there meanwhile."""
+        return self._daemon is not None and any(k.space_id == space_id for k in self._table().standing())
+
+    def at_work(self) -> str | None:
+        """The project a swarm works in now. One that waits for the person or for the plan takes no place."""
+        among = self._table().standing(("working", "finishing")) if self._daemon is not None else []
+        return among[0].space_id if among else None
 
     def working(self) -> bool:
         """Whether the computer has to stay awake for one: not for one that waits for the person."""
@@ -367,8 +376,11 @@ class Conductor:
                 raise ApiError("bad_request", said("swarms.changed"))
             if self.going():
                 raise ApiError("space_busy", said("swarms.busy"))
-            if daemon.runs.working():
+            alone = self._number("runs_at_once") == 1
+            if daemon.runs.working(None if alone else kept.space_id):
                 raise ApiError("space_busy", said("swarms.run_works"))
+            if (full := daemon.runs.full(kept.space_id)) is not None:
+                raise ApiError("space_busy", full)
             more = way.takes(kept)
             most = self._number("swarm_attempts_max")
             if wrong := way.faults(kept.pieces, kept.body["chapters"], most):
@@ -614,10 +626,15 @@ class Conductor:
                 return self._pause(kept.id, said("runs.local_only"))
             rooms = self._rooms(kept)
             moves = next_moves(self._state(kept, rooms))
+            if moves.held == "room":
+                self._need().room.held()  # a full computer: its record says that work waited
             if not moves.now:
                 return self._stands(kept.id, moves.held, rooms)
             if (stops := self._past_the_line(kept)) is not None:
                 return stops
+            full = None if kept.running() else self._need().runs.full(kept.space_id)
+            if full is not None:  # it had waited, and other projects took the places since
+                return self._pause(kept.id, full)
             return self._begin(kept.id, moves.now[0], rooms)
         except judge.Unable as e:
             return self._pause(kept.id, e.why)

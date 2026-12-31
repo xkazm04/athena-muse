@@ -70,6 +70,7 @@ _PASSES = frozenset(
         "runs.merge_order",
         "runs.merge_order_checking",
         "runs.merged_stopped",
+        "runs.not_agreed_since",
         "runs.waits_ahead",
         "runs.waits_away",
         "runs.waits_missing",
@@ -126,7 +127,7 @@ class PutsInHost:
         daemon = self._runs._need()
         daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
         word = openwork.word(daemon, space_id)
-        branch, remote, why = self._stands(space_id, word)
+        branch, remote, why = self._stands(space_id, word, open_=word is not None and "open" in word)
         out: PutsInView = {}
         if word is not None:
             given: PutsIn = {
@@ -137,6 +138,8 @@ class PutsInHost:
             }
             if "remote" in word:
                 given["remote"] = word["remote"]
+            if "open" in word:
+                given["open"] = True
             out["given"] = given
         if branch is not None:
             out["branch"] = branch
@@ -146,15 +149,18 @@ class PutsInHost:
             out["reason"], out["reason_code"] = why.text, why.code
         return out
 
-    def give(self, space_id: str, branch: Any, push: Any, remote: Any) -> PutsInView:
-        """The person's yes, on what they read. Pieces that wait already are looked at too."""
+    def give(self, space_id: str, branch: Any, push: Any, remote: Any, open_: Any = None) -> PutsInView:
+        """The person's yes, on what they read. Pieces that wait already are looked at too. `open_`: also for
+        work that was done without a sandbox."""
         daemon = self._runs._need()
         if not isinstance(branch, str) or not isinstance(push, bool) or not isinstance(remote, str | None):
             raise ApiError("bad_request", "send the branch, whether it is sent, and where to")
+        if not isinstance(open_, bool | None):
+            raise ApiError("bad_request", "open is true or false")
         daemon.spaces.get(space_id)
         daemon.spaces.ensure_open(space_id, "nothing starts in it")
         with self._runs._starting:
-            now, there, why = self._stands(space_id, None)
+            now, there, why = self._stands(space_id, None, open_=open_ is True)
             if why is not None:
                 raise ApiError("bad_request", why)
             if push and there is None:
@@ -164,6 +170,8 @@ class PutsInHost:
             word: dict[str, Any] = {"since": clock.now_iso(), "branch": branch, "push": push}
             if push:
                 word["remote"] = remote
+            if open_:
+                word["open"] = True
             self._keep_word(space_id, word)
             self._last.pop(space_id, None)
         openwork.announce(daemon, space_id)
@@ -220,10 +228,11 @@ class PutsInHost:
         return str(word["remote"])
 
     def _stands(
-        self, space_id: str, word: dict[str, Any] | None
+        self, space_id: str, word: dict[str, Any] | None, *, open_: bool
     ) -> tuple[str | None, Remote | None, Said | None]:
         """The branch the folder shows, where it is sent, and what keeps the word from being given or, when it
-        is (`word`), from doing anything. Asked on this computer alone."""
+        is (`word`), from doing anything. `open_`: it is, or is to be, for work done without a sandbox too.
+        Asked on this computer alone."""
         daemon = self._runs._need()
         try:
             daemon.spaces.ensure_open(space_id, "nothing starts in it")
@@ -237,12 +246,13 @@ class PutsInHost:
             remote = git.remote_of(top, branch)
         except GitError:
             return None, None, said("openwork.versions.stuck")
-        return branch, remote, self._hinders(space_id, word, git, top, tip, branch, remote)
+        return branch, remote, self._hinders(space_id, word, open_, git, top, tip, branch, remote)
 
     def _hinders(
         self,
         space_id: str,
         word: dict[str, Any] | None,
+        open_: bool,
         git: Git,
         top: Path,
         tip: str,
@@ -251,7 +261,7 @@ class PutsInHost:
     ) -> Said | None:
         daemon = self._runs._need()
         road = openwork.roadmap(daemon, space_id)
-        if road["containment"] != "sandbox":
+        if road["containment"] != "sandbox" and not open_:
             return said("runs.word_no_sandbox")
         if not road["checks"] and not road.get("own_tests"):
             return said("runs.word_no_tests")
@@ -292,6 +302,10 @@ class PutsInHost:
     def busy(self) -> bool:
         """Whether a piece is being put in now."""
         return self._now is not None
+
+    def busy_in(self, space_id: str) -> bool:
+        now = self._now
+        return now is not None and now[2] == space_id
 
     def kick(self) -> None:
         """Lets her look now, on a thread of its own; nothing starts where nobody gave the word."""
@@ -415,7 +429,7 @@ class PutsInHost:
             return said("runs.merge_no_folder")
         if place["base_branch"] != word["branch"]:
             return said("runs.waits_branch", branch=word["branch"], other=place["base_branch"])
-        if not body["sandboxed"]:
+        if not body["sandboxed"] and not word.get("open"):
             return said("runs.waits_open")
         assert body["branch"] != place["base_branch"], "work is done on a branch of its own"
         if body.get("restored"):

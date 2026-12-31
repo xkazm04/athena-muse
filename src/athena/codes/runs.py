@@ -14,12 +14,21 @@ CODES: dict[str, Entry] = {
     "runs.local_only": "Local-only is on, and a coding agent sends your code to its provider.",
     "runs.not_adopted": "This project was not made from a folder, so there is no code to work on.",
     "runs.not_agreed": "An agent would run without a sandbox, and you have not agreed to that.",
+    "runs.not_agreed_since": (
+        "{agent} built this without a sandbox, and you took back that it may. Its checks would run without "
+        "one too. Agree to it again, or leave the piece out."
+    ),
     "runs.goal_not_ready": "That goal is done, dropped, running or waiting for your signature.",
     "runs.nothing_queued": "No goal is queued.",
     "runs.goal_waiting": (
         "A finished piece for that goal waits for your signature. Put it in or leave it out first."
     ),
-    "runs.busy": "An agent is already working. One run at a time.",
+    "runs.busy": "An agent works in this project already. One run at a time in a project.",
+    "runs.full": (
+        "Athena works in {projects} now, and on {n} project at a time as you set it. Wait, or stop that run.",
+        "Athena works in {projects} now, and on {n} projects at a time as you set it. Wait, or stop one.",
+    ),
+    "runs.apart": "Another agent has just begun. This one follows as soon as it is seen what that one takes.",
     "runs.closing": "Athena is closing.",
     "runs.no_agent": "No coding agent is chosen for this project.",
     "runs.missing": "{agent} is not on this computer.",
@@ -52,6 +61,10 @@ CODES: dict[str, Entry] = {
         "The night's {n} runs went to other projects.",
     ),
     "runs.night_broke": "Something went wrong in Athena when she tried to start a run.",
+    "runs.day_used": (
+        "The {n} run of these 24 hours went to other projects. More begin at {hour}.",
+        "The {n} runs of these 24 hours went to other projects. More begin at {hour}.",
+    ),
     # Why a run failed or was stopped.
     "runs.stopped": "You stopped it.",
     "runs.stopped_closing": "Athena stopped while it ran.",
@@ -163,7 +176,7 @@ CODES: dict[str, Entry] = {
     "runs.put_in_late": "It had been sent to {remote} before you left it out, so it is in.",
     # Why the word cannot be given, or holds everything back.
     "runs.word_no_sandbox": (
-        "Agents work without a sandbox here, and only what was built in one goes in by itself."
+        "Agents work without a sandbox here, and your word does not cover what is made without one."
     ),
     "runs.word_no_tests": (
         "No check is agreed for this project, and only what passed its tests goes in by itself."

@@ -13,7 +13,7 @@ ROUTES = {
     "space_seen": "/spaces/{id}/seen",
     "space_since": "/spaces/{id}/since",
     "standing": "/standing",
-    "load": "/load",  # ADR NEXT-fc
+    "load": "/load",  # ADR 0217
     "standing_backstop": "/standing/backstop",
     "standing_awake": "/standing/awake",
     "adopt": "/adopt",

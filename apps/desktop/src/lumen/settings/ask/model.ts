@@ -15,7 +15,7 @@ export const TOPICS = {
   mind: ["own", "plans", "budgets", "forecast", "others", "answers"],
   manner: ["own", "first", "tells", "asks"],
   reach: ["own", "web", "folder"],
-  work: ["portfolio", "night", "runs", "swarms", "schedules", "pages", "pictures", "lab", "roadmap", "new"],
+  work: ["portfolio", "night", "several", "runs", "swarms", "schedules", "pages", "pictures", "lab", "roadmap", "new"],
   look: ["own"],
   keeps: ["own", "memory", "version"],
 } as const satisfies Record<Group, readonly string[]>;
@@ -62,6 +62,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
   work: {
     portfolio: ["portfolio_on", "portfolio_quiet_min", "portfolio_per_day", "portfolio_categories_max", "journal_on", "journal_hour"],
     night: ["night_from_hour", "night_until_hour", "night_max_runs", "keep_awake", "awake_before_h"],
+    several: ["runs_at_once", "runs_by_day", "agents_even", "refill_below", "refill_day_max", "room_ram_pct", "room_cpu_pct", "work_cpu_pct"],
     runs: ["run_max_minutes", "run_hands", "run_tail_lines", "run_sent_back", "puts_in_day_max"],
     swarms: ["swarm_workers", "swarm_tidy", "swarm_tests_apart", "swarm_tries", "swarm_attempts_max", "swarm_tokens_max", "swarm_try_tokens", "swarm_minutes_max", "swarm_lost_minutes", "swarm_bundle_mb"],
     schedules: ["schedules_max", "fetch_max_items", "fetch_retry_minutes", "page_read_chars"],

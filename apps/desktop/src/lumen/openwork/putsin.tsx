@@ -1,7 +1,7 @@
 // How she works, the person's standing word (ADR 0213): finished work goes into the project's branch by itself, and is
 // sent on when that was said too. Given by a hold on what was read, taken back with one press.
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import * as api from "../../lib/api";
 import type { AgentRun, PutsInView } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
@@ -39,13 +39,21 @@ export function byWord(run: AgentRun, view: PutsInView | null): string {
   return since && run.ended && Date.parse(since) <= Date.parse(run.ended) ? t("openwork.runs.byWord.day", { day: day(since) }) : t("openwork.runs.byWord");
 }
 
-export function PutsIn({ space, handle, closed }: { space: string; handle: PutsInHandle; closed: boolean }) {
+/** Why the word cannot be given for work of a sandbox alone: there is none here. With the second tick it can. */
+const NO_SANDBOX = "runs.word_no_sandbox";
+
+/** `bare`: an agent may work without a sandbox here, so what it makes can be let in too (ADR 0215). */
+export function PutsIn({ space, handle, closed, bare }: { space: string; handle: PutsInHandle; closed: boolean; bare: boolean }) {
   const { load, reload, put } = handle;
   const stay = useStay<HTMLFieldSetElement>();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState("");
   /** The address the tick was set for: another one is not ticked. */
   const [sendTo, setSendTo] = useState<string | null>(null);
+  const [also, setAlso] = useState(false);
+  useEffect(() => {
+    if (!bare) setAlso(false); // what it was ticked for is not possible any more
+  }, [bare]);
   const view = viewOf(handle);
   if (load.state === "none" || (load.state === "ready" && !view) || (closed && !view?.given)) return null;
   const act = async (doing: Promise<PutsInView>) => {
@@ -54,6 +62,7 @@ export function PutsIn({ space, handle, closed }: { space: string; handle: PutsI
     try {
       put(await doing);
       setSendTo(null);
+      setAlso(false);
     } catch (e) {
       setRefused(reasonOf(e, t("openwork.puts.refused")));
     } finally {
@@ -68,7 +77,9 @@ export function PutsIn({ space, handle, closed }: { space: string; handle: PutsI
   ) : null;
   const { given, branch, remote } = view ?? {};
   const push = remote !== undefined && sendTo === remote;
-  const may = !!branch && !view?.reason;
+  const open = bare && also;
+  const only = bare && view?.reason_code?.code === NO_SANDBOX;
+  const may = !!branch && (!view?.reason || only);
   return (
     <fieldset {...stay} className="ow-field ow-puts">
       <legend>{t("openwork.puts.title")}</legend>
@@ -85,6 +96,14 @@ export function PutsIn({ space, handle, closed }: { space: string; handle: PutsI
         <div className="ow-consent">
           <p>{t("openwork.puts.since", { when: stamp(given.since), branch: given.branch })}</p>
           {given.push && given.remote ? <p>{t("openwork.puts.sent", { remote: given.remote })}</p> : null}
+          {given.open ? (
+            <>
+              <p>{t("openwork.puts.open.on")}</p>
+              <p className="ow-warn">{t("openwork.puts.open.why")}</p>
+            </>
+          ) : bare ? (
+            <p className="ow-meta">{t("openwork.puts.open.not")}</p>
+          ) : null}
           <p className="ow-meta">{given.today ? t("openwork.puts.today", { n: given.today }) : t("openwork.puts.today.none")}</p>
           {why}
           <button type="button" className="ow-mini" disabled={busy} onClick={() => void act(api.stopPutsIn(space))}>
@@ -104,11 +123,20 @@ export function PutsIn({ space, handle, closed }: { space: string; handle: PutsI
               <p className="ow-meta">{t("openwork.puts.send.seen")}</p>
             </>
           ) : null}
+          {may && bare ? (
+            <>
+              <label className="ow-puts__send">
+                <input type="checkbox" checked={open} disabled={busy} onChange={(e) => setAlso(e.target.checked)} />
+                <span>{t("openwork.puts.open")}</span>
+              </label>
+              <p className={open ? "ow-warn" : "ow-meta"}>{t("openwork.puts.open.why")}</p>
+            </>
+          ) : null}
           <p>{t("openwork.puts.off.else")}</p>
-          {why ?? (branch ? null : <p className="ow-warn">{t("openwork.puts.noBranch")}</p>)}
+          {(only && open ? null : why) ?? (branch ? null : <p className="ow-warn">{t("openwork.puts.noBranch")}</p>)}
           {may ? (
             // what is read changes while it is held: the hold begins again
-            <HoldButton key={JSON.stringify([branch, push, remote])} disabled={busy} onDone={() => act(api.givePutsIn(space, push ? { branch, push, remote } : { branch, push }))}>
+            <HoldButton key={JSON.stringify([branch, push, remote, open])} disabled={busy || (only && !open)} onDone={() => act(api.givePutsIn(space, { branch, push, ...(push ? { remote } : {}), ...(open ? { open } : {}) }))}>
               {t("openwork.puts.hold")}
             </HoldButton>
           ) : null}

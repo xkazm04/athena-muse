@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any, cast
 
@@ -48,14 +49,16 @@ class Run:
         code: str = self.body.get("reason_code", {}).get("code", "")
         return code in ("runs.slept", "runs.renewed")
 
-    def wire(self) -> AgentRun:
+    def wire(self, goals: Collection[str] | None = None) -> AgentRun:
+        """`goals`: the ids on the project's list. The run of one that is off it brings its title."""
         seen = {k: v for k, v in self.body.items() if k not in _OURS}
         if self.status != "review":  # why it waited says nothing of one that waits no more
             for word in ("waits", "waits_code"):
                 seen.pop(word, None)
         if self.night:
             seen["night"] = self.night
-        if "swarm" in self.body:  # its chapters share one goal: each is told apart by its own name
+        off = goals is not None and self.body["goal"] not in goals and "title" in self.body
+        if off or "swarm" in self.body:  # its chapters share one goal: each is told apart by its own name
             seen["title"] = self.body["title"]
         return cast("AgentRun", {"id": self.id, "status": self.status, "started": self.started, **seen})
 
@@ -263,9 +266,18 @@ class RunTable:
         slept = sum(run.slept for run in runs)
         return sum(not (run.blameless or run.slept) for run in runs) + max(0, slept - spared)
 
-    def broken(self, night: str) -> dict[str, Run]:
-        """The agents that broke on a night, each with the run that says how."""
-        return {run.body["agent"]: run for run in self._of_night(night) if run.blameless}
+    def broken(self, night: str, since: str = "") -> dict[str, Run]:
+        """The agents that broke on a night (`since`: a time in it), each with the run that says how. One
+        whose work came to something after that works again: a run beside the broken one shows it."""
+        ended = [run for run in self._of_night(night) if run.status in ("review", "done", "failed")]
+        last: dict[str, Run] = {}
+        for run in sorted(ended, key=lambda run: str(run.body.get("ended", ""))):
+            last[run.body["agent"]] = run
+        return {
+            agent: run
+            for agent, run in last.items()
+            if run.blameless and str(run.body.get("ended", "")) >= since
+        }
 
     def lately(self, since: str) -> list[Run]:
         """The runs of every project that began at `since` or after it, and the one before them in each, in

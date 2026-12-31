@@ -262,7 +262,7 @@ def open_items(repo: Repo, most: int = OPEN_MAX) -> list[Sourced]:
     found: list[Sourced] = []
     for doc in [*repo.of("plan"), *repo.of("docs"), *repo.of("readme")]:
         stem = doc.path.rsplit("/", 1)[-1].lower().rsplit(".", 1)[0]
-        whole = stem in ("roadmap", "todo", "to-do", "backlog")
+        whole = stem in ("roadmap", "todo", "to-do", "backlog", "next")
         text = _BOLD_LINE.sub(lambda m: f"#### {m.group(1)}", doc.text) if doc.kind == "plan" else doc.text
         under = 0  # the level of the open heading we are under, 0 for none
         for level, title, body in _sections(text):

@@ -19,7 +19,7 @@ from athena.contracts import Swarm
 from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.runs import reading
-from athena.runs.service import PlanUse
+from athena.runs.service import PlanUse, _Live
 from athena.standing import awake
 from athena.swarm import ahead, conductor, judge, replan, row
 from athena.swarm import brief as words
@@ -679,6 +679,53 @@ def test_a_run_and_a_swarm_keep_each_other_out(made: World) -> None:
     assert swarms.sign(second, 2)["status"] == "working"
     with pytest.raises(ApiError):
         swarms.sign(second, 2)
+
+
+def _beside(world: SwarmWorld, name: str = "Beside") -> None:
+    """A project beside the swarm's in which an agent works now."""
+    world.daemon.runs._live[name] = _Live(world.daemon.spaces.create({"name": name})["id"])
+
+
+def test_beside_other_projects_a_swarm_takes_one_place(made: World) -> None:
+    world = after(made(), "stop and drop it")
+    swarms, params = world.daemon.swarms, world.daemon.usage.params
+    swarm = swarms.draft(world.space, {"goal": "g1"})["id"]
+    swarms.change(swarm, {"test_with": [WAY]})
+    _beside(world)
+
+    def refused() -> str:
+        with pytest.raises(ApiError) as said_:
+            swarms.sign(swarm, 2)
+        assert said_.value.code is not None
+        return str(said_.value.code["code"])
+
+    assert refused() == "swarms.run_works"  # one at a time, as ever
+    params.set("runs_at_once", 2)
+    _beside(world, "Another")
+    assert refused() == "runs.full"
+    del world.daemon.runs._live["Another"]
+    assert swarms.sign(swarm, 2)["status"] == "working"
+    assert swarms.at_work() == world.space and swarms.holds(world.space)
+    full = world.daemon.runs.full()
+    assert full is not None and full.code["values"]["projects"] == ["Beside", "Tiny"]
+
+
+def test_a_swarm_that_waited_takes_no_place_that_is_gone(made: World) -> None:
+    world = made(*RED, GIVE, "b1 1 ends: well")
+    world.daemon.usage.params.set("runs_at_once", 2)
+    world.bench.breaks = True
+    after(world, LOOK, GIVE)
+    assert world.swarm().status == "paused" and world.daemon.swarms.at_work() is None
+    world.bench.breaks = False
+    world.time += 61
+    _beside(world)
+    world.daemon.usage.params.set("runs_at_once", 1)
+    after(world, LOOK, GIVE)  # the desk is done with what there was; nothing new begins
+    kept = world.swarm()
+    assert (kept.status, why(kept.body), kept.running()) == ("paused", "runs.full", [])
+    world.daemon.runs._live.clear()
+    after(world, GIVE)
+    assert world.swarm().status == "working" and world.swarm().running()
 
 
 def test_a_plan_is_looked_at_again_when_it_is_signed(made: World, monkeypatch: pytest.MonkeyPatch) -> None:

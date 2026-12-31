@@ -4233,6 +4233,39 @@
     "en": "Those words choose none of the options here. Choose one, or say it again.",
     "slots": []
   },
+  "openwork.refill.failed": {
+    "en": "She could not write further goals, and tries again later: {reason}",
+    "slots": [
+      "reason"
+    ]
+  },
+  "openwork.refill.folder": {
+    "en": "She could not write further goals: the project's folder is not there.",
+    "slots": []
+  },
+  "openwork.refill.full": {
+    "en": "The roadmap holds {n} goals, and she fills it no further. There is still room for yours.",
+    "slots": [
+      "n"
+    ]
+  },
+  "openwork.refill.nothing": {
+    "en": "She finds nothing left to do for {priority}. {next} would be next. Move it to the top if she is to go on with it.",
+    "slots": [
+      "next",
+      "priority"
+    ]
+  },
+  "openwork.refill.nothing_last": {
+    "en": "She finds nothing left to do for {priority}. Say what comes next as a new priority.",
+    "slots": [
+      "priority"
+    ]
+  },
+  "openwork.refill.same": {
+    "en": "She thought of no new goal that an agent can do alone. She looks again later, or write one yourself.",
+    "slots": []
+  },
   "openwork.roadmap.no_work": {
     "en": "There is no earlier work of that goal to go on from.",
     "slots": []
@@ -5664,6 +5697,10 @@
       "why"
     ]
   },
+  "runs.apart": {
+    "en": "Another agent has just begun. This one follows as soon as it is seen what that one takes.",
+    "slots": []
+  },
   "runs.bad_model": {
     "en": "The model's name for {agent} cannot be passed to it.",
     "slots": [
@@ -5687,7 +5724,7 @@
     "slots": []
   },
   "runs.busy": {
-    "en": "An agent is already working. One run at a time.",
+    "en": "An agent works in this project already. One run at a time in a project.",
     "slots": []
   },
   "runs.card_sends": {
@@ -5720,6 +5757,16 @@
     "en": "The earlier work is not in the folder any more, so start the goal over.",
     "slots": []
   },
+  "runs.day_used": {
+    "en": {
+      "one": "The {n} run of these 24 hours went to other projects. More begin at {hour}.",
+      "other": "The {n} runs of these 24 hours went to other projects. More begin at {hour}."
+    },
+    "slots": [
+      "hour",
+      "n"
+    ]
+  },
   "runs.declined": {
     "en": "You left it out.",
     "slots": []
@@ -5727,6 +5774,16 @@
   "runs.detached": {
     "en": "Another program shows a different state of the project's folder. Show the main one again first.",
     "slots": []
+  },
+  "runs.full": {
+    "en": {
+      "one": "Athena works in {projects} now, and on {n} project at a time as you set it. Wait, or stop that run.",
+      "other": "Athena works in {projects} now, and on {n} projects at a time as you set it. Wait, or stop one."
+    },
+    "slots": [
+      "n",
+      "projects"
+    ]
   },
   "runs.goal_not_ready": {
     "en": "That goal is done, dropped, running or waiting for your signature.",
@@ -5963,6 +6020,12 @@
   "runs.not_agreed": {
     "en": "An agent would run without a sandbox, and you have not agreed to that.",
     "slots": []
+  },
+  "runs.not_agreed_since": {
+    "en": "{agent} built this without a sandbox, and you took back that it may. Its checks would run without one too. Agree to it again, or leave the piece out.",
+    "slots": [
+      "agent"
+    ]
   },
   "runs.not_restored": {
     "en": "Something changed this folder's hidden settings while the piece was built, and Athena could not put them back. Have somebody look at them before another program works on this folder.",
@@ -6277,7 +6340,7 @@
     "slots": []
   },
   "runs.word_no_sandbox": {
-    "en": "Agents work without a sandbox here, and only what was built in one goes in by itself.",
+    "en": "Agents work without a sandbox here, and your word does not cover what is made without one.",
     "slots": []
   },
   "runs.word_no_tests": {
@@ -7442,5 +7505,40 @@
   "twins.unkept": {
     "en": "This is not kept as a project yet, so it cannot have a twin.",
     "slots": []
+  },
+  "vitals.battery": {
+    "en": "Waiting for room: the battery is at {pct}% (goes on at {back}%, or when the computer is plugged in).",
+    "slots": [
+      "back",
+      "pct"
+    ]
+  },
+  "vitals.begun": {
+    "en": "Waiting for room: memory is {pct}% full, and what has just begun still needs about {gb} GB (goes on when it is known to fit).",
+    "slots": [
+      "gb",
+      "pct"
+    ]
+  },
+  "vitals.disk": {
+    "en": "Waiting for room: the disk has {free} MB free (needs {least} MB).",
+    "slots": [
+      "free",
+      "least"
+    ]
+  },
+  "vitals.memory": {
+    "en": "Waiting for room: memory is {pct}% full (goes on below {back}%).",
+    "slots": [
+      "back",
+      "pct"
+    ]
+  },
+  "vitals.processors": {
+    "en": "Waiting for room: the processors are {pct}% busy (goes on below {back}%).",
+    "slots": [
+      "back",
+      "pct"
+    ]
   }
 }

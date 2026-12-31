@@ -38,7 +38,7 @@ export function groupLine(g: Group, controls: readonly Control[]): string | null
       return all({ n: accounts.length ? n : null, of: accounts.length, people: v("people") }, (p) => t("settings.st.reach", p));
     }
     case "work":
-      return all({ n: controls.find((c) => c.id === "night_max_runs")?.raw ?? null }, (p) => t("settings.st.work", { n: Number(p.n) }));
+      return all({ n: controls.find((c) => c.id === "night_max_runs")?.raw ?? null }, (p) => t(controls.find((c) => c.id === "runs_by_day")?.raw === "true" ? "settings.st.work.day" : "settings.st.work", { n: Number(p.n) }));
     case "look":
       return all({ palette: v("palette"), locale: v("locale") }, (p) => t("settings.st.look", p));
     case "keeps":

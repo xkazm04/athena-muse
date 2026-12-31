@@ -87,9 +87,9 @@ def test_ram_holds_at_92_and_resumes_only_below_85(gate: Gate) -> None:
     gate.observe(reading(ram_pct=91.0))
     assert gate.held() is None
     gate.observe(reading(ram_pct=93.0))
-    assert gate.held() == "Waiting for room: RAM is at 93% (resumes below 85%)."
+    assert gate.held() == "Waiting for room: memory is 93% full (goes on below 85%)."
     gate.observe(reading(ram_pct=88.0))
-    assert gate.held() == "Waiting for room: RAM is at 88% (resumes below 85%).", "hysteresis"
+    assert gate.held() == "Waiting for room: memory is 88% full (goes on below 85%).", "hysteresis"
     gate.observe(reading(ram_pct=84.0))
     assert gate.held() is None
 
@@ -103,7 +103,7 @@ def test_cpu_holds_after_three_high_samples_in_a_row_and_resumes_below_70(gate: 
     gate.observe(reading(cpu=95.0))
     assert gate.held() is None, "the run was broken"
     gate.observe(reading(cpu=96.0))
-    assert gate.held() == "Waiting for room: CPU is at 96% (resumes below 70%)."
+    assert gate.held() == "Waiting for room: the processors are 96% busy (goes on below 70%)."
     gate.observe(reading(cpu=80.0))
     assert gate.held() is not None, "hysteresis: still above the resume line"
     gate.observe(reading(cpu=69.0))
@@ -114,14 +114,17 @@ def test_battery_holds_below_30_until_mains(gate: Gate) -> None:
     gate.observe(reading(power="battery", battery=55))
     assert gate.held() is None
     gate.observe(reading(power="battery", battery=29))
-    assert gate.held() == "Waiting for room: the battery is at 29% (tasks resume at 30% or on mains)."
+    assert (
+        gate.held()
+        == "Waiting for room: the battery is at 29% (goes on at 30%, or when the computer is plugged in)."
+    )
     gate.observe(reading(power="mains", battery=29))
     assert gate.held() is None
 
 
 def test_disk_under_a_gigabyte_holds(gate: Gate) -> None:
     gate.observe(reading(disk=900))
-    assert gate.held() == "Waiting for room: the disk has 900 MB free (needs 1024 MB)."
+    assert gate.held() == "Waiting for room: the disk has 900 MB free (needs 1,024 MB)."
     gate.observe(reading(disk=1024))
     assert gate.held() is None
 
@@ -147,7 +150,7 @@ def test_one_unknown_reading_does_not_erase_the_hysteresis(gate: Gate) -> None:
     gate.observe(reading(ram_pct=None))
     assert gate.held() is None, "an unknown figure holds nothing"
     gate.observe(reading(ram_pct=88.0))
-    assert gate.held() == "Waiting for room: RAM is at 88% (resumes below 85%).", "still held"
+    assert gate.held() == "Waiting for room: memory is 88% full (goes on below 85%).", "still held"
     gate.observe(reading(ram_pct=84.0))
     assert gate.held() is None
 
@@ -173,7 +176,7 @@ def test_room_is_ok_tight_or_full(gate: Gate) -> None:
     gate.observe(reading(ram_pct=93.0, total=small))
     view = gate.vitals()
     assert view is not None and view["room"] == "full"
-    assert view["held"] is not None and view["held"].startswith("Waiting for room: RAM")
+    assert view["held"] is not None and view["held"].startswith("Waiting for room: memory")
 
 
 def test_the_view_carries_every_key_and_no_runs_or_sleep(gate: Gate) -> None:
@@ -194,7 +197,7 @@ def test_vitals_changed_is_told_only_when_room_held_or_slots_move(
     gate.observe(reading(ram_pct=41.0, cpu=5.0))
     assert len(told) == 1, "numbers that move are not news"
     gate.observe(reading(ram_pct=93.0))
-    assert told[-1]["room"] == "full" and told[-1]["held"].startswith("Waiting for room: RAM")
+    assert told[-1]["room"] == "full" and told[-1]["held"].startswith("Waiting for room: memory")
     assert len(told) == 2
 
 

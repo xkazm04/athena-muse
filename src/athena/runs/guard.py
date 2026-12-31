@@ -21,6 +21,7 @@ import os
 import stat
 import tempfile
 import threading
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -156,7 +157,8 @@ def take(git: Git, top: Path) -> Snapshot:
     _single(git, shot, "commondir")
     if (common / "worktrees").is_dir():
         for one in (common / "worktrees").iterdir():
-            join(git, shot, one)
+            if _made(one):  # else git is just making it for another run: taken down so, it would be undone
+                join(git, shot, one)
     for rel, held in list(shot.settings.items()):
         for key, values in held.items():
             included = key == "include.path" or (key.startswith("includeif.") and key.endswith(".path"))
@@ -176,6 +178,12 @@ def take(git: Git, top: Path) -> Snapshot:
             if (read := _read(common / rel)) is not None:
                 shot.files[rel] = read
     return shot
+
+
+def _made(gitdir: Path) -> bool:
+    with contextlib.suppress(OSError):
+        return bool((gitdir / "commondir").read_bytes().strip())
+    return False
 
 
 def join(git: Git, shot: Snapshot, gitdir: Path) -> None:
@@ -361,6 +369,13 @@ class Guards:
     def __init__(self) -> None:
         self._lock = threading.RLock()
         self._repos: dict[str, _Shared] = {}
+
+    @contextlib.contextmanager
+    def still(self) -> Iterator[None]:
+        """Nothing is put back meanwhile: git writes a repository's settings anew when it takes a branch
+        away, and another run's would find them locked."""
+        with self._lock:
+            yield
 
     def open(self, git: Git, top: Path, keep: Path, own: Path | None = None) -> Hold:
         with self._lock:

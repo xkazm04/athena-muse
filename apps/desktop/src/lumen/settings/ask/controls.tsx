@@ -57,7 +57,7 @@ export function valueWords(s: UsageSetting, value: Value | undefined): string {
   if (isHour(s.unit)) return clockOf(new Date(2000, 0, 1, value)).replace(/\s/g, "\u00a0"); // an hour is not broken off its half of the day
   if (s.unit === "USD") return wholeUsdOf(value);
   if (isShare(s.unit)) return numberFormat({ style: "percent" }).format(value);
-  if (s.unit === "percent") return numberFormat({ style: "percent", maximumFractionDigits: 1 }).format(value / 100);
+  if (s.unit === "percent" || s.unit === "%") return numberFormat({ style: "percent", maximumFractionDigits: 1 }).format(value / 100);
   if (s.unit === "KB" || s.unit === "MB") return numberFormat({ style: "unit", unit: s.unit === "KB" ? "kilobyte" : "megabyte", unitDisplay: "short" }).format(value);
   if (s.unit === "milliseconds") return numberFormat({ style: "unit", unit: "second", unitDisplay: "long", maximumFractionDigits: 2 }).format(value / 1000);
   const unit = s.unit ? LONG[s.unit] : undefined;
