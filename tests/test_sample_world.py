@@ -160,6 +160,19 @@ def test_all_of_it_says_simulated_and_nothing_runs_by_itself(world: World) -> No
     assert (standing["active"], standing["night"]) == (0, 0)  # closing the window ends it
 
 
+def test_a_made_up_key_is_tried_at_a_stand_in_and_says_so(world: World) -> None:
+    """ADR 0223: all of it can be walked, and no provider is asked."""
+    code, tried = world.ask("POST", "/keys/admin/anthropic", {"key": "sk-ant-admin01-sample-0000000001"})
+    assert (code, tried["check"], tried["kept"], tried["simulated"]) == (200, "works", True, True)
+    admin = next(
+        k for k in world.get("/keys")["keys"] if (k["kind"], k["provider"]) == ("admin", "anthropic")
+    )
+    assert admin["source"] != "memory" and admin["real"]["usd"] > 0
+    _, no = world.ask("POST", "/keys/model/openai", {"key": "sk-sample-refused-0000000001"})
+    assert (no["check"], no["kept"]) == ("refused", False)
+    assert world.ask("DELETE", "/keys/admin/anthropic")[0] == 200
+
+
 def test_no_key_of_the_shell_reaches_it(world: World) -> None:
     assert world.get("/engine")["key"] == "absent"
     code = (

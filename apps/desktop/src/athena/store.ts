@@ -19,6 +19,7 @@ import {
 import { DaemonError, getConnection, streamRun, UNREACHABLE } from "../lib/daemon";
 import { said } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
+import { keyIn } from "../lumen/shell/keys/shape";
 import type { SealState } from "../theme";
 import { applyLook } from "../ui/look";
 
@@ -261,6 +262,7 @@ export const useHer = create<HerState>()((set, get) => {
     async send(raw) {
       const text = raw.trim();
       if (!text || get().streaming) return;
+      if (keyIn(text)) return set({ draft: "", problem: t("codes.keys.in_words") }); // it stops here (ADR 0223)
       const ctrl = new AbortController();
       controller = ctrl;
       const spaceId = get().activeId;

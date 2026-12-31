@@ -78,6 +78,12 @@ ROUTES = {
     "engine": "/engine",
     "engine_key": "/engine/key",
     "engine_probe": "/engine/probe",
+    # ADR 0223: a key through its own field. GET lists them; POST checks one and seals it, DELETE removes
+    # it. `keep` seals one nobody could check; `close`: the person put the field away
+    "keys": "/keys",
+    "keys_keep": "/keys/keep",
+    "keys_close": "/keys/close",
+    "key": "/keys/{kind}/{provider}",
     "spaces": "/spaces",
     "space": "/spaces/{id}",
     "space_memory": "/spaces/{id}/memory",

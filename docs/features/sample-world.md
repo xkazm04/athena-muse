@@ -39,6 +39,9 @@ more in it. Everything is invented, every project's name says "(simulated)", and
 - `scripts/sample_walls.py` keeps your keys out and everything in: no variable that names a key or an engine, no
   connection past this computer, no program but `git` and `nvidia-smi`. What it refused stands in `walls.jsonl`
   in the sample's folder; in normal use there is no such file.
+- `scripts/sample_providers.py` answers for Meta, Anthropic and OpenAI when a [key](keys.md) is tried: any that looks like
+  one of theirs works, such as `sk-ant-sample-0000000001`, and one with `refused` or `offline` in it does not. The panel
+  says "Simulated answer".
 - `apps/desktop/scripts/app.mjs` opens the window as another app (`ai.athena.sample`), with a browser profile of
   its own that resolves no name but this computer's.
 

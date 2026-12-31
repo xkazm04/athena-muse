@@ -13,6 +13,7 @@ import { develop } from "./en.develop";
 import { figures } from "./en.figures";
 import { golden } from "./en.golden";
 import { home } from "./en.home";
+import { keys } from "./en.keys";
 import { journey } from "./en.journey";
 import { settings } from "./en.settings";
 import { settingsAsk } from "./en.settings.ask";
@@ -61,7 +62,7 @@ import { translate, type MessageKey } from "./t";
 const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsAsk, settingsDevices, settingsPeople, twins, places, athena, golden, locale, figures, standing, once, runs, openwork, swarm, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
   frame, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
-  portfolio, trial, both, renewal, sent };
+  portfolio, trial, both, renewal, sent, keys };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

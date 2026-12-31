@@ -10,6 +10,7 @@ import { useNow } from "../../home/now";
 import { money } from "../../locale/cost";
 import { dateFormat, wholeUsdOf } from "../../locale/format";
 import { t } from "../../locale/t";
+import { addKey } from "../../shell/keys/store";
 import { Chart } from "./Chart";
 import { useMoment } from "./clock";
 import { accountOf, callsOf, holdable, paidRows, sourceOf, tally, wholeOf } from "./model";
@@ -148,6 +149,13 @@ function Way({ way, mirror }: { way: UsageWay; mirror: boolean }) {
           }
         >
           <Settings way={way} />
+          {real?.state === "no_key" && way.provider ? (
+            <Row says={t("keys.org")}>
+              <button type="button" className="lm-monitoring__pick" data-yours="" onClick={() => addKey(way.provider, "admin")}>
+                {t("keys.org.add")}
+              </button>
+            </Row>
+          ) : null}
           <Failed of={OF_WAY} />
         </Group>
       </div>

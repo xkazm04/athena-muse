@@ -56,10 +56,11 @@ import { devices } from "./en.devices";
 import { portfolio } from "./en.portfolio";
 import { trial } from "./en.trial";
 import { sent } from "./en.sent";
+import { keys } from "./en.keys";
 
 export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsAsk, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...athena, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...swarm, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar, ...athenas, ...making,
   // a page of her own (wave 1)
   ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk, ...monitoring, ...devices, ...many,
-  ...portfolio, ...trial, ...both, ...renewal, ...sent } as const;
+  ...portfolio, ...trial, ...both, ...renewal, ...sent, ...keys } as const;
 
 export type MessageKey = keyof typeof en;

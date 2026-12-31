@@ -13,6 +13,7 @@ import { typingIn } from "../../ui/keys";
 import { pressConsult } from "../consult/store";
 import { cancelHold } from "../voice/hold";
 import { holdKeyBlur, holdKeyDown, holdKeyUp } from "../voice/holdkey";
+import { closeKeys } from "./keys/store";
 import { back, closePop, closeSheet, setPointing, usePoint, useSheet, useStageHooks } from "./state";
 import type { Phase } from "./types";
 
@@ -51,6 +52,9 @@ export function handleKey(e: KeyboardEvent, owner: KeyboardOwner): boolean {
   }
   if (e.key === "Escape") {
     if (useSheet.getState().open) closeSheet();
+    else if (closeKeys()) {
+      // the panel for a key closed
+    }
     else if (closePop()) {
       // the popover closed
     } else if (back()) {

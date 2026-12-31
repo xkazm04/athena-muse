@@ -41,6 +41,7 @@ const WHILE: Record<string, string[]> = {
   "lumen/setup/setup.css": ["lm-su-wave"], // a voice sample playing
   "lumen/shell/dock.css": ["lm-blink"], // she is writing
   "lumen/shell/frame.css": ["lm-spin", "lm-spin", "lm-ping"], // she works; a source being read
+  "lumen/shell/keys/keys.css": ["lm-ky-goes"], // a key is at its provider: a light goes along the line
   "lumen/shell/stage.css": ["lm-sweep", "lm-shim", "lm-breathe", "lm-flow"], // a lit panel, a waiting one, the lens, a thread
   "lumen/use/workspace.css": ["lm-w-wait"], // a tile whose figure is not read yet
   "lumen/voice/voice.css": ["lm-micwait", "lm-hearwait", "lm-readwave"], // hearing and reading aloud

@@ -20,6 +20,8 @@ from athena.app import Daemon
 from athena.contracts import EngineId, EngineStatus, KeyProvider, TurnStopped
 from athena.engine import Engine, EngineError, cli
 from athena.errors import ApiError
+from athena.keydesk import desk
+from athena.keydesk import routes as routes_keys
 from athena.keys import PROVIDERS, KeyStore
 from athena.offloop import body_of
 from athena.turn import execute, run_turn
@@ -71,13 +73,17 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def engine_key(request: Request) -> Response:
         # One sealed key per provider (ADR 0033 as amended); Meta's when none is named.
         if request.method == "DELETE":
-            keys.delete(_provider(request.query_params.get("provider", "meta")))
+            provider = _provider(request.query_params.get("provider", "meta"))
+            keys.delete(provider)
+            desk.note_gone(daemon, {"provider": provider, "kind": "model"})
         else:
             data = body_of(_body, request)
             key = data.get("key")
             if not isinstance(key, str):
                 raise ApiError("bad_request", "send the key as text")
-            keys.save(key, _provider(data.get("provider", "meta")))
+            provider = _provider(data.get("provider", "meta"))
+            keys.save(key, provider)
+            desk.note_saved(daemon, {"provider": provider, "kind": "model"}, checked=False)
         return JSONResponse(announce())
 
     def probe(_: Request) -> Response:
@@ -152,5 +158,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         *routes_settings.routes(daemon, keys, announce),
         *updates.routes(daemon),
         *routes_engines.routes(daemon, keys, lambda: TRANSPORT),
+        *routes_keys.routes(daemon, keys),
         *meeting.routes(daemon, keys, lambda: TRANSPORT),
     ]

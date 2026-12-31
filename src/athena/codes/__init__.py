@@ -48,6 +48,7 @@ from athena.codes import (
     files,
     fill,
     helping,
+    keys,
     lab,
     makings,
     many,
@@ -89,6 +90,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "retention": retention.CODES,
     "routines": routines.CODES,
     "engines": engines.CODES,
+    "keys": keys.CODES,  # a key that is no key, or that stood among words
     "twins": twins.CODES,
     "report": report.CODES,
     "needs": needs.CODES,

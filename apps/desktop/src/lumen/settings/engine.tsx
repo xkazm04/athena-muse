@@ -17,6 +17,7 @@ import { Field, Refused, Section } from "./parts";
 import { reasonOf, useWrites, type Writes } from "./reads";
 import { costWords, Sent } from "./sent";
 import type { ItemDef, Standing } from "./types";
+import { KeyInput, takeFrom } from "../shell/keys/KeyInput";
 
 /** The engines in the order a person weighs them: the two plans, the two keys, the free trial, then the rest. */
 export const ENGINE_ORDER: readonly EngineId[] = ["claude_code", "codex", "claude_api", "openai_api", "athena_trial", "muse", "muse_code", "local", "scripted"];
@@ -411,12 +412,12 @@ export function Keys() {
   const writes = useWrites();
   const [editing, setEditing] = useState<KeyProvider | null>(null);
   const [asking, setAsking] = useState<KeyProvider | null>(null);
-  const [key, setKey] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  const [filled, setFilled] = useState(false);
   if (!view) return null;
-  const save = (p: KeyProvider) =>
+  const save = (p: KeyProvider, key: string) =>
     void writes.run(`key.${p}`, async () => {
-      await api.saveKey(key.trim(), p);
-      setKey("");
+      await api.saveKey(key, p);
       setEditing(null);
       await loadSettings();
     });
@@ -471,35 +472,24 @@ export function Keys() {
                   className="lm-st-item__more"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (key.trim()) save(p);
+                    const key = takeFrom(field.current);
+                    setFilled(false);
+                    if (key) save(p, key);
                   }}
                 >
                   <Field label={t("settings.key.paste", { provider: t(PROVIDER_NAME[p]) })} hint={t("settings.key.never")}>
                     {(props) => (
-                      <input
-                        {...props}
-                        className="lm-st-input"
-                        data-mono=""
-                        type="password"
-                        autoComplete="off"
-                        spellCheck={false}
-                        value={key}
-                        disabled={writes.busy === `key.${p}`}
-                        onChange={(e) => setKey(e.target.value)}
-                      />
+                      <KeyInput {...props} ref={field} className="lm-st-input" data-mono="" disabled={writes.busy === `key.${p}`} onFilled={setFilled} />
                     )}
                   </Field>
                   <div className="lm-st-acts">
-                    <button type="submit" className="lm-btn lm-st-mini" data-primary="" disabled={!key.trim() || writes.busy === `key.${p}`}>
+                    <button type="submit" className="lm-btn lm-st-mini" data-primary="" disabled={!filled || writes.busy === `key.${p}`}>
                       {writes.busy === `key.${p}` ? t("settings.key.saving") : t("settings.key.save")}
                     </button>
                     <button
                       type="button"
                       className="lm-btn lm-st-mini"
-                      onClick={() => {
-                        setKey("");
-                        setEditing(null);
-                      }}
+                      onClick={() => setEditing(null)}
                     >
                       {t("settings.cancel")}
                     </button>

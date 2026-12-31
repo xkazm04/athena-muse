@@ -49,6 +49,7 @@ from athena.engine import Engine
 from athena.errors import ApiError
 from athena.fill import run as fill
 from athena.intake import routes as routes_intake
+from athena.keydesk import shapes
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
 from athena.links import routes as routes_links
@@ -209,6 +210,8 @@ def create_app(
         if by_a_person(request.method, request.url.path):  # what she does by herself ends
             daemon.quiet.stir()
         try:
+            if shapes.takes_words(request.method, request.url.path):  # ADR 0223
+                shapes.refuse_body(await request.body())
             return await call_next(request)
         except ApiError as e:
             return e.response()

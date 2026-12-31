@@ -1,0 +1,35 @@
+{
+  "keys": [
+    ["sk-ant-sample-model-0000001", "anthropic", "model"],
+    ["my key is sk-ant-sample-model-0000001, please keep it", "anthropic", "model"],
+    ["key:\nsk-ant-sample-model-0000001\n", "anthropic", "model"],
+    ["ANTHROPIC_API_KEY=sk-ant-sample-model-0000001", "anthropic", "model"],
+    ["\"sk-ant-sample-model-0000001\"", "anthropic", "model"],
+    ["sk-ant-admin01-sample-000001", "anthropic", "admin"],
+    ["sk-proj-Sample0Sample0Sample0", "openai", "model"],
+    ["sk-Sample0Sample0Sample0Sample0", "openai", "model"],
+    ["هذا sk-Sample0Sample0Sample0Sample0", "openai", "model"],
+    ["sk-svcacct-a_b-c_d-Ef1_gh-ij_kl-mn_op-qr_st-uv", "openai", "model"],
+    ["sk-admin-Sample0Sample0Sample0", "openai", "admin"],
+    ["LLM|1234567890|sample_sample_sample", "meta", "model"]
+  ],
+  "words": [
+    "",
+    "sk-",
+    "sk-ant-",
+    "What does a key that begins with sk-ant- look like?",
+    "Is sk-ant-api03 the new one?",
+    "sk-ant-…",
+    "Fix the sk-learn-pipeline-for-the-warehouse-2026 folder",
+    "the css class sk-fading-circle-container-large",
+    "sk-SK and cs-CZ are the two languages",
+    "ask-Sample0Sample0Sample0Sample0",
+    "task-ant-colony-optimisation-for-routes",
+    "risk-ant-colony-optimisation-for-routes",
+    "https://example.com/desk-Sample0Sample0Sample0",
+    "sk-0123456789abcdef0123456789abcdef",
+    "LLM|12|short",
+    "a model | LLM | 123456 tokens",
+    "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
+  ]
+}

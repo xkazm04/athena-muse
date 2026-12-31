@@ -101,6 +101,7 @@ WRITES: dict[ActionName, bool] = {
     "usage_status": False,
     "usage_settings": False,
     "usage_set": True,
+    "ask_for_key": True,
     "schedule_fetch": True,
     "goal_done": True,
     "site_trust": True,
@@ -263,6 +264,7 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
     tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
     # the person's plans, a schedule they ask for (LIFECYCLE.md, 5) and a roadmap's goal: never an app's
     if hers:
+        from athena.keydesk import ask as key_ask
         from athena.openwork import done as goal_done
         from athena.partner import talk as partner
         from athena.standing import tools as standing_tools
@@ -270,6 +272,7 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
 
         tools += (
             usage_tools.offered()
+            + key_ask.offered()
             + standing_tools.offered(daemon, space_id)
             + goal_done.offered(daemon, space_id)
             + propose.offered(daemon, space_id)

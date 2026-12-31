@@ -69,6 +69,11 @@ class AdminKeys:
     def __repr__(self) -> str:
         return f"AdminKeys({', '.join(f'{p}={self.source(p)}' for p in ENV_NAMES)}, key=***)"
 
+    @property
+    def seal_kind(self) -> str:
+        """What protects a saved key, as `KeyStore.seal_kind` says it."""
+        return self._seal.kind if self._seal is not None else ""
+
     def _read(self, provider: UsageProvider) -> tuple[Source, str]:
         """Where the provider's key rests, and with it the key, or why it cannot be read."""
         if provider not in ENV_NAMES:

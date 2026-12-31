@@ -14,6 +14,7 @@ import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { resetTalk, talks } from "../partner/live";
 import { goesAgain, keepUnsent } from "./drafts";
+import { catchKey } from "./keys/store";
 import { useSheet } from "./state";
 import { answerTurn, type TurnWords, useVoice } from "./words";
 
@@ -122,6 +123,7 @@ export async function runTurn(
   spaceId?: string,
   { exclude = [], answers, typed = !spaceId && !answers }: { exclude?: string[]; answers?: Record<string, string>; typed?: boolean } = {},
 ): Promise<void> {
+  if (catchKey(text)) return; // a key goes into its own field, never to her (ADR 0223)
   // A new question here stops the one still running on this page (a pick, Try again): its late parts
   // would draw over the new ones. Leaving a page does not stop a turn (ADR NEXT-f).
   const before = useTurn.getState();

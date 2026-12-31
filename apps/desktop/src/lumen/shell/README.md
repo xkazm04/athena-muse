@@ -23,6 +23,7 @@ project's own page, Athena's; ADR 0099). The design is the prototype in
 | `shell/attention.ts` | `look()`, `rest()`, `thread()`, `clearThreads()`. |
 | `shell/state.ts` | Layers, the sheet, pointing, popovers (zustand stores). |
 | `shell/turn.ts` | `runTurn(text, spaceId)`: a question streamed from `/run` into her voice; `useTurn` keeps the blocks and memories a turn showed. |
+| `shell/keys/` | The commands of the question box (`commands.ts`: add yours here) and the panel for a key; `KeyInput` is the only field that takes one (`docs/features/keys.md`). |
 | `shell/parts.tsx` | `Seal`, `Icon`, `HoldButton`. |
 | `src/lumen/locale/` | `t(key, vars)`, `applyLocale`, and the English catalog: `en.ts` joins `en.shell.ts` with one file per track (`en.setup.ts`, `en.journey.ts`, `en.use.ts`, `en.develop.ts`, `en.voice.ts`). |
 | `src/lumen/prefs.ts` | Palette and locale (settings, ADR 0082) and reply placement (kept on this computer). |
@@ -144,7 +145,7 @@ on the sheet those names have the theme's colours, so what a card draws itself n
 
 ## Keys
 
-One owner (`keys.ts`): Escape closes the sheet, then a popover, then steps back a layer, then stops
+One owner (`keys.ts`): Escape closes the panel for a key, then the sheet, then a popover, then steps back a layer, then stops
 pointing; B, U and D step a project's phases; `/` focuses the question box; Alt held points (Alt and
 click on any `[data-ref]` adds it to the question). A stage's `useKeyHandler` sees keys first. A key
 typed in a field belongs to the field. Where the layout types no Latin letter or sign, B, U, D and `/` go
