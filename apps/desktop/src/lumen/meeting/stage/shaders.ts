@@ -71,7 +71,7 @@ void main() {
   float side = abs(gl_FragCoord.x / res.x - .5) * 2.;
   a *= down(34., 60., abs(u)) * field * smoothstep(0., .05, fan)
      * mix(1., .30, smoothstep(.35, 1., side)) * mix(1., below, down(-.6, .6, q.y - stringY));
-
+  vec3 c = mix(bg, mix(line, high, clamp(voice * .6, 0., .5)), clamp(a, 0., 1.));
 
   // a little light where she is
   vec2 g = (q - oval.xy) / oval.zw;
