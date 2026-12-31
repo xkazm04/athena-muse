@@ -1136,6 +1136,54 @@
   color: var(--lm-mt-dim);
 }
 
+[data-lumen] .lm-monitoring__stack {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+[data-lumen] .lm-monitoring__accounts li > div {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-monitoring__accounts b {
+  margin-inline-end: 6px;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] :is(.lm-monitoring__accounts, .lm-monitoring__adding) p {
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] :is(.lm-monitoring__accounts, .lm-monitoring__adding) p[data-refused] {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-monitoring__accounts b,
+[data-lumen] .lm-monitoring__adding label {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-monitoring__accounts code {
+  overflow-wrap: anywhere;
+  user-select: all;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-monitoring__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+
+[data-lumen] .lm-monitoring__adding {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 6px;
+}
+
 [data-lumen] .lm-monitoring__shares {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(16px, 1fr) max-content;

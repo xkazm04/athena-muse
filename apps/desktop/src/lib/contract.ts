@@ -2619,6 +2619,8 @@ export interface UsageAccount {
   state: UsageAccountState;
   /** Athena made the folder, and removes it with the account */
   own_folder: boolean;
+  /** Claude Code's own sign-in is open for it, and has not ended yet */
+  signing_in?: boolean;
   folder?: string;
   email?: string;
   plan?: string;

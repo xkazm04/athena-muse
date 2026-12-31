@@ -3284,6 +3284,8 @@
         "apps/desktop/src/lumen/places/fit.test.tsx",
         "apps/desktop/src/lumen/places/home.test.tsx",
         "apps/desktop/src/lumen/places/load.ts",
+        "apps/desktop/src/lumen/places/monitoring/Accounts.test.tsx",
+        "apps/desktop/src/lumen/places/monitoring/Accounts.tsx",
         "apps/desktop/src/lumen/places/monitoring/Computer.tsx",
         "apps/desktop/src/lumen/places/monitoring/load.test.tsx",
         "apps/desktop/src/lumen/places/monitoring/load.ts",

@@ -912,6 +912,7 @@ class UsageAccount(TypedDict):
     active: bool
     state: UsageAccountState
     own_folder: bool  # Athena made the folder, and removes it with the account
+    signing_in: NotRequired[bool]  # Claude Code's own sign-in is open for it, and has not ended yet
     folder: NotRequired[str]
     email: NotRequired[str]
     plan: NotRequired[str]

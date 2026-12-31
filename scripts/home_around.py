@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
@@ -314,12 +315,19 @@ LIVES["sample_quiet"] = lambda filled: replace(sample(filled), asking="")
 # --- the programs ---------------------------------------------------------------------------------------
 
 
+#: Whom an account is that somebody adds in a made-up life, and how long signing in to it takes there.
+ADDED = Plan("robin.two@home.example", (Limit("session", 4, 30, 4.1), Limit("week", 2, 1, 160)))
+SIGNS_IN_S = 12.0
+
+
 class Printed(Programs):
     """Claude Code and Codex as they were captured printing, with a life's figures."""
 
     def __init__(self, around: Around, filled: datetime) -> None:
-        super().__init__(run=self.answer, launch=lambda _call, _closed: False)
+        super().__init__(run=self.answer, launch=self.signs_in)
         self.around, self.filled = around, filled
+        self.life: set[str] = set()  # the folders of the life's own accounts
+        self.signed: set[str] = set()  # those of accounts somebody added since, once they are signed in
         self.when: datetime | None = None  # another moment than now: when the life was filled
         self.said = {
             n: json.loads((CAPTURED / f"usage_{n}.json").read_text("utf-8")) for n in ("claude", "codex")
@@ -331,12 +339,31 @@ class Printed(Programs):
     def codex(self) -> str | None:
         return "codex" if self.around.codex is not None else None
 
+    def signs_in(self, call: CliCall, closed: Callable[[], None]) -> bool:
+        """No window opens in a made-up life: an account somebody added is signed in after a moment."""
+        folder = call.env.get("CLAUDE_CONFIG_DIR", "")
+        if not folder:
+            return False
+
+        def done() -> None:
+            self.signed.add(folder)
+            closed()
+
+        timer = threading.Timer(SIGNS_IN_S, done)
+        timer.daemon = True
+        timer.start()
+        return True
+
     def answer(self, call: CliCall) -> CliResult:
         now = self.when or clock.now()
         if call.argv[1] == "app-server":
             return self._prints(self._codex(now))
-        # the computer's own account has no folder named; the one other is the one in use
-        plan = self.around.claude[-1 if (call.env or {}).get("CLAUDE_CONFIG_DIR") else 0]
+        # the computer's own account has no folder named; the life's one other is the one in use
+        folder = (call.env or {}).get("CLAUDE_CONFIG_DIR", "")
+        added = bool(folder) and folder not in self.life
+        plan = ADDED if added else self.around.claude[-1 if folder else 0]
+        if added and folder not in self.signed:
+            return self._prints({"loggedIn": False, "authMethod": "none", "result": ""})
         if call.argv[1] == "auth":
             return self._prints(
                 {"loggedIn": True, "authMethod": "claude.ai", "email": plan.account, "planTier": "Max"}
@@ -377,7 +404,14 @@ def _plans(daemon: Daemon, around: Around, filled: datetime, again: bool) -> Non
     usage.accounts.programs = programs
     for plan in () if again else around.claude[1:]:
         rows = usage.accounts.add({"label": plan.account.split("@")[0].capitalize()})
+        programs.life.add(rows[-1]["folder"])
         usage.accounts.use(rows[-1]["id"])
+    if again:
+        names = {plan.account.split("@")[0].capitalize() for plan in around.claude[1:]}
+        for one in usage.accounts.rows():
+            if "folder" in one:
+                own = one["label"] in names
+                (programs.life if own else programs.signed).add(one["folder"])
     kept = usage.params.get
     watched = {"watch.claude_code": "on", "watch.codex": "on" if around.codex is not None else "off"}
     usage.params.get = lambda key: watched.get(key) or kept(key)  # type: ignore[method-assign]
