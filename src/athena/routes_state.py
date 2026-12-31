@@ -16,7 +16,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
-from athena import called, clock, composer, delivery, home, pending, retention, rulebook, wake
+from athena import called, clock, home, pending, retention, rulebook, wake
 from athena.app import Daemon
 from athena.contracts import (
     CORE,
@@ -165,8 +165,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(created, status_code=201)
 
     def home_view(request: Request) -> Response:
-        asked = (request.query_params.get(name) for name in ("since", "seen"))
-        return JSONResponse(home.view(daemon, *asked))
+        return JSONResponse(home.view(daemon, request.query_params.get("since")))
 
     def home_there(request: Request) -> Response:
         space_id, ref = (request.query_params.get(name, "") for name in ("space_id", "ref"))
@@ -275,14 +274,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         # `always` is gone when core had no room for it: the window says so
         return JSONResponse({k: row[k] for k in ("id", "kind", "always") if k in row})
 
-    def space_draft(request: Request) -> Response:
-        """ADR 0050: the composer's draft and selection in this project (core's under `core`)."""
-        space_id = _known(request.path_params["id"])
-        if request.method == "GET":
-            return JSONResponse(composer.get(daemon.store, space_id))
-        closed = spaces.phase(space_id) == "closed"
-        return JSONResponse(composer.put(daemon.store, space_id, body_of(_body, request), closed=closed))
-
     def space_pending(request: Request) -> Response:
         """What waits on the person in this project (core's under `core`) when they come back to it."""
         space_id = _known(request.path_params["id"])
@@ -317,17 +308,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         """Every rule that holds in the project, generated from the daemon's state (rulebook.py)."""
         space_id = _space_arg(request.path_params["id"])
         return JSONResponse(rulebook.rules(daemon, space_id))
-
-    def space_review(request: Request) -> Response:
-        """What a delivered project would keep, and the person's call on each (delivery.py)."""
-        space_id = _space_arg(request.path_params["id"])
-        if request.method == "GET":
-            return JSONResponse(delivery.review(daemon, space_id))
-        applied = delivery.apply(daemon, space_id, body_of(_body, request))
-        remembered(space_id)
-        if applied["made_core"]:
-            remembered(CORE)
-        return JSONResponse(applied)
 
     def core_recall(request: Request) -> Response:
         """ADR 0038: whether core's facts reach this project's recall."""
@@ -485,9 +465,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}/core-recall", core_recall, methods=["POST"]),
         Route("/spaces/{id}/phase", space_phase, methods=["POST"]),
         Route(ROUTES["space_rules"], space_rules, methods=["GET"]),
-        Route(ROUTES["space_review"], space_review, methods=["GET", "POST"]),
         Route(ROUTES["space_retention"], space_retention, methods=["GET"]),
-        Route("/spaces/{id}/draft", space_draft, methods=["GET", "POST"]),
         Route("/spaces/{id}/pending", space_pending, methods=["GET"]),
         Route("/status", status, methods=["GET"]),
         Route(ROUTES["home"], home_view, methods=["GET"]),

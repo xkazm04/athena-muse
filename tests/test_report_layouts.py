@@ -11,13 +11,12 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.contracts import BLOCKS_MAX, LAYOUTS_SCHEMA
+from athena.contracts import BLOCKS_MAX
 from athena.report import compose
 from athena.report.chat import shown
-from athena.report.layouts import export_layouts
 from athena.report.versions import listing
 from athena.server import create_app
-from report_kit import QUESTION, Fake, answer, block, daemon, project, put, track
+from report_kit import Fake, answer, block, daemon, project, track
 
 __all__ = ["daemon"]
 
@@ -113,39 +112,3 @@ SECRETS = (
     "my sister's birthday",
     "Moss leads",
 )
-
-
-def test_the_layouts_export_carries_layouts_and_preferences_and_no_record_value(
-    client: TestClient, daemon: Daemon
-) -> None:
-    sid = project(daemon, kinds=["track", "creator", "agreement"])
-    daemon.store.run("UPDATE spaces SET brief = 'A private brief' WHERE id = ?", (sid,))
-    daemon.memory.add(sid, "my sister's birthday is in May")
-    track(daemon, sid, 1, title="Secret Song Alpha", creator_key="moss-secret")
-    deal = {"creator_key": "moss-secret", "state": "agreed", "thread_key": "t"}
-    put(daemon, sid, "agreement", "moss-secret", {**deal, "fee": {"amount": 4242, "currency": "USD"}})
-    by_moss = {"kind": "track", "filter": {"creator_key": "moss-secret"}}
-    mine = block("mine", "list", "One creator", 12, binding=by_moss, config={"fields": ["title"]})
-    agreed = {"kind": "agreement", "filter": {"state": "agreed"}, "agg": "sum", "field": "fee"}
-    fees = block("fees", "stat", "Fees agreed", 4, binding=agreed)
-    queue = block("q", "queue", "Tracks waiting", 8, binding={"kind": "track"})
-    compose.compose(
-        daemon, Fake([json.dumps(answer(fees, queue, mine, callout="Moss leads the week."))]), sid
-    )
-    compose.set_pins(daemon, sid, {"pinned": ["q", "mine"]})
-    project(daemon, kinds=[], name="Nothing kept")
-    r = client.get("/export/layouts")
-    assert r.status_code == 200
-    out = r.json()
-    text = json.dumps(out)
-    for secret in SECRETS:
-        assert secret.casefold() not in text.casefold(), secret
-    assert out["manifest"]["format"] == "athena-layouts" and out["manifest"]["schema"] == LAYOUTS_SCHEMA
-    assert len(out["manifest"]["left_out"]) == 3
-    assert out["preferences"] == {"look": daemon.settings.look(), "manner": daemon.settings.manner()}
-    [one] = out["projects"]  # a project that keeps no records has no report
-    assert one["id"] == sid and one["kinds"] == ["track", "creator", "agreement"] and not one["default"]
-    assert [b["id"] for b in one["spec"]["blocks"]] == ["h", "fees", "q"] and one["spec"]["title"] == ""
-    assert one["spec"]["question"] == QUESTION and "callout" not in one["spec"]
-    assert one["pinned"] == ["q"] and len(one["patterns"]) == 1
-    assert export_layouts(daemon)["projects"][0]["spec"] == one["spec"]

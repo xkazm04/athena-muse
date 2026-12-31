@@ -151,15 +151,15 @@ describe("where they have been", () => {
 });
 
 describe("the reading", () => {
-  it("goes half a day back, and as far as they were away; what is new is counted from then", async () => {
+  it("goes half a day back, and as far as they were away", async () => {
     await loadHome();
-    expect(asked()).toEqual([[iso(NOW - 12 * HOUR), undefined]]);
+    expect(asked()).toEqual([[iso(NOW - 12 * HOUR)]]);
     useHome.setState({ seen: NOW - 2 * HOUR });
     await loadHome();
-    expect(asked()[1]).toEqual([iso(NOW - 12 * HOUR), iso(NOW - 2 * HOUR)]);
+    expect(asked()[1]).toEqual([iso(NOW - 12 * HOUR)]);
     useHome.setState({ seen: NOW - 62 * HOUR });
     await loadHome();
-    expect(asked()[2]).toEqual([iso(NOW - 62 * HOUR), iso(NOW - 62 * HOUR)]);
+    expect(asked()[2]).toEqual([iso(NOW - 62 * HOUR)]);
   });
 
   it("says why it failed, keeps what it had, and is well again with the next one", async () => {

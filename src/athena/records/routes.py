@@ -1,5 +1,5 @@
 """The records routes: space_records (read, and the person's own put), record (its removal),
-record_history, record_verdict, record_tick (an item ticked, or not), space_kinds."""
+record_history, record_verdict, record_tick (an item ticked, or not)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena import admission, regions
-from athena.contracts import ROUTES, KindsBody, RecordItem, RecordList, TickBody, TrackVerdictBody
+from athena.contracts import ROUTES, RecordItem, RecordList, TickBody, TrackVerdictBody
 from athena.errors import ApiError
 from athena.offloop import body_of
 from athena.records.kinds import check_kind
@@ -97,12 +97,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
         return JSONResponse(run())
 
-    def space_kinds(request: Request) -> Response:
-        space_id = _space(request)
-        data = body_of(_body, request)
-        # The shape is checked by Records.set_kinds.
-        return JSONResponse(daemon.records.set_kinds(space_id, cast("KindsBody", data)))
-
     return [
         Route(ROUTES["space_records"], space_records, methods=["GET"]),
         Route(ROUTES["space_records"], record_put, methods=["POST"]),
@@ -110,5 +104,4 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["record_history"], record_history, methods=["GET"]),
         Route(ROUTES["record_verdict"], record_verdict, methods=["POST"]),
         Route(ROUTES["record_tick"], record_tick, methods=["POST"]),
-        Route(ROUTES["space_kinds"], space_kinds, methods=["PUT"]),
     ]

@@ -72,9 +72,9 @@ def test_the_list_with_her_readings_takes_as_many_reads_for_500_projects_as_for_
         return len(seen)
 
     add(range(1))
-    few = [reads("/spaces"), reads("/categories")]
+    few = reads("/spaces")
     add(range(1, 500))
-    assert [reads("/spaces"), reads("/categories")] == few
+    assert reads("/spaces") == few
     assert all("reading" in s for s in client.get("/spaces").json()["spaces"])
 
 

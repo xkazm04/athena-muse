@@ -26,7 +26,7 @@ def _rpc(client: TestClient, token: str, method: str, params: dict[str, Any] | N
 
 def _lease(client: TestClient, daemon: Daemon, space_id: str) -> str:
     daemon.mcp_url = URL
-    token: str = client.post("/mcp/lease", json={"space_id": space_id}).json()["token"]
+    token: str = daemon.mcp.mint(space_id).token
     return token
 
 

@@ -31,7 +31,7 @@ def test_only_a_links_own_token_opens_the_door_and_it_opens_nothing_else(
     space, _ = spaces(daemon)
     link_id, token = linked(client, daemon)
     daemon.mcp_url = "http://127.0.0.1:9/mcp"
-    lease = client.post("/mcp/lease", json={"space_id": space}).json()["token"]
+    lease = daemon.mcp.mint(space).token
     agent = client.post(f"/spaces/{space}/agents", json={"label": "Agent"}).json()["token"]
     others = ("t", lease, agent, "", link_id, f"{link_id}.", f"{link_id}.wrong", token[:-1], "é.x")
     for other in others:

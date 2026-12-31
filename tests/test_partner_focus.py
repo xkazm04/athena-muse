@@ -64,8 +64,7 @@ def test_both_turns_say_what_the_exchange_was_about(client: TestClient, daemon: 
     for name, says in marks:
         for t in told(daemon, name):
             assert t.get("focus") == says and ("focus" in t) is (says is not None)
-        view = client.get("/partner").json()
-        assert view.get("focus") == says and ("focus" in view) is (says is not None)
+        assert focus.current(daemon) == says
     listed = client.get("/conversation").json()["turns"]
     assert [t.get("focus") for t in listed[-4:]] == [about(relay)] * 2 + [None] * 2
 

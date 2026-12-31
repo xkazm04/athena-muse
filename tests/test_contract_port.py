@@ -360,12 +360,11 @@ COMPOSITION_ROUTES = {
     "space_item_detail": ("detail", ("GET", "POST")),
     "space_item_choose": ("detail", ("POST",)),
     "space_picture": ("detail", ("GET",)),
-    "space_overview": ("overview", ("GET",)),
 }
 
 
 def test_the_composition_routes_are_built_by_their_package_and_wrapped_by_the_client() -> None:
-    for key in COMPOSITION_ROUTES:  # all five built: none is answered 501 any more
+    for key in COMPOSITION_ROUTES:  # all four built: none is answered 501 any more
         assert key not in routes_planned.PLANNED and f"ROUTES.{key}," in API, key
     # a line's layer is addressed by a record id: an item's key, `<list>/<text>`, holds a slash
     assert (

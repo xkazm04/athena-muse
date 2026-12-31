@@ -377,13 +377,13 @@ def test_the_routes_open_the_conversation_and_hello_reports_the_phase(
         and opened["phase"] in {"ready", "signing_in", "installing"}
     )
     assert hello_phase() == opened["phase"]
-    assert client.get("/devices/setup/conversation").json() == {"turns": []}
+    assert setup_daemon.conversation.list("setup") == []
     assert client.post("/devices/setup/run", json={}).status_code == 400
     assert client.post("/devices/setup/run", json={"text": 5}).status_code == 400
     run = client.post("/devices/setup/run", json={"start": True})
     kinds = [json.loads(line)["type"] for line in run.text.splitlines()]
     assert kinds[0] == "start" and kinds[-1] == "done"
-    assert [t["role"] for t in client.get("/devices/setup/conversation").json()["turns"]] == ["athena"]
+    assert [t["role"] for t in setup_daemon.conversation.list("setup")] == ["athena"]
 
 
 def test_hello_carries_the_look_chosen_in_settings_and_nothing_else_of_it(

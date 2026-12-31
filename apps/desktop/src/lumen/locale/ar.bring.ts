@@ -47,7 +47,6 @@ export const bring = {
   "bring.text.lost": "قُرئ هذا الملف من جديد منذ ذلك الحين ولم يعد الموضع فيه. هذه بدايته.",
   "bring.text.before": "عرض ما قبله",
   "bring.text.after": "عرض المزيد",
-  "bring.text.other": "تقول قراءة ثانية: {text}",
   "bring.at.page": "الصفحة {n}",
   "bring.at.slide": "الشريحة {n}",
   "bring.at.table": "الجدول {n}",

@@ -1,6 +1,6 @@
 # 0058 - Forget holds: what the person removes stays removed
 
-Status: accepted; amends [0039](0039-memory-the-person-can-correct-and-where-it-came-from.md), [0049](0049-closing-a-project-states-what-it-keeps-and-stops-what-it-ran.md) and [0052](0052-forget-reaches-paired-devices-by-deletion-markers.md)
+Status: accepted; amends [0039](0039-memory-the-person-can-correct-and-where-it-came-from.md), [0049](0049-closing-a-project-states-what-it-keeps-and-stops-what-it-ran.md) and [0052](0052-forget-reaches-paired-devices-by-deletion-markers.md); superseded in part by ADR NEXT-us (the review is asked at `/develop`, its own route is gone)
 Date: 2026-12-21
 
 ## Context

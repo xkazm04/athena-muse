@@ -296,7 +296,7 @@ overview's source** (the Director's call of 23 December, from the owner's own wo
 "collage/map with items from checklist and price tags"). The overview package had made a ledger's sum the
 total, which played as a head of €18,000 over tags that added up to €12,050; now a budget table beside a
 checklist feeds no tile, so the total shown is the checklist's own and its tags add up to it. A map's stops are the route's steps. The overview is marked assumed when a
-priced line's part holds lines Athena assumed. `GET /spaces/{id}/overview` answers the newest drawn.
+priced line's part holds lines Athena assumed.
 
 **A sale's dashboard holds only listings read.** The overview searches for similar listings with `web.find`
 (the query is the thing and the place; an email, a phone or an address is taken out), reads at most
@@ -471,7 +471,7 @@ was kept with).
 - `src/lumen/theme/character.css`, `character.ts`: a page's character (ADR NEXT-a): each axis value as
   tokens, the palette it may carry (ADR NEXT-n), and the choices the Look chip offers; `shell/Look.tsx` is
   the chip, `LumenShell.tsx` wears the character on the frame, `use/lines.tsx` draws each part's variant.
-- `src/athena/needs/overview.py`: the overview's fourth thread (above), its listings and its route;
+- `src/athena/needs/overview.py`: the overview's fourth thread (above), and its listings;
   `src/lumen/use/overview.tsx` and `overview.css` draw it.
 - `src/lumen/locale/`: `t()`, the English and Arabic catalogs (`en.<track>.ts`, `ar.<track>.ts`),
   `applyLocale`, and every Intl formatter (`format.ts`); `scripts/locale-missing.mjs` lists the keys

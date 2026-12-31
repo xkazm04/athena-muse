@@ -30,29 +30,8 @@ from athena.contracts.trust import ActionClass, ActionName, KeptMemory, MemoryBy
 
 RECALL_EXCLUDE_MAX = 50  # memories one turn may leave out of her instructions (ADR 0048)
 TOOL_ROUNDS_MAX = 6  # model calls per turn
-SELECTION_MAX = 24  # references one composer selection keeps (ADR 0050)
-SELECTION_REF_MAX = 120  # characters of one selected reference
 #: `app` = a connected app asked it (a link, spark llm-tooling-wiring): never the person's words.
 Role = Literal["person", "athena", "app"]
-
-
-class ComposerDraft(TypedDict):
-    """GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what
-    they have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty
-    words and selection, without `updated`, when nothing is kept."""
-
-    space_id: str
-    text: str  # at most TEXT_MAX
-    selection: list[str]  # references the window made (a record, a block, a card), at most SELECTION_MAX
-    updated: NotRequired[str]
-
-
-class ComposerDraftBody(TypedDict):
-    """POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out. No words and nothing
-    selected clears the draft."""
-
-    text: NotRequired[str]
-    selection: NotRequired[list[str]]
 
 
 # Every stored part carries `at_ms` (ADR 0024): milliseconds from the turn's start to the part's first

@@ -54,7 +54,7 @@ class Category(TypedDict):
 
 
 class CategoryList(TypedDict):
-    """GET /categories: the most projects first."""
+    """How the projects are grouped, the most projects first: what she reads before she names one."""
 
     categories: list[Category]
     unread: int  # projects without a reading, closed ones not counted

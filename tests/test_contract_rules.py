@@ -18,7 +18,6 @@ ENUMS = ("RuleSource", "RecallHow", "DecisionSource")
 CAPS = ("RECALL_EXCLUDE_MAX", "REVIEW_FACTS_MAX", "REVIEW_EPISODES", "REVIEW_CARDS")
 ROUTES = {
     "space_rules": "/spaces/{id}/rules",
-    "space_review": "/spaces/{id}/review",
     "space_retention": "/spaces/{id}/retention",
 }
 

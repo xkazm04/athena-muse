@@ -1,11 +1,12 @@
 """A question per view, answer first (ADR 0044): a composition names the one question its report answers
 and opens with the part that answers it; an answer that breaks a design rule is refused whole, kept
-with its reasons, readable through a route and told to the next composition. A report stored before
+with its reasons and told to the next composition. A report stored before
 questions were kept still reads."""
 
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
@@ -110,6 +111,14 @@ def test_the_composer_is_taught_the_rules_from_the_registry() -> None:
 # --- refusals, kept and told -------------------------------------------------------------------------
 
 
+def refused(daemon: Daemon, sid: str) -> list[dict[str, Any]]:
+    """The refusals the store keeps of a project's compositions, newest first."""
+    rows = daemon.store.query(
+        "SELECT * FROM report_rejections WHERE space_id = ? ORDER BY rowid DESC", (sid,)
+    )
+    return [{**dict(r), "reasons": json.loads(r["reasons"])} for r in rows]
+
+
 def test_a_composition_without_a_question_is_refused_and_kept(daemon: Daemon) -> None:
     sid = project(daemon)
     track(daemon, sid, 1)
@@ -118,8 +127,8 @@ def test_a_composition_without_a_question_is_refused_and_kept(daemon: Daemon) ->
     assert e.value.error == "engine_unavailable" and "a view answers one question" in e.value.reason
     assert "the last report stands" in e.value.reason
     assert compose.view(daemon, sid)["default"]  # nothing was stored
-    [kept] = compose.rejections(daemon, sid)["rejections"]
-    assert kept["id"].startswith("rjc_") and "question" not in kept
+    [kept] = refused(daemon, sid)
+    assert kept["id"].startswith("rjc_") and kept["question"] is None
     assert kept["reasons"] == ["It names no question in words; a view answers one question."]
 
 
@@ -128,7 +137,7 @@ def test_a_composition_that_does_not_open_with_its_answer_is_refused_with_its_dr
     raw = spec(QUEUE, HEAD, block("g", "dial", "Speed"), question=QUESTION)
     with pytest.raises(ApiError):
         compose.compose(daemon, Fake([json.dumps(raw)]), sid)
-    [kept] = compose.rejections(daemon, sid)["rejections"]
+    [kept] = refused(daemon, sid)
     assert kept["question"] == QUESTION
     assert kept["reasons"] == [
         "It does not open with its answer: its first part is a queue, and a view opens with a stat or range "
@@ -144,7 +153,7 @@ def test_every_whole_refusal_is_kept_but_an_engine_failure_is_not(daemon: Daemon
             compose.compose(daemon, Fake([bad]), sid)
     with pytest.raises(ApiError):
         compose.compose(daemon, Fake(fail="the line dropped"), sid)
-    newest, oldest = compose.rejections(daemon, sid)["rejections"]
+    newest, oldest = refused(daemon, sid)
     assert oldest["reasons"] == ["It was not a report: the answer was not a report."]
     assert newest["reasons"] == ["“Speed”: 'dial' is not a part the report can show."]
 
@@ -154,7 +163,7 @@ def test_only_the_newest_refusals_are_kept(daemon: Daemon) -> None:
     for _ in range(REJECTIONS_KEPT + 3):
         with pytest.raises(ApiError):
             compose.compose(daemon, Fake([json.dumps(spec(HEAD))]), sid)
-    assert len(compose.rejections(daemon, sid)["rejections"]) == REJECTIONS_KEPT
+    assert len(refused(daemon, sid)) == REJECTIONS_KEPT
     assert daemon.store.query("SELECT COUNT(*) AS n FROM report_rejections")[0]["n"] == REJECTIONS_KEPT
 
 
@@ -193,17 +202,6 @@ def test_the_question_reaches_an_outside_host_first(daemon: Daemon) -> None:
     assert host["view"]["question"] == QUESTION
     lines = host["text"].splitlines()
     assert lines[lines.index("Title: Night Drive") + 1] == f"Question: {QUESTION}"
-
-
-def test_the_route_lists_refusals_newest_first(client: TestClient, daemon: Daemon) -> None:
-    sid = project(daemon)
-    with pytest.raises(ApiError):
-        compose.compose(daemon, Fake([json.dumps(spec(HEAD))]), sid)
-    r = client.get(f"/spaces/{sid}/report/rejections")
-    assert r.status_code == 200 and len(r.json()["rejections"]) == 1
-    assert client.get("/spaces/spc_nope/report/rejections").status_code == 404
-    empty = project(daemon, kinds=[], name="Nothing kept")
-    assert client.get(f"/spaces/{empty}/report/rejections").status_code == 400
 
 
 def test_refusals_leave_with_the_data_and_go_with_the_project(client: TestClient, daemon: Daemon) -> None:

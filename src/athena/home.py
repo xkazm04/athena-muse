@@ -1,5 +1,5 @@
 """Everything at one moment, for the page the window opens on (GET /home): what waits on the person, what
-happened since they were last here, what is going on, what comes, and the days of every project.
+happened since they were last here, what is going on and what comes.
 
 A read and nothing else: it marks nothing as seen and starts nothing. What something is, is asked of the
 module that has the say in it (what waits of `pending`, what was found of `standing.since`, the next run of
@@ -14,7 +14,6 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
-from weakref import WeakKeyDictionary
 
 from athena import called, clock, pending, spoken
 from athena.buildup import behind
@@ -22,7 +21,6 @@ from athena.buildup.store import BuildUps, Kept
 from athena.busy import Chat
 from athena.contracts import (
     HOME_BACK_DAYS,
-    HOME_DAYS,
     HOME_MARKS_MAX,
     HOME_NEXT_DAYS,
     HOME_OPTIONS_MAX,
@@ -30,7 +28,6 @@ from athena.contracts import (
     HOME_TITLE_MAX,
     HOME_WAITS_MAX,
     Card,
-    HomeDays,
     HomeFind,
     HomeMark,
     HomeMarkKind,
@@ -54,7 +51,7 @@ from athena.routines.store import Marked, Standing
 from athena.runs.store import Run, RunTable
 from athena.standing import night
 from athena.standing import since as changes
-from athena.store import Store, readable
+from athena.store import readable
 from athena.twins.setup import name_of
 
 if TYPE_CHECKING:
@@ -102,8 +99,8 @@ class _Look:
     them: frozenset[str]  # how a record names the person
 
 
-def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> HomeView:
-    asked, last_here = _moment("since", since), _moment("seen", seen)
+def view(daemon: Daemon, since: str | None = None) -> HomeView:
+    asked = _moment("since", since)
     # What runs now stands in memory. It is read first: a turn that ends meanwhile is then told twice, as
     # going on and as done, and never not at all.
     chats, claims = daemon.busy.chats(), daemon.routines.claims()
@@ -124,9 +121,9 @@ def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> H
             them=called.THEM | {daemon.settings.person()["name"].casefold()},
         )
         waits, done, going, coming = _waits(look), _done(look), _going(look), _next(look)
-        finds, first = _finds(look), _first(daemon)
-    coming += _nights(look)  # it asks the disk whether a run could start, and `days` reads for longer
-    out: HomeView = {
+        finds = _finds(look)
+    coming += _nights(look)  # it asks the disk whether a run could start
+    return {
         "at": clock.iso(now),
         "since": look.since,
         "waits": _ranked(_told_together(waits))[:HOME_WAITS_MAX],
@@ -134,16 +131,9 @@ def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> H
         "waits_in": dict(Counter(wait["space_id"] for wait in waits)),
         "finds": finds,
         "done": _listed(done, newest_first=True),
-        "done_total": len(done),
-        "news": _news(done, last_here),
         "going": sorted(going, key=lambda mark: mark["at"], reverse=True),
         "next": _listed(coming, newest_first=False),
-        "next_total": len(coming),
-        "days": _days(look),
     }
-    if first is not None:
-        out["first"] = first
-    return out
 
 
 def _moment(name: str, written: str | None) -> datetime | None:
@@ -168,15 +158,6 @@ def _spaces(daemon: Daemon) -> dict[str, _Space]:
     for r in daemon.store.query("SELECT id, name, life, phase FROM spaces"):
         out[r["id"]] = _Space(r["name"], need=r["life"] == "once", closed=r["phase"] == "closed")
     return out
-
-
-def _first(daemon: Daemon) -> str | None:
-    """When the first space or the first turn was made; None while there is neither."""
-    rows = daemon.store.query(
-        "SELECT MIN(at) AS at FROM (SELECT MIN(created) AS at FROM spaces UNION ALL"
-        " SELECT MIN(created) FROM turns)"
-    )
-    return rows[0]["at"] or None
 
 
 # --- what waits -------------------------------------------------------------------------------------
@@ -472,14 +453,6 @@ def begins(answer: str) -> str:
     return cut(told, HOME_TITLE_MAX)
 
 
-def _news(done: list[HomeMark], seen: datetime | None) -> dict[str, int]:
-    """How much of what is hers came in each space after the person was last here."""
-    if seen is None:
-        return {}
-    after = clock.iso(seen)
-    return dict(Counter(mark["space_id"] for mark in done if mark["kind"] != "signed" and mark["at"] > after))
-
-
 def _worked(look: _Look) -> list[HomeMark]:
     """The newest run of each goal that came to its end since."""
 
@@ -600,68 +573,22 @@ def _nights(look: _Look) -> list[HomeMark]:
 
 # --- the days ---------------------------------------------------------------------------------------
 
-#: How much was done in each space on each day, by HomeDays' rule. `day`: how many days before the last one
-#: each is, and the first moment of it and of the next. Turns: the person's words and her answers, and each
-#: connected app once. Records: a minute of each author's, and each page a routine kept from (`origin_ref`)
-#: once. What went through (`ok`): each signature, and each other actor once. Then the runs on goals, and the
-#: person's own steps in a Think lab.
+#: On which days something was done in each space. `day`: how many days before the last one each is, and the
+#: first moment of it and of the next. Something is what was said there, kept, run on a goal and what went
+#: through (`ok`), and the person's own steps in a Think lab. A look that found nothing is none.
 DAYS = """
 WITH day AS (
   SELECT json_extract(value, '$[0]') AS n, json_extract(value, '$[1]') AS begins,
     json_extract(value, '$[2]') AS ends FROM json_each(?))
-SELECT space_id, n, SUM(much) AS much FROM (
-  SELECT t.space_id, d.n, SUM(t.app IS NULL) + COUNT(DISTINCT t.app) AS much
-  FROM day d CROSS JOIN turns t ON t.created >= d.begins AND t.created < d.ends GROUP BY t.space_id, d.n
-  UNION ALL
-  SELECT r.space_id, d.n,
-    COUNT(DISTINCT CASE WHEN r.by != 'routine' THEN r.by || substr(r.created, 1, 16) END)
-    + COUNT(DISTINCT CASE WHEN r.by = 'routine' THEN COALESCE(r.origin_ref, '') END)
-  FROM day d CROSS JOIN records r ON r.created >= d.begins AND r.created < d.ends GROUP BY r.space_id, d.n
-  UNION ALL
-  SELECT p.space_id, d.n,
-    SUM(p.actor = 'person') + COUNT(DISTINCT CASE WHEN p.actor != 'person' THEN p.actor END)
-  FROM day d CROSS JOIN receipts p ON p.at >= d.begins AND p.at < d.ends
-  WHERE p.outcome = 'ok' GROUP BY p.space_id, d.n
-  UNION ALL
-  SELECT s.id, d.n, COUNT(*) FROM spaces s CROSS JOIN day d CROSS JOIN agent_runs a
-    ON a.space_id = s.id AND a.started >= d.begins AND a.started < d.ends GROUP BY s.id, d.n
-  UNION ALL
-  SELECT l.space_id, d.n, COUNT(*) FROM day d CROSS JOIN lab_rounds l
-    ON l.created >= d.begins AND l.created < d.ends
-  WHERE l.source NOT IN ('draft', 'page') GROUP BY l.space_id, d.n)
-GROUP BY space_id, n ORDER BY space_id, n DESC
+SELECT t.space_id, d.n FROM day d CROSS JOIN turns t ON t.created >= d.begins AND t.created < d.ends
+UNION SELECT r.space_id, d.n FROM day d CROSS JOIN records r ON r.created >= d.begins AND r.created < d.ends
+UNION SELECT p.space_id, d.n FROM day d CROSS JOIN receipts p ON p.at >= d.begins AND p.at < d.ends
+  WHERE p.outcome = 'ok'
+UNION SELECT a.space_id, d.n FROM spaces s CROSS JOIN day d CROSS JOIN agent_runs a
+  ON a.space_id = s.id AND a.started >= d.begins AND a.started < d.ends
+UNION SELECT l.space_id, d.n FROM day d CROSS JOIN lab_rounds l
+  ON l.created >= d.begins AND l.created < d.ends WHERE l.source NOT IN ('draft', 'page')
 """
-
-
-#: What there is of the days that are over: how much `DAYS` counts, and which rows. It is read from the same
-#: indexes and no row is made of it, so it costs a small part of what counting the days again does.
-OVER = """
-SELECT COUNT(*) AS n, TOTAL(rowid) AS sum FROM turns WHERE created >= ?1 AND created < ?2
-UNION ALL SELECT COUNT(*), TOTAL(rowid) FROM records WHERE created >= ?1 AND created < ?2
-UNION ALL SELECT COUNT(*), TOTAL(rowid) FROM receipts WHERE at >= ?1 AND at < ?2 AND outcome = 'ok'
-UNION ALL SELECT COUNT(*), TOTAL(rowid) FROM agent_runs WHERE started >= ?1 AND started < ?2
-UNION ALL SELECT COUNT(*), TOTAL(rowid) FROM lab_rounds WHERE created >= ?1 AND created < ?2
-  AND source NOT IN ('draft', 'page')
-"""
-
-type _Counted = list[tuple[str, int, int]]  # the space, how many days before the last one, how much
-#: The days that were over when they were last counted, for each store, and what there was of them then.
-_over: WeakKeyDictionary[Store, tuple[object, _Counted]] = WeakKeyDictionary()
-
-
-def _count(store: Store, days: list[list[int | str]]) -> _Counted:
-    return [(r["space_id"], int(r["n"]), int(r["much"])) for r in store.query(DAYS, (json.dumps(days),))]
-
-
-def _days_over(store: Store, days: list[list[int | str]]) -> _Counted:
-    """The days before the last one. Nothing is done on them any more, so they are counted again only when
-    the day turned, or something of them went, came from elsewhere, or went through after all."""
-    first, end = str(days[-1][1]), str(days[0][2])
-    there = (first, end, [tuple(r) for r in store.query(OVER, (first, end))])
-    kept = _over.get(store)
-    if kept is None or kept[0] != there:
-        kept = _over[store] = (there, _count(store, days))
-    return kept[1]
 
 
 def _spans(first: date, last: date) -> list[list[int | str]]:
@@ -671,33 +598,13 @@ def _spans(first: date, last: date) -> list[list[int | str]]:
     return [[n, clock.iso(a), clock.iso(b)] for n, (a, b) in enumerate(zip(begins, ends, strict=False))]
 
 
-def _folders(store: Store, first: date, last: date) -> _Counted:
-    """What was done in the folders she looks after (ADR 0189), as it was kept: none is opened."""
-    rows = store.query(
-        "SELECT space_id, day, n FROM many_days WHERE day >= ? AND day <= ? ORDER BY day",
-        (first.isoformat(), last.isoformat()),
-    )
-    return [(r["space_id"], (last - date.fromisoformat(r["day"])).days, int(r["n"])) for r in rows]
-
-
-def _days(look: _Look) -> HomeDays:
-    last = compute.local_day(look.now)
-    first = last - timedelta(days=HOME_DAYS - 1)
-    days = _spans(first, last)
-    much: dict[str, Counter[int]] = {}
-    store = look.daemon.store
-    for space_id, n, m in (
-        _days_over(store, days[1:]) + _count(store, days[:1]) + _folders(store, first, last)
-    ):
-        if space_id in look.spaces:
-            much.setdefault(space_id, Counter())[n] += m
-    spaces = {s: [[n, of[n]] for n in sorted(of, reverse=True)] for s, of in much.items()}  # the oldest first
-    return {"until": last.isoformat(), "spaces": spaces}
-
-
 def worked(daemon: Daemon, first: date, last: date) -> dict[str, list[str]]:
-    """On which days something was done in each project, from `first` to `last`, by the rule of `HomeDays`."""
+    """On which days something was done in each project, from `first` to `last`. In the folders she looks
+    after (ADR 0189) it is as it was kept (`many/days.py`): none is opened."""
     out: dict[str, set[str]] = {}
-    for space_id, n, _ in _count(daemon.store, _spans(first, last)) + _folders(daemon.store, first, last):
-        out.setdefault(space_id, set()).add((last - timedelta(days=n)).isoformat())
+    for r in daemon.store.query(DAYS, (json.dumps(_spans(first, last)),)):
+        out.setdefault(r["space_id"], set()).add((last - timedelta(days=int(r["n"]))).isoformat())
+    folders = "SELECT space_id, day FROM many_days WHERE day >= ? AND day <= ?"
+    for r in daemon.store.query(folders, (first.isoformat(), last.isoformat())):
+        out.setdefault(r["space_id"], set()).add(r["day"])
     return {space_id: sorted(days) for space_id, days in out.items()}

@@ -4,9 +4,11 @@ records with it."""
 
 from __future__ import annotations
 
+import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
+from athena.errors import ApiError
 from records_kit import CREATOR, TRACK, creator, project, stat, track
 
 NOBODY = "spc_000000000000"
@@ -63,17 +65,19 @@ def test_record_verdict_appends_a_revision_and_refuses_a_non_track(
     assert missing.status_code == 404 and missing.json()["error"] == "unknown_ref"
 
 
-def test_space_kinds_sets_what_a_project_keeps(client: TestClient, daemon: Daemon) -> None:
+def test_the_kinds_a_project_keeps_are_set_as_a_whole(client: TestClient, daemon: Daemon) -> None:
     space = client.post("/spaces", json={"name": "Channel"}).json()["id"]
-    put = client.put(f"/spaces/{space}/kinds", json={"kinds": ["track", "creator", "track"]})
-    assert put.status_code == 200 and put.json() == {"kinds": ["track", "creator"]}
+    assert daemon.records.set_kinds(space, {"kinds": ["track", "creator", "track"]}) == {
+        "kinds": ["track", "creator"]
+    }
     assert client.get(f"/spaces/{space}").json()["kinds"] == ["track", "creator"]
-    assert client.put(f"/spaces/{space}/kinds", json={"kinds": ["invoice"]}).status_code == 400
-    assert client.put(f"/spaces/{space}/kinds", json={"kinds": "track"}).status_code == 400
-    cleared = client.put(f"/spaces/{space}/kinds", json={"kinds": []}).json()
-    assert cleared == {"kinds": []} and "kinds" not in client.get(f"/spaces/{space}").json()
-    missing = client.put(f"/spaces/{NOBODY}/kinds", json={"kinds": ["track"]})
-    assert missing.status_code == 404 and missing.json()["error"] == "unknown_ref"
+    for bad in (["invoice"], "track"):
+        with pytest.raises(ApiError):
+            daemon.records.set_kinds(space, {"kinds": bad})  # type: ignore[typeddict-item]
+    assert daemon.records.set_kinds(space, {"kinds": []}) == {"kinds": []}
+    assert "kinds" not in client.get(f"/spaces/{space}").json()
+    with pytest.raises(ApiError, match="project"):
+        daemon.records.set_kinds(NOBODY, {"kinds": ["track"]})
 
 
 def test_erasing_a_project_erases_its_records(client: TestClient, daemon: Daemon) -> None:

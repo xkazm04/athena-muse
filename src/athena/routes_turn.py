@@ -1,4 +1,4 @@
-"""Routes over the engine and the turn: /engine, /engine/key, /engine/probe, /run and Stop on it, Settings'
+"""Routes over the engine and the turn: /engine, /engine/key, /run and Stop on it, Settings'
 (routes_settings.py), which shares this module's key custody and engine announcement, one engine before it
 is chosen (routes_engines.py), and what she is asked in the first meeting (meeting.py)."""
 
@@ -17,13 +17,12 @@ from starlette.routing import BaseRoute, Route
 from athena import engine as engine_mod
 from athena import meeting, routes_engines, routes_settings, updates
 from athena.app import Daemon
-from athena.contracts import EngineId, EngineStatus, KeyProvider, TurnStopped
-from athena.engine import Engine, EngineError, cli
+from athena.contracts import EngineStatus, KeyProvider, TurnStopped
+from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.keys import PROVIDERS, KeyStore
 from athena.offloop import body_of
 from athena.turn import execute, run_turn
-from athena.usage.accounts import account_of
 
 # Tests inject a mock transport here; the engine is built per request so it is read each time.
 TRANSPORT: httpx.BaseTransport | None = None
@@ -80,39 +79,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             keys.save(key, _provider(data.get("provider", "meta")))
         return JSONResponse(announce())
 
-    def probe(_: Request) -> Response:
-        cli.look_again()  # pressing Check is how a program just installed is found at once
-        # Which engine was tried comes from the one choice function, even when building it failed.
-        engine_id: EngineId | None
-        try:
-            engine_id = engine_mod.choose(keys, daemon.settings.engine_choice())
-        except EngineError:
-            engine_id = None
-        tried: Engine | None = None
-        try:
-            engine = tried = engine_mod.for_daemon(daemon, keys, transport=TRANSPORT)
-            result = engine.probe()  # a CLI engine's probe takes seconds
-            model = result.get("model", engine.model)
-        except EngineError as e:
-            result = {"ok": False, "error": e.reason}
-            model = engine_mod.engine_model(engine_id) if engine_id else ""
-        if engine_id is None:
-            return JSONResponse(result)  # nothing was called, so nothing to put on the ledger
-        row: dict[str, Any] = {
-            "surface": "probe",
-            "space_id": "",
-            "engine": engine_id,
-            "model": model,
-            "latency_ms": result.get("latency_ms", 0),
-            "ok": result["ok"],
-        }
-        if "error" in result:
-            row["error"] = result["error"]
-        if tried is not None:
-            row["account"] = account_of(daemon.store, tried)
-        daemon.ledger.record(**row)
-        return JSONResponse(result)
-
     def run(request: Request) -> Response:
         data = body_of(_body, request)
         text, space_id = data.get("text"), data.get("space_id", "")
@@ -146,7 +112,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     return [
         Route("/engine", get_engine, methods=["GET"]),
         Route("/engine/key", engine_key, methods=["POST", "DELETE"]),
-        Route("/engine/probe", probe, methods=["POST"]),
         Route("/run", run, methods=["POST"]),
         Route("/turns/{id}/stop", stop_turn, methods=["POST"]),
         *routes_settings.routes(daemon, keys, announce),

@@ -223,9 +223,8 @@ class _Reading:
 
 
 def stands(spec: Mapping[str, Any], v: Any, part: FilePart, item: FileItem) -> bool:
-    """Whether the line says this value. Where two readings of a picture differ, both have to."""
-    texts = [part["text"], *([part["other"]] if "other" in part else [])]
-    return all(_in(spec["type"], v, text, item) for text in texts)
+    """Whether the line says this value."""
+    return _in(spec["type"], v, part["text"], item)
 
 
 def _in(kind: str, v: Any, text: str, item: FileItem) -> bool:

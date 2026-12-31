@@ -17,7 +17,6 @@ from athena.errors import ApiError
 from athena.own import kinds, words
 from athena.partner import looks
 from athena.records import actions
-from athena.replay import savings
 from athena.report import compose
 from athena.standing import since
 from own_kit import DAY, line, made, on, pottery, put
@@ -70,13 +69,6 @@ def test_a_count_of_records_leaves_out_values_and_what_was_taken_out(daemon: Dae
     h = history.gather(daemon, space)
     assert (h.record_count, h.outside) == (3, 0)
     assert next(s for s in daemon.spaces.list() if s["id"] == space)["counts"]["records"] == 3
-
-
-def test_what_a_reused_layout_saves_counts_none_of_them(daemon: Daemon, space: str) -> None:
-    _with_notes(daemon, space)
-    assert savings._changes(daemon, space, ["note"])[1] == [
-        (daemon.records.every(space)[0]["created"], {"note": 1})
-    ]
 
 
 def test_a_growth_is_told_what_there_is(daemon: Daemon, space: str) -> None:

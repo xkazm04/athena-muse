@@ -73,7 +73,7 @@ def test_the_first_evening_is_one_need_with_one_question(fixture: ModuleType, tm
 
 def test_a_month_has_six_projects_and_a_night_behind_it(fixture: ModuleType, tmp_path: Path) -> None:
     daemon, view = _opened(fixture, tmp_path / "month", "month")
-    assert len(_everything_opens(daemon)) == 6 == len(view["days"]["spaces"])
+    assert len(_everything_opens(daemon)) == 6
     waits = Counter(w["kind"] for w in view["waits"])
     assert waits == {"card": 2, "overdue": 1} and len(view["finds"]) == 2
     assert [m["how"] for m in home.view(daemon, "2000-01-01")["done"] if m["kind"] == "worked"] != []
@@ -91,7 +91,7 @@ def test_three_years_have_more_of_everything_than_the_page_lists(
     kept = [s for s in spaces if s.get("life") != "once"]
     assert (len(kept), len(spaces) - len(kept)) == (40, 3)
     assert Counter(s.get("phase", "active") for s in kept) == {"active": 21, "delivered": 8, "closed": 11}
-    assert view["waits_total"] > HOME_WAITS_MAX and view["next_total"] > HOME_MARKS_MAX
+    assert view["waits_total"] > HOME_WAITS_MAX and len(view["next"]) == HOME_MARKS_MAX
     monkeypatch.setattr(home, "HOME_WAITS_MAX", 1_000)
     kinds = {w["kind"] for w in home.view(daemon)["waits"]}
     assert kinds == {"draft", "card", "unknown", "ask", "overdue", "blocked", "failing"} and view["finds"]

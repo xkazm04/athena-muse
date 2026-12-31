@@ -106,9 +106,8 @@ export async function loadHome(): Promise<void> {
   if (!useHome.getState().view) useHome.setState({ load: "loading" });
   const now = Date.now();
   const { seen } = useHome.getState();
-  const iso = (at: number) => new Date(at).toISOString();
   try {
-    const view = await api.home(iso(Math.min(seen ?? now, now - LEAST_MS)), seen === null ? undefined : iso(seen));
+    const view = await api.home(new Date(Math.min(seen ?? now, now - LEAST_MS)).toISOString());
     if (mine !== asked) return;
     useHome.setState({ view, load: "ready", problem: "" });
     // the corner reads it too, for what waits, and the page of panels tells none of it

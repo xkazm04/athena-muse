@@ -1,4 +1,4 @@
-"""Two readings of one picture side by side, and days that can be read in two ways (ADR 0139).
+"""Days that can be read in two ways (ADR 0139).
 
 From the readers of paper that left with the chores (`git show 1f0c1648:src/athena/senses/normalise.py`). They
 read 05/06/2026 as Americans write it; here such a day stays as printed and the person is asked.
@@ -8,35 +8,11 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from difflib import SequenceMatcher
 from typing import Literal, NamedTuple
 
 Order = Literal["ask", "day_first", "month_first"]
 
 _SLASHED = re.compile(r"(?<![\w/])(\d{1,2})/(\d{1,2})/(?:\d{4}|\d{2})(?![\w/])")
-
-
-def comparable(line: str) -> str:
-    """A line as two readings of it are compared: without spaces, capitals, the marks between
-    thousands and the "|" a reader puts between cells, so that "5 mg" is "5mg" and "1,640.00" is "1640.00"."""
-    line = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", line)
-    return "".join(line.replace("|", " ").split()).casefold()
-
-
-def differing(first: list[str], second: list[str]) -> dict[int, str]:
-    """The lines of the first reading, by number, that the second reads otherwise, each with the second's
-    words; "" when it has no such line. A line only the second has stands with the one before it."""
-    out: dict[int, str] = {}
-    a, b = [comparable(x) for x in first], [comparable(x) for x in second]
-    for what, i, j, k, m in SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
-        if what == "equal":
-            continue
-        if what == "insert" and first:
-            out[max(0, i - 1)] = " / ".join([first[max(0, i - 1)], *second[k:m]])
-        for n in range(i, j):
-            other = second[k + n - i : m if n == j - 1 else k + n - i + 1]
-            out[n] = " / ".join(other)
-    return out
 
 
 class Days(NamedTuple):

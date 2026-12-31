@@ -200,18 +200,17 @@ side of the switch. Words: `around.*` in `locale/en.around.ts` and `ar.around.ts
 
 ## What the daemon reads
 
-`GET /home?since=<time>&seen=<time>` answers all of it at once (`HomeView` in
+`GET /home?since=<time>` answers all of it at once (`HomeView` in
 `src/athena/contracts/home.py`, which says what every field means). `since` is the moment that what happened is told from.
 Without it, it is the beginning of this day. A time ahead of now is taken as now, one more than 28 days back as 28 days
-back, and one that is no time is refused. `seen` is the last moment the person was here, as the window knows it: `news`
-counts what came of hers in each project after it, also what is not listed.
+back, and one that is no time is refused.
 
 It is a read and nothing else. It marks nothing as seen, starts nothing and writes nothing.
 
 - **One moment.** The short reads stand under the store's lock, so nothing the daemon writes falls between them. What
   runs now is asked first. A turn that ends meanwhile is then told twice, as going on and as done, and never not at all.
-  Right after them come the days, and the look whether a folder for the night's work is there. They take longer, and a
-  running turn waits for that lock.
+  Right after them comes the look whether a folder for the night's work is there. It takes longer, and a running turn waits
+  for that lock.
 - **Each thing is asked of the module that has the say in it.** So Home says of a project what the project's own page
   says. The one exception is the night's work ([where it stops](#where-it-stops)).
 
@@ -225,7 +224,6 @@ It is a read and nothing else. It marks nothing as seen, starts nothing and writ
 | `done` | What came after `since`: a routine's finds, a space's answers, the newest run of a goal, what a twin sent by itself, a routine whose newest run failed, each signature once its action was done | `standing/since.py`, `routines/store.py`, `runs/store.py`, and the turns, receipts and cards themselves |
 | `going` | Her answers, the runs on goals and the routines that run now | `busy.py`, `routines/store.py`, `runs/store.py` |
 | `next` | Within 7 days: the next run of each routine, the next night's work, events, what comes due, needs that will be forgotten | `coming` in `routines/store.py` and in `standing/night.py`, the records, `expiries` in `needs/lifecycle.py` |
-| `days` | How much was done in each project on each of the last 84 days | below |
 
 - **The daemon sorts,** in the one order [above](#what-waits-and-what-is-new). A window never sorts again.
 - **What came of it is in its own words** (`came`). Of an answer it is how it begins: whole sentences, as she would say them
@@ -233,7 +231,7 @@ It is a read and nothing else. It marks nothing as seen, starts nothing and writ
   schedule it is the newest thing its run found, with the figure the person asked about; the run keeps it (`newest`).
 - **What has a day says who waits for whom** (`owed`): who asked, or who promised and to whom, by the names the record has.
   The person themself is `""`, whether the record says "You" or the name they gave.
-- **The lists are short and the totals are whole.** `waits`, `done` and `next` list 12 each. Where `done` or `next` has
+- **The lists are short and the total is whole.** `waits`, `done` and `next` list 12 each. Where `done` or `next` has
   more, each kind has its turn, so twenty schedules do not hide the one event of tomorrow. `waits_in` says how much waits in
   each place, listed or not, and together it is `waits_total`.
 - **A failure is told once.** A routine that fails and waits for the person is in `waits` and not in `done`. A schedule
@@ -247,22 +245,6 @@ It is a read and nothing else. It marks nothing as seen, starts nothing and writ
 - **One broken row does not take the page down.** It is left out, and the log says what kind of error it was, never what
   the row held.
 
-### How much was done on a day
-
-What the person does with her counts each time: every message and every answer, every run on a goal, every signature,
-every step in a Think lab. What is kept counts once for each minute something was kept in, so a list of twenty lines is
-one piece of work.
-In a folder she looks after ([open work](open-work.md)) each minute counts in which a version was made or a file changed.
-
-What goes on without the person counts once on each day it did something: each page a schedule kept something from, each
-connected app, and each of a twin, a routine, an agent and Athena herself for what it sent or read out in the world.
-
-So a schedule that finds something every hour adds 1 to its day, and one message with its answer adds 2. A busy schedule
-never hides a person's own work.
-
-The runs of the routines themselves are not counted. Only the newest 50 of each routine are kept, so days long past would
-have shrunk with time. A day is a day of the person's own calendar, also when the clocks change.
-
 ### What it costs
 
 The days on the pages, measured on 29 December 2026 on one Windows computer with other work going on: 46 projects, 20 of
@@ -275,7 +257,8 @@ before the days on the pages, 190 with them, and 200 since one rule says what is
 rounds). In the daemon alone it was 169 to 171, 176 to 177 and 172 to 181 ms, and 211 to 213 with every page worked out anew.
 Without a page of hers the three do not differ beyond the noise. So her pages cost at most about 10 ms; the rest was there before.
 
-Measured on 27 December 2026 on one Windows computer (ARM64), on disk, in the three made-up folders below.
+Measured on 27 December 2026 on one Windows computer (ARM64), on disk, in the three made-up folders below, when the answer
+still counted the days of every project, which no page showed (gone since ADR NEXT-us).
 
 | | First evening | A month | Three years |
 | --- | --- | --- | --- |
@@ -287,10 +270,6 @@ Measured on 27 December 2026 on one Windows computer (ARM64), on disk, in the th
 
 - **The number of statements does not grow with the projects.** The 35th is asked only while something may have happened
   and nobody knows. A test holds it: the same number at 6 projects and at 40.
-- **The days that are over are counted once.** Nothing is done on them any more. Each later read only asks whether
-  something of them went, came from elsewhere or went through after all, and counts today. On 28 December 2026, with 500
-  projects, 3,000 needs, 47,000 turns and 46,000 records, the median of nine reads went from 404 to 110 ms with that, and with reading of
-  the open records only those that are late or come within the week.
 - **Over HTTP**, on a connection that stays open, the three years took 33 ms in the median and 39 ms at most, of 40. The
   answer was 13.2 KB.
 - **The bar** asks for the ways on all computers (`GET /usage/across`): 0.4, 0.8 and 1.1 ms in the median and 0.7, 2.0 and
@@ -349,7 +328,7 @@ The daemon's side is `src/athena/home.py`; the route is in `routes_state.py`.
   project's own `/pending` and with the finds on its row, what is new since the last visit, a question answered from Home, a
   night shared by two projects, nothing written, one broken row in each table, the number of statements and the indexes they
   use.
-- `tests/test_home_days.py`: what counts, across midnight in four time zones and across both changes of the clocks.
+- `tests/test_home_days.py`: the days something was done in each project, which the talk answers from: across midnight in four time zones and across both changes of the clocks.
 - `tests/test_home_fixture.py`: the three lives, and that the app opens every project in them.
 
 The window's side:

@@ -1,6 +1,6 @@
 # 0045 - A report's versions are kept, and its layouts reused on request
 
-Status: accepted
+Status: accepted; superseded in part by ADR NEXT-us (no export of the layouts alone)
 Date: 2026-12-21
 
 ## Context

@@ -26,7 +26,6 @@ export const mark = (over: Partial<HomeMark> = {}): HomeMark => ({ kind: "found"
 export function aHome(over: Partial<HomeView> = {}): HomeView {
   const waits = over.waits ?? [];
   const done = over.done ?? [];
-  const next = over.next ?? [];
   const waits_in: Record<string, number> = {};
   for (const { space_id } of waits) waits_in[space_id] = (waits_in[space_id] ?? 0) + 1;
   return {
@@ -37,13 +36,8 @@ export function aHome(over: Partial<HomeView> = {}): HomeView {
     waits_in,
     finds: [],
     done,
-    done_total: done.length,
-    news: {},
     going: [],
-    next,
-    next_total: next.length,
-    days: { until: "2026-12-27", spaces: { spc_cafe: [[0, 6], [1, 4], [8, 9]], spc_flat: [[0, 2], [5, 3]], spc_shed: [[19, 3]] } },
-    first: at(9, 40),
+    next: [],
     ...over,
   };
 }

@@ -57,7 +57,6 @@ SHAPES = (
     "ReportView",
     "PinsBody",
     "ReportRejection",
-    "ReportRejectionList",
     "HostFigure",
     "HostBlock",
     "HostProject",
@@ -80,13 +79,6 @@ SHAPES = (
     "SideCost",
     # A reply's part pinned, the layouts export, what a host may see, and plain leases.
     "PinPartBody",
-    "LayoutsManifest",
-    "LayoutsPreferences",
-    "ProjectLayout",
-    "LayoutsExport",
-    "McpLease",
-    "PlainLease",
-    "PlainLeaseList",
     # The records behind a figure (ADR 0093).
     "EvidenceBody",
     "EvidenceItem",
@@ -109,7 +101,7 @@ SHAPES = (
 )
 CAPS = ("RECORDS_PAGE_MAX", "BLOCKS_MAX", "REPORT_TITLE_MAX", "CALLOUT_MAX", "RECOMPOSE_MIN_S", "VOCAB")
 CAPS += ("QUESTION_MAX", "REJECTIONS_KEPT", "VERSIONS_KEPT", "BINS_MAX", "BINS_DEFAULT", "SIDES_MAX")
-CAPS += ("LAYOUTS_SCHEMA", "EVIDENCE_MAX")
+CAPS += ("EVIDENCE_MAX",)
 CAPS += ("TREND_ROWS_MAX", "GRAPH_NODES_MAX", "MATRIX_SOURCES_MAX", "MATRIX_CLAIMS_MAX", "PLACES_MAX")
 CAPS += ("FRAMES_MAX",)
 

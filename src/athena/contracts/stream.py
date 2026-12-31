@@ -13,7 +13,7 @@ from athena.contracts.trust import CATALOG, ActionName, Card, KeptMemory
 class TurnStamp(TypedDict):
     """On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
     `start`. A window drawing a turn refuses an event of another turn, or one at or below the last
-    `seq` it applied (`regions.turn_late`). The daemon always sends both; a window reads them as
+    `seq` it applied. The daemon always sends both; a window reads them as
     optional, so a recorded event without them still reads."""
 
     turn_id: str

@@ -301,16 +301,15 @@ def test_since_is_what_was_asked_within_what_home_goes_back(at_home: Home) -> No
 def test_a_since_that_is_no_time_is_refused(at_home: Home, since: str) -> None:
     with pytest.raises(ApiError, match="since"):
         at_home.view(since)
-    for name in ("since", "seen"):
-        r = at_home.client.get("/home", params={name: since})
-        assert r.status_code == 400 and r.json()["error"] == "bad_request" and name in r.text
+    r = at_home.client.get("/home", params={"since": since})
+    assert r.status_code == 400 and r.json()["error"] == "bad_request" and "since" in r.text
 
 
 def test_the_route_answers_the_view(at_home: Home) -> None:
     at_home.card(at_home.project(), "Add it")
-    asked = {"since": at_home.at(hours=-2), "seen": at_home.at(hours=-1)}
-    r = at_home.client.get("/home", params=asked)
-    assert r.status_code == 200 and r.json() == at_home.view(**asked)
+    since = at_home.at(hours=-2)
+    r = at_home.client.get("/home", params={"since": since})
+    assert r.status_code == 200 and r.json() == at_home.view(since)
     assert at_home.client.get("/home", headers={"Authorization": ""}).status_code == 401
 
 
@@ -532,31 +531,10 @@ def test_past_the_limit_no_kind_hides_another(at_home: Home) -> None:
         with h.ago(minutes=n + 1):
             h.sign(h.card(space, f"Card {n}"))
     view = h.view(h.at(hours=-6))
-    assert view["done_total"] == many + 1 and len(view["done"]) == HOME_MARKS_MAX
+    assert len(view["done"]) == HOME_MARKS_MAX
     assert _kinds(view["done"]) == ["signed"] * (HOME_MARKS_MAX - 1) + ["found"]
     times = [m["at"] for m in view["done"]]
     assert times == sorted(times, reverse=True) and times[0] == h.at(minutes=-1)
-
-
-def test_the_news_are_what_came_of_hers_after_they_were_last_here_listed_or_not(at_home: Home) -> None:
-    h = at_home
-    many = HOME_MARKS_MAX + 3
-    fares, dinners = h.project("Fares"), h.project()
-    for n in range(many):
-        routine = h.routine(fares, f"Fares {n}")
-        with h.ago(hours=2, minutes=n):
-            h.ran(routine, new=1)
-    with h.ago(hours=5):
-        h.said(dinners, "Seen already")
-        h.ran(h.routine(dinners, "Seen as well"), new=1)
-    with h.ago(hours=1):
-        h.sign(h.card(dinners, "Their own"))
-        h.need("Plan our wedding")
-    view = h.view(since=h.at(hours=-12), seen=h.at(hours=-4))
-    need = next(m["space_id"] for m in view["done"] if m["title"] == "Plan our wedding")
-    assert view["news"] == {fares: many, need: 1} and view["done_total"] == many + 4
-    assert h.view(h.at(hours=-12))["news"] == {}  # who was never here has missed nothing
-    assert h.view(h.at(hours=-3), h.at(hours=-9))["news"] == {fares: many, need: 1}  # no further than `done`
 
 
 # --- what is going on -------------------------------------------------------------------------------
@@ -792,18 +770,14 @@ def test_an_empty_store_is_an_empty_page(at_home: Home) -> None:
         "waits_in": {},
         "finds": [],
         "done": [],
-        "done_total": 0,
-        "news": {},
         "going": [],
         "next": [],
-        "next_total": 0,
-        "days": {"until": today.isoformat(), "spaces": {}},
     }
 
 
 def test_the_first_evening_is_one_need(at_home: Home) -> None:
-    with at_home.ago(minutes=20) as began:
-        need = at_home.need("Plan our wedding", ("Where?", "Here", "There", "Abroad"))
+    with at_home.ago(minutes=20):
+        at_home.need("Plan our wedding", ("Where?", "Here", "There", "Abroad"))
     view = at_home.view()
     conforms(view, HomeView)
     assert [_kinds(view[part]) for part in ("waits", "done", "going", "next")] == [
@@ -812,7 +786,6 @@ def test_the_first_evening_is_one_need(at_home: Home) -> None:
         [],
         ["forgets"],
     ]
-    assert view["days"]["spaces"] == {need: [[0, 2]]} and view["first"] == began
 
 
 def _full(h: Home, name: str, *, twin: bool = True) -> str:
@@ -853,7 +826,6 @@ def test_reading_home_writes_nothing(at_home: Home) -> None:
 
 def test_the_page_costs_the_same_at_6_and_at_40_projects(at_home: Home) -> None:
     def cost() -> tuple[int, int]:
-        at_home.view()  # the days that are over are counted
         with selects(at_home.daemon.store.db) as seen:
             view = at_home.view()
         return len(seen), view["waits_total"]
@@ -924,8 +896,7 @@ def test_what_cannot_be_read_is_left_out_and_the_rest_stands(
         # what cannot be read gives up its turn, so the order of the rest may be another
         waits = sorted(view["waits"], key=lambda wait: (wait["kind"], wait["ref"]))
         parts = (waits, view["done"], view["going"], view["next"])
-        entries: list[Any] = [entry for part in parts for entry in part if entry["space_id"] in spaces]
-        return [*entries, *(view["days"]["spaces"].get(space) for space in spaces)]
+        return [entry for part in parts for entry in part if entry["space_id"] in spaces]
 
     with caplog.at_level(logging.WARNING):
         h.daemon.store.run(
@@ -954,11 +925,11 @@ def test_it_reads_beside_turns_that_are_being_written(at_home: Home) -> None:
     writer.start()
     try:
         assert begun.wait(10)
-        counts = [h.view()["days"]["spaces"][space][0][1] for _ in range(20)]
+        titles = [h.only("done")["title"] for _ in range(20)]
     finally:
         stop.set()
         writer.join()
-    assert counts == sorted(counts) and counts[0] >= 2
+    assert set(titles) == {"What is open?"}
 
 
 def test_what_is_kept_under_no_project_is_not_on_the_page(at_home: Home) -> None:
@@ -967,4 +938,4 @@ def test_what_is_kept_under_no_project_is_not_on_the_page(at_home: Home) -> None
     at_home.card("setup", "Pair the phone")
     with at_home.daemon.busy.chat("setup", "And the watch?"):
         view = at_home.view()
-    assert view["waits"] == view["done"] == view["going"] == [] and view["days"]["spaces"] == {}
+    assert view["waits"] == view["done"] == view["going"] == []

@@ -38,10 +38,6 @@ CODES: dict[str, Entry] = {
         "{n} line on its pictures has a word that could not be read.",
         "{n} lines on its pictures have a word that could not be read.",
     ),
-    "files.unread.differs": (
-        "She read {n} line twice and it came out differently: look at the paper.",
-        "She read {n} lines twice and they came out differently: look at the paper.",
-    ),
     "files.unread.pictures": (
         "{n} picture in it was not looked at.",
         "{n} pictures in it were not looked at.",

@@ -136,7 +136,6 @@ says nothing first.** `sometimes`: the opening, and one nudge a day. `often`: th
 
 | Route | Does |
 |---|---|
-| `GET /partner` | what the talk is about now (`focus`, omitted when open) and whether the day was opened |
 | `POST /partner/focus {turn_id, focus}` | the person says what an exchange was about; answers her reply. 404: no such exchange here, or the project is closed to her; 409: the reply still runs |
 | `POST /partner/opening` | the day's opening, once a day |
 | `POST /spaces/{id}/partner-sight {on}` | opens or closes a project to this conversation |

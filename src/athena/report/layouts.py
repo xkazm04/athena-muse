@@ -1,56 +1,33 @@
-"""Keeping what worked, and taking it along.
+"""Keeping what worked: a reply's part, pinned onto the report.
 
-- **A reply's part, pinned onto the report.** A report part she showed in a reply (ADR 0022) can be pinned
+A report part she showed in a reply (ADR 0022) can be pinned
   onto the project's report. It passes the report's door again over the kinds kept now, joins the report
   as its last part, is pinned, and saves a version (ADR 0045). A part the report already shows is
   pinned where it stands rather than shown twice. The figures in the reply stay the ones of that moment;
   on the report they are computed now. A part that fills a blueprint tile takes that tile on the
-  report: the part that filled it leaves, unless the person pinned it, which refuses the pin.
-- **Layouts and preferences to take along** (`GET /export/layouts`). Each project's report as a layout,
-  emptied as a pattern is (no title, no callout, no part whose filter names a record's own words), its
-  pins and its empty patterns; and the person's look and Athena's manner. No figure, record, brief,
-  memory, conversation or key: the full bundle is `GET /export`."""
+  report: the part that filled it leaves, unless the person pinned it, which refuses the pin."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from athena import regions
 from athena.clock import now_iso
 from athena.codes import said
 from athena.contracts import (
     BLOCKS_MAX,
-    LAYOUTS_SCHEMA,
-    VERSION,
     Block,
     BlockMade,
-    ExportLeftOut,
-    LayoutsExport,
     PinPartBody,
-    ProjectLayout,
     ReportSpec,
     ReportView,
 )
 from athena.errors import ApiError
-from athena.report import patterns, tiles, versions
+from athena.report import tiles, versions
 from athena.report.validate import check
 
 if TYPE_CHECKING:
     from athena.app import Daemon
-
-#: What a layouts export never carries, said in its manifest.
-LEFT_OUT: tuple[ExportLeftOut, ...] = (
-    {"what": "every figure", "why": "a layout holds none; the figures are counted from records when shown"},
-    {
-        "what": "parts whose filter names a record's own words, and each report's title and callout",
-        "why": "they speak of one project's records, not of how its report is laid out",
-    },
-    {
-        "what": "records, briefs, memory, conversations, files, accounts and keys",
-        "why": "layouts and preferences only; the full bundle is GET /export, and keys never leave",
-    },
-)
 
 
 def _shown_part(daemon: Daemon, space_id: str, turn_id: str, part_id: str) -> Block:
@@ -122,40 +99,3 @@ def pin_part(daemon: Daemon, space_id: str, body: PinPartBody) -> ReportView:
         versions.save(db, space_id, spec, by="person", saved="pinned", made=marks, pinned=True)
     regions.report_arranged(daemon.events, daemon.store, space_id)
     return compose._view(daemon, space_id, kinds)
-
-
-def _project(daemon: Daemon, space: dict[str, Any]) -> ProjectLayout | None:
-    from athena.report import compose
-
-    kinds = daemon.records.kinds(space["id"])
-    if not kinds:
-        return None
-    current, default, _ = compose._current(daemon, space["id"], kinds)
-    spec, _ = patterns.empty(current)
-    ids = {b["id"] for b in spec["blocks"]}
-    return {
-        "id": space["id"],
-        "name": space["name"],
-        "kinds": kinds,
-        "default": default,
-        "spec": spec,
-        "pinned": [p for p in compose._pins(daemon, space["id"]) if p in ids],
-        "patterns": patterns.patterns(daemon, space["id"])["patterns"],
-    }
-
-
-def export_layouts(daemon: Daemon, now: datetime | None = None) -> LayoutsExport:
-    """Every project's report layout, its pins and empty patterns, and the person's look and manner."""
-    projects = [p for p in (_project(daemon, dict(s)) for s in daemon.spaces.list()) if p is not None]
-    stamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
-    return {
-        "manifest": {
-            "format": "athena-layouts",
-            "schema": LAYOUTS_SCHEMA,
-            "version": VERSION,
-            "exported": stamp,
-            "left_out": list(LEFT_OUT),
-        },
-        "preferences": {"look": daemon.settings.look(), "manner": daemon.settings.manner()},
-        "projects": projects,
-    }

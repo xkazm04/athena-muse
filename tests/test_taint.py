@@ -309,10 +309,10 @@ def test_a_core_fact_from_a_tainted_turn_reaches_paired_devices_only_once_signed
 # --- a lease no running turn of hers serves: what it read is out of sight ------------------------
 
 
-def test_an_outside_hosts_remember_waits_on_a_card(signing: Daemon) -> None:
-    """Before: a plain lease (`POST /mcp/lease`) kept a fact at once, whatever its host had read."""
+def test_a_remember_from_a_lease_without_a_turn_waits_on_a_card(signing: Daemon) -> None:
+    """No lease is minted so any more; one that is fails closed."""
     space = signing.spaces.create({"name": "Studio"})["id"]
-    out = mcp.run(signing, signing.mcp.mint(space, plain=True), "remember", {"text": FACT})
+    out = mcp.run(signing, signing.mcp.mint(space), "remember", {"text": FACT})
     assert out["isError"] is False and out["structuredContent"]["pending"]["card_id"]
     assert facts(signing, space) == []
     (card,) = waiting(signing)

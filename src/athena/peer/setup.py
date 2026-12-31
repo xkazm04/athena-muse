@@ -58,7 +58,6 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urlsplit
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
@@ -946,7 +945,7 @@ def _line(event: dict[str, Any]) -> bytes:
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
     """``POST /devices/setup`` opens the conversation; ``POST /devices/setup/run`` runs a turn in it
-    (``{text}`` or ``{start: true}``, NDJSON like ``/run``); ``GET /devices/setup/conversation``."""
+    (``{text}`` or ``{start: true}``, NDJSON like ``/run``)."""
 
     async def open_(_: Request) -> Response:
         service = of(daemon)
@@ -990,12 +989,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
         return StreamingResponse(lines(), media_type="application/x-ndjson")
 
-    async def conversation(_: Request) -> Response:
-        turns = await run_in_threadpool(daemon.conversation.list, SETUP_SPACE, 200)
-        return JSONResponse({"turns": turns})
-
     return [
         Route("/devices/setup", open_, methods=["POST"]),
         Route("/devices/setup/run", run, methods=["POST"]),
-        Route("/devices/setup/conversation", conversation, methods=["GET"]),
     ]

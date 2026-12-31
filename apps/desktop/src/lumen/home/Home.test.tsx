@@ -36,11 +36,8 @@ const FULL: Partial<HomeView> = {
   waits_total: 6,
   waits_in: { spc_cafe: 2, spc_oven: 1, spc_flat: 3 },
   done: [mark({ kind: "worked", how: "review", space_id: "spc_cafe", at: at(11.25), title: "Compare five coffee machines" }), mark({ at: at(8) }), mark({ kind: "failed", at: at(7, 2), title: "Papers of the house" })],
-  done_total: 9,
-  news: { spc_cafe: 1, spc_flat: 6 },
   going: [mark({ kind: "working", space_id: "spc_cafe", at: at(19), title: "Price the new menu" })],
   next: [mark({ kind: "looks", at: at(6.5, -1), title: "Weather for the terrace", space_id: "spc_cafe" }), mark({ kind: "event", at: at(0, -1), day: "2026-12-28", title: "Visit the orchard barn", space_id: "spc_cafe" })],
-  next_total: 5,
 };
 
 let her: ReturnType<typeof herIn>;
@@ -234,7 +231,7 @@ describe("the two homes", () => {
     vi.mocked(api.home).mockResolvedValue(aHome(FULL));
     await openShell("#home", { spaces: [cafe, flat, shed] });
     expect(button("One thing").getAttribute("aria-pressed")).toBe("true");
-    expect(api.home).toHaveBeenCalledWith(new Date(at(6, 2)).toISOString(), new Date(at(6, 2)).toISOString());
+    expect(api.home).toHaveBeenCalledWith(new Date(at(6, 2)).toISOString());
     await press("é", "Digit2"); // a keyboard with other signs on its numbers
     expect(kind()).toBe("panels");
     expect(localStorage.getItem("athena.home.kind")).toBe("panels");
@@ -398,14 +395,14 @@ describe("home as it is", () => {
 
   it("tells nobody that an answer is new which they have just read here", async () => {
     heldRuns();
-    await home("near", { news: {} });
+    await home("near", {});
     const run = await ask("Where were we?", "turn_1");
     await text(run, "turn_1", "At the flour.");
     vi.setSystemTime(NOW + 60_000);
-    vi.mocked(api.home).mockResolvedValue(aHome({ done: [mark({ kind: "answered", space_id: "", at: new Date(NOW + 60_000).toISOString(), title: "Where were we?", came: "At the flour.", n: 1 })], news: { "": 1 } }));
+    vi.mocked(api.home).mockResolvedValue(aHome({ done: [mark({ kind: "answered", space_id: "", at: new Date(NOW + 60_000).toISOString(), title: "Where were we?", came: "At the flour.", n: 1 })] }));
     await done(run, "turn_1");
     await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "", turn_id: "turn_1" }));
-    await waitFor(() => expect(useHome.getState().view!.news).toEqual({ "": 1 }));
+    await waitFor(() => expect(useHome.getState().view!.done).toHaveLength(1));
     vi.setSystemTime(NOW + 90_000);
     await click(button("Hide this reply"));
     expect(name()).toBe("Nothing waits for you.");

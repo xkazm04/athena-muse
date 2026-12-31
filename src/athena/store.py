@@ -679,8 +679,8 @@ _ADDED = (
 )
 
 #: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written; and
-#: with `receipts_at` and `lab_rounds_created`, all that Home counts of the days, so that no row is read for
-#: them (docs/features/home.md has what they save and what they cost).
+#: with `receipts_at` and `lab_rounds_created`, all that says on which days something was done (`home.DAYS`),
+#: so that no row is read for it (docs/features/home.md has what they save and what they cost).
 _LATE = (
     "DROP INDEX IF EXISTS turns_space",  # `turns_last` answers everything it did
     # decided cards, in the order they were decided: they only ever grow, and a window shows the last ones

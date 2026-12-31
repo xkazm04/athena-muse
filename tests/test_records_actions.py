@@ -198,10 +198,10 @@ def test_the_mcp_server_lists_and_runs_them(client: TestClient, daemon: Daemon) 
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}
         return client.post("/mcp", json=body, headers={"Authorization": f"Bearer {token}"}).json()["result"]
 
-    token = client.post("/mcp/lease", json={"space_id": space}).json()["token"]
+    token = daemon.mcp.mint(space).token
     names = {t["name"] for t in rpc(token, "tools/list")["tools"]}
     assert "record_put" not in names  # a project that keeps no records is not offered them
-    assert client.put(f"/spaces/{space}/kinds", json={"kinds": ["creator", "agreement"]}).status_code == 200
+    daemon.records.set_kinds(space, {"kinds": ["creator", "agreement"]})
     tools = {t["name"]: t for t in rpc(token, "tools/list")["tools"]}
     assert {"record_list", "record_put"} <= set(tools)
     schema = tools["record_put"]["inputSchema"]

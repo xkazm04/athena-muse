@@ -91,20 +91,13 @@ describe("memory the person can correct", () => {
 });
 
 describe("a project's life", () => {
-  it("builds phase, retention, review, pending, rules, spend and the composer's draft", async () => {
+  it("builds phase, retention, pending, rules and spend", async () => {
     expect(await called(() => api.setPhase("spc_1", "delivered"))).toEqual({
       method: "POST",
       url: "/spaces/spc_1/phase",
       body: { phase: "delivered" },
     });
     expect(await called(() => api.retention("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/retention" });
-    expect(await called(() => api.review("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/review" });
-    const calls = { drop: ["mem_1"], revs: { mem_1: "abcd" } };
-    expect(await called(() => api.applyReview("spc_1", calls))).toEqual({
-      method: "POST",
-      url: "/spaces/spc_1/review",
-      body: calls,
-    });
     expect(await called(() => api.pending(""))).toEqual({ method: "GET", url: "/spaces/core/pending" });
     expect(await called(() => api.spaceRules("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/rules" });
     expect(await called(() => api.spaceSpend("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/spend" });
@@ -112,12 +105,6 @@ describe("a project's life", () => {
       method: "POST",
       url: "/spaces/spc_1/spend",
       body: { month_usd: 10, turn_usd: null },
-    });
-    expect(await called(() => api.composerDraft(""))).toEqual({ method: "GET", url: "/spaces/core/draft" });
-    expect(await called(() => api.saveComposerDraft("spc_1", { text: "half a thought" }))).toEqual({
-      method: "POST",
-      url: "/spaces/spc_1/draft",
-      body: { text: "half a thought" },
     });
   });
 
@@ -136,11 +123,6 @@ describe("records and the report", () => {
     answer({ records: [{ id: "rec_1" }] });
     expect(await api.recordHistory("rec_1")).toEqual([{ id: "rec_1" }]);
     expect(fetchMock.mock.calls.at(-1)?.[0]).toBe("http://127.0.0.1:1/records/rec_1/history");
-    expect(await called(() => api.setKinds("spc_1", ["creator", "track"]))).toEqual({
-      method: "PUT",
-      url: "/spaces/spc_1/kinds",
-      body: { kinds: ["creator", "track"] },
-    });
     const origin = { kind: "site" as const, ref: "example.com" };
     expect(await called(() => api.forgetSource("spc_1", origin))).toEqual({
       method: "POST",
@@ -149,7 +131,7 @@ describe("records and the report", () => {
     });
   });
 
-  it("builds versions, rollback, edit, patterns, rejections, pin-part, share and savings", async () => {
+  it("builds versions, rollback, edit, patterns and pin-part", async () => {
     expect(await called(() => api.composeReport("spc_1", { question: "Who replied?" }))).toEqual({
       method: "POST",
       url: "/spaces/spc_1/report/compose",
@@ -168,22 +150,11 @@ describe("records and the report", () => {
       body: { spec },
     });
     expect(await called(() => api.reportPatterns("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/report/patterns" });
-    expect(await called(() => api.reportRejections("spc_1"))).toEqual({
-      method: "GET",
-      url: "/spaces/spc_1/report/rejections",
-    });
     expect(await called(() => api.pinPart("spc_1", { turn_id: "turn_1", part_id: "part-1" }))).toEqual({
       method: "POST",
       url: "/spaces/spc_1/report/pin-part",
       body: { turn_id: "turn_1", part_id: "part-1" },
     });
-    expect(await called(() => api.reportSavings("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/report/savings" });
-  });
-
-  it("lists and revokes an outside host's leases", async () => {
-    answer({ leases: [{ id: "pl_1" }] });
-    expect(await api.spaceLeases("spc_1")).toEqual([{ id: "pl_1" }]);
-    expect(await called(() => api.revokeLease("spc_1", "pl_1"))).toEqual({ method: "DELETE", url: "/spaces/spc_1/leases/pl_1" });
   });
 });
 
@@ -218,7 +189,6 @@ describe("twin rules, export, status, files and conflicts", () => {
       body: { channel: "gmail", to: ["a@example.com"] },
     });
     expect(await called(api.exportAll)).toEqual({ method: "GET", url: "/export" });
-    expect(await called(api.exportLayouts)).toEqual({ method: "GET", url: "/export/layouts" });
     expect(await called(api.daemonStatus)).toEqual({ method: "GET", url: "/status" });
     answer({ files: [{ name: "a.pdf" }] });
     expect(await api.spaceFiles("spc_1")).toEqual([{ name: "a.pdf" }]);

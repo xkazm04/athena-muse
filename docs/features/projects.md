@@ -32,7 +32,7 @@ what was refused:
   nothing alone either;
 - a routine run: a tick passes the project by without writing a run; the person's Run now is
   refused (`routines/host.py`); no default routines are added;
-- an agent connecting (`agents/store.connect`) or an outside host's lease (`POST /mcp/lease`);
+- an agent connecting (`agents/store.connect`);
 - ([ADR 0060](../adr/0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md)) every MCP tool call, checked again at dispatch with its lease (`mcp.call_tool`); a
   twin's rehearsal, its going live and every model call its routes make (`twins/rehearse.py`,
   `twins/routes.py`); a report's composition, asked for or set off by a change in its records
@@ -102,8 +102,8 @@ by name.
 
 ## The review at delivery: what it keeps
 
-Once a project is delivered (and still once it is closed), `GET /spaces/{id}/review` answers
-`KeepReview`: its facts (newest first, at most 200) then its 20 newest exchanges, each a `KeepItem
+Once a project is delivered (and still once it is closed), `GET /spaces/{id}/develop` carries its `review`
+(`delivery.review`), a `KeepReview`: its facts (newest first, at most 200) then its 20 newest exchanges, each a `KeepItem
 {memory, suggest, reason}`, the twin's keep-or-drop slip for a project. The memory carries where it
 came from (ADR 0039). `suggest` is code, not a model (`delivery.suggest`, pure): a fact is suggested
 kept (an outside agent's with "check it"), an exchange dropped from her recall (the conversation
@@ -114,7 +114,8 @@ The window draws the exchanges as one switch and says how many the project has, 
 listed. Switched off, it sends `drop_exchanges`, that number: every exchange of the project goes, the
 unlisted ones too, and another number now is `review_stale`.
 
-`POST /spaces/{id}/review {drop?, core?, revs?, drop_exchanges?}` applies the person's calls: `drop` goes to the
+The one signature at `POST /spaces/{id}/develop` applies the person's calls
+(`delivery.apply`, `{drop?, core?, revs?, drop_exchanges?}`): `drop` goes to the
 trash (restorable for a day), `core` moves facts to core (ADR 0038: an exchange never goes there), the
 rest is kept. Every id is checked first (this project's own; not in both lists), so a call that does
 not read changes nothing. It answers `KeepApplied {dropped, made_core, review}`. An active project
@@ -174,23 +175,19 @@ the signatures and its memory rule only; each source appears when set and goes w
 twin's levels, limit, rules and never lines; an agent's time and its limits before and after they
 are signed).
 
-## Results land in place; a draft per project
+## Results land in place
 
 Decision: [ADR 0050](../adr/0050-late-results-are-refused-and-a-draft-is-kept-per-project.md).
 
-- **A turn's events are numbered.** Every event of a chat, design or setup turn carries its `turn_id` and `seq` (1 for `start`). A window drawing a turn drops an event of another turn, or one at or below the last `seq` it applied.
+- **A turn's events are numbered.** Every event of a chat, design or setup turn carries its `turn_id` and `seq` (1 for `start`). An event of another turn, or one at or below the last `seq`, is late.
 - **A project has one revision** (`spaces.rev`). It grows by one at every `records_changed` telling and every arrangement of the report (a compose, a pin change).
   - `records_changed` and `report` carry `region` (`records`, `report`) and `region_rev`, the revision after the change.
   - `GET /spaces/{id}/records` and `GET /spaces/{id}/report` carry `region_rev`, read before the rows.
   - Report parts in a reply (`blocks`) carry the records revision their figures were counted at. They are never refused; a newer revision means their figures have aged.
-- **The window's rule.** Per project and region, keep the revision drawn last and refuse a result older than it; the same revision again may be drawn. `regions.late` and `regions.turn_late` in Python; `isLate` and `isTurnLate` in `apps/desktop/src/lib/regions.ts`.
-- **The composer's draft per project.** `GET /spaces/{id}/draft` answers `ComposerDraft`: the words, the selection (references the window made, opaque to the daemon) and when it changed. Core's is under `core`.
-  - `POST` replaces what it names and keeps the rest. No words and nothing selected clears it.
-  - Refused in plain words, never cut: more than `TEXT_MAX` characters, more than `SELECTION_MAX` references, a reference longer than `SELECTION_REF_MAX`, a field it does not know.
-  - A closed project keeps no new draft (`space_closed`), but its draft can still be read and cleared.
-  - Erased with the project; carried in an export (`composer_drafts`).
-- **Code.** `src/athena/regions.py`, `src/athena/composer.py`, the stamp in `turn.run_turn` and `peer/setup.run_setup_turn`, `Records._publish`, `report/compose._arranged` and `_view`, `report/chat.act`.
-- **Tests.** `tests/test_regions.py`: numbered events over `/run`, a stream left early lets go of its project, the window's rules, revisions across records and the report and per project, parts in a reply, a restart, an older database, and the draft per project, its bounds, a closed project, erase and export. `apps/desktop/src/lib/regions.test.ts` checks the mirrored rules.
+- **What the numbers are for.** They let a reader tell a late result from a new one. No window refuses by them today: the rule was written in both languages, no page used it, and it is gone ([ADR NEXT-us](../adr/NEXT-us-what-nobody-used-is-gone.md)).
+- **Unsent words.** The daemon keeps none: no window ever sent them. A draft that a program once stored (`composer_drafts`) still leaves with an export and is erased with its project.
+- **Code.** `src/athena/regions.py`, the stamp in `turn.run_turn` and `peer/setup.run_setup_turn`, `Records._publish`, `report/compose._arranged` and `_view`, `report/chat.act`.
+- **Tests.** `tests/test_regions.py`: numbered events over `/run`, a stream left early lets go of its project, revisions across records and the report and per project, parts in a reply, a restart, an older database, and an old draft that is exported and erased.
 
 ## What waits on you when you come back
 

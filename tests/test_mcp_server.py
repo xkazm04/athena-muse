@@ -32,9 +32,7 @@ def _rpc(
 def _lease(client: TestClient, daemon: Daemon, apps: list[str] | None = None) -> tuple[str, str]:
     daemon.mcp_url = URL
     space = client.post("/spaces", json={"name": "Channel", "apps": apps or []}).json()["id"]
-    lease = client.post("/mcp/lease", json={"space_id": space}).json()
-    assert lease["url"] == URL and lease["space_id"] == space and lease["expires"]
-    return space, lease["token"]
+    return space, daemon.mcp.mint(space).token
 
 
 def test_the_daemon_token_is_not_a_lease_and_a_lease_is_not_the_daemon_token(
@@ -64,7 +62,7 @@ def test_an_auto_tool_runs_and_a_gated_one_files_a_card_that_only_a_signature_ru
     client: TestClient, daemon: Daemon
 ) -> None:
     space, token = _lease(client, daemon)
-    # recall runs at once; a plain lease's remember files a card (ADR 0064, tests/test_taint.py)
+    # recall runs at once; a lease without a turn files a card for remember (ADR 0064, tests/test_taint.py)
     found = _rpc(client, token, "tools/call", {"name": "recall", "arguments": {"query": "genres"}})
     assert found.json()["result"]["content"][0]["text"] == "Nothing found."
     asked = _rpc(
@@ -112,12 +110,6 @@ def test_an_expired_or_dropped_lease_is_refused(client: TestClient, daemon: Daem
     assert daemon.mcp.get(short.token) is None
 
 
-def test_a_lease_needs_a_project_and_a_serving_server(client: TestClient, daemon: Daemon) -> None:
-    assert client.post("/mcp/lease", json={"space_id": "spc_nope"}).status_code == 404
-    space = client.post("/spaces", json={"name": "P"}).json()["id"]
-    assert client.post("/mcp/lease", json={"space_id": space}).status_code == 400  # no mcp_url yet
-
-
 def test_every_catalog_action_says_whether_it_writes() -> None:
     assert set(mcp.WRITES) == set(CATALOG)
 
@@ -127,7 +119,7 @@ def test_read_only_means_it_changes_nothing_not_that_it_needs_no_signature(
 ) -> None:
     daemon.mcp_url = URL
     space = project(daemon, kinds=["track"])
-    token = client.post("/mcp/lease", json={"space_id": space}).json()["token"]
+    token = daemon.mcp.mint(space).token
     trust(daemon, space)
     with FakeShell(daemon.relay):
         listed = _rpc(client, token, "tools/list").json()["result"]["tools"]
@@ -149,7 +141,7 @@ def test_read_only_means_it_changes_nothing_not_that_it_needs_no_signature(
 def test_every_refusal_is_an_error_and_a_card_or_a_run_is_not(client: TestClient, daemon: Daemon) -> None:
     daemon.mcp_url = URL
     space = project(daemon, kinds=["track"])
-    token = client.post("/mcp/lease", json={"space_id": space}).json()["token"]
+    token = daemon.mcp.mint(space).token
 
     def call(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         out: dict[str, Any] = _rpc(client, token, "tools/call", {"name": name, "arguments": arguments}).json()

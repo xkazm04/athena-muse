@@ -18,7 +18,6 @@ const NOT_WRAPPED: Record<string, string> = {
   browser_done: "her browser's extension answers on it, never a window",
   browser_note: "her browser's extension writes it, never a window",
   mcp: "an outside host's MCP door, behind its own lease",
-  mcp_lease: "an engine's lease for her MCP server, minted by the daemon",
   link_mcp: "a connected app's MCP door, behind its own link token (ADR 0068)",
   people_requests: "no screen asks the others of a shared project yet; `athena-people ask` does",
   page_shown: "a page of her own in its frame: the shell brings the ticket, never a window",

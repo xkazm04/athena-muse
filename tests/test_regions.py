@@ -1,6 +1,5 @@
 """Results land in place (ADR 0050): every event of a turn names its turn and its place, every result that
-changes a project's region carries the project's revision so a window can refuse a late one, and the
-composer's draft and selection are kept per project."""
+changes a project's region carries the project's revision, so a window can refuse a late one."""
 
 from __future__ import annotations
 
@@ -11,13 +10,12 @@ from typing import Any
 
 from starlette.testclient import TestClient
 
-from athena import composer, regions
+from athena import regions
 from athena.app import Daemon
 from athena.busy import Busy
-from athena.contracts import SELECTION_MAX, SELECTION_REF_MAX, TEXT_MAX, AppEvent, ComposerDraft, ReportView
+from athena.contracts import AppEvent, ReportView
 from athena.engine import ToolCall
 from athena.engine.scripted import ScriptedEngine
-from athena.export import bundle
 from athena.report import compose
 from athena.spaces import Spaces
 from athena.store import Store
@@ -54,17 +52,6 @@ def test_a_stream_left_early_lets_go_of_its_project(daemon: Daemon) -> None:
     assert first["seq"] == 1 and daemon.busy.live(space)
     events.close()  # type: ignore[attr-defined]  # the window went away
     assert not daemon.busy.live(space)
-
-
-def test_the_window_refuses_another_turns_event_and_one_out_of_order() -> None:
-    start = {"type": "start", "turn_id": "turn_b", "seq": 1}
-    assert not regions.turn_late("turn_a", 9, start)  # a new turn always begins
-    text = {"type": "text", "delta": "x", "turn_id": "turn_a", "seq": 3}
-    assert not regions.turn_late("turn_a", 2, text)
-    assert regions.turn_late("turn_a", 3, text)  # the same one again
-    assert regions.turn_late("turn_a", 4, text)  # it came after a later one
-    assert regions.turn_late("turn_b", 0, text)  # the window has moved on to another turn
-    assert regions.turn_late(None, 0, text)
 
 
 def test_stamp_numbers_what_it_is_given_and_keeps_the_turn_of_its_start() -> None:
@@ -118,13 +105,6 @@ def test_each_project_counts_its_own_revision(daemon: Daemon) -> None:
     assert regions.bump(daemon.store, "spc_gone00000000") == 0
 
 
-def test_the_window_refuses_a_result_older_than_the_one_it_drew() -> None:
-    assert not regions.late(None, 0)  # nothing drawn yet
-    assert not regions.late(4, 4)  # the same state again
-    assert not regions.late(4, 5)
-    assert regions.late(5, 4)
-
-
 def test_parts_in_a_reply_carry_the_revision_their_figures_were_counted_at(daemon: Daemon) -> None:
     space = project(daemon)
     daemon.records.put(space, "stat", stat(10), "athena")
@@ -160,92 +140,18 @@ def test_a_project_stored_before_revisions_starts_at_zero(tmp_path: Path) -> Non
     assert Spaces(store, Busy()).get("spc_0000000000cc")["name"] == "Old"
     assert regions.rev_of(store, "spc_0000000000cc") == 0
     assert regions.bump(store, "spc_0000000000cc") == 1
-    assert composer.get(store, "spc_0000000000cc") == {
-        "space_id": "spc_0000000000cc",
-        "text": "",
-        "selection": [],
-    }
     store.close()
 
 
-# --- the composer's draft, per project -------------------------------------------------------------
+# --- a draft an older version kept -----------------------------------------------------------------
 
 
-def _draft(client: TestClient, space: str, **body: Any) -> Any:
-    return client.post(f"/spaces/{space}/draft", json=body)
-
-
-def test_switching_projects_never_loses_or_mixes_a_draft(client: TestClient, daemon: Daemon) -> None:
-    a = daemon.spaces.create({"name": "Tea"})["id"]
-    b = daemon.spaces.create({"name": "Taxes"})["id"]
-    empty = client.get(f"/spaces/{a}/draft").json()
-    conforms(empty, ComposerDraft)
-    assert empty == {"space_id": a, "text": "", "selection": []}
-    kept = _draft(client, a, text="Ask the grower about", selection=["rec_1", "rec_2", "rec_1", " "]).json()
-    conforms(kept, ComposerDraft)
-    assert (
-        kept["text"] == "Ask the grower about" and kept["selection"] == ["rec_1", "rec_2"] and kept["updated"]
-    )
-    _draft(client, b, text="File the March receipts")
-    assert client.get(f"/spaces/{a}/draft").json()["text"] == "Ask the grower about"
-    assert client.get(f"/spaces/{b}/draft").json() == {
-        "space_id": b,
-        "text": "File the March receipts",
-        "selection": [],
-        "updated": client.get(f"/spaces/{b}/draft").json()["updated"],
-    }
-    # a write keeps what it leaves out
-    assert _draft(client, a, selection=[]).json()["text"] == "Ask the grower about"
-    assert _draft(client, a, text="Ask the grower about first flush").json()["selection"] == []
-    # core's draft lives under `core`
-    assert _draft(client, "core", text="Remind me to call mum").json()["space_id"] == ""
-    assert client.get("/spaces/core/draft").json()["text"] == "Remind me to call mum"
-    # no words and nothing selected is no draft
-    assert _draft(client, a, text="  ").json() == {"space_id": a, "text": "", "selection": []}
-    kept_for = sorted(r["space_id"] for r in daemon.store.query("SELECT space_id FROM composer_drafts"))
-    assert kept_for == sorted(["", b])
-
-
-def test_a_draft_is_bounded_and_refused_in_plain_words(client: TestClient, daemon: Daemon) -> None:
+def test_a_draft_an_older_version_kept_leaves_with_the_export_and_with_its_project(
+    client: TestClient, daemon: Daemon
+) -> None:
     space = daemon.spaces.create({"name": "Tea"})["id"]
-    for body, said in (
-        ({"text": "x" * (TEXT_MAX + 1)}, f"at most {TEXT_MAX} characters"),
-        ({"text": 3}, "as text"),
-        ({"selection": [f"rec_{n}" for n in range(SELECTION_MAX + 1)]}, f"at most {SELECTION_MAX} things"),
-        ({"selection": ["r" * (SELECTION_REF_MAX + 1)]}, f"at most {SELECTION_REF_MAX} characters"),
-        ({"selection": "rec_1"}, "a list of references"),
-        ({"words": "hi"}, "no field words"),
-    ):
-        r = _draft(client, space, **body)
-        assert r.status_code == 400 and said in r.json()["reason"], body
-    assert _draft(client, space, text="x" * TEXT_MAX).status_code == 200
-    assert client.get("/spaces/spc_000000000000/draft").status_code == 404
-
-
-def test_a_closed_project_keeps_no_new_draft_but_clears_one(client: TestClient, daemon: Daemon) -> None:
-    space = daemon.spaces.create({"name": "Tea"})["id"]
-    _draft(client, space, text="half a thought")
-    daemon.spaces.set_phase(space, "delivered")
-    daemon.spaces.set_phase(space, "closed")
-    r = _draft(client, space, text="more")
-    assert r.status_code == 409 and r.json()["error"] == "space_closed"
-    assert client.get(f"/spaces/{space}/draft").json()["text"] == "half a thought"
-    assert _draft(client, space, text="").json()["text"] == ""
-
-
-def test_a_draft_goes_with_its_project_and_leaves_with_the_person(client: TestClient, daemon: Daemon) -> None:
-    space = daemon.spaces.create({"name": "Tea"})["id"]
-    other = daemon.spaces.create({"name": "Taxes"})["id"]
-    _draft(client, space, text="for the grower", selection=["rec_1"])
-    _draft(client, other, text="for the accountant")
-    carried = bundle(daemon.store.db)["data"]["composer_drafts"]
-    assert sorted(r["text"] for r in carried) == ["for the accountant", "for the grower"]
-    assert next(r for r in carried if r["space_id"] == space)["selection"] == ["rec_1"]
-    assert client.delete(f"/spaces/{space}").status_code == 200
-    assert [r["space_id"] for r in daemon.store.query("SELECT space_id FROM composer_drafts")] == [other]
-
-
-def test_the_draft_module_answers_what_it_kept(daemon: Daemon) -> None:
-    space = daemon.spaces.create({"name": "Tea"})["id"]
-    got = composer.put(daemon.store, space, {"text": "hello"})
-    assert got == composer.get(daemon.store, space) and got["text"] == "hello"
+    daemon.store.run("INSERT INTO composer_drafts VALUES (?, 'about oolong', '[]', '2026-12-21')", (space,))
+    kept = client.get("/export").json()["data"]["composer_drafts"]
+    assert [(row["space_id"], row["text"]) for row in kept] == [(space, "about oolong")]
+    daemon.spaces.erase(space)
+    assert daemon.store.query("SELECT 1 FROM composer_drafts") == []

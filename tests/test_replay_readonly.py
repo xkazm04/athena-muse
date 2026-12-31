@@ -1,5 +1,5 @@
-"""The command line's `--examples` and `--savings` only read (ADR 0063): they open the data folder read-only,
-recover nothing, settle nothing, sweep nothing, and leave every byte of it as it was, whether the app is
+"""The command line's `--examples` only reads (ADR 0063): it opens the data folder read-only, recovers
+nothing, settles nothing, sweeps nothing, and leaves every byte of it as it was, whether the app is
 closed or still has the folder open."""
 
 from __future__ import annotations
@@ -12,8 +12,7 @@ import pytest
 from athena.app import Daemon
 from athena.replay import __main__ as cli
 from athena.store import Store
-from replay_kit import history, judge, seed
-from report_kit import use_sql_records
+from replay_kit import judge, seed
 
 
 def folder(root: Path) -> dict[str, bytes | None]:
@@ -24,17 +23,15 @@ def folder(root: Path) -> dict[str, bytes | None]:
     }
 
 
-def filled(data: Path) -> tuple[str, str]:
-    """A data folder a closed app left: a project's examples, and a report's history. Answers the examples'
-    project and the report's."""
-    home = use_sql_records(Daemon.open(data))
+def filled(data: Path) -> str:
+    """A data folder a closed app left, with a project's examples. Answers the project."""
+    home = Daemon.open(data)
     try:
         space_id = home.spaces.create({"name": "Partnerships"})["id"]
         seed(home, space_id)
-        report_id = history(home)
     finally:
         home.store.close()
-    return space_id, report_id
+    return space_id
 
 
 def read(data: Path, *argv: str, capsys: pytest.CaptureFixture[str]) -> str:
@@ -42,24 +39,23 @@ def read(data: Path, *argv: str, capsys: pytest.CaptureFixture[str]) -> str:
     return capsys.readouterr().out
 
 
-def test_examples_and_savings_change_no_byte_of_a_closed_apps_folder(
+def test_examples_change_no_byte_of_a_closed_apps_folder(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     data = tmp_path / "data"
-    space_id, report_id = filled(data)
+    space_id = filled(data)
     before = folder(data)
     assert "athena.db" in before and "athena.db-wal" not in before  # the app closed cleanly
 
     assert read(data, space_id, "--examples", capsys=capsys).count("ex_") == 4
-    assert "over 6 record changes" in read(data, report_id, "--savings", capsys=capsys)
     assert folder(data) == before  # nothing written, nothing created beside it
 
 
-def test_examples_and_savings_read_through_the_log_of_an_app_still_open(
+def test_examples_read_through_the_log_of_an_app_still_open(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     data = tmp_path / "data"
-    space_id, _ = filled(data)
+    space_id = filled(data)
     live = Daemon.open(data)  # the app, running: its last writes are in the log, not yet in the file
     try:
         more = live.spaces.create({"name": "Later"})["id"]
@@ -80,7 +76,7 @@ def test_examples_and_savings_read_through_the_log_of_an_app_still_open(
 
 def test_a_reading_store_refuses_every_write(tmp_path: Path) -> None:
     data = tmp_path / "data"
-    space_id, _ = filled(data)
+    space_id = filled(data)
     reading = Daemon.open(data, reading=True)
     try:
         with pytest.raises(sqlite3.OperationalError, match="readonly"):

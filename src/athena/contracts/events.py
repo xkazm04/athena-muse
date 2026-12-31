@@ -83,7 +83,7 @@ class AppEvent(TypedDict):
     once per put, or once per project at the end of a batch such as a routine's run; or, once, the
     revisions of a source the person forgot were removed, ADR 0045).
     ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
-    after the change; a window refuses one older than the revision it drew last (`regions.late`).
+    after the change; a window refuses one older than the revision it drew last.
     ADR 0084: twin_changed: `twin_id`; receipt_filed: `space_id`, `receipt`; spend_changed: `space_id`
     (a project's spend or limits), or none (the cap over every project); memory_changed: `space_id`
     (the person changed what that project remembers);

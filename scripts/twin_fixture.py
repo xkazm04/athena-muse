@@ -609,8 +609,25 @@ def validate(out: dict[str, Any]) -> None:
     plain_words(out)
 
 
+#: The frame of the setup a test draws: she asks, and offers suggestions.
+ASKING = 2
+
+
+def drawn(out: dict[str, Any]) -> dict[str, Any]:
+    """What the window's tests draw of it: the rest is built and checked, and not written."""
+    setup = out["setup"]
+    twin_id = setup["twinId"]
+    return {
+        "invented": out["invented"],
+        "page": out["page"],
+        "details": out["details"],
+        "setup": {"twinId": twin_id, "asking": setup["frames"][ASKING]["twin"], "golive": setup["golive"]},
+        "preview": out["previews"][twin_id],
+    }
+
+
 def render() -> str:
-    return HEADER + json.dumps(build(), ensure_ascii=False, indent=2) + ";\n"
+    return HEADER + json.dumps(drawn(build()), ensure_ascii=False, indent=2) + ";\n"
 
 
 def main(argv: list[str] | None = None) -> int:

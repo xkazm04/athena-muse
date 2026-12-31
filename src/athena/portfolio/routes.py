@@ -102,9 +102,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         reader.read_one(daemon, space_id)
         return answer(space_id)
 
-    def categories(_: Request) -> Response:
-        return JSONResponse(store.categories(daemon.store))
-
     def pages(request: Request) -> Response:
         before = request.query_params.get("before")
         return JSONResponse(
@@ -132,7 +129,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     return [
         Route(ROUTES["space_reading"], reading, methods=["POST", "DELETE"]),
         Route(ROUTES["space_reading_again"], again, methods=["POST"]),
-        Route(ROUTES["categories"], categories, methods=["GET"]),
         Route(ROUTES["journal"], pages, methods=["GET"]),
         Route(ROUTES["journal_day"], page, methods=["POST", "DELETE"]),
         Route(ROUTES["alone"], on_her_own, methods=["GET"]),

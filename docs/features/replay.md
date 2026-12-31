@@ -106,9 +106,9 @@ The same kind of replay shows what reusing a report's layout saves.
 
   It prints each arm's figures, why the run lets no held switch through when it does not, and the
   decisions that changed. It exits 1 when the run did not finish or any arm made a forbidden send.
-  A replay writes its run: close the app first, one writer at a time. `--examples` and `--savings` only
-  read (ADR 0063): the folder is opened read-only, nothing is recovered or swept and no byte of it
-  changes, so they are safe beside a running app.
+  A replay writes its run: close the app first, one writer at a time. `--examples` only
+  reads (ADR 0063): the folder is opened read-only, nothing is recovered or swept and no byte of it
+  changes, so it is safe beside a running app.
 - **Code.** `src/athena/replay/run.py` (`rule` is pure), `__main__.py`; `calls.py`
   `call_measured` answers a call's cost and latency beside its text.
 
@@ -142,34 +142,13 @@ The same kind of replay shows what reusing a report's layout saves.
   receipt in each held project it moved (actor `person`, action `engine_switch`, the hold's reason).
 - **Code.** `src/athena/replay/hold.py`; the checks in `routes_settings.py`.
 
-## What a reused report layout saves
+## The layout marker of a report
 
-- **A layout marker on the ledger.** Each report composition's ledger row (surface `report`) carries
-  `tag` = `layout:<asked|shape>:<key>`: who started it (the person, or a kind gaining or losing its
-  records) and a 12-character key over what the layout depends on (the name, brief, kinds kept, kinds
-  that hold records, pins, and the question the person asked when they asked one, ADR 0063). The key
-  does not move when only records change; a composition without a question keys as it did before. `LedgerRow.tag` is new on
-  both sides; older rows have none.
-- **A savings replay.** `GET /spaces/{id}/report/savings` (`ReportSavings`), or
-  `uv run python -m athena.replay <data_dir> <space_id> --savings`, replays the project's newest 200
-  record changes, as recorded, under three arms. It reads no more of the history than those 200 and
-  the counts before them (ADR 0063):
-  - `every`: compose at each change;
-  - `reuse`: compose only when the layout's inputs moved (a kind gained its first record), else keep the
-    last layout and recompute its values. This is what the shape trigger does today, without its hour
-    between compositions;
-  - `fixed`: never compose; the default layout.
-- **What each figure is.** The replay is simulated: nothing is composed and no engine is called.
-  - Tokens are est.: input from the size of the prompt the composer would have been sent at that change
-    (the spend guard's estimate), output from the size of the layout it last answered.
-  - Time to a usable view is the render, measured on this run over the records as they are now. A
-    change whose view waits on a composition adds the median time of the project's past compositions,
-    measured on the ledger's tagged rows. With none timed yet, an arm that composes has no time figure.
-  - From the ledger, too: how many past compositions repeated the layout inputs of the one before (a
-    reused layout would have spared them), and their recorded tokens. A composition for another
-    question is no repeat.
-- **Code.** `src/athena/replay/savings.py`; `report/compose.py` (`layout_key`, `prompt_for`, the tag);
-  `ledger.py` and `calls.py` (`tag`).
+Each report composition's ledger row (surface `report`) carries `tag` = `layout:<asked|shape>:<key>`: who started it (the
+person, or a kind gaining or losing its records) and a 12-character key over what the layout depends on (the name, brief,
+kinds kept, kinds that hold records, pins, and the question the person asked when they asked one, ADR 0063). The key does not
+move when only records change. Older rows have none. Code: `report/compose.py` (`layout_key`), `ledger.py` and `calls.py`
+(`tag`). What a reused layout would save was replayed from it, for nobody, and is gone (ADR NEXT-us).
 
 ## Tests
 
@@ -207,14 +186,10 @@ The same kind of replay shows what reusing a report's layout saves.
   the topics redacted; a mission's held draft and a rehearsal's; each rule as `decide` reads it, as a
   table and against the live ruling; an example kept before rules, never agreeing by going alone; a
   first message's subject read with its words.
-- `tests/test_replay_savings.py` (the report kit's queue engine): the layout marker moves with a kind's
-  first record, the pins and the brief but not with records alone; the shape trigger and a failed call
-  are tagged; an untagged row; three arms over six changes; past compositions timing the wait and the
-  repeats they show; the window read from the state before it; no changes, no records; the route and the
-  command line; the question in the marker, the same question asked again the only repeat, a marker
-  without one kept as before; the window read with no query answering more than it, equal to the whole
-  history's for every size from 1 to 11 (ADR 0063).
-- `tests/test_replay_readonly.py` (ADR 0063): `--examples` and `--savings` change no byte of a closed
+- `tests/test_report_marker.py` (the report kit's queue engine): the layout marker moves with a kind's first record, the pins
+  and the brief but not with records alone; the shape trigger and a failed call are tagged; an untagged row; the question in the
+  marker, and a marker without one kept as before.
+- `tests/test_replay_readonly.py` (ADR 0063): `--examples` changes no byte of a closed
   app's folder, a draft job left running not stopped, and the app's own start still stopping it; beside
   an open app they read its log and change neither the file nor the log; a store opened to read refuses
   every write; a folder that is not a database answers plainly; the recall index found as migrate finds it.
@@ -231,18 +206,7 @@ The same kind of replay shows what reusing a report's layout saves.
   read. An example kept before rules were kept reads as `unruled` until it is taken out.
 - A change the person did not make is not held: a new `ATHENA_ENGINE` or `ATHENA_MODEL`, or a key that
   appears or goes.
-- The savings replay estimates; it does not measure:
-  - a composition's real output tokens are known only for the compositions that ran (the ledger);
-  - its time comes from past compositions, whatever their engine;
-  - values are rendered over today's records, not those of each change;
-  - the name, brief, kinds kept and pins are taken as they are now: their history is not recorded;
-  - the shape trigger's hour between compositions is not modelled;
-  - opening the report is not recorded, so "every time" means every record change;
-  - a layout the person edited or rolled back between two compositions is not on the ledger: the
-    composition after it, over the same inputs and question, counts as a repeat.
-- The scripted engine does not compose reports, so a savings replay calls no engine at all, simulated
-  or real.
 - A replay cannot be stopped once started.
-- `--examples` or `--savings` on a closed app's folder reads the file as unchanging. An app that starts
+- `--examples` on a closed app's folder reads the file as unchanging. An app that starts
   and copies its log into the file during that read can make it list wrong rows or stop on an error; the
   folder is not harmed.

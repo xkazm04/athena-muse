@@ -16,8 +16,7 @@ from athena.contracts import REVIEW_EPISODES, ROUTES, Card
 from athena.engine import ToolCall
 from athena.errors import ApiError
 from athena.memory import Source
-
-REVIEW = ROUTES["space_review"]
+from review_kit import call, review
 
 
 def _taught(daemon: Daemon, space: str = "", turn_id: str = "turn_1") -> tuple[str, str]:
@@ -181,15 +180,15 @@ def _delivered(daemon: Daemon, client: TestClient, exchanges: int) -> str:
 def test_delivery_drops_every_exchange_the_person_was_told_of(daemon: Daemon, client: TestClient) -> None:
     n = REVIEW_EPISODES + 7
     space = _delivered(daemon, client, n)
-    review = client.get(REVIEW.format(id=space)).json()
-    listed = [i for i in review["items"] if i["memory"]["kind"] == "episode"]
-    assert review["episodes"] == n and len(listed) == REVIEW_EPISODES
+    found = review(daemon, space).json()
+    listed = [i for i in found["items"] if i["memory"]["kind"] == "episode"]
+    assert found["episodes"] == n and len(listed) == REVIEW_EPISODES
     body = {
         "drop": [i["memory"]["id"] for i in listed],
         "revs": {i["memory"]["id"]: i["rev"] for i in listed},
         "drop_exchanges": n,
     }
-    done = client.post(REVIEW.format(id=space), json=body)
+    done = call(daemon, space, body)
     assert done.status_code == 200, done.text
     assert len(done.json()["dropped"]) == n
     assert daemon.memory.counts(space)["episodes"] == 0
@@ -198,11 +197,11 @@ def test_delivery_drops_every_exchange_the_person_was_told_of(daemon: Daemon, cl
 def test_delivery_refuses_another_number_of_exchanges(daemon: Daemon, client: TestClient) -> None:
     space = _delivered(daemon, client, 3)
     daemon.memory.append_episode(space, "Person: late\nAthena: late")
-    refused = client.post(REVIEW.format(id=space), json={"drop_exchanges": 3})
+    refused = call(daemon, space, {"drop_exchanges": 3})
     assert refused.status_code == 409 and refused.json()["error"] == "review_stale"
     assert refused.json()["review"]["episodes"] == 4
     for bad in (-1, "3", True):
-        assert client.post(REVIEW.format(id=space), json={"drop_exchanges": bad}).status_code == 400
+        assert call(daemon, space, {"drop_exchanges": bad}).status_code == 400
     assert daemon.memory.counts(space)["episodes"] == 4
 
 

@@ -191,7 +191,7 @@ def test_a_turns_lease_streams_the_parts_and_an_outside_host_never_sees_the_tool
 ) -> None:
     daemon.mcp_url = URL
     sid = _channel(daemon)
-    outside = client.post("/mcp/lease", json={"space_id": sid}).json()["token"]
+    outside = daemon.mcp.mint(sid).token
     assert "show_blocks" not in {t["name"] for t in _rpc(client, outside, "tools/list")["tools"]}
     assert _rpc(client, outside, "tools/call", {"name": "show_blocks", "arguments": {}})["isError"] is True
 

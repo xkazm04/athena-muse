@@ -1,7 +1,7 @@
 """The decisions a delivered project carries (develop/decisions.py): the answers of its signed build-up,
 each worded as a decision and the person's to forget; the cards signed or declined and the plan's rules,
 which hold whatever is remembered. Forgetting goes the way the exchanges go (`drop` with the revision of
-the words, ADR 0058, through `/review` or the one signature at `/develop`), and a forgotten answer is
+the words, ADR 0058, through the one signature at `/develop`), and a forgotten answer is
 asked again when the project grows and is no default in its playbook."""
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ from athena.buildup import rules, scripted
 from athena.buildup.reading import KEEP_KEY
 from athena.contracts import ROUTES
 from buildup_kit import draft, put, started
+from review_kit import call, review
 
-REVIEW = ROUTES["space_review"]
 DEVELOP = ROUTES["space_develop"]
 
 
@@ -67,8 +67,8 @@ def delivered(client: TestClient, daemon: Daemon) -> str:
     return space
 
 
-def decisions(client: TestClient, space: str) -> dict[str, dict[str, Any]]:
-    got = client.get(REVIEW.format(id=space))
+def decisions(daemon: Daemon, space: str) -> dict[str, dict[str, Any]]:
+    got = review(daemon, space)
     assert got.status_code == 200, got.text
     return {d["id"]: d for d in got.json()["decisions"]}
 
@@ -77,7 +77,7 @@ def test_a_delivered_project_lists_its_decisions_each_worded_as_one(
     client: TestClient, daemon: Daemon
 ) -> None:
     space = delivered(client, daemon)
-    listed = client.get(REVIEW.format(id=space)).json()["decisions"]
+    listed = review(daemon, space).json()["decisions"]
     ids = [d["id"] for d in listed]
     # the answers in the plan's order, the newest card first, then the rules (the locks, then the gates)
     assert ids[:3] == ["answer:goal", "answer:read", "answer:send"]
@@ -108,43 +108,33 @@ def test_a_project_not_built_up_lists_only_its_signed_cards(client: TestClient, 
     _card(daemon, space, "card_sign00000003", "approved", "Reply to Mara", "2026-03-02T10:00:00Z")
     _card(daemon, space, "card_wait00000004", "waiting", "Not yet", "2026-03-02T11:00:00Z")
     assert client.post(f"/spaces/{space}/phase", json={"phase": "delivered"}).status_code == 200
-    assert list(decisions(client, space)) == ["card:card_sign00000003"]
+    assert list(decisions(daemon, space)) == ["card:card_sign00000003"]
 
 
 def test_forgetting_an_answer_goes_the_way_an_exchange_goes(client: TestClient, daemon: Daemon) -> None:
     space = delivered(client, daemon)
-    seen = decisions(client, space)
+    seen = decisions(daemon, space)
     read = seen["answer:read"]
 
-    stale = client.post(REVIEW.format(id=space), json={"drop": ["answer:read"]})  # no revision
+    stale = call(daemon, space, {"drop": ["answer:read"]})  # no revision
     assert stale.status_code == 409 and stale.json()["stale"] == ["answer:read"]
     fixed = seen["card:card_sign00000001"]
-    refused = client.post(
-        REVIEW.format(id=space), json={"drop": [fixed["id"]], "revs": {fixed["id"]: fixed["rev"]}}
-    )
+    refused = call(daemon, space, {"drop": [fixed["id"]], "revs": {fixed["id"]: fixed["rev"]}})
     assert refused.status_code == 400 and "signature stays on record" in refused.json()["reason"]
-    rule = client.post(
-        REVIEW.format(id=space), json={"drop": ["rule:0"], "revs": {"rule:0": seen["rule:0"]["rev"]}}
-    )
+    rule = call(daemon, space, {"drop": ["rule:0"], "revs": {"rule:0": seen["rule:0"]["rev"]}})
     assert rule.status_code == 400
-    unknown = client.post(
-        REVIEW.format(id=space), json={"drop": ["answer:nope"], "revs": {"answer:nope": "x"}}
-    )
+    unknown = call(daemon, space, {"drop": ["answer:nope"], "revs": {"answer:nope": "x"}})
     assert unknown.status_code == 404
-    core = client.post(
-        REVIEW.format(id=space), json={"core": ["answer:read"], "revs": {"answer:read": read["rev"]}}
-    )
+    core = call(daemon, space, {"core": ["answer:read"], "revs": {"answer:read": read["rev"]}})
     assert core.status_code == 400
-    assert not decisions(client, space)["answer:read"]["forgotten"]  # nothing changed
+    assert not decisions(daemon, space)["answer:read"]["forgotten"]  # nothing changed
 
-    done = client.post(
-        REVIEW.format(id=space), json={"drop": ["answer:read"], "revs": {"answer:read": read["rev"]}}
-    )
+    done = call(daemon, space, {"drop": ["answer:read"], "revs": {"answer:read": read["rev"]}})
     assert done.status_code == 200, done.text
     assert done.json()["dropped"] == ["answer:read"]
     now = {d["id"]: d for d in done.json()["review"]["decisions"]}
     assert now["answer:read"]["forgotten"] and not now["answer:goal"]["forgotten"]
-    assert decisions(client, space)["answer:read"]["forgotten"]  # it stays forgotten
+    assert decisions(daemon, space)["answer:read"]["forgotten"]  # it stays forgotten
     assert client.get(DEVELOP.format(id=space)).json()["rev"]  # the view still reads
 
 
@@ -152,10 +142,8 @@ def test_an_answer_forgotten_at_delivery_is_asked_again_when_the_project_grows(
     client: TestClient, daemon: Daemon
 ) -> None:
     space = delivered(client, daemon)
-    read = decisions(client, space)["answer:read"]
-    assert client.post(
-        REVIEW.format(id=space), json={"drop": [read["id"]], "revs": {read["id"]: read["rev"]}}
-    )
+    read = decisions(daemon, space)["answer:read"]
+    assert call(daemon, space, {"drop": [read["id"]], "revs": {read["id"]: read["rev"]}})
 
     grown = started(client, "Now they won't answer my letter.", grows=space)
     carried = {a["question"]: a["source"] for a in grown["answers"]}

@@ -56,9 +56,8 @@ PAGES = {
         ("/home", "waits", 5),
         (f"/home?since={A_DAY_AGO}", "done", 5),
         ("/home", "next", 3),
-        ("/home", "days", 1),
     ],
-    "projects": [("/spaces", "spaces", 8), ("/categories", "categories", 5), ("/needs", "needs", 1)],
+    "projects": [("/spaces", "spaces", 8), ("/needs", "needs", 1)],
     "athena": [("/spaces/core/memory", "rows", 20), ("/journal", "days", 5), ("/alone", "items", 20)],
     "think lab": [
         ("/labs", "labs", 1),
