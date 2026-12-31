@@ -59,17 +59,18 @@ export function useOpenDay({ always = false, rows = 7 } = {}): OpenDay {
   if (ready && first.current?.today !== today) first.current = { today, day: opensOn(days, today) };
   const day = given ?? (ready ? first.current!.day : null);
   useEscape(() => goTo(turn && day ? { in: "days", id: day } : given && !always ? { in: "days" } : {}));
-  const at = useRef({ day, turn });
-  at.current = { day, turn };
+  // where no day is open yet, a press on the one it would open on opens that too
+  const open = always ? day : given;
+  const at = useRef({ open, turn });
+  at.current = { open, turn };
   const onDay = useCallback((key: string) => {
-    if (key !== at.current.day || at.current.turn) turnTo({ in: "days", id: key });
+    if (key !== at.current.open || at.current.turn) turnTo({ in: "days", id: key });
   }, []);
   useKeyHandler((e) => {
-    const from = always ? day : given;
     const way = dirOf(getLocale()) === "rtl" ? -1 : 1;
     const by = { ArrowLeft: -way, ArrowRight: way, ArrowUp: -rows, ArrowDown: rows }[e.key];
-    if (!by || !from || (Math.abs(by) === rows && !rows)) return false;
-    const key = dayAfter(from, e.shiftKey ? by * 7 : by);
+    if (!by || !open || (Math.abs(by) === rows && !rows)) return false;
+    const key = dayAfter(open, e.shiftKey ? by * 7 : by);
     onDay(key > today ? today : key);
     return true;
   });

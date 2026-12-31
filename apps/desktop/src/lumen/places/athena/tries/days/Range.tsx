@@ -19,12 +19,12 @@ import { useFound } from "./Found";
 const SPANS = { season: { days: 91, step: 1 }, year: { days: 364, step: 7 }, all: { days: 728, step: 7 } } as const;
 type Span = keyof typeof SPANS;
 /** Over the first one there is room for a hill, in ridges. */
-const LEAD = 2.4;
+const LEAD = 2.1;
 /** Three years at most are one picture. */
 const MOST = 1092;
 /** Between two ridges, in px at standard letters, and how far one may stand over the one behind it. */
-const ROW = { least: 38, most: 74 };
-const OVER = 2.7;
+const ROW = { least: 29, most: 74 };
+const OVER = 2.3;
 
 interface Ridge {
   space: string;

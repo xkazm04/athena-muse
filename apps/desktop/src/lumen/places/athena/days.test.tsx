@@ -326,6 +326,9 @@ describe("the table", () => {
     await press("Escape");
     expect(document.querySelector(".lm-ath-day")).toBeNull();
     expect(window.location.hash).toBe("#athena/days");
+    // today's too, which the page of the year would have opened on
+    await click(document.querySelector('[data-day="2026-12-28"]')!);
+    expect(h2()).toBe("Monday, December 28");
   });
 });
 

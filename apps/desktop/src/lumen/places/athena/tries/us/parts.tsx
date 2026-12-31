@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { PERSON_NAME_MAX, type WritingTone } from "../../../../../lib/contract";
-import { t, wordsDir } from "../../../../locale/t";
+import { t } from "../../../../locale/t";
 import { PRESETS, presetOf } from "../../../../setup/tone";
 import { Refusal } from "../../../parts";
 import { Waiting } from "../../kit";
@@ -83,7 +83,9 @@ export function Asks() {
           .filter((r) => !area || r.area === area)
           .map((r) => (
             <tr key={r.covers} data-ref={r.covers} title={r.reason}>
-              <td dir={wordsDir(r.covers)}>{r.covers}</td>
+              <td>
+                <bdi>{r.covers}</bdi>
+              </td>
               <td>{t(`athena.us.area.${r.area}`)}</td>
             </tr>
           ))}

@@ -106,6 +106,50 @@ JOURNAL = """
 52 | Chapter one is done. You sent it off at a quarter past two in the morning, and I should have told you to sleep. | Thesis
 """
 
+#: The same from before those, for a life of years: one wants to see what a page of days is like when it is long.
+JOURNAL_BEFORE = """
+61 | The choir sang in a church without heating. You wrote that nobody coughed, which I take for praise. | Choir
+70 | Two flats in one afternoon, and neither has a lift. I crossed out nine more that do not say so. | Flat
+79 | The studio's old page went away and nobody wrote to ask for it. | The studio's
+88 | The beans were more than the freezer holds. Half of them went to the neighbours, with a list of what to do with them. | Allotment
+101 | The insurer answered in four lines and two of them were about the cellar. | Home insurance
+117 | You ran in the rain and were pleased with yourself. | Running
+133 | The bins stand where they stood. The council has a new form for it. | Letters
+149 | Twelve people at one table, and only the salt was missing. | Dinners
+166 | Nothing had to be done today, and you did not do it. | Allotment
+188 | The first page of the thesis has a first sentence. It took from March to June. | Thesis
+204 | The parish office in Bystré has the books from 1840 on. They answer letters and not mail. | Family tree
+231 | You asked what Kyoto costs in May. I said when to ask again. | Japan
+259 | The knee hurt, and we stopped for three weeks. I took the plan apart rather than move it. | Running
+287 | Snow again, in March. The peas wait on the window sill. | Allotment
+316 | The studio has a name for the site, and it is the one you had in the first hour. | The studio's
+345 | A year ends with eleven dinners and one that burned. | Dinners
+378 | The box from your aunt had forty photographs in it, and dates on three. | Old photographs
+402 | We began to write down who was who. | Family tree
+441 | The council put a lamp where you had asked for a crossing. | Letters
+486 | You read all day, and I kept the list of what you wanted to read next. | Thesis
+533 | The choir needs a hall for every second Tuesday, and there are three in reach. | Choir
+590 | The first thing you ever asked me to keep an eye on was the frost. | Allotment
+"""
+#: The project | from so many days ago | to so many | one look on every so many days. What she did in the years before.
+LOOKS_BEFORE = """
+Allotment | 598 | 470 | 4
+Allotment | 300 | 160 | 3
+Choir bookings | 540 | 430 | 5
+Choir bookings | 150 | 62 | 4
+Letters to the council | 455 | 380 | 3
+Letters to the council | 145 | 110 | 2
+Thesis on river towns | 490 | 180 | 5
+Dinners | 360 | 330 | 2
+Dinners | 170 | 140 | 2
+Japan in May | 240 | 90 | 6
+Running again | 280 | 256 | 2
+Running again | 215 | 100 | 3
+Flat in Vinohrady | 120 | 62 | 2
+Home insurance | 112 | 96 | 2
+The studio's site | 330 | 300 | 1
+"""
+
 #: The days ago | the project, "-" for none | what she kept | what it took the place of, when it did. Where that
 #: is a fact of a line above, she let go of the older one for it. The oldest first.
 FACTS = """
@@ -157,7 +201,8 @@ def put(daemon: Daemon, ids: dict[str, str], now: datetime) -> None:
         store.put_reading(daemon.store, space_id, kind, stand, steps)
     if "Allotment" in ids:  # the person put one of them where they want it
         store.set_own(daemon.store, ids["Allotment"], {"category": "Garden"})
-    for ago, page, about in _rows(JOURNAL):
+    before = "Family tree" in ids  # only a life of years has it
+    for ago, page, about in [*_rows(JOURNAL), *(_rows(JOURNAL_BEFORE) if before else [])]:
         told = [i for word in about.split(", ") for name, i in ids.items() if name.startswith(word)]
         if told:
             day = (now.astimezone() - timedelta(days=int(ago))).date().isoformat()
@@ -166,6 +211,8 @@ def put(daemon: Daemon, ids: dict[str, str], now: datetime) -> None:
             daemon.store.run("UPDATE journal SET at = ? WHERE day = ?", (written, day))
     _facts(daemon, ids, now)
     _pages(daemon, ids, now)
+    if before:
+        _looks_before(daemon, ids, now)
 
 
 def _facts(daemon: Daemon, ids: dict[str, str], now: datetime) -> None:
@@ -208,3 +255,23 @@ def _pages(daemon: Daemon, ids: dict[str, str], now: datetime) -> None:
         day = now.astimezone() - timedelta(days=int(ago))
         at = clock.iso(day.replace(hour=int(hour), minute=12))
         daemon.store.run("UPDATE receipts SET at = ? WHERE id = ?", (at, receipt["id"]))
+
+
+def _looks_before(daemon: Daemon, ids: dict[str, str], now: datetime) -> None:
+    for project, first, last, every in _rows(LOOKS_BEFORE):
+        if (space_id := ids.get(project)) is None:
+            continue
+        for n, ago in enumerate(range(int(first), int(last), -int(every))):
+            # some days have more of it than others, the same ones every time
+            for k in range(1 + (n * 7 + len(project)) % 4):
+                receipt = daemon.receipts.write(
+                    space_id=space_id,
+                    actor="athena",
+                    action="page_read",
+                    target="https://notes.example/before",
+                    summary=f"Read what is new for {project}",
+                    outcome="ok",
+                    reason="",
+                )
+                at = clock.iso((now.astimezone() - timedelta(days=ago)).replace(hour=9 + k, minute=12))
+                daemon.store.run("UPDATE receipts SET at = ? WHERE id = ?", (at, receipt["id"]))
