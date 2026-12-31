@@ -25,9 +25,9 @@ import httpx
 from athena import clock
 from athena.clock import iso, parse_iso
 from athena.connectors.seal import SealPort
-from athena.contracts import EngineId, UsageCostState, UsageKey, UsageProvider, UsageRealCost
+from athena.contracts import EngineId, KeySource, UsageCostState, UsageKey, UsageProvider, UsageRealCost
+from athena.keys import OS_SEALS, KeyStore
 from athena.keys import PROVIDERS as MODEL_KEYS
-from athena.keys import KeyStore
 from athena.spend import month_of, month_range
 from athena.usage import costs
 from athena.usage.admin_keys import ENV_NAMES, NAMES, AdminKeys, fault
@@ -293,9 +293,21 @@ class Money:
 
     # --- the admin keys -------------------------------------------------------------------------------
 
-    def set_admin_key(self, provider: str, key: object) -> None:
-        """Seals the key. What an earlier one read goes: it may be another organisation's."""
-        self._forget(self._admin.save(provider, key))
+    def admin_source(self, provider: UsageProvider) -> KeySource:
+        """Where the provider's admin key rests, in the words of a model key's (`KeyStore.source`)."""
+        source = self._admin.source(provider)
+        if source != "saved":
+            return source
+        kind = self._admin.seal_kind
+        return "sealed" if kind in OS_SEALS else "memory" if kind == "memory" else "file"
+
+    def set_admin_key(self, provider: str, key: object, report: costs.Report | None = None) -> None:
+        """Seals the key. What an earlier one read goes: it may be another organisation's. `report` is what
+        this one read as it was checked, so its figures stand at once."""
+        known = self._admin.save(provider, key)
+        self._forget(known)
+        if report is not None and (kept := self._admin.get(known)) is not None:
+            self._keep(known, kept, clock.now(), report)
 
     def clear_admin_key(self, provider: str) -> None:
         self._forget(self._admin.delete(provider))

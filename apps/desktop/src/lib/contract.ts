@@ -1680,6 +1680,7 @@ export type ActionName =
   | "usage_status"
   | "usage_settings"
   | "usage_set"
+  | "ask_for_key"
   | "run_merge"
   | "schedule_fetch"
   | "goal_done"
@@ -1770,6 +1771,10 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   usage_status: "auto",
   usage_settings: "auto",
   usage_set: "auto",
+  // The masked field for a key, opened in the main window (ADR NEXT-uk). She learns that it is shown, and
+  // later what came of it; never a key. Only a turn of hers that read nothing from outside may open it: no
+  // card.
+  ask_for_key: "auto",
   // An agent's run (LIFECYCLE.md, 6): merging its branch into the person's checkout. Filed by the run,
   // never offered to a model.
   run_merge: "gated",
@@ -9562,7 +9567,9 @@ export type AppEventType =
   /** ADR 0206 */
   | "both_changed"
   /** ADR 0212 */
-  | "renewal";
+  | "renewal"
+  /** ADR NEXT-uk */
+  | "keys";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
 export interface FindsNotice {
@@ -9623,6 +9630,7 @@ export interface FindsNotice {
  * person took or left what it offered: read it again).
  * journal_changed: nothing more (a page of her journal was written or taken away, or is shown no more or
  * again because something it was made of was forgotten or put back: read `/journal` again).
+ * keys: nothing more (a key was saved or removed, or Athena asked for one: read `/keys` again).
  */
 export interface AppEvent {
   type: AppEventType;
@@ -10040,6 +10048,101 @@ export interface HomeView {
   days: HomeDays;
   /** when the first of all this began; omitted while there is nothing */
   first?: string;
+}
+
+// === src/athena/contracts/keys.py
+// Group `platform`: a key goes in through a masked field of ours, is checked at its provider and sealed (ADR
+// NEXT-uk). No shape here ever carries a key back, nor any part of one.
+
+/**
+ * `model`: Athena's own calls run on it (ADR 0033). `admin`: it reads what a whole organisation spent
+ * (ADR 0071); Meta has no such report.
+ */
+export type KeyKind = "model" | "admin";
+/** What its provider said to a key: it works, it was refused, or nobody could say. */
+export type KeyCheck = "works" | "refused" | "unchecked";
+/**
+ * Why nobody could say: no answer that can be used came, local-only is on, or the answer said neither yes nor
+ * no.
+ */
+export type KeyUnchecked = "no_answer" | "local_only" | "unclear";
+/** The one host a provider's key is sent to for its check, over https. The field names it. */
+export const KEY_HOSTS: Record<KeyProvider, string> = {
+  meta: "api.meta.ai",
+  anthropic: "api.anthropic.com",
+  openai: "api.openai.com",
+};
+/**
+ * What a provider's key looks like, for one pasted where words go. Read by Python and by the window alike,
+ * each after the start or a character no key has. Meta's is from its Llama API and unverified for this one.
+ * OpenAI's asks for a capital, a digit and an unbroken run besides: "sk-" also begins ordinary names.
+ */
+export const KEY_SHAPES: Record<KeyProvider, string> = {
+  anthropic: "sk-ant-[A-Za-z0-9_-]{16,}",
+  openai: "sk-(?!ant-)(?=[A-Za-z0-9_-]*[0-9])(?=[A-Za-z0-9_-]*[A-Z])(?:[A-Za-z0-9_-]{40,}|(?=[A-Za-z0-9_-]*[A-Za-z0-9]{16})[A-Za-z0-9_-]{20,})",
+  meta: "LLM\\|[0-9]{6,}\\|[A-Za-z0-9_-]{16,}",
+};
+/** How an admin key begins; a key that begins otherwise is a model key. */
+export const KEY_ADMIN_STARTS = ["sk-ant-admin", "sk-ant-api01-", "sk-admin-"];
+
+/** Which key: whose, and what for. */
+export interface KeyRef {
+  provider: KeyProvider;
+  kind: KeyKind;
+}
+
+/** One key Athena could have, there or not. What it is for stands beside it; the key never does. */
+export interface KeyRow extends KeyRef {
+  source: KeySource;
+  /** the environment's name for it, which wins over a saved one */
+  variable: string;
+  /** when it was sealed here, where that is known */
+  saved?: string;
+  /** its provider said that it works, when it was saved */
+  checked?: boolean;
+  /** model: what she runs on now, when that is on this key */
+  engine?: EngineId;
+  /** model: how many projects run on it by a choice of their own */
+  projects?: number;
+  /** model: Athena's own calls this month on it, est. */
+  spent_usd?: number;
+  /** admin: what the provider says the whole organisation spent */
+  real?: UsageRealCost;
+}
+
+/** GET /keys. */
+export interface KeyList {
+  keys: KeyRow[];
+  /** the operating system seals what is saved; else a file only the owner may read */
+  sealed: boolean;
+  local_only: boolean;
+  /** Athena asked for this one, and the person has not answered yet */
+  asked?: KeyRef;
+  /** a sample world: a stand-in answers for the providers */
+  simulated?: boolean;
+}
+
+/** POST /keys/{kind}/{provider}: the key itself. It is checked first and sealed only when it works. */
+export interface KeyBody {
+  key: string;
+}
+
+/**
+ * What came of it. A refused key is kept nowhere. One that nobody could check is held in the daemon's
+ * memory for a few minutes under `held`, which POST /keys/keep takes to seal it all the same.
+ */
+export interface KeyTried extends KeyRef {
+  check: KeyCheck;
+  kept: boolean;
+  /** unchecked */
+  why?: KeyUnchecked;
+  held?: string;
+  simulated?: boolean;
+}
+
+/** POST /keys/keep: seal the one that could not be checked. */
+export interface KeyKeepBody {
+  held: string;
 }
 
 // === src/athena/contracts/lab.py
@@ -11531,6 +11634,12 @@ export const ROUTES = {
   engine: "/engine",
   engine_key: "/engine/key",
   engine_probe: "/engine/probe",
+  // ADR NEXT-uk: a key through its own field. GET lists them; POST checks one and seals it, DELETE removes
+  // it. `keep` seals one nobody could check; `close`: the person put the field away
+  keys: "/keys",
+  keys_keep: "/keys/keep",
+  keys_close: "/keys/close",
+  key: "/keys/{kind}/{provider}",
   spaces: "/spaces",
   space: "/spaces/{id}",
   space_memory: "/spaces/{id}/memory",

@@ -54,6 +54,7 @@ from athena.vitals.room import Room
 from athena.voice.part import Voice
 
 if TYPE_CHECKING:
+    from athena.keydesk.desk import KeyDesk
     from athena.swarm.conductor import Conductor
 
 
@@ -61,6 +62,12 @@ def _conductor() -> Conductor:
     from athena.swarm.conductor import Conductor  # here: it asks models, which is built on this module
 
     return Conductor()
+
+
+def _keydesk() -> KeyDesk:
+    from athena.keydesk.desk import KeyDesk  # here: it asks which engine runs, which is built on this module
+
+    return KeyDesk()
 
 
 @dataclass
@@ -102,6 +109,7 @@ class Daemon:
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
     intake: ReadingDesk = field(default_factory=ReadingDesk)  # files being read (ADR 0139)
     lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
+    keydesk: KeyDesk = field(default_factory=lambda: _keydesk())  # a key goes in past her (ADR NEXT-uk)
     quiet: Quiet = field(default_factory=Quiet)  # when the person was last there (ADR 0180)
     friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
     helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0193)

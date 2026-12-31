@@ -3382,6 +3382,66 @@
     "en": "The computer that worked on it no longer agrees to.",
     "slots": []
   },
+  "keys.empty": {
+    "en": "There is no key yet.",
+    "slots": []
+  },
+  "keys.gone": {
+    "en": "That key is held no more. Paste it once more.",
+    "slots": []
+  },
+  "keys.in_words": {
+    "en": "There is a key in what you wrote, so Athena did not take it and kept nothing of it. Type /key-add in the question box of the main window to give her a key.",
+    "slots": []
+  },
+  "keys.is_admin": {
+    "en": "That is an admin key, so it was sent nowhere. Athena thinks on a normal key.",
+    "slots": []
+  },
+  "keys.is_model": {
+    "en": "That is a normal key, which cannot read what was spent. An admin of the organisation makes an admin key in the provider's console.",
+    "slots": []
+  },
+  "keys.long": {
+    "en": "That is too long to be a key.",
+    "slots": []
+  },
+  "keys.no_report": {
+    "en": "Meta has no report of what was spent, so it needs no admin key.",
+    "slots": []
+  },
+  "keys.odd": {
+    "en": "A key has only plain letters, digits and signs. Look at what you pasted.",
+    "slots": []
+  },
+  "keys.other": {
+    "en": "That is a key of {provider}, so it was sent nowhere.",
+    "slots": [
+      "provider"
+    ]
+  },
+  "keys.outside": {
+    "en": "This key is set outside Athena, as {variable}. Change it there.",
+    "slots": [
+      "variable"
+    ]
+  },
+  "keys.shown": {
+    "en": "Opened the field for a key of {provider}",
+    "slots": [
+      "provider"
+    ]
+  },
+  "keys.shown.admin": {
+    "en": "Opened the field for an admin key of {provider}",
+    "slots": [
+      "provider"
+    ]
+  },
+  "keys.spaces": {
+    "en": "A key has no spaces in it. Look at what you pasted.",
+    "slots": []
+  },
   "lab.about_gone": {
     "en": "What you pointed at is not in the design any more.",
     "slots": []

@@ -77,6 +77,8 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.engine.cli import CallLimits, call_limits, current_limits, under
 from athena.errors import ApiError
+from athena.keydesk import ask as key_ask
+from athena.keydesk import shapes
 from athena.memory import BEFORE_SAID, CUT, Kept, Source, memory_sha
 from athena.needs import lifecycle as need_life
 from athena.needs import threads as need_threads
@@ -310,6 +312,7 @@ def validate(daemon: Daemon, text: str, space_id: str) -> str:
     text = text.strip()
     if not text or len(text) > TEXT_MAX:
         raise ApiError("bad_request", f"say something between 1 and {TEXT_MAX} characters")
+    shapes.refuse(text)  # ADR NEXT-uk: a key that stands among words goes no further
     if not daemon.spaces.exists(space_id):
         raise ApiError("unknown_ref", "that project is not there")
     daemon.spaces.ensure_open(space_id, "Athena takes no new turns in it")
@@ -668,6 +671,7 @@ def _engine_error(e: EngineError) -> dict[str, Any]:
 OWN: frozenset[str] = frozenset(
     {"recall", "remember", "forget", "propose_brief", "add_app"}
     | usage_tools.NAMES
+    | key_ask.NAMES
     | need_turn.NAMES
     | standing_tools.NAMES
     | goal_done.NAMES
@@ -742,6 +746,10 @@ def _door(
         if not core:
             return Dispatched(NOT_OFFERED, refused=True)
         return usage_tools.act(daemon, space_id, name, call.arguments, source)
+    if name in key_ask.NAMES:  # ADR NEXT-uk: the field for a key, opened by a turn of hers alone
+        if not _hers(source, core):
+            return Dispatched(NOT_OFFERED, refused=True)
+        return key_ask.act(daemon, space_id, call.arguments, source)
     if name in standing_tools.NAMES:  # LIFECYCLE.md, 5: a schedule, never from a connected app's turn
         if not core:
             return Dispatched(NOT_OFFERED, refused=True)
@@ -1247,6 +1255,7 @@ def _stream(
             if by_app is None:  # an app reads her words alone; the report it may see is show_report's
                 tools += report_parts.offered(daemon, space_id)
                 tools += usage_tools.offered()  # the person's plans are no app's business
+                tools += key_ask.offered()
                 tools += standing_tools.offered(daemon, space_id)
                 tools += goal_done.offered(daemon, space_id)
                 tools += propose.offered(daemon, space_id)
@@ -1258,6 +1267,8 @@ def _stream(
             history = _history(daemon, space_id, None, company is not None)
             if section := told.cards(daemon, space_id, history[0]["created"]):
                 messages[0]["content"] += "\n\n" + section
+            if came := key_ask.frame(daemon.keydesk, space_id, history[0]["created"]):  # ADR NEXT-uk
+                messages[0]["content"] += "\n\n" + came
         if design is None:  # last, so what stands before it is the same from turn to turn
             messages[0]["content"] += "\n\n" + told.today()
         if which:  # a turn that ends with a question of hers, or the one after it: nothing may cover it

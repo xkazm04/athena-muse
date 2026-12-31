@@ -113,6 +113,7 @@ ActionName = Literal[
     "usage_status",
     "usage_settings",
     "usage_set",
+    "ask_for_key",
     "run_merge",
     "schedule_fetch",
     "goal_done",
@@ -204,6 +205,10 @@ CATALOG: dict[ActionName, ActionClass] = {
     "usage_status": "auto",
     "usage_settings": "auto",
     "usage_set": "auto",
+    # The masked field for a key, opened in the main window (ADR NEXT-uk). She learns that it is shown, and
+    # later what came of it; never a key. Only a turn of hers that read nothing from outside may open it: no
+    # card.
+    "ask_for_key": "auto",
     # An agent's run (LIFECYCLE.md, 6): merging its branch into the person's checkout. Filed by the run,
     # never offered to a model.
     "run_merge": "gated",

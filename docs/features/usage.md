@@ -25,7 +25,7 @@ Built 2026-12-22; over all of the person's computers since 2026-12-27. Decisions
   | `GET`, `POST /usage/settings` | every setting with its range and default; change one with `{key, value}`, null for the default |
   | `GET`, `POST /usage/accounts`, `DELETE /usage/accounts/{id}` | the Claude accounts |
   | `POST /usage/accounts/{id}/use`, `/sign_in` | make it the account of the next call; open Claude Code's own sign-in |
-  | `/usage/admin-keys/{provider}` | save or remove an organisation's admin key |
+  | `/usage/admin-keys/{provider}` | save or remove an organisation's admin key without trying it; the person's way in is [`/key-add`](keys.md) |
 
 - **Reading a plan.** Claude Code answers `/usage` with no model call; Codex answers `account/rateLimits/read`. Each watched plan is read every `poll_min` (15 minutes), while Settings or an open project runs on its engine, or as the person set. Under local-only nothing is started.
 - **States.** `ok`, `stale`, `unread`, `signed_out`, `unreadable`, `not_installed`, `off`, `local_only`, each but `ok` with its reason in plain words. A failed read keeps the last figures and their time. A limit past its reset is `rolled` and has no figure.

@@ -69,6 +69,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   usage_status: "Look at your plans and budgets",
   usage_settings: "List the usage settings",
   usage_set: "Change a usage setting",
+  ask_for_key: "Open the field for a key",
   run_merge: "Put a finished piece into your project",
   schedule_fetch: "Set a schedule",
   goal_done: "Mark a goal done",

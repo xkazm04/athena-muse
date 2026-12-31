@@ -622,6 +622,9 @@ def main(argv: list[str] | None = None) -> int:
         print(str(e), file=sys.stderr)
         return 2
     around(daemon, folder, made, first=first, quiet=args.quiet)
+    import sample_providers
+
+    sample_providers.stand_in(daemon)
     if first:
         (folder / MADE).write_text(json.dumps(made, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({"life": LIFE, "spaces": made["spaces"]}, ensure_ascii=True), flush=True)

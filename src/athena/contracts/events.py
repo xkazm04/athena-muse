@@ -56,6 +56,7 @@ AppEventType = Literal[
     "making_changed",
     "both_changed",  # ADR 0206
     "renewal",  # ADR 0212
+    "keys",  # ADR NEXT-uk
 ]
 
 
@@ -116,6 +117,7 @@ class AppEvent(TypedDict):
     person took or left what it offered: read it again).
     journal_changed: nothing more (a page of her journal was written or taken away, or is shown no more or
     again because something it was made of was forgotten or put back: read `/journal` again).
+    keys: nothing more (a key was saved or removed, or Athena asked for one: read `/keys` again).
     """
 
     type: AppEventType

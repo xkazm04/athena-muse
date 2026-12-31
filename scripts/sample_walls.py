@@ -112,5 +112,6 @@ def close(folder: Path | None) -> None:
     hermetic.install(_Written())
     found = shutil.which
     shutil.which = lambda cmd, *a, **k: found(cmd, *a, **k) if _name(cmd) in ALLOWED else None  # type: ignore[assignment]
+    sys.modules["keyring"] = None  # type: ignore[assignment]  # a made-up key never rests in the person's own keystore
     webbrowser.open = lambda *_a, **_k: False  # type: ignore[assignment]
     sys.addaudithook(_started)
