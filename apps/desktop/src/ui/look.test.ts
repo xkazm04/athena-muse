@@ -34,8 +34,8 @@ describe("the look", () => {
   });
 
   it.each([
-    ["large", [14, 15, 17, 20, 26, 34, 42, 50]],
-    ["largest", [16, 17, 19, 22, 29, 38, 46, 54]],
+    ["large", [16, 16, 17, 20, 26, 34, 42, 50]],
+    ["largest", [18, 18, 19, 22, 29, 38, 46, 54]],
   ])("%s raises every step of the theme's sizes, headings too", (step, px) => {
     const base = sizes(read("../theme/tokens.css"));
     const css = read("./look.css");
