@@ -12,7 +12,6 @@ import { useKeyHandler } from "../shell/api";
 import { runTurn } from "../shell/turn";
 import { useSheet } from "../shell/state";
 import { answerThing, answerWord, undoActed, useActed } from "./act";
-import { distanceKey } from "./Distance";
 import { isMany, isOfMany, openMoment, openPlace, openThing, placeName, restOf, type Thing } from "./model";
 import { WORDS_AT } from "./poses";
 import { loadHome } from "./store";
@@ -111,7 +110,6 @@ export function Near({ view, places, things, finds, moments, now, w, pose, mirro
     setChosen(next?.key ?? null);
   };
   useKeyHandler((e) => {
-    if (distanceKey(e)) return true;
     if (sheet || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return false;
     go((e.key === "ArrowRight") !== mirror ? 1 : -1);
     return true;

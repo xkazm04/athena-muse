@@ -1,11 +1,7 @@
-// Which home a test stands in, and what is told there, as the daemon tells it.
+// What is told on Home in a test, as the daemon tells it.
 
 import type { HomeFind, HomeMark, HomeView, HomeWait, SpaceSummary } from "../../../lib/contract";
 import { aProject } from "../../../testing/made";
-import { type HomeKind, useHomeKind } from "../kind";
-
-/** The person has chosen this one; without it a test stands in the home the window opens on. */
-export const homeIs = (kind: HomeKind): void => useHomeKind.getState().choose(kind);
 
 /** The moment every test of Home happens at: a Sunday, twenty to eight in the evening, by this computer's clock. */
 export const NOW = new Date(2026, 11, 27, 19, 40).getTime();

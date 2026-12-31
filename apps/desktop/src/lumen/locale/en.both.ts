@@ -56,10 +56,8 @@ export const both = {
   "both.what.other": "Something in the project",
 
   // the card of an offer
-  "both.offer.label": "A project for this computer",
   "both.offer": "{name} wants to have {project} here too.",
   "both.offer.notice": "{name} wants to have a project here too.",
-  "both.offer.look": "Look at it",
   "both.offer.no": "No",
   "both.offer.yes": "Have it here too",
   "both.offer.taking": "Bringing it here…",
@@ -67,6 +65,8 @@ export const both = {
   "both.offer.reading": "Looking for its folder here…",
   "both.offer.problem": "The offer could not be read.",
   "both.offer.gone": "{name} does not offer it any more.",
+  "both.offer.more": "Folder and way of working:",
+  "both.offer.way.not": "none of its commands",
   "both.offer.folder": "Its folder on this computer",
   "both.offer.folder.none": "No folder here began with the same first version.",
   "both.offer.folder.other": "Another folder",

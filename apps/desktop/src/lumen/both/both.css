@@ -63,6 +63,22 @@
   inline-size: 100%;
 }
 
+[data-lumen] .bo-more > summary {
+  font-size: var(--lm-fs-meta);
+  overflow-wrap: anywhere;
+  color: var(--lm-ink2);
+  cursor: pointer;
+}
+
+[data-lumen] .bo-more > summary b {
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .bo-more > .bo-set {
+  margin-block-start: 10px;
+}
+
 [data-lumen] .bo-brief {
   display: -webkit-box;
   overflow: hidden;

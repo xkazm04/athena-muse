@@ -18,8 +18,8 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
   which one is open, and with no project there is none (ADR 0214). Chips:
   Simulated whenever the engine is scripted, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: every place that is not one project, by name (Athena, Devices, Monitoring, Projects,
-  Settings, Setup, Theming, Think lab). On [Home](home.md) the kinds of Home stand in the middle instead, with
-  [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
+  Settings, Setup, Theming, Think lab). On [Home](home.md) it has
+  [what is left, the devices and the friends](home.md#what-the-bar-says) besides.
 - **The window's frame (ADR 0129).** The main window has no title bar of the system's. Minimise, fill the screen and close
   stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
   moves the window and a double click on it fills the screen. macOS keeps its own frame.
@@ -62,7 +62,7 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
 - **Her words read out** while speaking is on: each reply as it settles, never the question, the sheet,
   a card or a draft, with quotes, code, addresses and keys held back and marked; Stop and Read again
   beside her name; one voice at a time.
-- **Her replies,** in one of three places behind the Replies chip (on Home the thread has the words of the
+- **Her replies,** in one of three places behind the Replies chip (on Home her line has the words of the
   talk outside any project, so none of the three shows them a second time; she is read aloud all the same, and
   a reply still coming goes on in its usual place when the person leaves the page): Floating (default) beside what she
   looks at while she speaks, its whole line read (seven lines, then it scrolls), coming to rest in the
@@ -75,7 +75,7 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
   replies at rest or in the corner stand on her line. Her lens and caption
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
   is read whole); threads tie a claim to its evidence.
-- **The trusted frame.** The dock's card counts what waits for a signature in this project, the first
+- <a id="trusted-frame"></a>**The trusted frame.** The dock's card counts what waits for a signature in this project, the first
   card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
   lists the waiting cards with their fields (a structured value, such as a record's body, as its own
   fields, every key and value as signed, in order, nothing cut), a twin's draft editable, what was checked, and Simulated
@@ -100,8 +100,10 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
 - <a id="notifications"></a>**Notifications** ([ADR 0227](../adr/0227-everything-told-by-itself-goes-through-one-place.md)). What a feature tells by
   itself goes through one store (`lumen/notices/store.ts`: `tell`, `useNotice`) and is drawn by one stack at the top end of
   the page: at most three, then "2 more". One that asks for an answer stays; the others wait under the bell in the bar after
-  12 seconds, with Dismiss and Dismiss all. The stack steps aside for an open dropdown and waits while something is signed. A
-  notice leads to a card or to the trusted frame and never signs. The ADR lists what goes through it and what does not.
+  12 seconds, with Dismiss and Dismiss all. The stack steps aside for an open dropdown and waits while something is signed. What
+  asks is answered where it is told ([ADR 0233](../adr/0233-what-is-asked-is-answered-where-it-is-told.md)): a device or an offered project in its notice, whose yes wakes 1.5
+  seconds after it came or moved; what waits for a signature under the bell, one after the other, read whole and held like on the
+  sheet (`shell/Signs.tsx`). ADR 0227 lists what goes through it and what does not.
 - **The keyboard keeps its place** (ADR NEXT-P). The sheet and a popover take the focus as they open and
   give it back to what opened them, or to the dock's card; a decision that brings the next card keeps it on
   the sheet; a card filed meanwhile is announced once, politely, and takes no focus. Panels behind the open

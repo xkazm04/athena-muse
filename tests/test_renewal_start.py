@@ -1,4 +1,4 @@
-"""She comes back after Windows started again, while the yes counts, and stays in the tray (ADR 0212). No
+"""She comes back after Windows started again, where she renews herself, and stays in the tray (ADR 0212). No
 test asks Windows: a fake stands in for it."""
 
 from __future__ import annotations
@@ -31,26 +31,24 @@ def standing(renews: Kit) -> dict[str, object]:
     return dict(renews.client().get("/standing").json())
 
 
-def test_the_yes_makes_an_entry_of_its_own_and_taking_it_back_removes_it(renews: Kit) -> None:
+def test_she_makes_an_entry_of_her_own_and_an_installed_one_none(
+    renews: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tasks = renews.outside.tasks
     renews.renewal.tick()
-    assert "renews" not in standing(renews) and not tasks.calls
-    renews.agree()
     assert tasks.calls[-1][:3] == ["/Create", "/TN", "Athena\\Start"] and tasks.xml is not None
     assert said(tasks.xml, ".//t:LogonTrigger/t:Delay") == "PT1M"
     assert said(tasks.xml, ".//t:LogonTrigger/t:UserId") == said(tasks.xml, ".//t:Principal/t:UserId") != ""
     app = str(renews.folder.here / "apps" / "desktop" / "scripts" / "app.mjs")
     assert app in said(tasks.xml, ".//t:Arguments") and standing(renews)["renews"] is True
     assert renews.state() == "current"
-    renews.renewal.answer({"on": False})
+    monkeypatch.setenv("ATHENA_PACKAGED", "1")
+    renews.renewal._settle_start()
     assert tasks.xml is None and "renews" not in standing(renews)
 
 
-def test_it_goes_when_the_yes_does_not_count_any_more_and_follows_node(
-    renews: Kit, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_it_goes_with_the_address_and_follows_node(renews: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
     tasks = renews.outside.tasks
-    renews.agree()
     renews.look()
     made = tasks.verbs().count("/Create")
     renews.look()
@@ -58,30 +56,37 @@ def test_it_goes_when_the_yes_does_not_count_any_more_and_follows_node(
     monkeypatch.setattr(at_sign_in, "which", lambda _: "elsewhere/node.exe")
     renews.look()
     assert tasks.verbs().count("/Create") == made + 1 and "elsewhere/node.exe" in (tasks.xml or "")
-    git(renews.folder.here, "remote", "set-url", "origin", str(renews.folder.far))
-    renews.look()
+    git(renews.folder.here, "checkout", "-q", "-b", "mine")
+    renews.renewal._settle_start()
+    assert tasks.xml is not None, "another branch for a while is no other folder"
+    tasks.xml = None
+    renews.renewal._settle_start()
+    assert tasks.xml is None, "one the person removed in Windows is not made again"
+    git(renews.folder.here, "checkout", "-q", "main")
+    git(renews.folder.here, "remote", "remove", "origin")
+    renews.renewal._settle_start()
     assert tasks.xml is None and "renews" not in standing(renews)
 
 
-def test_another_folder_or_a_copy_the_shell_did_not_start_makes_none(
-    renews: Kit, monkeypatch: pytest.MonkeyPatch
+def test_a_second_working_copy_or_a_run_on_other_data_makes_none(
+    renews: Kit, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    renews.agree()
     tasks = renews.outside.tasks
-    renews.reopen()
-    renews.renewal.root = renews.folder.far
-    renews.renewal._settle_start(again=True)
-    assert tasks.xml is None
+    second = tmp_path / "second"
+    git(renews.folder.here, "worktree", "add", "-q", str(second), "-b", "second")
+    renews.renewal.root = second
+    renews.renewal._settle_start()
+    assert tasks.xml is None and not renews.renewal.renews()
     renews.renewal.root = renews.folder.here
     monkeypatch.delenv(backstop.SHELL_ENV)  # a run on data of its own, and the seam
     calls = len(tasks.calls)
-    renews.renewal._settle_start(again=True)
+    renews.renewal._settle_start()
     assert len(tasks.calls) == calls
 
 
 def test_an_entry_windows_does_not_take_is_said_and_stops_nothing(renews: Kit) -> None:
     renews.outside.tasks.refuse = True
-    renews.agree()
+    renews.renewal._settle_start()
     assert renews.state() == "current renewal.no_start"
     assert "Access is denied" in renews.view()["reason"]
     asked = len(renews.outside.tasks.calls)
@@ -94,7 +99,7 @@ def test_an_entry_windows_does_not_take_is_said_and_stops_nothing(renews: Kit) -
 
 def test_off_windows_it_is_said_too(renews: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(backstop, "PLATFORM", "linux")
-    renews.agree()
+    renews.look()
     assert renews.state() == "current renewal.no_start_here" and not renews.outside.tasks.calls
 
 

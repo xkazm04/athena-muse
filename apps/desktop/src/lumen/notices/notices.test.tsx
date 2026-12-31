@@ -2,10 +2,13 @@
 // how each goes; the keyboard, what is read out, and the dropdown beside it.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { Card } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
-import { closePop, closeSheet, openSheet, togglePop } from "../shell/state";
+import { NEXT_MS } from "../shell/Signs";
+import { closePop, closeSheet, openSheet, togglePop, useSheet } from "../shell/state";
 import { Notices, SOON_MS, TOLD_MS } from "./Notices";
 import { resetNotices, tell, useNotice, withdraw, type Notice } from "./store";
 import { Telling } from "./Telling";
@@ -183,14 +186,46 @@ describe("the place in the bar", () => {
     expect(chip().textContent).toBe("1");
   });
 
-  it("tells what waits for a signature there only, and opens the card without signing it", async () => {
+  it("has what waits for a signature there only, one after the other: held and declined there, and the next comes by itself", async () => {
+    const card = (id: string, label: string) => ({ id, space_id: "", action: "remember", label, args: {}, state: "waiting", created: "2026-12-31T10:00:00Z" }) as Card;
+    let waiting = [card("crd_1", "Keep a fact"), card("crd_2", "Water on Friday")];
+    vi.mocked(api.cards).mockImplementation(async () => waiting);
+    vi.mocked(api.decide).mockImplementation(async (id) => {
+      waiting = waiting.filter((c) => c.id !== id);
+      return { ...card(id, ""), state: "approved", outcome: "Kept." } as Card;
+    });
+    document.documentElement.setAttribute("data-motion", "calm");
     render(<Telling />);
-    act(() => useMain.setState({ waiting: [{ id: "crd_1" }, { id: "crd_2" }] as never }));
+    act(() => useMain.setState({ waiting }));
     expect(over()).toEqual([]);
     act(() => togglePop("notices"));
-    expect(list().getByText("2 things wait for your signature.")).toBeTruthy();
-    await press("Read it");
-    const { useSheet } = await import("../shell/state");
+    const signs = () => within(list().getByRole("region", { name: "Review and sign" }));
+    expect(signs().getByRole("heading").textContent).toBe("Keep a fact");
+    expect(signs().getByText("1 of 2")).toBeTruthy();
+    expect(api.decide).not.toHaveBeenCalled();
+    const yes = signs().getByRole("button", { name: /Hold/ });
+    await act(async () => void fireEvent.click(yes)); // a press alone signs nothing
+    expect(api.decide).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.pointerDown(yes));
+    await wait(100);
+    expect(api.decide).toHaveBeenCalledExactlyOnceWith("crd_1", "approve", undefined);
+    expect(signs().getByRole("status").textContent).toContain("Kept.");
+    await wait(NEXT_MS + 50);
+    expect(signs().getByRole("heading").textContent).toBe("Water on Friday");
+    expect(signs().queryByText(/ of 2/)).toBeNull(); // what was signed is not counted any more
+    await press("Decline");
+    await wait(0);
+    expect(api.decide).toHaveBeenLastCalledWith("crd_2", "decline");
+    expect(signs().getByRole("status")).toBeTruthy(); // the last one's word is read before it goes
+    await wait(NEXT_MS + 50);
+    expect(list().getByText("Nothing waits for you.")).toBeTruthy();
+  });
+
+  it("opens the one that is read there on the page", async () => {
+    render(<Telling />);
+    act(() => useMain.setState({ waiting: [{ id: "crd_1", space_id: "", action: "remember", label: "Keep a fact", args: {}, state: "waiting", created: "2026-12-31T10:00:00Z" }] as never }));
+    act(() => togglePop("notices"));
+    await press("Open it on the page");
     expect(useSheet.getState()).toMatchObject({ open: true, at: "crd_1", runs: {} });
   });
 });

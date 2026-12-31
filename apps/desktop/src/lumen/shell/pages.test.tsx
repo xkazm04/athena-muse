@@ -10,9 +10,8 @@ import { aProject } from "../../testing/made";
 import { openShell } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
 import { herIn } from "../her/testing/quiet";
-import { type HomeKind, HOMES, useHomeKind } from "../home/kind";
 import { resetHome } from "../home/store";
-import { aHome, homeIs } from "../home/testing/homes";
+import { aHome } from "../home/testing/homes";
 import { openMaking } from "../making/open";
 import { PAGES, whereSheIs } from "./pages";
 import { useRegistry } from "./registry";
@@ -70,7 +69,6 @@ beforeEach(() => {
   localStorage.clear();
   resetShell();
   resetHome();
-  homeIs("near");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   // what a page reads never comes, but for home and the list: a page has her place whatever it knows
@@ -93,7 +91,7 @@ describe("her place", () => {
     let from = keys[0]!;
     const step = async (to: StageKey) => {
       const came = await walk(AT[to]);
-      const say = wrong(whereSheIs(PAGES[to], { step: null, home: "day" }), came, PAGES[to].open || to === "avatar");
+      const say = wrong(whereSheIs(PAGES[to], { step: null }), came, PAGES[to].open || to === "avatar");
       if (say) bad.push(`${from} to ${to}: ${say}`);
       from = to;
     };
@@ -119,11 +117,8 @@ describe("her place", () => {
       if (say) bad.push(`${name}: ${say}`);
       await walk("#lab");
     };
-    for (const version of HOMES) {
-      act(() => useHomeKind.getState().choose(version as HomeKind));
-      await see(`home ${version}`, "#home", whereSheIs(PAGES.home, { step: null, home: version }), false);
-    }
-    for (const step of ["days", "you", "projects", "us"]) await see(`athena ${step}`, `#athena/${step}`, whereSheIs(PAGES.athena, { step, home: "day" }), true);
+    await see("home", "#home", whereSheIs(PAGES.home, { step: null }), false);
+    for (const step of ["days", "you", "projects", "us"]) await see(`athena ${step}`, `#athena/${step}`, whereSheIs(PAGES.athena, { step }), true);
     expect(bad).toEqual([]);
     expect(useMain.getState().route.view).toBe("lab");
   }, 30_000);

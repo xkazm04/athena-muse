@@ -24,6 +24,7 @@ athena-daemon = "athena.server:main"
 athena-people = "athena.people.cli:main"
 athena-devices = "athena.peer.cli:main"
 athena-link = "athena.link_bridge:main"
+athena-apps = "athena.links.cli:main"
 
 [dependency-groups]
 dev = [

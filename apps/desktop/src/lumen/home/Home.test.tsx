@@ -19,9 +19,9 @@ import { resetShell, useSheet } from "../shell/state";
 import { ask, done, heldRuns, runs, send, text } from "../shell/testing/runs";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, say } from "../shell/words";
-import { type HomeKind, useHomeKind } from "./kind";
+import { useWhole } from "./whole";
 import { resetHome, useHome } from "./store";
-import { aHome, at, cafe, find, flat, homeIs, mark, NOW, oven, shed, wait } from "./testing/homes";
+import { aHome, at, cafe, find, flat, mark, NOW, oven, shed, wait } from "./testing/homes";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -42,8 +42,7 @@ const FULL: Partial<HomeView> = {
 
 let her: ReturnType<typeof herIn>;
 
-async function home(kind: HomeKind, view: Partial<HomeView> = FULL, over: MainState = {}) {
-  homeIs(kind);
+async function home(view: Partial<HomeView> = FULL, over: MainState = {}) {
   vi.mocked(api.home).mockResolvedValue(aHome(view));
   await openShell("#home", { spaces: [cafe, flat, shed], ...over });
   await screen.findByRole("heading", { level: 1 });
@@ -54,7 +53,7 @@ const list = (name: string) => within(screen.getByRole("list", { name }));
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const route = () => useMain.getState().route;
 const name = () => document.querySelector(".lm-near__say h2")?.textContent;
-const kind = () => useHomeKind.getState().kind;
+const whole = () => useWhole.getState().open;
 
 beforeEach(() => {
   localStorage.clear();
@@ -94,7 +93,7 @@ describe("one thing", () => {
   const beads = () => screen.getByRole("region", { name: "What waits for you" }).querySelectorAll(".lm-beads button");
 
   it("shows the most urgent one with what she asks, where it belongs and since when", async () => {
-    await home("near");
+    await home();
     expect(name()).toBe("Reply to the coffee roaster");
     expect(thing().textContent).toContain("I wrote this. May I send it?");
     expect(thing().textContent).toContain("Café on Linden Street");
@@ -104,7 +103,7 @@ describe("one thing", () => {
   });
 
   it("goes on with the arrows, by its bead, and round; and what is put off comes last", async () => {
-    await home("near");
+    await home();
     await press("ArrowRight");
     expect(name()).toBe("Ask three places for a day in May");
     await press("ArrowLeft");
@@ -119,7 +118,7 @@ describe("one thing", () => {
   });
 
   it("shows what she found after all that waits, with a bead of her own light", async () => {
-    await home("near", { waits: [draft], finds: [find()] });
+    await home({ waits: [draft], finds: [find()] });
     expect([...beads()].map((b) => b.querySelector("i")!.hasAttribute("data-hers"))).toEqual([false, true]);
     await press("ArrowRight");
     expect(name()).toBe("3 new finds");
@@ -130,7 +129,7 @@ describe("one thing", () => {
 
   it("turns the arrows round where the page is read from the right", async () => {
     setLocale("ar");
-    await home("near", FULL, { settings: { locale: { locale: "ar" } } as never });
+    await home(FULL, { settings: { locale: { locale: "ar" } } as never });
     await press("ArrowLeft");
     expect(name()).toContain("Ask three places for a day in May");
   });
@@ -142,7 +141,7 @@ describe("one thing", () => {
       await turn.promise;
       on({ type: "done", turn_id: "t1", waiting: false, seq: 2 } as TurnEvent);
     });
-    await home("near", { waits: [question, late] });
+    await home({ waits: [question, late] });
     vi.useRealTimers();
     vi.useFakeTimers({ now: NOW, toFake: ["Date", "setTimeout", "clearTimeout"] });
     await click(button("The old town"));
@@ -162,14 +161,14 @@ describe("one thing", () => {
 
   it("answers in words where only words are read: in a project that was kept from a need", async () => {
     vi.mocked(daemon.streamRun).mockResolvedValue(undefined as never);
-    await home("near", { waits: [{ ...question, space_id: "spc_flat", ask: undefined }] });
+    await home({ waits: [{ ...question, space_id: "spc_flat", ask: undefined }] });
     await click(button("Any"));
     expect(vi.mocked(daemon.streamRun).mock.calls[0]![0]).toEqual({ text: "Which part of town? Any", space_id: "spc_flat" });
   });
 
   it("gives a long question smaller letters and long answers more room, so both are read whole", async () => {
     const long = "Would you take a flat on the fifth floor without a lift, if the landlord pays for the new windows before the winter?";
-    await home("near", { waits: [question, { ...question, ref: "turn_2", title: long, options: [{ id: "a", label: "Only if the heating is changed before the winter, too" }, { id: "b", label: "No" }] }] });
+    await home({ waits: [question, { ...question, ref: "turn_2", title: long, options: [{ id: "a", label: "Only if the heating is changed before the winter, too" }, { id: "b", label: "No" }] }] });
     const isLong = () => [...thing().querySelectorAll("h2, .lm-near__deeds")].map((el) => el.hasAttribute("data-long"));
     expect(isLong()).toEqual([false, false]);
     await press("ArrowRight");
@@ -181,7 +180,7 @@ describe("one thing", () => {
   const ring = (share: number) => waitFor(() => expect([her.her.stage.now("ringA"), her.her.stage.now("prog")]).toEqual([share ? 1 : 0, expect.closeTo(share)]));
 
   it("closes her ring by as much as was settled, and rests when nothing waits any more", async () => {
-    await home("near", { waits: [draft, card] });
+    await home({ waits: [draft, card] });
     await ring(0);
     const go = async (waits: HomeView["waits"]) => {
       vi.mocked(api.home).mockResolvedValue(aHome({ waits, next: [mark({ kind: "forgets", at: at(12, -1), space_id: "spc_oven", title: oven.name }), mark({ kind: "looks", at: at(21), title: "New flats under €320,000" })] }));
@@ -201,14 +200,14 @@ describe("one thing", () => {
   });
 
   it("says what has a date before one more look at a page, when nothing waits", async () => {
-    await home("near", { next: [mark({ kind: "looks", at: at(21) }), mark({ kind: "due", at: at(17, -3), title: "the price of the barn", space_id: "spc_cafe", owed: { by: "Ada" } })] });
+    await home({ next: [mark({ kind: "looks", at: at(21) }), mark({ kind: "due", at: at(17, -3), title: "the price of the barn", space_id: "spc_cafe", owed: { by: "Ada" } })] });
     expect(thing().textContent).toMatch(/Next: Wednesday, .*Ada is waiting for: the price of the barn$/);
   });
 
   it("does not call settled what the daemon only had no more room to list", async () => {
     const many = Array.from({ length: 12 }, (_, i) => wait({ ref: `drf_${i}`, title: `Letter ${i}` }));
     const cut = (waits: HomeView["waits"], spc_cafe: number, spc_flat: number) => ({ waits, waits_total: spc_cafe + spc_flat, waits_in: { spc_cafe, spc_flat } });
-    await home("near", cut(many, 14, 0));
+    await home(cut(many, 14, 0));
     const go = async (...view: Parameters<typeof cut>) => {
       vi.mocked(api.home).mockResolvedValue(aHome(cut(...view)));
       await act(async () => useMain.setState({ waiting: [] }));
@@ -224,46 +223,10 @@ describe("one thing", () => {
   });
 });
 
-describe("the two homes", () => {
-  it("are chosen in the bar and by the keys 1 and 2, and the choice is kept on this computer", async () => {
-    localStorage.removeItem("athena.home.kind");
-    useHomeKind.getState().reread();
-    vi.mocked(api.home).mockResolvedValue(aHome(FULL));
-    await openShell("#home", { spaces: [cafe, flat, shed] });
-    expect(button("One thing").getAttribute("aria-pressed")).toBe("true");
-    expect(api.home).toHaveBeenCalledWith(new Date(at(6, 2)).toISOString());
-    await press("é", "Digit2"); // a keyboard with other signs on its numbers
-    expect(kind()).toBe("panels");
-    expect(localStorage.getItem("athena.home.kind")).toBe("panels");
-    await press("1", "Digit1");
-    expect(kind()).toBe("near");
-    await press("3", "Digit3");
-    expect(kind()).toBe("near");
-    await click(button("Panels"));
-    expect(screen.getByRole("region", { name: "Your projects" })).toBeTruthy();
-  });
-
-  it("open on one thing where a home was kept that is no more", () => {
-    for (const was of ["day", "far", "now"]) {
-      localStorage.setItem("athena.home.kind", was);
-      useHomeKind.getState().reread();
-      expect(kind(), was).toBe("near");
-    }
-  });
-
-  it("stay as they are while something is typed", async () => {
-    await home("near");
-    const box = screen.getByRole("textbox", { name: "Ask Athena" });
-    box.focus();
-    await act(async () => void fireEvent.keyDown(box, { key: "2", code: "Digit2" }));
-    expect(kind()).toBe("near");
-  });
-});
-
 describe("home as it is", () => {
   it("lets what is typed reach her: her answer hangs from the line, and one press begins what she offers", async () => {
     heldRuns();
-    await home("near");
+    await home();
     const box = screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
     expect(box.placeholder).toBe("Say anything: a thought, your projects, something new");
     const run = await ask("Plan our wedding", "turn_1");
@@ -291,17 +254,26 @@ describe("home as it is", () => {
   it("hangs up what she says first, with check-ins on, and leads to the whole talk", async () => {
     const opening: Turn = { id: "turn_o", space_id: "", role: "athena", text: "", created: at(19), parts: [{ kind: "opening", lines: [{ line: "I would start with the café.", line_code: { code: "partner.opening.first", values: { name: "the café" } }, space_id: "spc_cafe" }] }] };
     vi.mocked(api.openDay).mockResolvedValueOnce({ turn: opening });
-    await home("near");
+    await home();
     expect(screen.getByRole("region", { name: "Athena's reply" }).textContent).toContain("I would start with the café.");
-    await click(button("Everything we said"));
-    expect(kind()).toBe("panels");
-    expect(screen.getByRole("region", { name: "What you two said, the newest last" })).toBeTruthy();
+    await click(within(screen.getByRole("region", { name: "Athena's reply" })).getByRole("button", { name: "Everything we said" }));
+    const said = screen.getByRole("dialog", { name: "Everything we said" });
+    expect(within(said).getByRole("region", { name: "What you two said, the newest last" }).textContent).toContain("I would start with the café.");
+    expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull(); // she says it once
+    await press("Escape");
+    expect(whole()).toBe(false);
+    expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull(); // it was read
+    await click(button("Everything we said")); // and from the end of her thread it is there again
+    expect(whole()).toBe(true);
+    await go("#lab");
+    await go("#home");
+    expect(whole()).toBe(false);
   });
 
   it("keeps quiet about what was said before, and about what was put away", async () => {
     vi.mocked(api.conversation).mockResolvedValue([{ id: "turn_o", space_id: "", role: "athena", text: "", created: at(8), parts: [{ kind: "opening", lines: [{ line: "I would start with the café.", line_code: { code: "partner.opening.first", values: { name: "the café" } } }] }] }]);
     heldRuns();
-    await home("near");
+    await home();
     expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull();
     const run = await ask("Hello", "turn_1");
     await text(run, "turn_1", "Good evening.");
@@ -314,7 +286,7 @@ describe("home as it is", () => {
   });
 
   it("hangs her answer from the line, until it is put away", async () => {
-    await home("near");
+    await home();
     await act(async () => say("Three things are open."));
     const reply = await screen.findByRole("region", { name: "Athena's reply" });
     expect(reply.textContent).toContain("Three things are open.");
@@ -324,7 +296,7 @@ describe("home as it is", () => {
   });
 
   it("keeps what was typed and not sent, for each place its own, on a page without the box too", async () => {
-    await home("near");
+    await home();
     const box = () => screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
     const type = (value: string) => act(async () => void fireEvent.change(box(), { target: { value } }));
     await type("What about the terrace");
@@ -341,7 +313,7 @@ describe("home as it is", () => {
 
   it("keeps every sentence that never reached her: in the box, or over it, to be sent again or dropped", async () => {
     heldRuns();
-    await home("near");
+    await home();
     const box = () => screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
     const type = (value: string) => act(async () => void fireEvent.change(box(), { target: { value } }));
     const put = async (value: string) => {
@@ -381,7 +353,7 @@ describe("home as it is", () => {
 
   it("does not call unsent what she had already heard when the next question came", async () => {
     heldRuns();
-    await home("near");
+    await home();
     const box = screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
     vi.mocked(api.conversation).mockResolvedValue([{ id: "turn_1p", space_id: "", role: "person", text: "Order the flour", created: new Date(NOW).toISOString() }]);
     for (const value of ["Order the flour", "Call the roaster"]) {
@@ -395,7 +367,7 @@ describe("home as it is", () => {
 
   it("tells nobody that an answer is new which they have just read here", async () => {
     heldRuns();
-    await home("near", {});
+    await home({});
     const run = await ask("Where were we?", "turn_1");
     await text(run, "turn_1", "At the flour.");
     vi.setSystemTime(NOW + 60_000);
@@ -412,7 +384,7 @@ describe("home as it is", () => {
   it("shows an answer that came on her own page, there and with replies in the corner too, and says it once", async () => {
     heldRuns();
     act(() => useLocalPrefs.getState().set("reply", "corner"));
-    await home("near");
+    await home();
     const run = await ask("Where were we?", "turn_1");
     await go("#avatar");
     await text(run, "turn_1", "At the flour.");
@@ -425,7 +397,7 @@ describe("home as it is", () => {
 
   it("hangs here what stood nowhere whole while they were away", async () => {
     heldRuns();
-    await home("near");
+    await home();
     const run = await ask("Where were we?", "turn_1");
     const away = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     await go("#avatar");
@@ -436,25 +408,18 @@ describe("home as it is", () => {
     expect((await screen.findByRole("region", { name: "Athena's reply" })).textContent).toContain("At the flour.");
   });
 
-  it("keeps the keyboard where the person is when the kind of Home changes, and in the box when a reply is put away", async () => {
+  it("keeps the keyboard: in the whole talk while it is open, back where it was after it, and in the box when a reply is put away", async () => {
     heldRuns();
-    document.documentElement.removeAttribute("data-motion"); // the page leaves a moment later than it is chosen
-    await home("near");
+    vi.mocked(api.conversation).mockResolvedValue([{ id: "turn_o", space_id: "", role: "athena", text: "", created: at(8), parts: [{ kind: "opening", lines: [{ line: "I would start with the café.", line_code: { code: "partner.opening.first", values: { name: "the café" } } }] }] }]);
+    await home();
     const enter = async (el: HTMLElement) => {
       el.focus();
       await click(el);
     };
-    const at = () => document.activeElement?.textContent;
-    await enter(button("Panels"));
-    await waitFor(() => expect(at()).toBe("Panels"));
-    await enter(button("One thing"));
-    await waitFor(() => expect([document.activeElement!.isConnected, at()]).toEqual([true, "One thing"]));
-    const run = await ask("Hello", "turn_1");
-    await text(run, "turn_1", "Good evening.");
-    await done(run, "turn_1");
     await enter(button("Everything we said"));
-    await waitFor(() => expect(at()).toBe("Panels"));
-    await enter(button("One thing"));
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Everything we said" }));
+    await press("Escape");
+    expect(document.activeElement).toBe(button("Everything we said"));
     await act(async () => say("Three things are open."));
     await enter(button("Hide this reply"));
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Ask Athena" }));
@@ -462,7 +427,7 @@ describe("home as it is", () => {
 
   it("drops what the person drops, and the keyboard goes on in the box", async () => {
     heldRuns();
-    await home("near");
+    await home();
     act(() => {
       setDraft("", "Something else");
       keepUnsent("", "Order the flour");
@@ -473,7 +438,6 @@ describe("home as it is", () => {
   });
 
   it("says that nothing could be read, and reads it again", async () => {
-    homeIs("near");
     vi.mocked(api.home).mockRejectedValue(new Error("gone"));
     await openShell("#home", { spaces: [cafe] });
     expect(screen.getByRole("alert").textContent).toContain("I cannot read your day right now.");
@@ -483,7 +447,7 @@ describe("home as it is", () => {
   });
 
   it("keeps what it knew when it cannot be read again, and says from when that is", async () => {
-    await home("near");
+    await home();
     vi.mocked(api.home).mockRejectedValue(new Error("gone"));
     await act(async () => useMain.setState({ waiting: [] }));
     await waitFor(() => expect(document.querySelector(".lm-hc__how")!.textContent).toContain("This is how it was at"));
@@ -496,7 +460,7 @@ describe("home as it is", () => {
 
   it("is whole without her: nothing on the page waits for her", async () => {
     useHer.setState({ her: null, seen: null });
-    await home("near");
+    await home();
     expect(name()).toBe("Reply to the coffee roaster");
   });
 });

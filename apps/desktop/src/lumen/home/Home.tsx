@@ -1,4 +1,4 @@
-// Home (ADRs 0117, 0214): where the window opens, and where she is. The line lies across it, she is above it, and what
+// Home (ADRs 0117, 0232): where the window opens, and where she is. The line lies across it, she is above it, and what
 // belongs to the person hangs from it or lies below: one thing at a time. It stands on one read of the daemon and is
 // drawn before she is there.
 
@@ -9,27 +9,22 @@ import { Seat } from "../her/Seat";
 import { useHer } from "../her/store";
 import { t, useLocale } from "../locale/t";
 import { loadNeeds, useNeeds } from "../needs/store";
-import { HomePanels } from "../places/Home";
 import { usePrompts, useStageHead } from "../shell/api";
 import type { HeadSpec } from "../shell/state";
 import { Letters } from "../sent/Letters";
 import { runTurn } from "../shell/turn";
 import type { Prompt } from "../shell/types";
-import { keepPlace, useHomeKind } from "./kind";
 import { findsOf, momentsOf, placesOf, thingsOf } from "./model";
 import { DidAll, DidThread } from "./Did";
 import { Near } from "./Near";
 import { useNow } from "./now";
 import { poseFor } from "./poses";
-import { Reply, Told, useReplyHere } from "./Reply";
+import { putAway, Reply, Told, useReplyHere } from "./Reply";
 import { Say } from "./Say";
+import { WholeTalk } from "./Talk";
 import { followHome, loadHome, useHome } from "./store";
+import { useWhole } from "./whole";
 import type { HomeProps } from "./types";
-
-export function HomePlace() {
-  const kind = useHomeKind((s) => s.kind);
-  return kind === "panels" ? <HomePanels /> : <LivingHome />;
-}
 
 /** The window's size, as large as the page is laid out. */
 function useWindow(): { w: number; h: number } {
@@ -43,12 +38,12 @@ function useWindow(): { w: number; h: number } {
   return size;
 }
 
-function LivingHome() {
+export function HomePlace() {
   const { w, h } = useWindow();
   const mirror = useLocale() === "ar";
-  useEffect(() => keepPlace(true), []);
   const pose = useMemo(() => poseFor("near", w, h), [w, h]);
   const { all, shown: words, line } = useReplyHere();
+  const whole = useWhole((s) => s.open);
   const says = line || words.length > 0;
   const now = useNow();
   const { view, load, seen, looked } = useHome();
@@ -98,9 +93,10 @@ function LivingHome() {
           </Say>
         ) : null}
       </div>
-      {says ? <Reply shown={words} /> : null}
+      {says && !whole ? <Reply shown={words} /> : null}
       <Told all={all} />
       <DidAll now={now} />
+      <WholeTalk onRead={putAway} />
     </div>
   );
 }

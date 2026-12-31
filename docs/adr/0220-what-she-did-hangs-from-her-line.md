@@ -1,6 +1,6 @@
 # 0220 - What she did hangs from her line, and opens into one table
 
-Status: accepted, as a design the owner tries
+Status: accepted, as a design the owner tries; amended by [0232](0232-home-is-one-thing.md) on 2026-12-31 (the whole talk opens in the same frame)
 Date: 2026-12-31
 
 ## Context

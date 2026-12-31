@@ -416,13 +416,13 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
         def lumen(hash_: str, stage: str, name: str, before: Any = None, settle_ms: int = 1200) -> None:
             """One Lumen address, once its stage has drawn and every panel has read."""
             ctx = context()
-            if stage == "home":  # the kind of Home that is made of panels
-                ctx.add_init_script("try{localStorage.setItem('athena.home.kind','panels');}catch(e){}")
             pg = page(ctx)
             pg.goto(f"{app_url(page_port)}/{q}#{hash_}")
             pg.wait_for_selector(f'[data-lumen][data-stage="{stage}"]', timeout=30000)
             if stage in ("athena", "devices"):
                 pg.wait_for_function("() => !document.querySelector('[aria-busy=\"true\"]')", timeout=30000)
+            elif stage == "home":  # she and the one thing, on no panel
+                pg.wait_for_selector(".lm-home h1", timeout=30000)
             elif stage != "build":
                 pg.wait_for_selector("[data-lm-panel]", timeout=30000)
                 settled(pg)

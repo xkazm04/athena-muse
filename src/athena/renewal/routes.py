@@ -1,5 +1,4 @@
-"""GET and POST /renewal: where an update of Athena herself stands, and what the person says of it. The one
-way to the yes: no turn, tool, link, paired computer or setting reaches it."""
+"""GET and POST /renewal: where an update of Athena herself stands, and a look now."""
 
 from __future__ import annotations
 
@@ -21,6 +20,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def renewal(request: Request) -> Response:
         if request.method == "GET":
             return JSONResponse(daemon.renewal.view())
-        return JSONResponse(daemon.renewal.answer(cast("RenewalBody", body_of(_body, request))))
+        return JSONResponse(daemon.renewal.look_now(cast("RenewalBody", body_of(_body, request))))
 
     return [Route(ROUTES["renewal"], renewal, methods=["GET", "POST"])]

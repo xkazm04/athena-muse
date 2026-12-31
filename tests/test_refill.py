@@ -133,7 +133,8 @@ def test_the_roadmaps_route_gives_it_and_takes_it_back(desk: Desk) -> None:
 
 
 def test_nothing_else_in_her_writes_the_yes() -> None:
-    """The one place that keeps it is `store.change`, which only the window's route calls."""
+    """The one place that keeps it is `store.change`, which the window's route calls, and the tools of an app
+    the person signed for (ADR 0231)."""
     root = Path(athena.__file__).parent
     writes, calls = set(), set()
     for path in root.rglob("*.py"):
@@ -145,8 +146,8 @@ def test_nothing_else_in_her_writes_the_yes() -> None:
                 of = ast.unparse(node.value)
                 if of in ("roadmaps", "openwork") or (of == "store" and "openwork" in name):
                     calls.add(name)
-    assert writes == {"openwork/store.py", "openwork/refill.py"}
-    assert calls == {"openwork/routes.py"}
+    assert writes == {"openwork/store.py", "openwork/refill.py", "links/projects.py"}
+    assert calls == {"openwork/routes.py", "links/projects.py"}
 
 
 # --- when ---------------------------------------------------------------------------------------------

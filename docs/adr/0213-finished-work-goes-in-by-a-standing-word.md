@@ -1,6 +1,6 @@
 # 0213 - Finished work goes in by the person's standing word, there first and then here
 
-Status: accepted
+Status: accepted; an app the person signed for gives the word too ([0231](0231-an-app-looks-after-projects-on-one-signature.md))
 Date: 2026-12-30
 
 ## Context

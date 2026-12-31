@@ -17,9 +17,8 @@ import { resetTurn } from "../shell/turn";
 import { useOpens } from "../use/opens";
 import { resetVoice } from "../shell/words";
 import { resetActed } from "./act";
-import type { HomeKind } from "./kind";
 import { resetHome } from "./store";
-import { aHome, at, cafe, flat, homeIs, NOW, shed, wait } from "./testing/homes";
+import { aHome, at, cafe, flat, NOW, shed, wait } from "./testing/homes";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -32,8 +31,7 @@ const exam = (over: Partial<HomeWait> = {}): HomeWait => wait({ kind: "day", spa
 const behind = (n: number, over: Partial<HomeWait> = {}): HomeWait =>
   exam({ kind: "behind", ref: "", space_id: "", title: "", when: undefined, answers: undefined, day: "2026-12-06", n, spaces: 2, rest: Array.from({ length: n }, (_, i) => ({ space_id: i % 2 ? "spc_cafe" : "spc_flat", ref: `exam:${i}`, title: `Task ${i}`, day: "2026-12-20", answers: [{ says: "done", row: row({ done: true }, String(i)) }] })), ...over });
 
-async function home(kind: HomeKind, ...waits: HomeWait[]) {
-  homeIs(kind);
+async function home(...waits: HomeWait[]) {
   stands(...waits);
   await openShell("#home", { spaces: [cafe, flat, shed] });
   await screen.findByRole("heading", { level: 1 });
@@ -69,7 +67,7 @@ beforeEach(() => {
 
 describe("a day of a page", () => {
   it("is told by its name with what one press answers, and goes with it", async () => {
-    await home("near", exam());
+    await home(exam());
     expect(lead()).toBe("This has its day today.");
     expect(name()).toBe("Exam in law");
     expect(deeds()).toEqual(["Done", "Not today", "Open"]);
@@ -86,7 +84,7 @@ describe("a day of a page", () => {
   });
   it("says why it was not kept, and stays", async () => {
     vi.mocked(api.actOnPage).mockRejectedValue(new Error("no"));
-    await home("near", exam());
+    await home(exam());
     await click("Done");
     expect(name()).toBe("Exam in law");
     expect(kept()).not.toContain("Done");
@@ -94,14 +92,14 @@ describe("a day of a page", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
   it("counts what is told as one, and names the first", async () => {
-    await home("near", exam({ n: 3 }), exam({ when: "tomorrow", n: 1, ref: "exam:tax", title: "Exam in tax", answers: undefined }));
+    await home(exam({ n: 3 }), exam({ when: "tomorrow", n: 1, ref: "exam:tax", title: "Exam in tax", answers: undefined }));
     expect(lead()).toBe("3 things for today. The first:");
     await act(async () => void fireEvent.keyDown(document.body, { key: "ArrowRight" }));
     expect(lead()).toBe("This is tomorrow.");
     expect(deeds()).toEqual(["Open", "Not now"]);
   });
   it("says of what she only drafted that it was her idea", async () => {
-    await home("near", exam({ drafted: true }), exam({ drafted: true, when: "tomorrow", ref: "exam:tax", title: "Exam in tax", answers: undefined }));
+    await home(exam({ drafted: true }), exam({ drafted: true, when: "tomorrow", ref: "exam:tax", title: "Exam in tax", answers: undefined }));
     expect([lead(), name()]).toEqual(["I had this in mind for today:", "Exam in law"]);
     expect(deeds()).toEqual(["Done", "Not today", "Open"]);
     await act(async () => void fireEvent.keyDown(document.body, { key: "ArrowRight" }));
@@ -109,14 +107,14 @@ describe("a day of a page", () => {
   });
   it("goes on in the same project when the first of several is done, not back to the most urgent of all", async () => {
     const bank = exam({ space_id: "spc_cafe", ref: "task:bank", title: "Tell the bank" });
-    await home("near", bank, exam({ n: 2 }));
+    await home(bank, exam({ n: 2 }));
     await act(async () => void fireEvent.keyDown(document.body, { key: "ArrowRight" }));
     stands(bank, exam({ ref: "exam:tax", title: "Exam in tax" }));
     await click("Done");
     await waitFor(() => expect(name()).toBe("Exam in tax"));
   });
   it("opens the page at the record, once for each press, and says so to the page where it is gone", async () => {
-    await home("near", exam());
+    await home(exam());
     await click("Open");
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_flat", phase: "use" });
     expect(api.isOnPage).toHaveBeenCalledWith("spc_flat", "exam:law");
@@ -130,7 +128,7 @@ describe("a day of a page", () => {
   });
   it("keeps a secret: there is something, and what it is stands on its page alone", async () => {
     const sealed = { ref: "", title: "", sealed: true, answers: undefined };
-    await home("near", exam(sealed), exam({ ...sealed, when: "tomorrow" }));
+    await home(exam(sealed), exam({ ...sealed, when: "tomorrow" }));
     expect(name()).toBe("Something in Flat in the old town has its day today");
     expect(lead()).toBe("What it is stands only on its page.");
     expect(deeds()).toEqual(["Open", "Not now"]);
@@ -143,7 +141,7 @@ describe("a day of a page", () => {
 
 describe("after weeks away", () => {
   it("is one thing that is gone through one after the other, and today stands before it", async () => {
-    await home("near", exam(), behind(12));
+    await home(exam(), behind(12));
     expect(name()).toBe("Exam in law");
     await act(async () => void fireEvent.keyDown(document.body, { key: "ArrowRight" }));
     expect(lead()).toBe("Shall we go through them together?");
@@ -162,7 +160,7 @@ describe("after weeks away", () => {
     await waitFor(() => expect(name()).toBe("Task 2"));
   });
   it("goes on to what else there is after the last of them", async () => {
-    await home("near", exam(), behind(6));
+    await home(exam(), behind(6));
     await act(async () => void fireEvent.keyDown(document.body, { key: "ArrowRight" }));
     await click("Go through them");
     for (let i = 0; i < 6; i++) await click("Next one");
@@ -170,13 +168,8 @@ describe("after weeks away", () => {
   });
 });
 
-it("is counted over the panels too, and not called something to sign", async () => {
-  await home("panels", exam());
-  await screen.findByRole("heading", { level: 1, name: "1 thing waits on you" });
-});
-
 it("says it in Arabic too", async () => {
-  await home("near", exam({ n: 3 }));
+  await home(exam({ n: 3 }));
   await act(async () => setLocale("ar"));
   expect(lead()).toBe("3 أمور لهذا اليوم. أولها:");
   expect(deeds()).toEqual(["تم", "ليس اليوم", "فتح"]);

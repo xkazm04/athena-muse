@@ -11,7 +11,7 @@ import type { At, By, HerPlace, StageKey, StageOwner } from "./types";
 type Known = Pick<StageOwner, "open" | "blueprint"> & Required<Pick<StageOwner, "her" | "entrance">>;
 
 export const PAGES: Record<StageKey, Known> = {
-  home: { blueprint: "none", her: ({ home }) => (home === "panels" ? "corner" : "seat"), entrance: ({ home }) => (home === "panels" ? "parts" : "own") },
+  home: { blueprint: "none", her: "seat", entrance: "own" },
   projects: { blueprint: "none", open: true, her: "seat", entrance: "parts" },
   many: { blueprint: "none", her: "corner", entrance: "parts" },
   project: { blueprint: "none", her: "corner", entrance: "parts" },

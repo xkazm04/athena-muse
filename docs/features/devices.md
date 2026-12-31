@@ -37,7 +37,7 @@ One request connects two computers that are signed in to the same Tailscale acco
 
 Tests: `tests/test_peer_connect.py` (every order of events over two loopback hosts, and what a caller may not do), `tests/test_peer_account.py`.
 
-- **In the window.** Connect your other computer comes first on the Devices page: one button, each state in its own words, *Stop asking* while it asks, the steps with a code folded below. A waiting request is told by a [notice](lumen.md#notifications) that stays on every page, the first meeting too, unless the page shows it itself; its one press opens the card, and the yes is only there. Approve wakes 1.5 s after the card appears or the person comes back to the window. While they are away, Windows tells each request once, by name only, if `notices` is on. *Check the connection* says line by line what works.
+- **In the window.** Connect your other computer comes first on the Devices page: one button, each state in its own words, *Stop asking* while it asks, the steps with a code folded below. A waiting request is told by a [notice](lumen.md#notifications) that stays on every page, the first meeting too, unless the page shows it itself, and answered in it ([ADR 0233](../adr/0233-what-is-asked-is-answered-where-it-is-told.md)): who, from where, what it may do, Approve and Decline. Approve wakes 1.5 s after the notice appears or moves, or the person comes back to the window. While they are away, Windows tells each request once, by name only, if `notices` is on. *Check the connection* says line by line what works.
 - **From Claude Code.** The skill `/connect`, the command `athena-devices` and five tools for connected apps ask, wait and check, and never approve ([Connected apps](connected-apps.md), [ADR 0202](../adr/0202-an-app-may-ask-to-connect-and-never-approve.md)).
 
 ## Verified
@@ -100,9 +100,9 @@ and works alone; code travels by git.
   and a live twin do not cross: they work only while the computer they were made on is in charge. While the other one is
   away, both may do the same work until it is reached. *Keep it only here* is
   asked once, and both keep their copy.
-- **The offer** is a card in the place of a device's request, told once by the computer's name.
-  Opened, it names the folders here that began with the same first version, takes a typed path, or none for now. It shows how
-  runs work there, each command whole. *Work here in the same way* is off until you tick it: the tick signs the
+- **The offer** is a notice like a device's request, answered in it. It says which folder a yes means and whether the commands were
+  agreed to. Unfolded, it names the folders here that began with the same first version, takes a typed path, or none for now, and
+  shows how runs work there, each command whole. *Work here in the same way* is off until you tick it: the tick signs the
   commands that were read. Runs without a sandbox are agreed to in the project itself.
 - **With a folder there and none here** the work view asks for it where the versions would stand.
 - **Runs made on the other computer** stand among this one's by day, with its name, to read only. A goal such a run holds

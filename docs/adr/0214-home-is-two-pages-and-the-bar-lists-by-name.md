@@ -1,6 +1,6 @@
 # 0214 - Home is two pages, and the bar lists by name
 
-Status: accepted
+Status: accepted; amended by [0232](0232-home-is-one-thing.md) on 2026-12-31 (*Panels* is gone)
 Date: 2026-12-31
 
 ## Context

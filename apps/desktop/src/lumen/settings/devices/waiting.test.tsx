@@ -19,7 +19,8 @@ vi.mock("../../../lib/notify");
 let list: DevicesView;
 let bus: ((event: BusEvent) => void) | null;
 let again: (() => void) | undefined;
-const card = () => screen.queryByRole("dialog", { name: "A device asks for your approval" });
+/** The notice that asks, with its answers. */
+const card = () => screen.queryByRole("group", { name: /wants to connect/ });
 const notices = () => [...document.querySelectorAll(".lm-nt__says")].map((x) => x.textContent);
 const Both = () => (
   <>
@@ -34,14 +35,6 @@ async function start(ui = <Both />) {
   await wait(0);
   return drawn;
 }
-/** The notice is there, and its one way was pressed. */
-async function open() {
-  const drawn = await start();
-  press("Look at it");
-  await wait(0);
-  return drawn;
-}
-
 beforeEach(() => {
   vi.useFakeTimers({ now: DEVICES_NOW });
   [list, bus] = [{ ...VIEW, pending: [KNOCK] }, null];
@@ -66,11 +59,11 @@ afterEach(() => {
 });
 
 describe("the notice over whatever page is open", () => {
-  it("is there when the window opens after the request came, says who and from where, and carries no yes", async () => {
+  it("is there when the window opens after the request came, says who, from where and what it may do, and takes no focus", async () => {
     await start();
     expect(notices()[0]).toMatch(/^Laptop wants to connect.*Asking from 100\.64\.0\.12\./);
-    expect(screen.queryByRole("button", { name: /Approve|Decline/ })).toBeNull();
-    expect(card()).toBeNull();
+    expect(within(card()!).getAllByRole("checkbox")).toHaveLength(5);
+    expect(screen.queryByRole("dialog")).toBeNull(); // nothing to open first
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -119,22 +112,9 @@ describe("the notice over whatever page is open", () => {
   });
 });
 
-describe("the card it opens", () => {
-  it("says who, from where and what it may do, and closed without an answer it waits again", async () => {
-    await open();
-    expect(card()!.textContent).toContain("Laptop wants to connect");
-    expect(card()!.textContent).toContain("Asking from 100.64.0.12.");
-    expect(within(card()!).getAllByRole("checkbox")).toHaveLength(5);
-    expect(card()!.contains(document.activeElement)).toBe(true);
-    expect(notices()).toEqual([]);
-    fireEvent.keyDown(card()!, { key: "Escape" });
-    expect(card()).toBeNull();
-    expect(notices()).toHaveLength(1);
-    expect(api.answerPending).not.toHaveBeenCalled();
-  });
-
+describe("answered there", () => {
   it("wakes Approve after the delay, sends what stayed ticked, and is gone", async () => {
-    await open();
+    await start();
     press("Approve");
     expect(api.answerPending).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("checkbox", { name: "share memory" }));
@@ -146,7 +126,7 @@ describe("the card it opens", () => {
   });
 
   it("wakes Approve anew when they come back to the window", async () => {
-    await open();
+    await start();
     await wait(60_000);
     act(() => void window.dispatchEvent(new Event("focus")));
     press("Approve");
@@ -158,8 +138,19 @@ describe("the card it opens", () => {
     expect(api.answerPending).toHaveBeenCalledTimes(1);
   });
 
+  it("wakes Approve anew when it moves: what comes over it may bring the button under the pointer", async () => {
+    await start();
+    await wait(60_000);
+    list = { ...VIEW, pending: [KNOCK, PENDING] };
+    await act(async () => bus!({ kind: "pair.requested", pending: PENDING }));
+    expect(notices()).toHaveLength(2);
+    const yes = screen.getAllByRole("button", { name: "Approve" });
+    expect(yes).toHaveLength(2);
+    for (const one of yes) expect(one).toHaveProperty("disabled", true);
+  });
+
   it("declines at once", async () => {
-    await open();
+    await start();
     press("Decline");
     await wait(0);
     expect(api.answerPending).toHaveBeenCalledExactlyOnceWith(KNOCK.pairing_id, "decline", null);

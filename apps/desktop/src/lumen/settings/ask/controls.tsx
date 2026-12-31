@@ -30,7 +30,7 @@ import { Swatch } from "../look";
 import { when } from "../parts";
 import { inIt, useProjects } from "../people/item";
 import type { Item, ItemDef } from "../types";
-import { QUIET, renews, says } from "../version";
+import { QUIET, renewable, renews, says } from "../version";
 import { Renewal } from "../../renewal/Renewal";
 import { useRenewal } from "../../renewal/read";
 import { sideLine, VoiceSide } from "../voice";
@@ -369,7 +369,7 @@ export function useSettings(): Settings {
     );
 
     const herself = renewal.value;
-    if (renewal.state !== "none" && (herself || renewal.state === "error"))
+    if (renewal.state !== "none" && (herself ? renewable(herself) : renewal.state === "error"))
       out.push(
         make("version", {
           id: "renewal",
@@ -377,7 +377,7 @@ export function useSettings(): Settings {
           title: t("renewal.title"),
           hint: t("renewal.hint"),
           value: herself ? t(`renewal.is.${herself.state}`) : null,
-          raw: herself ? String(herself.on) : null,
+          raw: herself?.state ?? null,
           way: panel(() => <Renewal />),
         }),
       );

@@ -7,17 +7,13 @@ import { useMain } from "../../main/store";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { Go } from "../places/parts";
-import { useLayers } from "../shell/state";
-import type { PanelDef } from "../shell/types";
 import { runTurn } from "../shell/turn";
-import { threadShows } from "../shell/words";
-import { useReading } from "../voice/readout";
 import { About } from "./About";
 import { Exchange } from "./Exchange";
 import { plainOf } from "./exchanges";
 import { useTalk } from "./live";
 import { lastExchange, saidOf, type Said } from "./model";
-import { loadTalk, openDay, usePartner } from "./store";
+import { openDay, usePartner } from "./store";
 import "./partner.css";
 
 /** How many exchanges stand in the thread before "Show earlier", and how many more each press brings. Not a
@@ -25,30 +21,6 @@ import "./partner.css";
 export const THREAD_STEP = 20;
 /** Within this many pixels of its end the thread is at the end, and follows what comes. */
 const NEAR = 48;
-
-/** The thread as Home's first panel. */
-export function useThreadPanel(): PanelDef {
-  const load = usePartner((s) => s.load);
-  const problem = usePartner((s) => s.problem);
-  const none = usePartner((s) => !s.turns.length);
-  const talking = useTalk((s) => s.talk !== null);
-  useEffect(() => void loadTalk(), []);
-  useVisits();
-  const bare = none && !talking;
-  return {
-    id: "talk",
-    title: t("partner.title"),
-    span: 8,
-    rows: 3,
-    focusable: false,
-    state: load === "problem" ? (bare ? "error" : "partial") : load === "ready" || !bare ? "ready" : "loading",
-    wait: t("partner.reading"),
-    problem: problem || t("partner.problem"),
-    partial: problem,
-    retry: () => void loadTalk(),
-    body: <Thread />,
-  };
-}
 
 /** Each time the person comes to Home the day may be opened: Home comes on screen, or its window is opened,
  *  shown again, or gone back to on another day than it was left. */
@@ -79,7 +51,8 @@ export function useVisits(): void {
 
 const dayOf = (iso: string) => (iso ? new Date(iso).toDateString() : "");
 
-function Thread() {
+/** The whole of it, pulled open over Home (home/Talk.tsx), which reads it and says a reply to a screen reader. */
+export function Thread() {
   const turns = usePartner((s) => s.turns);
   const load = usePartner((s) => s.load);
   const talk = useTalk((s) => s.talk);
@@ -93,14 +66,6 @@ function Thread() {
   const start = Math.min(from ?? newest, all.length);
   const shown = all.slice(start);
   const now = lastExchange(all);
-
-  // Her words stand here, so the voice shows no second copy; not while another panel is open over it.
-  const covered = useLayers((s) => s.focused !== null);
-  useLayoutEffect(() => {
-    if (covered) return;
-    threadShows(true);
-    return () => threadShows(false, ["making", "reading"].includes(useReading.getState().phase));
-  }, [covered]);
 
   const box = useRef<HTMLDivElement>(null);
   /** The thread follows its end; a height to keep the place by while earlier words are put above. */
@@ -137,7 +102,6 @@ function Thread() {
   return (
     <div className="lm-tk" data-lm-stay="">
       <header className="lm-tk__head">
-        <h2>{t("partner.title")}</h2>
         {now ? <About head replyId={now.reply?.id ?? now.live?.turnId ?? null} focus={now.focus} running={now.live?.running === true} /> : null}
       </header>
       <Blocked />
@@ -167,7 +131,6 @@ function Thread() {
           <FirstTime />
         ) : null}
       </div>
-      <Announced said={all} ready={load === "ready"} />
     </div>
   );
 }

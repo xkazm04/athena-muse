@@ -1,8 +1,9 @@
 // Everything the window tells by itself goes through here (ADR 0227): a feature says what it has to tell, and one
 // component draws it (Notices.tsx) and one place in the bar keeps what waits (Waits.tsx). No feature has a popup of its
-// own. A notice may lead to a card that needs a yes; it never carries the yes.
+// own. What asks for an answer carries it itself (`Answer`, ADR 0233): what is asked stands there whole, with its yes and
+// its no, and each kind of answer keeps its own guard against a press nobody meant.
 
-import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ComponentType, type ReactNode } from "react";
 import { create } from "zustand";
 import type { Route } from "../../main/route";
 import { useMain } from "../../main/store";
@@ -23,6 +24,12 @@ export interface NoticeAct {
   then?: "gone" | "rests" | "stays";
 }
 
+export interface AnswerProps {
+  /** Where it stands, and whether it can be seen. Another place is a moment to read again before a yes counts: what lies
+   *  under the pointer may be another button by now. */
+  at: string;
+}
+
 export interface Notice {
   /** The same id again takes the place of the one before. */
   id: string;
@@ -34,6 +41,8 @@ export interface Notice {
   words: () => string;
   detail?: () => ReactNode;
   acts?: [NoticeAct] | [NoticeAct, NoticeAct];
+  /** What is asked, whole, and its answers, in place of the words and the ways on. */
+  Answer?: ComponentType<AnswerProps>;
   /** It goes only when what it is about is over: the person can put it aside, not away. */
   keeps?: boolean;
   /** Seen for so long (ms) it goes altogether, and does not wait in the bar. */

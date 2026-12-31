@@ -1,8 +1,9 @@
-// Another computer of the person wants to have a project here too (ADR 0206): one card, opened from its notice as the one of a
-// device that asks to be let in (settings/devices/Waiting.tsx) and by the same rules. It says which folder is meant here and
-// how runs work there. Those are commands: each is shown whole, and nothing of it is taken over until the person ticks it.
+// Another computer of the person wants to have a project here too (ADR 0206): answered in its notice like a device that asks
+// to be let in (settings/devices/Waiting.tsx) and by the same rules. It says which folder is meant here. How runs work there
+// lies folded under it: those are commands, each is shown whole there, and nothing of it is taken over until the person ticks
+// it (ADR 0233).
 
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import type { BothOffer, BothWay } from "../../lib/contract";
 import { comma } from "../locale/format";
 import { t } from "../locale/t";
@@ -18,6 +19,7 @@ export function OfferCard({ offer, now }: { offer: BothOffer; now: number }) {
   const key = keyOf(offer);
   const draft = useOffers((s) => s.drafts[key]) ?? NEW;
   const stay = useStay<HTMLDivElement>();
+  const [more, setMore] = useState(false);
   const { look } = draft;
   const read = look?.state === "ready" ? look.data : null;
   const armed = isArmed(draft.seenAt, now);
@@ -48,15 +50,22 @@ export function OfferCard({ offer, now }: { offer: BothOffer; now: number }) {
           </button>
         </>
       ) : null}
-      {read?.repo !== undefined ? (
-        <Folder found={read.found ?? []} draft={draft} set={(change) => choose(key, change)}>
-          {refused("folder")}
-        </Folder>
-      ) : null}
-      {read?.way ? (
-        <Way way={read.way} name={offer.device_name} same={draft.same} set={(same) => choose(key, { same })}>
-          {refused("way")}
-        </Way>
+      {read && (read.repo !== undefined || read.way) ? (
+        <details className="bo-more" open={more || draft.refused?.at === "folder" || draft.refused?.at === "way"} onToggle={(e) => setMore(e.currentTarget.open)}>
+          <summary>
+            <b>{t("both.offer.more")}</b> <Meant draft={draft} way={!!read.way} />
+          </summary>
+          {read.repo !== undefined ? (
+            <Folder found={read.found ?? []} draft={draft} set={(change) => choose(key, change)}>
+              {refused("folder")}
+            </Folder>
+          ) : null}
+          {read.way ? (
+            <Way way={read.way} name={offer.device_name} same={draft.same} set={(same) => choose(key, { same })}>
+              {refused("way")}
+            </Way>
+          ) : null}
+        </details>
       ) : null}
       <div className="lm-st-acts">
         <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={!read || !armed || draft.busy || !folderOf(draft)} onClick={() => void takeOffer(offer)}>
@@ -76,6 +85,18 @@ export function OfferCard({ offer, now }: { offer: BothOffer; now: number }) {
       {read?.repo === undefined ? refused("folder") : null}
       {read && !read.way ? refused("way") : null}
     </div>
+  );
+}
+
+/** What a yes means as it is chosen now, told while the choices are folded: the folder, and that commands were agreed to. */
+function Meant({ draft, way }: { draft: Draft; way: boolean }) {
+  const { where, typed } = draft;
+  const path = where.is === "found" ? where.path : where.is === "typed" ? typed.trim() : "";
+  return (
+    <span>
+      {path ? <bdi dir="ltr">{path}</bdi> : t("both.offer.folder.later")}
+      {way ? ` · ${t(draft.same ? "both.offer.way.same" : "both.offer.way.not")}` : ""}
+    </span>
   );
 }
 

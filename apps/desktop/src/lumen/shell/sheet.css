@@ -1,8 +1,8 @@
-/* The trusted frame (ADR 0218), on the line, in the page's own light: what is hers is cool, and what the person does,
+/* The trusted frame (ADR 0218), on the line and small in the bar's list (Signs.tsx), in the page's own light: what is hers is cool, and what the person does,
  * signing, is the one warm thing on it. The parts a card draws itself (Signed, offers, a look) read the names of the
  * trusted frame's colours (--lm-sig-*), so those names are given the theme's colours here. Logical properties only (ADR 0087). */
 
-[data-lumen] .lm-sheet {
+[data-lumen] :is(.lm-sheet, .lm-signs) {
   --sg-hers: var(--lm-mt-cool);
   --sg-hair: color-mix(in srgb, var(--sg-hers) 17%, transparent);
   --sg-card: linear-gradient(var(--lm-mt-glass), color-mix(in srgb, var(--lm-mt-glass) 55%, transparent)), color-mix(in srgb, var(--lm-mt-bg) 46%, transparent);
@@ -30,20 +30,17 @@
   --lm-sig-wash: var(--lm-mt-glass);
   --lm-sig-hover: var(--lm-mt-glass2);
 
-  position: absolute;
-  z-index: var(--lm-z-sheet);
-  outline: none;
   font-size: var(--lm-fs-sg-text);
   line-height: 1.5;
   color: var(--lm-mt-ink);
 }
 
 /* on a project's own stages what is hers has the project's colour, as everything there */
-[data-lumen][data-tint] .lm-sheet {
+[data-lumen][data-tint] :is(.lm-sheet, .lm-signs) {
   --sg-hers: var(--lm-a1);
 }
 
-[data-lumen] .lm-sheet :is(h2, h3, h4, p, ul, ol, dl, dd) {
+[data-lumen] :is(.lm-sheet, .lm-signs) :is(h2, h3, h4, p, ul, ol, dl, dd) {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -51,7 +48,7 @@
   letter-spacing: normal;
 }
 
-[data-lumen] .lm-sheet :focus-visible {
+[data-lumen] :is(.lm-sheet, .lm-signs) :focus-visible {
   outline-color: var(--lm-mt-you);
 }
 
@@ -78,7 +75,7 @@
   stroke-linejoin: round;
 }
 
-[data-lumen] .lm-sheet .lm-sg-kicker {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-sg-kicker {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -92,7 +89,7 @@
   color: var(--lm-mt-dim);
 }
 
-[data-lumen] .lm-sheet .lm-sg-title {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-sg-title {
   font-weight: 500;
   font-size: var(--lm-fs-sg-title);
   line-height: 1.22;
@@ -101,7 +98,7 @@
   text-wrap: balance;
 }
 
-[data-lumen] .lm-sheet .lm-sg-does {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-sg-does {
   margin-block-start: 10px;
   max-inline-size: 62ch;
   font-size: var(--lm-fs-sg-lead);
@@ -156,7 +153,7 @@
   border-color: color-mix(in srgb, var(--lm-mt-you) 60%, transparent);
 }
 
-[data-lumen] .lm-sheet .lm-sg-words > p {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-sg-words > p {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
@@ -205,14 +202,14 @@
   padding-inline-start: 18px;
 }
 
-[data-lumen] .lm-sheet .lm-sg-trouble {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-sg-trouble {
   padding: 12px 20px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--lm-mt-bad) 12%, transparent);
   color: var(--lm-mt-bad);
 }
 
-[data-lumen] .lm-sheet .lm-sg-none {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-sg-none {
   padding: 40px 24px;
   font-size: var(--lm-fs-sg-lead);
   text-align: center;
@@ -286,7 +283,7 @@
   color: var(--lm-mt-you);
 }
 
-[data-lumen] .lm-sheet .lm-hold {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-hold {
   block-size: 52px;
   padding-inline: 30px;
   border-radius: 16px;
@@ -297,33 +294,36 @@
   color: var(--lm-mt-you);
 }
 
-[data-lumen] .lm-sheet .lm-hold:hover:not(:disabled) {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-hold:hover:not(:disabled) {
   background: color-mix(in srgb, var(--lm-mt-you) 26%, transparent);
 }
 
 /* the fill comes under the letters, which turn to its ink where it has reached them */
-[data-lumen] .lm-sheet .lm-hold::before {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-hold::before {
   background: var(--lm-mt-you);
   opacity: 1;
 }
 
-[data-lumen] .lm-sheet .lm-hold > span {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-hold > span {
   background: linear-gradient(90deg, var(--lm-mt-on-you) calc(var(--lm-p, 0) * 130% - 15%), var(--lm-mt-you) 0);
   background-clip: text;
   color: transparent;
 }
 
-[data-lumen] .lm-sheet .lm-hold:dir(rtl) > span {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-hold:dir(rtl) > span {
   background-image: linear-gradient(270deg, var(--lm-mt-on-you) calc(var(--lm-p, 0) * 130% - 15%), var(--lm-mt-you) 0);
 }
 
-[data-lumen] .lm-sheet .lm-hold[data-held] {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-hold[data-held] {
   background: var(--lm-mt-you);
 }
 
 /* ---------- on the line: hers above it, the person's name-stroke below ---------- */
 
 [data-lumen] .lm-sheet {
+  position: absolute;
+  z-index: var(--lm-z-sheet);
+  outline: none;
   inset-inline: 0;
   inset-block: var(--lm-bar) calc(var(--lm-dock) - 18px);
   display: grid;
@@ -491,7 +491,7 @@
 }
 
 /* where a yes runs */
-[data-lumen] .lm-sheet .lm-sg-note {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-sg-note {
   font-size: var(--lm-fs-label);
   text-align: center;
   color: var(--lm-mt-dim);
@@ -526,6 +526,130 @@
 
 [data-lumen] .lm-sg-yours .lm-hold:dir(rtl) > span {
   background-image: linear-gradient(270deg, var(--lm-mt-you) calc(var(--lm-p, 0) * 130% - 15%), var(--lm-mt-ink) 0);
+}
+
+/* ---------- small, in the bar's list ---------- */
+
+[data-lumen] .lm-signs {
+  --lm-fs-sg-title: calc(var(--fs-lg) + var(--fs-grow));
+  --lm-fs-sg-lead: var(--fs-md);
+  --lm-fs-sg-text: var(--fs-md);
+
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-signs > header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+[data-lumen] .lm-signs > header > span {
+  margin-inline-end: 6px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-signs > header > .lm-sg-link {
+  margin-inline-start: auto;
+}
+
+[data-lumen] .lm-signs > header i {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-signs > header i:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-signs > header i::after {
+  content: "";
+  inline-size: 7px;
+  block-size: 7px;
+  border-block-start: 1.75px solid currentColor;
+  border-inline-end: 1.75px solid currentColor;
+  rotate: 45deg;
+}
+
+[data-lumen] .lm-signs > header i[data-back]::after {
+  rotate: -135deg;
+}
+
+/* its two sides are the other corner here */
+[data-lumen] .lm-signs > header i:dir(rtl)::after {
+  rotate: -45deg;
+}
+
+[data-lumen] .lm-signs > header i[data-back]:dir(rtl)::after {
+  rotate: 135deg;
+}
+
+[data-lumen] .lm-signs__read {
+  display: grid;
+  gap: 12px;
+  animation: lm-sg-dim 0.35s var(--lm-ease) both;
+}
+
+[data-lumen] .lm-signs .lm-sg-kicker {
+  gap: 10px;
+  margin: 0;
+}
+
+[data-lumen] .lm-signs .lm-sg-does {
+  margin: 0;
+}
+
+[data-lumen] .lm-signs :is(.lm-sg-facts > div, .lm-sg-checks p[data-warn], .lm-sg-trouble) {
+  padding: 9px 14px;
+}
+
+[data-lumen] .lm-signs .lm-sg-facts {
+  border-radius: 14px;
+}
+
+[data-lumen] .lm-signs .lm-sg-words textarea {
+  min-block-size: 90px;
+  max-block-size: 34vh;
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+
+/* the answer is in reach however long what is read is: it stands at the end of the list while that scrolls. In a low
+   window that would leave no room to read, so there it comes after what is read. */
+[data-lumen] .lm-signs .lm-sg-yours {
+  inline-size: 100%;
+  margin: 0;
+  padding-block: 8px 14px;
+  border-block-start: 1px solid var(--sg-hair);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+}
+
+@media (min-height: 801px) {
+  [data-lumen] .lm-signs .lm-sg-yours {
+    position: sticky;
+    inset-block-end: -14px;
+  }
+}
+
+[data-lumen] .lm-signs .lm-sg-yours .lm-sg-end {
+  min-block-size: 52px;
+}
+
+[data-lumen] .lm-signs .lm-sg-yours .lm-hold {
+  flex: 1;
+  inline-size: auto;
+  block-size: 48px;
+}
+
+[data-lumen] .lm-signs :is(.lm-sg-quiet, .lm-sg-go) {
+  min-block-size: 40px;
+  padding-inline: 16px;
+  border-radius: 12px;
 }
 
 /* ---------- values a card draws itself, and the hold wherever something is held ---------- */
@@ -576,14 +700,14 @@
 }
 
 /* A message the person sends themselves (a WhatsApp draft): its words copied out, on the sheet's own dark. */
-[data-lumen] .lm-sheet .lm-sheet__copy {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-sheet__copy {
   justify-self: start;
   border-color: var(--lm-sig-line2);
   background: var(--lm-sig-wash);
   color: var(--lm-sig-ink-strong);
 }
 
-[data-lumen] .lm-sheet .lm-sheet__copy:hover:not(:disabled) {
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-sheet__copy:hover:not(:disabled) {
   background: var(--lm-sig-hover);
   border-color: var(--lm-sig-line3);
 }
@@ -670,7 +794,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] :is(.lm-sheet, .lm-sg-in) {
+  [data-lumen] :is(.lm-sheet, .lm-sg-in, .lm-signs__read) {
     animation: none;
   }
 

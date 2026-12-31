@@ -8,30 +8,25 @@ Built 2026-12-27. Decisions: ADRs [0115](../adr/0115-home-is-read-at-one-moment-
 (what the daemon reads), [0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md)
 (she in the app), [0188](../adr/0188-a-day-on-a-page-calls-the-person-by-the-signed-rules.md) (the days on a page), [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself) and
 [0118](../adr/0118-the-bar-at-home-says-what-is-left-which-computers-are-on-and-which-friends-are-there.md) (its bar).
-Two kinds of Home stand side by side since [0214](../adr/0214-home-is-two-pages-and-the-bar-lists-by-name.md).
+There is one kind of Home since [0232](../adr/0232-home-is-one-thing.md).
 
 ## What it does
 
-### Two kinds
+### One thing at a time
 
-The line of [the first meeting](first-meeting.md) lies across the window. Above it is she, and what is hers; below it is what
-is the person's. What is hers is cool, what is theirs is amber. Going from one kind to
-the other moves her.
+The line of [the first meeting](first-meeting.md) lies across the window. Above it is she, as near as in the first meeting, and
+what is hers; below it is what is the person's. What is hers is cool, what is theirs is amber.
 
-| | Key | Where she is | What it answers |
-| --- | --- | --- | --- |
-| **One thing** | 1 | as near as in the first meeting | What needs me? |
-| **Panels** | 2 | in the corner | The page of [the places](lumen-places.md), to compare |
-
-They are chosen in the middle of the bar or by the keys. *One thing* opens until another one is chosen. The choice is kept on this computer. The keyboard's place goes along: to the
-kind that was pressed, and from the cross of a reply to the question box.
-
-**One thing** shows the most urgent thing that needs the person, and nothing else. On the line stand her words about it and its own name; under it the project it belongs to, since
+Home shows the most urgent thing that needs the person, and nothing else. On the line stand her words about it and its own name; under it the project it belongs to, since
 when, and what can be done. Of what is late she says who waits for whom: "Dr. Veselá is waiting for this", or "Ms. Horáková
 promised you this".
 
 Under her hang the last three things she did, on a thread from the line; **Everything I did** opens them all in one
-table, sorted and sifted in its own head (ADR 0220). They are the receipts there are, in plain words.
+table, sorted and sifted in its own head (ADR 0220). They are the receipts there are, in plain words. Where the window is low,
+as many of the three hang there as have room, each whole.
+
+**Everything we said** beside it opens [the whole talk](partner.md) over the page, once something was said, and with it the
+[needs](needs.md) that were not kept yet, to open, keep or forget. Escape or its button closes it.
 
 - Her question can be answered here, by its own answers. She says what she was told, and goes on with the next thing.
 - A letter, a card and whatever else signs is opened and read first. Nothing is signed at Home.
@@ -65,7 +60,7 @@ A place they have been in on this visit has nothing new any more, until somethin
 visit nothing is new.
 
 What she answered in the talk outside any project is no news either once they have read it: her reply was put away or left, or it
-stood whole on another page or on the panels.
+stood whole on another page or in the whole talk.
 
 ### The days on a project's page
 
@@ -112,11 +107,11 @@ a set without the two words these stay silent, for the signed set does not hold 
 
 ### What the bar says
 
-On *One thing* the bar tells, on both sides of the switch, what a person wants to know before they ask for something:
+At Home the bar tells, on both its sides, what a person wants to know before they ask for something:
 is there enough left, is the other computer on, who is there. A group with nothing to say is not there, so a first evening
 has one figure in it. Each group opens a panel under it.
 
-**What she can think with** stands left of the switch: every plan, key and model on
+**What she can think with** stands on the left: every plan, key and model on
 [all of the person's computers](usage.md), and a [free trial](trial.md) where somebody was invited, each with its maker's mark, two or
 three words and a line.
 
@@ -127,13 +122,13 @@ three words and a line.
   gone. A second notch, in the person's colour, is where it would run out.
 - **Those in use stand there,** here first and then on another computer that is on, as many as have room, each at a place
   that lasts. "+10" counts all the others. Where none is in use, the one that matters most.
-- **The panel** has the monthly subscriptions on one side and the paid keys on the other, each kind once with its number,
+- **The panel** is there with the press and its rows come with the next frames ([ADR 0234](../adr/0234-a-dropdown-is-there-with-the-press.md)). It has the monthly subscriptions on one side and the paid keys on the other, each kind once with its number,
   and under it its accounts: the name the person gave it or its computer, one line, when it starts again and where she uses
   it. A press opens all its limits; the one in use here is open. One sentence says what is up with it,
   also that routines which can wait are waiting. At the foot stands what is not in use. "Read again" asks this computer's
   programs now.
 
-**The devices** stand right of it by name, each with a lit dot or an empty one; more than three are one figure, "3 of 6 on".
+**The devices** stand on the right by name, each with a lit dot or an empty one; more than three are one figure, "3 of 6 on".
 The panel says of each whether it is on or when it was last seen, and what she thinks with there.
 
 **The friends** are a dot and the number of those whose Athena is [there now](people.md). The panel has their names, those
@@ -142,12 +137,11 @@ It is where friends will be managed.
 
 ### What else is on it
 
-- **What is typed reaches her**, in [the one conversation](partner.md) outside any project (ADR 0119), on both. What she
+- **What is typed reaches her**, in [the one conversation](partner.md) outside any project (ADR 0119). What she
   offers to begin becomes a [need](needs.md) or a project with one press. The field stands on a line, without a box, and its
   two suggestions come when it is used.
 - **Her answer to something asked from here** hangs from the line, in place of what hangs there, until it is put away
-  (Escape), with what it was about, what she did and what she offers. "Everything we said" leads to the whole talk, on the
-  panels. She speaks first only when check-ins are on; that line hangs there too.
+  (Escape), with what it was about, what she did and what she offers. "Everything we said" opens the whole talk. She speaks first only when check-ins are on; that line hangs there too.
   Asked here and answered while they were on another page, it hangs here when they are back, unless it stood whole there.
 - **How she is** stands at the bottom left, where her corner is on every other page: nothing while she rests, else
   "Listening", "Working in Café on Linden Street", "Speaking" or "Not reachable".
@@ -164,7 +158,7 @@ form and the light the person chose. The line of the first meeting begins there.
 
 - **She shows how she is, in light and in a word:** resting, listening, working, speaking, stuck. The number on her is how
   much waits, the same as at Home. A screen reader hears all of it as the button's name.
-- **A click leads home,** from the panels to the kind of Home the person used last. **Held down, she listens,** like the microphone in the dock: let go, and what was heard is written into
+- **A click leads home.** **Held down, she listens,** like the microphone in the dock: let go, and what was heard is written into
   the field. Nothing is sent by it.
 - **Her replies come from her.** A floating one stands above her, and at rest on her line. With replies in the header or in
   the corner they stand there, as chosen.
@@ -184,23 +178,24 @@ form and the light the person chose. The line of the first meeting begins there.
   her, she is kept and nothing of her is drawn. `Seat.tsx` is the empty element a page gives her,
   `Corner.tsx` the button in the dock.
 
-`apps/desktop/src/lumen/home/` is Home. `Home.tsx` is the page around the kinds, `Distance.tsx` the switch and `kind.ts` what
-it keeps. `store.ts` reads the daemon and knows when the person was here last. `model.ts` makes things and moments out of
+`apps/desktop/src/lumen/home/` is Home. `Home.tsx` is the page, `whole.ts` says whether the whole talk
+is open. `store.ts` reads the daemon and knows when the person was here last. `model.ts` makes things and moments out of
 that read, and `words.ts` words them. `poses.ts` holds where the line lies and where she stands, for the page and for her.
 
 | | Page | What it is drawn from |
 | --- | --- | --- |
-| One thing | `Near.tsx`, `near.css` | the scene of the first meeting and the beads on the line |
+| The one thing | `Near.tsx`, `near.css` | the scene of the first meeting and the beads on the line |
 | What she did | `Did.tsx`, `deeds.ts`, `did.css` | the receipts of `GET /receipts`: the last three on a thread, all of them in one table |
+| What opens over it | `Over.tsx`, `Talk.tsx`, `did.css` | the frame of the table and of the whole talk, with the talk's own store (`partner/`) |
 
-Taking one out is taking its row out, its entry in `kind.ts`, and its pose. Words: `her.*` and `home.*` in
+Words: `her.*` and `home.*` in
 `locale/en.home.ts` and `ar.home.ts`.
 
 `apps/desktop/src/lumen/around/` is what stands in the bar. `store.ts` reads it at once, when the daemon's events say that it
 moved, and while the window can be seen every so often: the ways each minute, the devices every half a minute, the friends
 as often as the setting `friends_ask_min` says. `model.ts` works out what stands there and how much is gone, `words.ts` words
 it. `Ways.tsx` is the left side, `Company.tsx` the right one, `Line.tsx` the line. The frame's bar only has a place on each
-side of the switch. Words: `around.*` in `locale/en.around.ts` and `ar.around.ts`.
+side. Words: `around.*` in `locale/en.around.ts` and `ar.around.ts`.
 
 ## What the daemon reads
 
@@ -310,7 +305,7 @@ projects and 200 of the person (`scripts/home_kept.py`).
 
 In the window:
 
-- **The room above the line** on the right of *One thing* is empty, kept for what comes there next (ADR 0214).
+- **The room above the line** on the right is empty, kept for what comes there next (ADR 0214).
 - **The last visit is kept on each computer.** What was seen on one is still new on a paired one.
 - **A build-up that was broken off** is not told. It stands among the other ways to begin (`#start`).
 - **Her small window** shows her small mark, no picture of her.
@@ -340,8 +335,8 @@ The window's side:
 
 - `home/*.test.ts(x)` : the arithmetic of the poses; what is told and how it is
   worded; when somebody was here, on which page, and when that moment moves on; and the page itself in the running frame
-  with the daemon's answers played: each kind, its doors, answering a question, what is settled and what only had no more
-  room in the list, keys and wheel, Arabic, a reading that fails, and all of it without her.
+  with the daemon's answers played: its doors, answering a question, what is settled and what only had no more
+  room in the list, the whole talk, keys and wheel, Arabic, a reading that fails, and all of it without her.
 - `her/*.test.ts(x)` (44 tests): which word is true, when she stands still, one of her in one seat, what is asked of the
   stage, a sound that can and one that cannot be copied, and the corner: its number, its words, click and hold.
 - `around/*.test.ts(x)` (54 tests): which ways stand in the bar and in what words, each state of a plan, a key and a model;

@@ -7,7 +7,6 @@ import * as api from "../../lib/api";
 import type { App, AppTool, LedgerPage, MemoryRow, Routine, RoutineRun } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
-import { homeIs } from "../home/testing/homes";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -36,7 +35,6 @@ async function open(hash: string, over: MainState = {}) {
 beforeEach(() => {
   localStorage.clear();
   useLocalPrefs.getState().reread();
-  homeIs("panels"); // the page of panels, one of Home's four kinds
   resetShell();
   resetVoice();
   resetTurn();
@@ -69,7 +67,7 @@ describe("the light the person chose", () => {
 
 describe("every old address lands on its Lumen home", () => {
   it.each([
-    ["#home", "Nothing waits on you"],
+    ["#home", "Home"],
     ["#projects", "Projects"],
     ["#projects/spc_a", "Taxes"],
     ["#projects/core", "Athena: What I know of you"],
@@ -94,24 +92,6 @@ describe("every old address lands on its Lumen home", () => {
   it("a place is the same for everyone: the bar says nothing here was composed for the person", async () => {
     await open("#home");
     expect(screen.getByTitle("This place is the same for everyone: nothing here was composed for you")).toBeTruthy();
-  });
-});
-
-describe("home", () => {
-  it("lists the projects newest first, says what waits, and starts a project in the build-up", async () => {
-    await open("#home", { coreCounts: { facts: 4, episodes: 9 } });
-    const projects = panel("Your projects");
-    expect([...projects.querySelectorAll(".lm-pl-project b")].map((b) => b.textContent)).toEqual(["Garden", "Taxes"]);
-    expect(within(panel("What she knows of you")).getByText("4 facts and 9 exchanges Athena keeps outside your projects.")).toBeTruthy();
-    expect(within(panel("Waiting on your signature")).getByText("Nothing waits on your signature.")).toBeTruthy();
-    await act(async () => void fireEvent.click(within(projects).getByRole("button", { name: "Start a project" })));
-    expect(window.location.hash).toBe("#start");
-  });
-
-  it("titles itself with what waits on the person's signature", async () => {
-    const waiting = [{ id: "card_1", space_id: "spc_a", action: "propose_brief", label: "Change the brief", args: {}, state: "waiting", created: "2026-12-21T10:00:00Z" }] as never;
-    await open("#home", { waiting });
-    expect(h1()).toBe("1 thing waits on your signature");
   });
 });
 

@@ -21,7 +21,10 @@ const SAYS: Record<Exclude<UpdateState, "newer">, MessageKey> = {
 export const QUIET: readonly UpdateState[] = ["development", "off", "local_only"];
 
 /** She looks for newer versions of herself where a copy from its source asks nobody else. */
-export const renews = (r: RenewalView | null) => !!r?.on && r.state !== "cannot";
+export const renews = (r: RenewalView | null) => !!r && r.state !== "cannot";
+
+/** An installed copy never renews itself, so nothing is said of it there: a newer one is downloaded. */
+export const renewable = (r: RenewalView) => r.reason_code?.code !== "renewal.packaged";
 
 /** What the last look for a newer one said. */
 export const says = (v: UpdateView) => (v.state === "newer" ? t("update.out", { version: v.latest ?? "" }) : t(SAYS[v.state]));

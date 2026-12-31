@@ -25,8 +25,9 @@ vi.mock("../../lib/notify");
 
 let list: BothOffer[];
 let found: string[];
-const card = () => screen.queryByRole("dialog", { name: "A project for this computer" });
-const notices = () => [...document.querySelectorAll(".lm-nt__words")].map((p) => p.textContent);
+/** The notice of it, with its answers. */
+const card = () => screen.queryByRole("group", { name: "Laptop wants to have Relay here too." });
+const notices = () => [...document.querySelectorAll(".lm-nt__says")].map((p) => p.getAttribute("aria-label"));
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const press = async (name: string) => {
@@ -45,7 +46,6 @@ async function open() {
 }
 async function opened() {
   await open();
-  await press("Look at it");
   await wait(ARM_MS + 200);
 }
 const refuse = (code: string, words = "Refused.") => new DaemonError(400, "bad_request", words, { code, values: {} } as never);
@@ -87,9 +87,9 @@ describe("the card", () => {
     list = [OFFER];
     await come();
     expect(notices()).toEqual(["Laptop wants to have Relay here too."]);
-    expect(card()).toBeNull(); // nothing is asked before they open it
     expect(document.activeElement).toBe(document.body);
-    expect(vi.mocked(api.bothOffers).mock.calls.every(([look]) => !look)).toBe(true);
+    // its folder here is looked for once, as it comes before them
+    expect(vi.mocked(api.bothOffers).mock.calls.filter(([look]) => look)).toHaveLength(1);
     list = [];
     await come();
     expect(notices()).toEqual([]);
@@ -132,24 +132,23 @@ describe("the card", () => {
   });
 });
 
-describe("opened", () => {
+describe("answered there", () => {
   it("says that it looks, then why it could not, and tries again", async () => {
-    await open();
     const first = deferred<BothOffers>();
-    vi.mocked(api.bothOffers).mockReturnValueOnce(first.promise);
-    await press("Look at it");
+    vi.mocked(api.bothOffers).mockImplementation((look) => (look ? first.promise : Promise.resolve({ offers: list })));
+    await open();
     expect(card()!.textContent).toContain("Looking for its folder here");
     expect(button("Have it here too").disabled).toBe(true);
+    vi.mocked(api.bothOffers).mockImplementation(async () => ({ offers: [{ ...OFFER, found }] }));
     await act(async () => first.reject(new DaemonError(500, "engine_unavailable", "Damaged.")));
     expect(within(card()!).getByRole("alert").textContent).toBe("Damaged.");
     await press("Try again");
-    expect(screen.getByText("C:/code/relay")).toBeTruthy();
+    expect(screen.getAllByText("C:/code/relay")).toHaveLength(2); // what a yes means, and among the choices folded under it
   });
 
   it("says when it is not offered any more", async () => {
+    vi.mocked(api.bothOffers).mockImplementation(async (look) => ({ offers: look ? [] : [OFFER] }));
     await open();
-    list = [];
-    await press("Look at it");
     expect(within(card()!).getByRole("alert").textContent).toContain("Laptop does not offer it any more");
   });
 
@@ -169,8 +168,7 @@ describe("opened", () => {
     expect(card()!.textContent).toContain("No commands");
     list = [{ ...OFFER, space_id: "spc_2", way: undefined, repo: undefined, digest: "" }];
     await come();
-    await press("Look at it");
-    expect(screen.queryByRole("group")).toBeNull();
+    expect(within(card()!).queryByRole("group")).toBeNull();
     await wait(ARM_MS + 200);
     await press("Have it here too");
     expect(api.takeBoth).toHaveBeenCalledExactlyOnceWith("spc_2", { device: "dev_laptop" });
@@ -178,7 +176,6 @@ describe("opened", () => {
 
   it("wakes the yes after the delay, and anew when they come back to the window", async () => {
     await open();
-    await press("Look at it");
     fireEvent.click(button("Have it here too"));
     await wait(ARM_MS - 200);
     expect(button("Have it here too").disabled).toBe(true);
@@ -256,9 +253,8 @@ describe("opened", () => {
   it("reads in Arabic, its commands and paths from left to right", async () => {
     setLocale("ar");
     await open();
-    await press("انظر إليه");
     expect(screen.getByText("npm ci").dir).toBe("ltr");
-    expect(screen.getByText("C:/code/relay").dir).toBe("ltr");
+    expect(screen.getAllByText("C:/code/relay").map((x) => x.dir)).toEqual(["ltr", "ltr"]);
     expect(screen.getByRole("checkbox", { name: "العمل هنا بالطريقة نفسها" })).toBeTruthy();
   });
 });

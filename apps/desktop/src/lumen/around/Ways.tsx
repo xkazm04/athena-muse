@@ -1,9 +1,9 @@
 // Left of the switch: the ways she thinks with now, on all of the person's computers (ADRs 0118, 0214). In the bar each has
 // its mark, two or three words and its line; as many stand there as have room. Under it opens the panel with all there
 // are, five plans of one provider as well as one: by the month on one side, by use on the other, in groups of a kind. One
-// that is pressed has all its limits.
+// that is pressed has all its limits. The panel is there with the press; its rows come a few with each frame.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { UsageAcross, UsageWay } from "../../lib/contract";
 import { useNow } from "../home/now";
 import { comma, numberFormat, semicolon } from "../locale/format";
@@ -115,12 +115,29 @@ function Slot({ way, now, off }: { way: UsageWay; now: number; off: boolean }) {
 
 // ---------- the panel ----------
 
+/** So many rows of each side come with a frame. */
+const ROWS = 2;
+
+/** How many rows of each side are there already: more with every frame, so none of them has all to draw. */
+function useComing(all: number): number {
+  const [n, setN] = useState(ROWS);
+  const whole = n >= all;
+  useEffect(() => {
+    if (whole) return;
+    const next = requestAnimationFrame(() => setN((was) => was + ROWS));
+    return () => cancelAnimationFrame(next);
+  }, [n, whole]);
+  return whole ? Infinity : n;
+}
+
 type Reading = "no" | "now" | "failed";
 
 function Panel({ across: { ways, silent }, now, old }: { across: UsageAcross; now: number; old: boolean }) {
   const [reading, setReading] = useState<Reading>("no");
   const read = oldestOf(ways);
   const { plans, keys } = columnsOf(ways);
+  const count = (groups: readonly Kinds[]) => groups.reduce((sum, g) => sum + g.ways.length, 0);
+  const come = useComing(Math.max(count(plans), count(keys)));
   /** With one computer, where goes without saying. */
   const alone = !silent.length && ways.every((w) => w.on.every((o) => o.peer_id === undefined));
   const again = () => {
@@ -146,9 +163,9 @@ function Panel({ across: { ways, silent }, now, old }: { across: UsageAcross; no
       }
     >
       <div className="lm-long">
-        <div className="lm-wg" data-two={(plans.length && keys.length) || undefined}>
-          {plans.length ? <Column title={t("around.plans")} groups={plans} now={now} alone={alone} /> : null}
-          {keys.length ? <Column title={t(keys.some((g) => g.kind !== "local") ? "around.keys" : "around.own")} groups={keys} now={now} alone={alone} /> : null}
+        <div className="lm-wg" data-two={(plans.length && keys.length) || undefined} aria-busy={come < Infinity || undefined}>
+          {plans.length ? <Column title={t("around.plans")} groups={plans} come={come} now={now} alone={alone} /> : null}
+          {keys.length ? <Column title={t(keys.some((g) => g.kind !== "local") ? "around.keys" : "around.own")} groups={keys} come={come} now={now} alone={alone} /> : null}
         </div>
         {silent.map((o) => (
           <p key={o.peer_id} className="lm-wp__silent">
@@ -172,11 +189,17 @@ function Panel({ across: { ways, silent }, now, old }: { across: UsageAcross; no
   );
 }
 
-function Column({ title, groups, now, alone }: { title: string; groups: readonly Kinds[]; now: number; alone: boolean }) {
+function Column({ title, groups, come, now, alone }: { title: string; groups: readonly Kinds[]; /** So many of its rows are there. */ come: number; now: number; alone: boolean }) {
+  let before = 0;
+  const there = groups.flatMap(({ kind, ways }) => {
+    const shown = ways.slice(0, Math.max(0, come - before));
+    before += ways.length;
+    return shown.length ? [{ kind, ways, shown }] : [];
+  });
   return (
     <section className="lm-wg__side">
       <h5>{title}</h5>
-      {groups.map(({ kind, ways }) => (
+      {there.map(({ kind, ways, shown }) => (
         <div key={kind} className="lm-wg__kind">
           {ways.length > 1 ? (
             <p className="lm-wg__name">
@@ -188,7 +211,7 @@ function Column({ title, groups, now, alone }: { title: string; groups: readonly
             </p>
           ) : null}
           <ul>
-            {ways.map((w) => (
+            {shown.map((w) => (
               <Way key={w.id} way={w} now={now} alone={alone} one={ways.length === 1} />
             ))}
           </ul>
@@ -203,7 +226,7 @@ const apartOf = (way: UsageWay): string => way.name ?? (way.kind === "key" ? way
 
 /** One of them: what it is called, how much is gone and until when. `one`: it is the only one of its kind and has the
  *  mark itself. */
-function Way({ way, now, alone, one }: { way: UsageWay; now: number; alone: boolean; one: boolean }) {
+const Way = memo(function Way({ way, now, alone, one }: { way: UsageWay; now: number; alone: boolean; one: boolean }) {
   const [amount, where, note, rows] = [amountOf(way), whereOf(way, alone), noteOf(way, now), rowsOf(way, now)];
   const here = hereOn(way);
   const [open, setOpen] = useState(!!here?.in_use);
@@ -250,7 +273,7 @@ function Way({ way, now, alone, one }: { way: UsageWay; now: number; alone: bool
       {way.kind === "trial" && here ? <Trial /> : null}
     </li>
   );
-}
+});
 
 /** The free trial of this computer: how far it reached so far, and how to go on. */
 function Trial() {

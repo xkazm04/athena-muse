@@ -55,8 +55,8 @@ function All({ rows }: { rows: readonly Row[] }) {
     >
       {rows.length ? (
         <ul className="lm-nt-list">
-          {inOrder(rows).map((r) => (
-            <NoticeCard key={`${r.notice.id} ${r.seq}`} row={r} listed onActed={closePop} />
+          {inOrder(rows).map((r, i) => (
+            <NoticeCard key={`${r.notice.id} ${r.seq}`} row={r} at={`${i}`} listed onActed={closePop} />
           ))}
         </ul>
       ) : (

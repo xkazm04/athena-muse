@@ -67,8 +67,8 @@ export function Notices({ alone }: { alone?: boolean }) {
           }}
         >
           <ul>
-            {shown.map((r) => (
-              <NoticeCard key={`${r.notice.id} ${r.seq}`} row={r} listed={alone} />
+            {shown.map((r, i) => (
+              <NoticeCard key={`${r.notice.id} ${r.seq}`} row={r} at={`${i} ${aside ? "hidden" : ""}`} listed={alone} />
             ))}
           </ul>
           {more && !alone ? (

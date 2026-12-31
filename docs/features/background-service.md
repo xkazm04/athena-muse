@@ -55,8 +55,9 @@ installed copy starts it with the Python that came with it, a development build 
 
 ## She renews herself
 
-On a yes, given in Settings for the address she was fetched from, a source copy brings itself up to date and goes on with
-its work ([ADR 0212](../adr/0212-athena-brings-herself-up-to-date.md)). `src/athena/renewal/` finds and tries a newer
+A copy that runs from its source brings itself up to date and goes on with its work; nobody switches it on
+([ADR 0230](../adr/0230-a-copy-from-its-source-renews-itself-and-an-installed-one-never.md),
+[ADR 0212](../adr/0212-athena-brings-herself-up-to-date.md)). An installed copy never does. `src/athena/renewal/` finds and tries a newer
 version and waits for work to end; `scripts/renew.mjs` moves the folder, starts her again and goes back when she does not stand.
 
 - **What is in the way** is said and looked at again: versions made in her folder, or files changed there that the newer one
@@ -67,12 +68,12 @@ version and waits for work to end; `scripts/renew.mjs` moves the folder, starts 
   `aside/` (files that were neither version after a cut), `target/` (the app's build, kept for the next try).
 - **Settings:** `update_look_min`, `update_every_h` (another computer of the person's that speaks a newer language, or Look now,
   does not wait for it), `update_wait_min`. How long each step may take is a constant (`LIMITS` in the script).
-- **After Windows starts again** she comes back by herself: while the yes counts, an entry of her own in the Task Scheduler
+- **After Windows starts again** she comes back by herself: an entry of her own in the Task Scheduler
   (`Athena\Start`, `src/athena/renewal/at_sign_in.py`) starts `app.mjs --background` a minute after the person signs in, without a
-  window. It goes with the yes. If Windows does not make it, Settings says so and the rest works as before.
+  window. It is made once, so removing it in Windows is for good. If Windows does not make it, Settings says so and the rest works as before.
 - **What she cannot do:** run while nobody is signed in to Windows. After a restart by night, such as one for a Windows update,
   nothing goes on until the person signs in.
-- **She stays in the tray** with nothing scheduled while the yes counts, or while a project here is on another computer of the
+- **She stays in the tray** with nothing scheduled where she renews herself, or while a project here is on another computer of the
   person's too (`renews` and `both` of `GET /standing`).
 
 `node --test scripts/renew.test.mjs` walks each step with the helper or the whole computer dying at any two points;

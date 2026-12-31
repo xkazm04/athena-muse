@@ -3,6 +3,7 @@ there is a commit away, and nothing is built, ended or started."""
 
 from __future__ import annotations
 
+import contextlib
 import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -16,6 +17,7 @@ from starlette.testclient import TestClient
 from athena import clock
 from athena.app import Daemon
 from athena.contracts import RenewalView
+from athena.errors import ApiError
 from athena.renewal import at_sign_in, part
 from athena.renewal import order as orders
 from athena.server import create_app
@@ -136,12 +138,10 @@ class Kit:
         code = view.get("reason_code")
         return view["state"] + (f" {code['code']}" if code else "")
 
-    def agree(self) -> None:
-        self.renewal.answer({"on": True, "origin": self.view()["origin"]})
-
     def look(self) -> str:
-        """The person has her look now."""
-        self.renewal.answer({"now": True})
+        """The person has her look now; where she cannot, the press is refused and she goes on as she is."""
+        with contextlib.suppress(ApiError):
+            self.renewal.look_now({"now": True})
         self.renewal.tick()
         return self.state()
 

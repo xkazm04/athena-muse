@@ -74,6 +74,8 @@ export function setBlueprint(on: boolean): void {
 
 interface SheetState {
   open: boolean;
+  /** It is read and signed in the bar's list (Signs.tsx). */
+  beside: boolean;
   /** The item shown: a card's id or a track's SignItem id; null shows the first waiting. */
   at: string | null;
   /** Items a track holds for a signature (cards come from the store's `waiting`). */
@@ -88,7 +90,7 @@ interface SheetState {
   edits: Record<string, { base: string; text: string }>;
 }
 
-export const useSheet = create<SheetState>()(() => ({ open: false, at: null, local: [], receipts: {}, pulse: 0, runs: {}, edits: {} }));
+export const useSheet = create<SheetState>()(() => ({ open: false, beside: false, at: null, local: [], receipts: {}, pulse: 0, runs: {}, edits: {} }));
 
 export function openSheet(id?: string): void {
   useSheet.setState({ open: true, at: id ?? useSheet.getState().at });

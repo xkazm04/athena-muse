@@ -307,7 +307,6 @@ every file) passed before this was committed.
 | Blueprint / Replies / Look / Pages (chips) | المخطط / الردود / المظهر / الصفحات |
 | Pearl / Dune (looks; Lumen stays Latin) | لؤلؤ / كثبان |
 | question box / the dock | خانة السؤال / الشريط السفلي |
-| One thing / Today / Everything / Panels (Home) | أمر واحد / اليوم / كل شيء / اللوحات |
 | asleep (a project) | نائم |
 | Ask Athena | اسأل Athena |
 | signature / sign / signed | التوقيع / يوقّع / موقَّع |

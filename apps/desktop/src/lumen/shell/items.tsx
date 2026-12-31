@@ -139,7 +139,7 @@ export async function decide(item: SheetItem, how: "sign" | "decline", body: str
       receipt(id, words, how === "decline");
       patchRun(id, { status: "done" });
     } else patchRun(id, { status: "aside", why: words.aside });
-    if (!useSheet.getState().open) closeSheet();
+    if (!useSheet.getState().open && !useSheet.getState().beside) closeSheet();
   } catch (e) {
     patchRun(id, { status: "refused", why: reasonOf(e, t("sheet.problem")), code: e instanceof DaemonError ? e.code?.code : undefined, tries: tries + 1 });
   } finally {

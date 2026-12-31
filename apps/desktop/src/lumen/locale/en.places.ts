@@ -27,22 +27,6 @@ export const places = {
   "places.page.missing": "There is no project {id} among yours. It may have been erased.",
 
   // home
-  "places.home.title.waiting": { one: "{n} thing waits on your signature", other: "{n} things wait on your signature" },
-  "places.home.title.all": { one: "{n} thing waits on you", other: "{n} things wait on you" },
-  "places.home.title.calm": "Nothing waits on you",
-  "places.home.panels": "Home",
-  "places.home.projects": "Your projects",
-  "places.home.projects.sub": { one: "{n} project, last used first", other: "{n} projects, last used first" },
-  "places.home.waiting": "Waiting on your signature",
-  "places.home.waiting.none": "Nothing waits on your signature.",
-  "places.home.waiting.open": "Open what waits",
-  "places.home.athena.line": "What was done each day, as she explains it, and what the two of you said.",
-  "places.home.athena.cost": { one: "{n} call so far · {cost}", other: "{n} calls so far · {cost}" },
-  "places.home.athena.open": "Look back on the days",
-  "places.home.memory.line": "{facts} facts and {episodes} exchanges Athena keeps outside your projects.",
-  "places.home.memory.unknown": "What Athena keeps outside your projects.",
-  "places.home.memory.open": "Open what she knows of you",
-  "places.home.prompt.waiting": "What waits on me?",
   "places.home.prompt.start": "Start a project",
   "places.home.prompt.know": "What do you know about me?",
 

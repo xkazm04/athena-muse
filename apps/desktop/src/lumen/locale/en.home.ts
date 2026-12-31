@@ -14,11 +14,6 @@ export const home = {
   "her.home.title": "Click: home. Hold: talk to Athena",
 
   // the homes that stand side by side
-  "home.pick": "Which home",
-  "home.near": "One thing",
-  "home.near.sub": "What needs you, one after the other",
-  "home.panels": "Panels",
-  "home.panels.sub": "Home as it was before",
   "home.problem": "I cannot read your day right now.",
   "home.stale": "This is how it was at {time}. I can't read it again right now.",
   "home.again": "Try again",

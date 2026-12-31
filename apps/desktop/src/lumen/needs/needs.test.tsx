@@ -7,8 +7,7 @@ import * as api from "../../lib/api";
 import type { OutlineSlot, Roadmap, ShownBlocks, SpaceSummary, Turn, TurnEvent } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { useMain } from "../../main/store";
-import { useHomeKind } from "../home/kind";
-import { homeIs } from "../home/testing/homes";
+import { closeTalk, openTalk } from "../home/whole";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useLayers } from "../shell/state";
 import { resetTurn, useComing, useTurn } from "../shell/turn";
@@ -75,7 +74,7 @@ const click = (el: Element) => act(async () => void fireEvent.click(el));
 beforeEach(() => {
   localStorage.clear();
   useLocalPrefs.getState().reread();
-  useHomeKind.getState().reread();
+  closeTalk();
   resetShell();
   resetVoice();
   resetTurn();
@@ -101,9 +100,9 @@ describe("a need on home", () => {
   it("starts from what she offers under a reply: its page opens and asks her sentence there with nothing asked first", async () => {
     const offered: Turn = { ...reply, id: "turn_c", space_id: "", answers: "turn_q", text: "That can stand on a page.", parts: [{ kind: "text", text: "That can stand on a page." }, { kind: "begin", what: "page", text: "Price my flat" }] };
     vi.mocked(api.conversation).mockImplementation(async (id) => (id ? [] : [{ ...person, id: "turn_q", space_id: "", text: "What is my flat worth?" }, offered]));
-    homeIs("panels");
+    openTalk();
     await open("#home");
-    await click(within(panel("You and Athena")).getByRole("button", { name: "Answer it on a page" }));
+    await click(within(screen.getByRole("dialog", { name: "Everything we said" })).getByRole("button", { name: "Answer it on a page" }));
 
     expect(api.startNeed).toHaveBeenCalledWith({ text: "Price my flat" });
     expect(window.location.hash).toBe("#p/spc_n");
@@ -114,9 +113,9 @@ describe("a need on home", () => {
 
   it("lists the needs not kept, each with when it goes, and keeps one from there", async () => {
     vi.mocked(api.keepNeed).mockResolvedValue({ space: { ...need, life: undefined, expires: undefined } });
-    homeIs("panels");
+    openTalk();
     await open("#home");
-    const list = panel("Needs you have not kept");
+    const list = screen.getByRole("complementary", { name: "Needs you have not kept" });
     expect(within(list).getByText("Price my flat")).toBeTruthy();
     expect(within(list).getByText("Goes in 7 days")).toBeTruthy();
     await click(within(list).getByRole("button", { name: "Keep" }));
@@ -705,9 +704,9 @@ describe("a list of thousands of needs", () => {
   it("draws what may fit, counts the rest, and finds one by its words", async () => {
     const needs = Array.from({ length: 1000 }, (_, i) => ({ ...need, id: `spc_n${i}`, name: `Price flat ${i}`, brief: "" }));
     vi.mocked(api.needs).mockResolvedValue({ needs });
-    homeIs("panels");
+    openTalk();
     await open("#home");
-    const list = screen.getByRole("region", { name: "Needs you have not kept" });
+    const list = screen.getByRole("complementary", { name: "Needs you have not kept" });
     expect(list.querySelectorAll(".lm-on-item").length).toBeLessThan(61);
     await act(async () => void fireEvent.change(within(list).getByRole("searchbox", { name: "Find a need" }), { target: { value: "flat 987" } }));
     expect(list.querySelectorAll(".lm-on-item")).toHaveLength(1);

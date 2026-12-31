@@ -3,14 +3,17 @@
 // and sifted in the head of the table.
 
 import "./did.css";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useMain } from "../../main/store";
 import { useAppEvents } from "../../ui";
 import { clockOf } from "../locale/format";
 import { t } from "../locale/t";
 import { useNeeds } from "../needs/store";
+import { usePartner } from "../partner/store";
 import { ALL, type Deed, deedsOf, loadDid, NOWHERE, olderDid, onDidEvent, type Sieve, sifted, useDid, WHO } from "./deeds";
 import { openPlace, placeName, type Places, placesOf } from "./model";
+import { Over } from "./Over";
+import { openTalk, useWhole } from "./whole";
 import { daysApart, dayWord } from "./words";
 
 /** So many hang from the line. */
@@ -23,9 +26,11 @@ export function DidThread({ places, now }: { places: Places; now: number }) {
   useEffect(() => void loadDid(), []);
   useAppEvents(onDidEvent);
   const deeds = useMemo(() => deedsOf(receipts).slice(0, HANGS), [receipts]);
-  if (!deeds.length) return null;
+  const talked = usePartner((s) => s.turns.length > 0);
+  const whole = useWhole((s) => s.open);
+  if (!deeds.length && !talked) return null;
   return (
-    <section className="lm-did" aria-label={t("home.deeds.all")} data-open={open || undefined}>
+    <section className="lm-did" aria-label={t(deeds.length ? "home.deeds.all" : "home.talk.all")} data-open={open || whole || undefined}>
       <ol>
         {deeds.map((d) => (
           <li key={d.key} data-outcome={d.outcome}>
@@ -37,10 +42,19 @@ export function DidThread({ places, now }: { places: Places; now: number }) {
           </li>
         ))}
       </ol>
-      <button type="button" className="lm-did__all" aria-expanded={open} onClick={() => useDid.setState({ open: true })}>
+      <p className="lm-did__all">
         <i aria-hidden="true" />
-        {t("home.deeds.all")}
-      </button>
+        {deeds.length ? (
+          <button type="button" aria-expanded={open} onClick={() => useDid.setState({ open: true })}>
+            {t("home.deeds.all")}
+          </button>
+        ) : null}
+        {talked ? (
+          <button type="button" aria-expanded={whole} onClick={openTalk}>
+            {t("home.talk.all")}
+          </button>
+        ) : null}
+      </p>
     </section>
   );
 }
@@ -70,31 +84,9 @@ function Table({ now }: { now: number }) {
   const all = useMemo(() => deedsOf(receipts), [receipts]);
   const shown = useMemo(() => sifted(all, sieve), [all, sieve]);
   const there = useMemo(() => [...new Set(all.map((d) => d.space_id))].map((id) => ({ id: id || NOWHERE, name: placeName(places.get(id) ?? null) })).sort((a, b) => a.name.localeCompare(b.name)), [all, places]);
-  const box = useRef<HTMLElement>(null);
-  const close = () => useDid.setState({ open: false });
-  useEffect(() => {
-    const from = document.activeElement as HTMLElement | null;
-    box.current?.focus({ preventScroll: true });
-    const down = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      close();
-    };
-    addEventListener("keydown", down);
-    return () => {
-      removeEventListener("keydown", down);
-      from?.focus?.({ preventScroll: true });
-    };
-  }, []);
   const day = (d: Deed) => daysApart(d.at, now);
   return (
-    <section ref={box} className="lm-didall" tabIndex={-1} role="dialog" aria-label={t("home.deeds.all")}>
-      <header>
-        <h2>{t("home.deeds.all")}</h2>
-        <button type="button" onClick={close}>
-          {t("home.deeds.back")}
-        </button>
-      </header>
+    <Over title={t("home.deeds.all")} onClose={() => useDid.setState({ open: false })}>
       <div className="lm-didall__rows">
         <table>
           <thead>
@@ -170,7 +162,7 @@ function Table({ now }: { now: number }) {
           </tfoot>
         </table>
       </div>
-    </section>
+    </Over>
   );
 }
 

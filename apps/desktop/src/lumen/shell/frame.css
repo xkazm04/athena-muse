@@ -254,7 +254,7 @@
   flex: 1 1 0;
 }
 
-/* Its two sides are one row with its middle; at home the middle is the window's, and each side has the same room
+/* Its two sides are one row with its middle; at home there is nothing in the middle, and each side has half
  * (around/around.css). */
 [data-lumen] .lm-bar__side {
   display: contents;
@@ -510,13 +510,15 @@
   scrollbar-width: thin;
   scrollbar-color: var(--lm-line2) transparent;
   border-radius: var(--lm-r-md);
-  background: var(--lm-pop);
+
+  /* solid, and no blur of its own or of what lies behind: over her stage each of the two held the first frame of a
+     dropdown for a tenth of a second and more (ADR 0234) */
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
   border: 1px solid var(--lm-line2);
-  backdrop-filter: blur(20px);
   box-shadow: var(--lm-shadow-pop);
   font-size: var(--lm-fs-ui);
   white-space: normal;
-  animation: lm-materialize 0.4s var(--lm-ease);
+  animation: lm-comes 0.22s var(--lm-ease);
 }
 
 [data-lumen] .lm-pop__head {
@@ -1071,6 +1073,14 @@
   }
   100% {
     box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+/* what opens over a page that is drawn all the time: only what costs no drawing moves */
+@keyframes lm-comes {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
   }
 }
 

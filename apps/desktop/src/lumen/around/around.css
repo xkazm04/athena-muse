@@ -1,10 +1,9 @@
-/* The bar at home (ADR 0118): what she thinks with left of the switch, the person's devices and friends right of it,
- * and the panels that open under them. The bar speaks as softly as the switch does; only what runs out is in the
- * person's colour. */
+/* The bar at home (ADR 0118): what she thinks with on the left, the person's devices and friends on the right, and the
+ * panels that open under them. It speaks softly; only what runs out is in the person's colour. */
 
 /* ---------- the two sides ---------- */
 
-/* the switch stands where she stands, in the middle of the window: each side has the same room beside it */
+/* each side has half of the window */
 [data-lumen][data-home] .lm-bar__side {
   display: flex;
   flex: 1 1 0;
@@ -17,8 +16,8 @@
   justify-content: flex-end;
 }
 
-[data-lumen][data-home] .lm-bar__home {
-  flex: none;
+[data-lumen][data-home="near"] .lm-bar__free {
+  display: none;
 }
 
 [data-lumen][data-home] .lm-brand {

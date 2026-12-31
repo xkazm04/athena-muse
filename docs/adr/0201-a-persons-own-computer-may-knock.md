@@ -1,6 +1,6 @@
 # 0201 - A person's own computer may knock, and is known by its account
 
-Status: accepted
+Status: accepted; amended by [0233](0233-what-is-asked-is-answered-where-it-is-told.md) on 2026-12-31 (a request is answered in its notice)
 Date: 2026-12-30
 
 ## Context

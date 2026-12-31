@@ -458,8 +458,10 @@ def test_only_the_roadmaps_route_gives_it(boxed: Kit, monkeypatch: pytest.Monkey
                 continue
             if node.func.attr == "change" and isinstance(node.func.value, ast.Name):
                 callers |= {path.name} if node.func.value.id in ("store", "openwork", "roadmaps") else set()
-    assert callers == {"routes.py"}
-    assert writers == {"projects.py", "store.py", "service.py"}  # the contract, the roadmap, and who asks it
+    # the window's route, and what a connected app was signed for (ADR 0231)
+    assert callers == {"routes.py", "projects.py"}
+    # the contract and that app's part, which share a name; the roadmap; and who asks it
+    assert writers == {"projects.py", "store.py", "service.py"}
     assert not any("open_agents" in one.key or "refills" in one.key for one in CATALOGUE)
 
     real_roadmap(boxed, monkeypatch)
