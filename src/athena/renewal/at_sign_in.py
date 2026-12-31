@@ -1,7 +1,7 @@
 """She comes back after Windows started again: one Task Scheduler entry of her own, `Athena\\Start`, that
 starts her launcher hidden, a minute after this person signs in.
 
-It is there only while the yes to renewing counts (`Renewal.renews`), and beside the entry for schedules
+It is there only where she renews herself (`Renewal.renews`), and beside the entry for schedules
 (`standing/backstop.py`), which starts the shell alone: in a source copy that leaves its window blank. The
 entry starts a Python without a console and that starts node without one, so nothing is seen. When she runs
 already, the launcher does nothing (`app.mjs`). Windows is asked through `backstop.RUNNER`, and only where the
@@ -70,7 +70,7 @@ def task_xml(python: str, arguments: str, user: str) -> str:
         '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">\n'
         "  <RegistrationInfo>\n"
         "    <Description>Starts Athena in the tray after you sign in, so that her work goes on. Athena "
-        "removes this entry when you no longer let her renew herself.</Description>\n"
+        "removes this entry when she no longer runs from her own folder.</Description>\n"
         "  </RegistrationInfo>\n"
         f"  <Triggers>\n    <LogonTrigger>{who}<Delay>PT1M</Delay></LogonTrigger>\n  </Triggers>\n"
         '  <Principals>\n    <Principal id="Author">\n'
@@ -99,9 +99,9 @@ def _python() -> Path:
     return Path(getattr(sys, "_base_executable", None) or sys.executable).with_name("pythonw.exe")
 
 
-def reconcile(daemon: Daemon, root: Path, wanted: bool, *, again: bool = False) -> None:
-    """Makes the entry, or takes it away. `again` makes it anew even when nothing changed: the person may have
-    removed it. What Windows would not take is asked again only then, or when it would be another entry."""
+def reconcile(daemon: Daemon, root: Path, wanted: bool) -> None:
+    """Makes the entry, or takes it away. It is made once: a person who removed it in Windows keeps it so, and
+    what Windows would not take is asked again only when it would be another entry."""
     if not backstop.available() or daemon.data_dir is None:
         return
     settings, name = daemon.settings, backstop.task_name(name=TASK_NAME)
@@ -125,7 +125,7 @@ def reconcile(daemon: Daemon, root: Path, wanted: bool, *, again: bool = False) 
         arguments = subprocess.list2cmdline(["-I", str(folder / SCRIPT), node, str(folder), str(app)])
         xml = task_xml(str(python), arguments, _user())
         mark = hashlib.sha256((xml + START).encode("utf-8")).hexdigest()
-        if not again and mark in (settings.get(TASK_KEY), settings.get(REFUSED_KEY)):
+        if mark in (settings.get(TASK_KEY), settings.get(REFUSED_KEY)):
             return
         folder.mkdir(parents=True, exist_ok=True)
         (folder / SCRIPT).write_text(START, encoding="utf-8")
@@ -143,7 +143,7 @@ def reconcile(daemon: Daemon, root: Path, wanted: bool, *, again: bool = False) 
 
 
 def problem(daemon: Daemon) -> Said | None:
-    """Why she does not come back by herself after a restart, though the yes stands."""
+    """Why she does not come back by herself after a restart."""
     if backstop.PLATFORM != "win32":
         return said("renewal.no_start_here")
     why = daemon.settings.get(PROBLEM_KEY)

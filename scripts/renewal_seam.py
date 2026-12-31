@@ -237,9 +237,6 @@ class Seam:
 
         return until(there, f"she runs as {commit[:8]}", seconds)
 
-    def agree(self) -> None:
-        self.ask("POST", "/renewal", {"on": True, "origin": self.ask("GET", "/renewal")["origin"]})
-
     def seen(self, what: str) -> list[dict[str, Any]]:
         lines = (self.data / "app.seen").read_text(encoding="utf-8").splitlines()
         return [x for x in map(json.loads, lines) if x["what"] == what]

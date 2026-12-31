@@ -8,26 +8,16 @@ export const renewal = {
   "renewal.hint": "A newer Athena is tried, and started once work can pause.",
 
   // how it stands, in a few words
-  "renewal.is.off": "Off",
-  "renewal.is.cannot": "Not on this copy",
-  "renewal.is.current": "On, the newest version runs",
+  "renewal.is.cannot": "Not as she runs now",
+  "renewal.is.current": "The newest version runs",
   "renewal.is.trying": "Trying a newer version",
   "renewal.is.waiting": "A newer version is ready",
   "renewal.is.switching": "Starting again",
-  "renewal.is.held": "On, something stands in the way",
-  "renewal.is.failed": "On, the last one did not work",
+  "renewal.is.held": "Something stands in the way",
+  "renewal.is.failed": "The last one did not work",
 
-  // off: what a yes means
-  "renewal.off.look": "She looks for a newer version of herself at the address she was fetched from.",
-  "renewal.off.try": "She tries it apart first, on a copy of your data.",
-  "renewal.off.wait": "She waits for work to end, or pauses it, then starts again and goes on with it.",
-  "renewal.off.starts": "She starts with Windows too: hidden in the tray, a minute after you sign in.",
-  "renewal.off.back": "If the newer version fails, she goes back to the one from before.",
-  "renewal.off.lets": "A yes lets code from this address run on this computer, as you, without asking each time:",
-  "renewal.off.noOrigin": "The address she was fetched from is not known, so there is nothing to say yes to.",
-  "renewal.hold": "Hold to let her",
+  "renewal.how": "She runs from her own folder, so she looks for newer versions by herself. Each one is tried apart first, on a copy of your data. She waits for work to end, or pauses it, and goes on with it afterwards. If the newer one fails, she goes back to the one from before.",
 
-  // on
   "renewal.from": "New versions come from {origin}.",
   "renewal.says.current": "Nothing newer is there.",
   "renewal.says.trying": "She is trying version {version} apart, on a copy of your data. This one runs meanwhile.",
@@ -46,9 +36,8 @@ export const renewal = {
   "renewal.more": { one: "and {n} more", other: "and {n} more" },
   "renewal.looked": "Last looked {when}.",
   "renewal.now": "Look now",
-  "renewal.stop": "Stop renewing herself",
-  "renewal.about": "A copy that renews herself asks the address she was fetched from, and that question carries nothing of yours either.",
-  "renewal.reading": "Reading whether she renews herself…",
+  "renewal.about": "A copy that runs from its own folder renews itself. It asks the address it was fetched from, and that question carries nothing of yours either. An installed copy never does: you download a newer one.",
+  "renewal.reading": "Reading how it stands…",
 
   // what is told wherever the person is
   "renewal.ready": "A newer Athena is ready. She starts again when this work has ended, and goes on with it.",

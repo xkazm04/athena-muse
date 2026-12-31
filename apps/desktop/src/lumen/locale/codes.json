@@ -5265,16 +5265,8 @@
     "en": "The address new versions come from did not answer. She tries again.",
     "slots": []
   },
-  "renewal.off_now": {
-    "en": "She renews herself only once you have said yes.",
-    "slots": []
-  },
   "renewal.origin_unsafe": {
     "en": "The address new versions come from is not a protected one, so what comes from there could be changed on the way.",
-    "slots": []
-  },
-  "renewal.other_address": {
-    "en": "New versions would come from another address than the one you said yes to. Say yes again if that is right.",
     "slots": []
   },
   "renewal.own_changes": {
@@ -5296,10 +5288,6 @@
     "en": "This Athena was installed. She says when a newer one is out, and you install it yourself.",
     "slots": []
   },
-  "renewal.read_again": {
-    "en": "The address has changed since it was shown to you. Read it again before you say yes.",
-    "slots": []
-  },
   "renewal.refused": {
     "en": "Her folder could not be moved to the newer version, because something in it had changed. She tries again.",
     "slots": []
@@ -5311,7 +5299,7 @@
     ]
   },
   "renewal.say_what": {
-    "en": "Say whether she may renew herself, or that she looks now.",
+    "en": "Say that she looks now.",
     "slots": []
   },
   "renewal.stuck": {
