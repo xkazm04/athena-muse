@@ -10,11 +10,11 @@ import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { useMain } from "../../main/store";
-import { deferred, go, panel } from "../../testing/hands";
+import { deferred, go } from "../../testing/hands";
 import { aProject, engine } from "../../testing/made";
 import { openShell, type MainState } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
-import { homeIs } from "../home/testing/homes";
+import { openTalk } from "../home/whole";
 import { FakeEngine } from "../journey/testing/engine";
 import { resetNeeds } from "../needs/store";
 import { resetRemembered } from "../places/Remembered";
@@ -51,7 +51,7 @@ const opening: OpeningPart = {
   ],
 };
 
-const talk = () => panel("You and Athena");
+const talk = () => screen.getByRole("dialog", { name: "Everything we said" });
 const thread = () => screen.getByRole("region", { name: "What you two said, the newest last" });
 const head = () => talk().querySelector<HTMLElement>(".lm-tk__head .lm-tk-chip")!;
 const click = (el: Element) => act(async () => void fireEvent.click(el));
@@ -72,7 +72,7 @@ async function home(turns: Turn[] = [], over: MainState = {}, strict = false) {
 
 beforeEach(() => {
   heldRuns();
-  homeIs("panels"); // where the whole thread stands
+  openTalk(); // where the whole thread stands
   resetPartner();
   resetNeeds();
   vi.mocked(api.needs).mockResolvedValue({ needs: [] });
@@ -167,7 +167,7 @@ describe("a reply in the thread", () => {
 
   it("is told to a screen reader once, whole and politely, and nothing that stood there before is", async () => {
     await home(pair("0", "Hello", [words("Hello to you.")]));
-    const live = talk().querySelectorAll("[aria-live]");
+    const live = document.querySelectorAll('[data-lm-announce="talk"]');
     expect(live).toHaveLength(1);
     expect(live[0]!.getAttribute("aria-live")).toBe("polite");
     expect(live[0]!.textContent).toBe("");
@@ -388,6 +388,7 @@ describe("what she offers to begin", () => {
     expect(window.location.hash).toBe("#p/spc_n");
     expect(runs.at(-1)!.body).toEqual({ text: "A tenancy handover checklist", space_id: "spc_n" });
     await go("#home");
+    act(openTalk);
     expect(button("Started").getAttribute("aria-disabled")).toBe("true");
     await click(button("Started"));
     await act(async () => begin("turn_1", page)); // and not by any other way either
@@ -433,6 +434,7 @@ describe("what she says first", () => {
     const line = within(thread()).getByRole("button", { name: /Relay: 2 things wait for your signature/ });
     await go("#projects");
     await go("#home");
+    act(openTalk);
     expect(api.openDay).toHaveBeenCalledTimes(2);
     expect(within(thread()).getAllByText("To open the day")).toHaveLength(1); // the same turn, once
     expect(line).toBeTruthy();

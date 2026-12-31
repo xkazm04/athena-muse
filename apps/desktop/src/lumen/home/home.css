@@ -106,75 +106,15 @@
   text-decoration-thickness: 1px;
 }
 
-/* ---------- which home it is ---------- */
-
-[data-lumen] .lm-dist {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-[data-lumen] .lm-dist button {
-  position: relative;
-  padding: 8px 12px;
-  border-radius: 9px;
-  font-size: var(--lm-fs-ui);
-  line-height: 1.2;
-  white-space: nowrap;
-  color: var(--lm-mt-dim, var(--lm-ink2));
-  transition: color 0.25s;
-}
-
-[data-lumen] .lm-dist button:hover {
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-dist button::after {
-  content: "";
-  position: absolute;
-  inset: auto 12px 2px;
-  block-size: 1.5px;
-  border-radius: 1px;
-  background: var(--lm-a1);
-  scale: 0 1;
-  opacity: 0;
-  transition:
-    scale 0.4s var(--lm-ease),
-    opacity 0.25s;
-}
-
-/* a form that rises high goes behind it and what stands beside it (around/): the ground comes closer there, but
- * never over the next word */
-[data-lumen][data-home] .lm-dist {
-  position: relative;
-}
-
-[data-lumen][data-home] :is(.lm-dist, .lm-ways__all, .lm-devs__all, .lm-friends)::before {
+/* a form that rises high goes behind what stands in the bar (around/): the ground comes closer there, but never over
+ * the next word */
+[data-lumen][data-home] :is(.lm-ways__all, .lm-devs__all, .lm-friends)::before {
   content: "";
   position: absolute;
   inset: -14px -12px -10px;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-bg) 90%, transparent) 28px calc(100% - 28px), transparent);
   mask-image: linear-gradient(var(--lm-mt-ink) calc(100% - 16px), transparent);
   pointer-events: none;
-}
-
-[data-lumen][data-home] .lm-dist button::after {
-  background: var(--lm-mt-hot);
-  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--lm-mt-cool) 70%, transparent);
-}
-
-[data-lumen] .lm-dist button[aria-pressed="true"] {
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-dist button[aria-pressed="true"]::after {
-  scale: 1 1;
-  opacity: 1;
-}
-
-[data-lumen] .lm-dist__was {
-  margin-inline-start: 10px;
-  opacity: 0.72;
 }
 
 /* ---------- the bar and the dock step back ---------- */
@@ -385,7 +325,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] :is(.lm-home__line, .lm-dist button::after) {
+  [data-lumen] .lm-home__line {
     transition: none;
   }
 

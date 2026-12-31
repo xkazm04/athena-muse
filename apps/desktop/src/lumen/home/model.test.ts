@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetMain, useMain } from "../../main/store";
 import { aProject } from "../../testing/made";
 import { resetShell, useSheet } from "../shell/state";
-import { useHomeKind } from "./kind";
+import { closeTalk, useWhole } from "./whole";
 import { findsOf, momentsOf, openPlace, openThing, placesOf, thingsOf } from "./model";
 import { aHome, at, cafe, find, flat, mark, oven, wait } from "./testing/homes";
 
@@ -85,7 +85,8 @@ describe("the doors", () => {
     openPlace(null);
     expect(route()).toEqual({ view: "athena", in: "days" });
     openPlace(null, true);
-    expect([route(), useHomeKind.getState().kind]).toEqual([{ view: "home" }, "panels"]);
+    expect([route(), useWhole.getState().open]).toEqual([{ view: "home" }, true]);
+    closeTalk();
     const over = placesOf([aProject({ id: "spc_c", phase: "delivered" })], []);
     openPlace(over.get("spc_c")!);
     expect(route()).toEqual({ view: "lumen", id: "spc_c", phase: "develop" });

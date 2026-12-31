@@ -10,7 +10,7 @@ import { isRedirected, parseHash, type Route, routeSpace, toHash } from "../../.
 import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
 import { useHer } from "../../her/store";
-import { aHome, homeIs } from "../../home/testing/homes";
+import { aHome } from "../../home/testing/homes";
 import { setLocale } from "../../locale/t";
 import { CALM } from "../../setup/tone";
 import { useSheet } from "../../shell/state";
@@ -66,7 +66,6 @@ describe("the four pictures", () => {
   });
 
   it("has her in the corner by the question box, one of her, from Home and back", async () => {
-    homeIs("near");
     vi.mocked(api.home).mockResolvedValue(aHome({}));
     await open();
     const { her } = useHer.getState();

@@ -1,6 +1,6 @@
 # 0117 - Home is one place seen from three distances
 
-Status: accepted; amended by [0214](0214-home-is-two-pages-and-the-bar-lists-by-name.md) on 2026-12-31 (its kinds two and three, and the pictures)
+Status: accepted; amended by [0214](0214-home-is-two-pages-and-the-bar-lists-by-name.md) on 2026-12-31 (its kinds two and three, and the pictures) and by [0230](0230-home-is-one-thing.md) (one kind, no switch)
 Date: 2026-12-27
 
 ## Context

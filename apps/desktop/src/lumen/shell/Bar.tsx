@@ -33,8 +33,7 @@ export interface BarProps {
   reply: ReplyPlacement;
   palette: Palette;
   seal: SealState;
-  /** What stands in the middle, and on both sides of it. */
-  middle?: ReactNode;
+  /** What stands on both sides at home. */
   before?: ReactNode;
   after?: ReactNode;
   /** What the Blueprint chip does on this stage. */
@@ -42,7 +41,7 @@ export interface BarProps {
   onBlueprintKey: () => void;
 }
 
-export const Bar = memo(function Bar({ project, stage, reply, middle, before, after, palette, seal, blueprint, onBlueprintKey }: BarProps) {
+export const Bar = memo(function Bar({ project, stage, reply, before, after, palette, seal, blueprint, onBlueprintKey }: BarProps) {
   const engine = useMain((s) => s.engine);
   const locale = useLocale();
   const bpOn = useLayers((s) => s.blueprint);
@@ -64,7 +63,7 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
         <Projects project={project} />
         {before}
       </div>
-      {middle ? <div className="lm-bar__home">{middle}</div> : reply === "header" ? <Island /> : <span className="lm-bar__free" />}
+      {reply === "header" ? <Island /> : <span className="lm-bar__free" />}
       <div className="lm-bar__side">
         {after}
         <div className="lm-status">

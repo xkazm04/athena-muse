@@ -1,20 +1,16 @@
-// Home, every project and the old addresses as Lumen places (ADR 0099), over a mocked daemon: home's count of
-// what waits with the first cards and the signing sheet, its doors to Athena's days, what she knows of the person and
-// the twins, devices and Settings; the newest projects with their life and what waits; and the addresses: an empty one lands home, and a stage address is rewritten in place.
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+// The doors to a project, and the addresses: an empty one lands home, and a stage address is rewritten in place
+// (ADR 0099), over a mocked daemon.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Card, PendingCounts, SpaceSummary } from "../../lib/contract";
+import type { SpaceSummary } from "../../lib/contract";
 import { isRedirected, parseHash } from "../../main/route";
 import { resetMain, useMain } from "../../main/store";
-import { homeIs } from "../home/testing/homes";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { openProject } from "./parts";
 import { aProject } from "../../testing/made";
-import { h1, panel } from "../../testing/hands";
 import { tidy } from "../../testing/tidy";
 import { openShell, type MainState } from "../../testing/shell";
 
@@ -26,10 +22,6 @@ const space = (over: Partial<SpaceSummary> = {}) => aProject({ name: "Taxes", br
 const A = space();
 const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "2026-12-20T10:00:00Z", counts: { episodes: 0, facts: 1 } });
 
-const pending = (total: number): PendingCounts => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 });
-
-const card = (id: string, space_id: string, label: string): Card => ({ id, space_id, action: "propose_brief", label, args: {}, state: "waiting", created: "2026-12-21T10:00:00Z" });
-
 async function open(hash: string, over: MainState = {}) {
   await openShell(hash, { spaces: [A, B], ...over });
 }
@@ -37,7 +29,6 @@ async function open(hash: string, over: MainState = {}) {
 beforeEach(() => {
   localStorage.clear();
   useLocalPrefs.getState().reread();
-  homeIs("panels"); // the page of panels, one of Home's four kinds
   resetShell();
   resetVoice();
   resetTurn();
@@ -60,76 +51,7 @@ beforeEach(() => {
 
 tidy();
 
-describe("home", () => {
-  it("says of a design that it is one, never how many facts it has", async () => {
-    await open("#home", { spaces: [space({ id: "spc_lab", name: "Keepers", lab: true, counts: { episodes: 0, facts: 0 } }), A] });
-    const rows = [...panel("Your projects").querySelectorAll<HTMLElement>(".lm-pl-project")].map((r) => r.textContent);
-    expect(rows.find((r) => r!.startsWith("Keepers"))).toContain("Think lab");
-    expect(rows.find((r) => r!.startsWith("Keepers"))).not.toContain("fact");
-    expect(rows.find((r) => r!.startsWith("Taxes"))).toContain("3 facts");
-  });
-
-  it("counts what waits on the person, lists the first with their project, and opens the signing sheet", async () => {
-    const waiting = [card("card_1", "spc_a", "Change the brief"), card("card_2", "", "Keep a fact"), card("card_3", "spc_b", "Order the seeds"), card("card_4", "spc_b", "Water on Friday")];
-    await open("#home", { waiting });
-    expect(h1()).toBe("4 things wait on your signature");
-    const box = panel("Waiting on your signature");
-    expect(within(box).getByText("4")).toBeTruthy();
-    expect([...box.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["Change the briefTaxes", "Keep a factCore", "Order the seedsGarden"]);
-    await act(async () => void fireEvent.click(within(box).getByRole("button", { name: "Open what waits" })));
-    expect(screen.getByRole("dialog", { name: "Review and sign" })).toBeTruthy();
-  });
-
-  it("lists at most six projects, the last used first, each with where it stands, what waits there and where Athena works", async () => {
-    const many = Array.from({ length: 8 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}`, updated: `2026-12-1${i}T10:00:00Z`, counts: { episodes: 0, facts: i } }));
-    many[7] = { ...many[7]!, pending: pending(2) };
-    many[6] = { ...many[6]!, phase: "delivered" };
-    many[4] = { ...many[4]!, empty: true };
-    many[3] = { ...many[3]!, life: "open", goals: { done: 2, of: 7 } };
-    await open("#home", { spaces: many, active: "spc_5" });
-    const projects = panel("Your projects");
-    expect(within(projects).getByText("8 projects, last used first")).toBeTruthy();
-    const rows = [...projects.querySelectorAll<HTMLElement>(".lm-pl-project")];
-    expect(rows.map((r) => r.querySelector("b")!.textContent)).toEqual(["Project 7", "Project 6", "Project 5", "Project 4", "Project 3", "Project 2"]);
-    expect(rows[0]!.textContent).toContain("2 wait on you");
-    expect(rows[1]!.textContent).toContain("Delivered");
-    expect(rows[2]!.textContent).toContain("In use · Athena works here");
-    expect(rows[3]!.textContent).toContain("Empty so far");
-    expect(rows[3]!.textContent).toContain("4 facts");
-    expect(rows[4]!.textContent).toContain("2 of 7 goals done");
-    expect(within(projects).getByRole("button", { name: "All projects (8)" })).toBeTruthy();
-    await act(async () => void fireEvent.click(rows[0]!));
-    expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_7", phase: "use" });
-  });
-
-  it("orders by when a project was last used, and leaves a closed one out", async () => {
-    const shut = space({ id: "spc_c", name: "Shut", phase: "closed", used: "2026-12-24T10:00:00Z" });
-    await open("#home", { spaces: [B, { ...A, used: "2026-12-23T10:00:00Z" }, shut] });
-    const names = () => [...panel("Your projects").querySelectorAll(".lm-pl-project b")].map((b) => b.textContent);
-    expect(names()).toEqual(["Taxes", "Garden"]);
-    expect(within(panel("Your projects")).getByText("2 projects, last used first")).toBeTruthy();
-    // a turn ended in the other one: the list is read again and the order follows
-    vi.mocked(api.spaces).mockResolvedValue([{ ...B, used: "2026-12-24T11:00:00Z" }, A]);
-    await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "spc_b" }));
-    expect(names()).toEqual(["Garden", "Taxes"]);
-  });
-
-  it("says how much is new beside what waits, and follows the daemon's count", async () => {
-    await open("#home", { spaces: [{ ...A, pending: pending(2) }, { ...B, finds: 3 }] });
-    const rows = () => [...panel("Your projects").querySelectorAll<HTMLElement>(".lm-pl-project")].map((r) => r.querySelector(".lm-pl-waiting")?.textContent);
-    expect(rows()).toEqual(["3 new", "2 wait on you"]);
-    await act(async () => useMain.setState({ spaces: [{ ...A, pending: pending(2), finds: 1 }, B] }));
-    expect(rows()).toEqual([undefined, "2 wait on you · 1 new"]);
-  });
-
-  it("says what a project kept from a need holds, which is records, not facts", async () => {
-    // Played on Sonnet (22 Dec 2026): a kept wedding with its budget and checklist read "0 facts" on home.
-    const kept = space({ id: "spc_w", name: "Wedding", kept_turn: "turn_w", life: "static", counts: { episodes: 0, facts: 0, records: 12 } });
-    await open("#home", { spaces: [kept, B] });
-    const rows = [...panel("Your projects").querySelectorAll<HTMLElement>(".lm-pl-project")];
-    expect(rows.map((r) => r.querySelector(".lm-pl-meta")!.textContent)).toEqual(["1 fact", "12 things kept"]);
-  });
-
+describe("a project", () => {
   it("opens a project on its own phase: Use while open, Develop once delivered or closed", () => {
     resetMain();
     openProject(space({ phase: "delivered" }));
@@ -138,32 +60,6 @@ describe("home", () => {
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "develop" });
     openProject(space({ phase: "active" }));
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "use" });
-  });
-
-  it("says what the calls were billed, plan use apart, and opens Athena's days", async () => {
-    await open("#home", { active: "spc_a", ledger: { rows: [], totals: { calls: 3, cost_usd: 0.0123, cost_estimated: true, plan_calls: 2, plan_usd: 1.5 } } });
-    const days = panel("Athena");
-    expect(within(days).getByText("3 calls so far · $0.0123 est. billed on your keys").title).toBe("$0.0123 est. billed on your keys, plan use worth $1.50 at list prices");
-    expect(within(days).getByText("What was done each day, as she explains it, and what the two of you said.")).toBeTruthy();
-    await act(async () => void fireEvent.click(within(days).getByRole("button", { name: "Look back on the days" })));
-    expect(useMain.getState().route).toEqual({ view: "athena", in: "days" });
-  });
-
-  it("opens what she knows of the person with its count, and says when the count is not known yet", async () => {
-    await open("#home");
-    expect(within(panel("What she knows of you")).getByText("What Athena keeps outside your projects.")).toBeTruthy();
-    cleanup();
-    await open("#home", { coreCounts: { facts: 4, episodes: 9 } });
-    await act(async () => void fireEvent.click(within(panel("What she knows of you")).getByRole("button", { name: "Open what she knows of you" })));
-    expect(useMain.getState().route).toEqual({ view: "athena", in: "you" });
-  });
-
-  it("reaches the devices and Settings, each on a page of its own", async () => {
-    await open("#home");
-    const beside = within(panel("Devices and Settings"));
-    expect(beside.getAllByRole("button").map((b) => b.textContent)).toEqual(["Devices", "Settings"]);
-    await act(async () => void fireEvent.click(beside.getByRole("button", { name: "Devices" })));
-    expect(useMain.getState().route).toEqual({ view: "devices" });
   });
 });
 

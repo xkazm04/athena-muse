@@ -230,10 +230,9 @@ export interface StageStep {
 /** Who draws a phase's stage. The shell keeps the bar, the dock, the lens, the replies and the sheet. */
 export type HerPlace = "seat" | "corner" | "none";
 
-/** The place in a page's address, and which of the homes is chosen. */
+/** The place in a page's address. */
 export interface At {
   step: string | null;
-  home: string;
 }
 export type By<T extends string> = T | ((at: At) => T);
 

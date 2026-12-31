@@ -111,6 +111,40 @@ def _talked(daemon: Any, clock: Any, now: datetime, space: str) -> None:
     readme_shots.seed_apps(daemon, space, ("dev_000000000000", "Laptop"))
 
 
+OURS = (
+    (
+        30,
+        "What should I not forget this week?",
+        "Two things have a day. The second chapter goes to Dr. Veselá, who asked for it as far as it is, "
+        "and the exam in statistics is nearest of the three.\n\n"
+        "The market can wait until Hana has read version 3.",
+    ),
+    (
+        9,
+        "I slept badly. Give me something small to begin with.",
+        "Then the licence for the harbour song: one letter, already drafted, and it only needs your "
+        "signature. Ten minutes, and the channel has its video for Friday.",
+    ),
+    (
+        2,
+        "Is the trip to Japan still inside the money?",
+        "By what we wrote down, yes: the pass went up in April, the ryokan is cheaper than we thought, and "
+        "that leaves a little over for Hakone.",
+    ),
+)
+
+
+def _ours(daemon: Any, clock: Any, now: datetime) -> None:
+    """What the two of them said outside any project: the talk that Home opens whole."""
+    import spread_fixture as talk
+
+    from athena.turn import run_turn
+
+    for hours, said, answer in OURS:
+        clock.set(now - timedelta(hours=hours))
+        list(run_turn(daemon, talk.StandIn(talk.Clock(), [[("text", answer)]], [900]), said, ""))
+
+
 def _slept(daemon: Any, clock: Any, now: datetime, space: str) -> None:
     """The computer slept after the routines ran, and the first of them was checked again on waking."""
     from athena import wake
@@ -690,6 +724,7 @@ def fill(daemon: Any, folder: Path, now: datetime) -> dict[str, Any]:
         _tidied(daemon, ids[STUDIO], now)
         _invited(daemon, ids)
         _sent(daemon, clock, now)
+        _ours(daemon, clock, now)
         for which, space in (("channel", channel), ("receipts", paper), ("papers", papers), ("exams", exams)):
             _read(daemon, which, space)
     _site(folder, now)

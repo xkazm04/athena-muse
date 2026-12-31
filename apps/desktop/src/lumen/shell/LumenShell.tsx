@@ -48,8 +48,6 @@ import { useVoiceFront } from "../voice/Mic";
 import { Her } from "../her/Her";
 import { Company } from "../around/Company";
 import { Ways } from "../around/Ways";
-import { Distance } from "../home/Distance";
-import { useHomeKind } from "../home/kind";
 import { useFresh } from "../many/fresh";
 import { useTwinAdded } from "../twins/added";
 import "./frame.css";
@@ -62,7 +60,7 @@ import { LAYOUT_VARS } from "../theme/layout";
 const SETUP_FIRST = "engine";
 
 /** What the bar has at home, the same elements every time: they do not draw the bar again. */
-const AT_HOME = { middle: <Distance />, before: <Ways />, after: <Company /> };
+const AT_HOME = { before: <Ways />, after: <Company /> };
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
 type PlaceRoute = Extract<Route, { view: "home" | "projects" | "many" | "project" | "athena" | "lab" | "avatar" | "making" | "devices" | "monitoring" }>;
@@ -100,7 +98,7 @@ export const isLumenRoute = (r: Route): r is LumenRouteT =>
 function seatsHer(route: Route): boolean {
   const key = route.view === "settings" ? route.view : placeOf(route);
   if (!key) return false;
-  return whereSheIs(PAGES[key], { step: isPlaceRoute(route) ? placeStep(route) : null, home: useHomeKind.getState().kind }) === "seat";
+  return whereSheIs(PAGES[key], { step: isPlaceRoute(route) ? placeStep(route) : null }) === "seat";
 }
 
 /** A place's own part of the address: which of the places of Athena's page. */
@@ -268,16 +266,14 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
 
   // Every place wears the light the person chose (ADR 0108); a page whose look names a palette wears its own.
   const { palette } = prefs;
-  // Home is one of several for now (home/kind.ts); the living ones have the window for themselves
-  const homeKind = useHomeKind((s) => s.kind);
-  const home = stage === "home" && homeKind !== "panels" ? homeKind : undefined;
+  const home = stage === "home";
   // where she is follows from the address (shell/pages.ts): a corner drawn beside a page that seats her would take her on
   // the way there. A part of such a page may send her there (corner.ts).
-  const at = { step, home: homeKind };
+  const at = { step };
   const where = whereSheIs(owner, at);
   const cornered = useCornered((s) => s.by > 0);
   const her = where === "none" ? undefined : where === "seat" && !cornered ? "home" : "corner";
-  // what stands around her opened over one home, not over the next
+  // what stands around her opened over Home, not over the next page
   useEffect(() => void closePop(), [home]);
   // A page that shows her words itself has no floating reply over it: that one rests in the corner there. At home they
   // hang from her line (home/Reply.tsx), wherever they stand elsewhere.
@@ -354,7 +350,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // a talk that begins a project has the window for itself (interview/here.ts)
   const talking = useTalking((s) => s.on > 0) && stage === "build";
   const paged = usePaged((s) => s.on > 0) && stage === "use";
-  const whole = (!!own || paged || !!owner?.whole || !!home || talking || !!owner?.open) && showStage;
+  const whole = (!!own || paged || !!owner?.whole || home || talking || !!owner?.open) && showStage;
 
   return (
     <LumenContext.Provider value={frame}>
@@ -365,7 +361,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {...(tinted ? { "data-palette": palette } : wears)}
         data-reply={reply}
         data-stage={stage}
-        data-home={home ?? (owner?.open ? "page" : undefined)}
+        data-home={home ? "near" : owner?.open ? "page" : undefined}
         data-talking={talking ? "" : undefined}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
         // tints each project; the setup, Settings and the other places wear the person's own colour
@@ -396,7 +392,6 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           project={once ? null : project}
           stage={stage}
           reply={home ? "float" : prefs.reply}
-          middle={home ? AT_HOME.middle : null}
           before={home ? AT_HOME.before : null}
           after={home ? AT_HOME.after : null}
           palette={palette}
@@ -412,7 +407,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           <div className="lm-stage__body">
             {showStage && Stage ? (
               <ShownRouteProvider value={route}>
-                <PageGuard of={`${stageId}${step ?? ""}:${home ?? ""}`} home={stage === "home"}>
+                <PageGuard of={`${stageId}${step ?? ""}`} home={stage === "home"}>
                   <Page Stage={Stage} {...props} />
                 </PageGuard>
               </ShownRouteProvider>

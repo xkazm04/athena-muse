@@ -8,7 +8,7 @@ import { openSheet } from "../shell/state";
 import { t } from "../locale/t";
 import { defaultPhase } from "../shell/Head";
 import { openAt } from "../use/opens";
-import { useHomeKind } from "./kind";
+import { openTalk } from "./whole";
 import type { Looked } from "./store";
 import { dayOf, type Places, type Thing, timeOf, type Where } from "./things";
 
@@ -61,7 +61,7 @@ export function openPlace(where: Where | null, talk = false): void {
   const { navigate } = useMain.getState();
   if (!where && !talk) return navigate({ view: "athena", in: "days" });
   if (!where) {
-    useHomeKind.getState().choose("panels");
+    openTalk();
     return navigate({ view: "home" });
   }
   navigate({ view: "lumen", id: where.id, phase: where.once ? null : defaultPhase(where.space) });

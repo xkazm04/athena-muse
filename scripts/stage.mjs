@@ -93,7 +93,7 @@ async function answers(url, token) {
 }
 
 /** The script that fills `data`, and what it takes: a made-up life, the sample world with something on every page, or the showcase. */
-export const seedOf = (data, life) => (life === "sample" ? ["scripts/sample_world.py", data, "--quiet"] : life ? ["scripts/home_fixture.py", data, life] : ["scripts/showcase_fixture.py", data]);
+export const seedOf = (data, life) => (life === "asking" ? ["scripts/sample_world.py", data] : life === "sample" ? ["scripts/sample_world.py", data, "--quiet"] : life ? ["scripts/home_fixture.py", data, life] : ["scripts/showcase_fixture.py", data]);
 
 /** `scale`: that many projects more, with years of use in them (scripts/scale_fixture.py). `life`: a made-up life of
  *  scripts/home_fixture.py (evening, month, years, many) in the showcase's place, with its computers and plans. */

@@ -8,9 +8,8 @@ import { go } from "../../testing/hands";
 import { engine } from "../../testing/made";
 import { openShell, type MainState } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
-import { useHomeKind } from "../home/kind";
 import { resetHome, useHome } from "../home/store";
-import { aHome, cafe, flat, homeIs, wait } from "../home/testing/homes";
+import { aHome, cafe, flat, wait } from "../home/testing/homes";
 import { PREF_KEYS, useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn, useComing } from "../shell/turn";
@@ -34,7 +33,6 @@ const press = (what: "pointerDown" | "pointerUp") => act(async () => void fireEv
 beforeEach(() => {
   localStorage.clear();
   useLocalPrefs.getState().reread();
-  homeIs("near");
   resetShell();
   resetVoice();
   resetTurn();
@@ -120,15 +118,6 @@ describe("her corner", () => {
     await go("#setup/tone");
     expect(corner()).toBeNull();
     expect(document.querySelector(".lm-her")).toBeNull();
-  });
-
-  it("leads from the page of panels to the home she is in", async () => {
-    homeIs("panels");
-    await open("#home");
-    await act(async () => void fireEvent.click(her()));
-    expect(useHomeKind.getState().kind).toBe("near");
-    await waitFor(() => expect(document.querySelector(".lm-home")).toBeTruthy());
-    expect(corner()).toBeNull();
   });
 
   it("is still a way home where she cannot be drawn", async () => {

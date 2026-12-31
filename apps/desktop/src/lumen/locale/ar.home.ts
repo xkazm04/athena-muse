@@ -22,11 +22,6 @@ export const home = {
   "her.home": "Athena: {how}. الذهاب إليها",
   "her.home.title": "نقرة: الصفحة الرئيسية. ضغط مطوّل: التحدث إلى Athena",
 
-  "home.pick": "أي صفحة رئيسية",
-  "home.near": "أمر واحد",
-  "home.near.sub": "ما ينتظرك، واحدًا تلو الآخر",
-  "home.panels": "اللوحات",
-  "home.panels.sub": "الصفحة الرئيسية كما كانت",
   "home.problem": "لا أستطيع قراءة يومك الآن.",
   "home.stale": "هكذا كان الحال عند {time}. لا أستطيع قراءته مجددًا الآن.",
   "home.again": "حاول مجددًا",

@@ -6,7 +6,7 @@ import { useMain } from "../../main/store";
 import { go } from "../../testing/hands";
 import { openShell } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
-import { aHome, cafe, homeIs } from "../home/testing/homes";
+import { aHome, cafe } from "../home/testing/homes";
 import { resetHome } from "../home/store";
 import { registerStage } from "./registry";
 import { resetShell } from "./state";
@@ -32,7 +32,6 @@ beforeEach(() => {
   broken = true;
   resetShell();
   resetHome();
-  homeIs("near");
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.mocked(api.home).mockResolvedValue(aHome());
   vi.mocked(api.needs).mockResolvedValue({ needs: [] });

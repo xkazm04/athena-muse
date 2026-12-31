@@ -16,8 +16,8 @@ import { writeAsk } from "../shell/state";
 import { VoiceSlot } from "../shell/Voice";
 import { hasStood, threadShows, useAway, useVoice } from "../shell/words";
 import { useReading } from "../voice/readout";
-import { useHomeKind } from "./kind";
 import { talkRead } from "./store";
+import { openTalk } from "./whole";
 
 /** The last of each that was put away, or left behind when home was left: a line for the window, a question and its
  *  reply, and a line she said first. */
@@ -36,7 +36,7 @@ const leaveRead = (read: (voice: number) => boolean) => {
   if (!speaking && read(seq)) usePutAway.setState({ seq });
   if (talk && !talk.running && read(talk.voice)) usePutAway.setState({ talk: talk.n });
 };
-const putAway = () => usePutAway.setState({ seq: useVoice.getState().seq, talk: useTalk.getState().talk?.n ?? 0, first: usePartner.getState().first });
+export const putAway = () => usePutAway.setState({ seq: useVoice.getState().seq, talk: useTalk.getState().talk?.n ?? 0, first: usePartner.getState().first });
 /** What is typed next goes into the box: the keyboard goes there from the cross, and from whatever goes with the reply. */
 const putAwayFor = () => {
   putAway();
@@ -106,7 +106,7 @@ export function Reply({ shown }: Pick<Here, "shown">) {
               <Exchange key={x.key} x={x} last={x.asked !== null} newDay={false} />
             ))}
           </ol>
-          <button type="button" className="lm-link lm-hreply__all" onClick={() => useHomeKind.getState().choose("panels")}>
+          <button type="button" className="lm-link lm-hreply__all" onClick={openTalk}>
             {t("home.talk.all")}
           </button>
         </>

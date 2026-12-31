@@ -12,7 +12,6 @@ import { resetSession } from "../journey/session";
 import { FakeEngine } from "../journey/testing/engine";
 import { SENTENCES } from "../journey/testing/golden";
 import { wireEngine } from "../journey/testing/wire";
-import { homeIs } from "../home/testing/homes";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -66,7 +65,6 @@ beforeEach(() => {
   localStorage.clear();
   document.documentElement.setAttribute("data-motion", "calm");
   useLocalPrefs.getState().reread();
-  homeIs("panels"); // the page of panels, one of Home's four kinds
   resetShell();
   resetVoice();
   resetTurn();
@@ -116,22 +114,14 @@ describe("build-ups not finished", () => {
     expect(row(RELAY).textContent).toMatch(/2 of \d+ answered/);
   });
 
-  it("shows Home the newest one alone, above the projects, to go on with and not to discard", async () => {
-    read("Plan the garden");
-    read();
-    await open("#home");
-    expect(screen.getAllByRole("group", { name: new RegExp(`^(${RELAY.slice(0, 20)}|Plan the garden)`) })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /All projects/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
-  });
-
   it("drops one from the list once it is signed", async () => {
     const b = read();
-    await open("#home");
+    await others();
     expect(row(RELAY)).toBeTruthy();
     signed(b);
-    await go({ view: "projects" });
     await go({ view: "home" });
+    await go({ view: "buildup", id: null });
+    await click(screen.getByRole("button", { name: "Begin another way" }));
     expect(screen.queryByRole("group", { name: RELAY })).toBeNull();
   });
 

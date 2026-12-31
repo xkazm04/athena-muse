@@ -10,9 +10,11 @@
 //   node scripts/look.mjs '#athena/projects/{relay}'  any address; {relay} is that project's id
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
 //   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
-//   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many, sample) in place of the showcase
+//   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many, sample, asking) in place of the showcase
 //   node scripts/look.mjs '#projects' --press '.lm-x' --name open   what is clicked
 //                                                   before the picture (--press again for more), and its name
+//                                                   (settings such as the language are the app's: looks at one kept app
+//                                                   that differ in them go one after the other)
 //   node scripts/look.mjs --keep                    leaves the app up (run it in the background): the next looks
 //                                                   use it and skip the start, and an edit shows at the next look
 //   node scripts/look.mjs --stop                    ends that one

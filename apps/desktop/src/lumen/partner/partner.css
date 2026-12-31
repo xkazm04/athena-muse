@@ -23,11 +23,6 @@
   min-block-size: 0;
 }
 
-[data-lumen] [data-lm-panel="talk"] .lm-partial {
-  margin: 0;
-  padding: 6px var(--lm-pad-x) 10px;
-}
-
 [data-lumen] .lm-tk {
   position: relative;
   display: flex;
@@ -46,15 +41,6 @@
   overflow: auto;
   padding: var(--lm-pad-head) var(--lm-pad-x) 8px;
   border-block-end: 1px solid var(--lm-line);
-}
-
-[data-lumen] .lm-tk__head > h2 {
-  margin: 0;
-  padding-block: 5px;
-  font: var(--lm-pt-weight) var(--lm-fs-pt) / 1.2 var(--lm-pt-face);
-  letter-spacing: var(--lm-pt-tracking);
-  text-transform: var(--lm-pt-case);
-  color: var(--lm-ink2);
 }
 
 /* Where it is read: it scrolls by itself, and keeps its own place when words are put above. */

@@ -6,7 +6,6 @@ import { tidy } from "../../testing/tidy";
 import * as api from "../../lib/api";
 import { go } from "../../testing/hands";
 import { openShell } from "../../testing/shell";
-import { homeIs } from "../home/testing/homes";
 import { resetShell } from "../shell/state";
 import { readShelf, resetShelf, wears } from "../athenas/shelf";
 import { cardFor, fakeDaemon, ID } from "../athenas/testing/packages";
@@ -135,7 +134,6 @@ describe("she in the whole window", () => {
     vi.mocked(api.conversation).mockResolvedValue([]);
     vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
     resetShell();
-    homeIs("near");
     await openShell("#setup");
     await comes();
     expect(all()).toHaveLength(0);

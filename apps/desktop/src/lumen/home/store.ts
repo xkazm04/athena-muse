@@ -10,7 +10,6 @@ import { localKey } from "../../lib/local";
 import { type Route, routeSpace } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
-import { useHomeKind } from "./kind";
 
 const KEY = "athena.home.seen";
 /** Nobody touched anything for so long: they are away. */
@@ -110,8 +109,8 @@ export async function loadHome(): Promise<void> {
     const view = await api.home(new Date(Math.min(seen ?? now, now - LEAST_MS)).toISOString());
     if (mine !== asked) return;
     useHome.setState({ view, load: "ready", problem: "" });
-    // the corner reads it too, for what waits, and the page of panels tells none of it
-    const shown = useMain.getState().route.view === "home" && useHomeKind.getState().kind !== "panels";
+    // the corner reads it too, for what waits, and tells none of it
+    const shown = useMain.getState().route.view === "home";
     if (shown && seen === useHome.getState().seen) told = true;
   } catch (e) {
     if (mine === asked) useHome.setState({ load: "problem", problem: reasonOf(e, t("home.problem")) });

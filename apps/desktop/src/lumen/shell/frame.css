@@ -254,7 +254,7 @@
   flex: 1 1 0;
 }
 
-/* Its two sides are one row with its middle; at home the middle is the window's, and each side has the same room
+/* Its two sides are one row with its middle; at home there is nothing in the middle, and each side has half
  * (around/around.css). */
 [data-lumen] .lm-bar__side {
   display: contents;

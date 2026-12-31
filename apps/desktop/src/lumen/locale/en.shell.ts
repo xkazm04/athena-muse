@@ -59,8 +59,6 @@ export const shell = {
 
   // the pages beside the projects (ADR 0099): devices, Setup and Settings, each a place in Lumen
   "pages.head": "Pages",
-  "pages.beside": "Devices and Settings",
-  "pages.beside.line": "Your devices and Settings, each on a page of its own.",
   "pages.setup": "Setup",
   "pages.devices": "Devices",
   "pages.monitoring": "Monitoring",

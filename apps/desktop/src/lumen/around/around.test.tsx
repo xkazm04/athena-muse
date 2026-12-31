@@ -7,13 +7,12 @@ import type { FriendsAnswer, UsageAcross } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import type { DevicesView } from "../../lib/fleet";
 import { resetMain, useMain } from "../../main/store";
-import { deferred, go } from "../../testing/hands";
+import { deferred } from "../../testing/hands";
 import { openShell, type MainState } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
 import { herIn } from "../her/testing/quiet";
-import type { HomeKind } from "../home/kind";
 import { resetHome } from "../home/store";
-import { aHome, cafe, homeIs, NOW } from "../home/testing/homes";
+import { aHome, cafe, NOW } from "../home/testing/homes";
 import { setLocale } from "../locale/t";
 import { resetNeeds } from "../needs/store";
 import { resetDevicesForTests } from "../settings/devices/store";
@@ -31,7 +30,6 @@ interface Around {
   ways?: UsageAcross;
   devices?: DevicesView;
   friends?: FriendsAnswer;
-  kind?: HomeKind;
   hash?: string;
   over?: MainState;
 }
@@ -41,13 +39,12 @@ const FULL: Around = {
   friends: friends(friend("Jana"), friend("Klára", { projects: [] }), friend("Tomáš", { state: "away", heard: inHours(-3) }), friend("Martin", { state: "by_file" })),
 };
 
-async function home({ ways = across([]), devices: view = devices(), friends: people = friends(), kind = "near", hash = "#home", over = {} }: Around = {}) {
-  homeIs(kind);
+async function home({ ways = across([]), devices: view = devices(), friends: people = friends(), hash = "#home", over = {} }: Around = {}) {
   vi.mocked(api.usageAcross).mockResolvedValue(ways);
   vi.mocked(api.devices).mockResolvedValue(view);
   vi.mocked(api.friends).mockResolvedValue(people);
   await openShell(hash, { spaces: [cafe], ...over });
-  await screen.findByRole("heading", { level: 1 });
+  if (hash === "#home") await screen.findByRole("heading", { level: 1 });
 }
 const text = (el: Element | null | undefined) => el?.textContent;
 const named = (el: Element | null | undefined) => el?.getAttribute("aria-label");
@@ -109,10 +106,8 @@ describe("beside the switch", () => {
   });
 
   it("they stand nowhere else, and nothing is read for them there", async () => {
-    await home({ ...FULL, kind: "panels" });
+    await home({ ...FULL, hash: "#settings/engine" });
     expect([group(WAYS), group(DEVICES), group(FRIENDS)]).toEqual([null, null, null]);
-    await go("#settings/engine");
-    expect(group(WAYS)).toBeNull();
     expect([api.usageAcross, api.friends, api.askFriends].map((f) => vi.mocked(f).mock.calls.length)).toEqual([0, 0, 0]);
   });
 
@@ -223,7 +218,7 @@ describe("the devices and the friends", () => {
     await waitFor(() => expect(useMain.getState().route).toMatchObject({ view: "lumen", id: "spc_cafe" }));
   });
 
-  it("one panel is open at a time; Escape closes it and gives the focus back, and so does another home", async () => {
+  it("one panel is open at a time; Escape closes it and gives the focus back", async () => {
     await home(FULL);
     group(DEVICES)!.focus();
     await open(DEVICES);
@@ -237,11 +232,6 @@ describe("the devices and the friends", () => {
     await open(WAYS);
     await press("Escape");
     expect(document.activeElement).toBe(group(WAYS));
-    await open(WAYS);
-    await press("2");
-    await press("1");
-    expect(usePop.getState().open).toBeNull();
-    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

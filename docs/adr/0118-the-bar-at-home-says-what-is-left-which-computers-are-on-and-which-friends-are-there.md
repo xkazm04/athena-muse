@@ -1,6 +1,6 @@
 # 0118 - The bar at home says what is left, which computers are on and which friends are there
 
-Status: accepted; amended by [0214](0214-home-is-two-pages-and-the-bar-lists-by-name.md) on 2026-12-31 (which accounts the bar shows, and its panel)
+Status: accepted; amended by [0214](0214-home-is-two-pages-and-the-bar-lists-by-name.md) on 2026-12-31 (which accounts the bar shows, and its panel) and by [0230](0230-home-is-one-thing.md) (no switch between the two sides)
 Date: 2026-12-27
 
 ## Context

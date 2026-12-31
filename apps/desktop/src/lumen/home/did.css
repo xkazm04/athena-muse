@@ -1,4 +1,5 @@
-/* What she did (Did.tsx, ADR 0220): a thread that hangs from the line on her side, and the table it opens into. */
+/* What she did (Did.tsx, ADR 0220): a thread that hangs from the line on her side, and what it opens into over the page
+ * (Over.tsx): the table of all of it, and everything the two of them said (Talk.tsx, ADR 0230). */
 
 [data-lumen] .lm-did {
   position: absolute;
@@ -45,10 +46,13 @@
   background: linear-gradient(var(--lm-mt-cool), color-mix(in srgb, var(--lm-mt-cool) 40%, transparent));
 }
 
+/* as many as have room over the question box, each whole: the next one would begin a column nobody sees */
 [data-lumen] .lm-did ol {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-flow: column wrap;
   gap: 10px;
+  max-block-size: calc(100vh - var(--lm-home-ly) - var(--lm-dock) - 12px);
+  overflow: clip;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -56,6 +60,7 @@
 
 [data-lumen] .lm-did li {
   position: relative;
+  inline-size: 100%;
   padding-inline-start: 24px;
 }
 
@@ -115,15 +120,22 @@
   color: var(--lm-mt-bad);
 }
 
-[data-lumen] .lm-did__all {
+[data-lumen] .lm-did .lm-did__all {
   position: relative;
   margin-block-start: 10px;
   padding-inline-start: 24px;
   line-height: 22px;
+}
+
+[data-lumen] .lm-did .lm-did__all button {
   color: var(--lm-mt-cool);
 }
 
-[data-lumen] .lm-did__all:hover {
+[data-lumen] .lm-did .lm-did__all button + button {
+  margin-inline-start: 22px;
+}
+
+[data-lumen] .lm-did .lm-did__all button:hover {
   color: var(--lm-mt-hot);
 }
 
@@ -144,7 +156,7 @@
   padding: 22px 28px 0;
   border-radius: 18px;
   outline: none;
-  background: color-mix(in srgb, var(--lm-mt-bg) 98%, transparent);
+  background: var(--lm-mt-bg);
   box-shadow: inset 0 0 0 1px var(--lm-mt-edge), 0 24px 80px var(--lm-mt-bg);
   font-size: var(--lm-fs-home-text);
   line-height: 1.4;
@@ -270,6 +282,67 @@
 
 [data-lumen] .lm-didall tfoot button {
   color: var(--lm-mt-cool);
+}
+
+/* ---------- everything the two of them said ---------- */
+
+[data-lumen] .lm-ours {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-ours[data-beside] {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+}
+
+[data-lumen] .lm-ours__said {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+/* a line of words is no longer than is read well, wherever the window ends */
+[data-lumen] .lm-ours:not([data-beside]) .lm-ours__said {
+  inline-size: min(100%, 60em);
+  margin-inline: auto;
+}
+
+[data-lumen] .lm-ours .lm-tk {
+  flex: 1;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-ours :is(.lm-tk__head, .lm-tk__scroll) {
+  padding-inline: 0 14px;
+}
+
+[data-lumen] .lm-ours .lm-tk__head {
+  padding-block: 10px;
+  border-color: var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-ours .lm-ours__quiet {
+  margin-block-start: 18px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ours > aside {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-block-size: 0;
+  padding-block: 14px;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-ours > aside h3 {
+  margin: 0;
+  font-weight: 460;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
 }
 
 @media (prefers-reduced-motion: reduce) {

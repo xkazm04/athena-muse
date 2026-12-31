@@ -12,14 +12,8 @@ grid, with the same head, layers (L1 a panel and its column, L2 one record), pro
 Every panel says when it reads, when there is nothing, and a refusal in the daemon's words with Try
 again. A place's blueprint chip says nothing on it was composed for the person.
 
-- **Home as panels** (`#home`, "Panels"): one of the two kinds of [Home](home.md). The head says what waits on the
-  person's signature. First the talk with her that belongs to no project (below), and beside it the six newest
-  projects with Start a project, Think lab and All projects, and what waits, opening the signing sheet. Under them
-  the needs not kept; her book with
-  what it cost (est.); core memory's counts; and devices and Settings, each
-  a place of its own.
 - **The talk on Home** ([the conversation outside any project](partner.md), ADR 0119). What is typed or
-  said on Home goes into it; a need is not started by typing any more.
+  said on Home goes into it; a need is not started by typing any more. All of it opens over [Home](home.md) with "Everything we said".
   - The thread shows the newest at the bottom and keeps to it unless the person reads back; "Show earlier"
     brings twenty more, up to the 200 messages the daemon answers with. Her reply is written in place and
     keeps its place once it is kept. What she did is one line that opens; a card is the door to the signing

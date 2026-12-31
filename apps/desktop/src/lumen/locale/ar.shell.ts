@@ -60,8 +60,6 @@ export const shell = {
 
   // the pages beside the projects
   "pages.head": "الصفحات",
-  "pages.beside": "الأجهزة والإعدادات",
-  "pages.beside.line": "أجهزتك والإعدادات، ولكلٍّ منها صفحته.",
   "pages.setup": "التهيئة",
   "pages.devices": "الأجهزة",
   "pages.monitoring": "المراقبة",
