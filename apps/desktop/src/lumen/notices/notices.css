@@ -185,6 +185,12 @@
   white-space: nowrap;
 }
 
+/* a program's last lines, in what is told while the service is away */
+[data-lumen] .lm-service__words {
+  max-inline-size: 100%;
+  color: var(--lm-ink3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] :is(.lm-notices .lm-nt, .lm-nt-chip b) {
     animation: none;

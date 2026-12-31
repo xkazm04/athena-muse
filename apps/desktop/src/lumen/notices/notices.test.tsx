@@ -154,7 +154,7 @@ describe("the keyboard and the ear", () => {
 
   it("reads each out once, politely", async () => {
     told(say("a", { detail: () => "more of it" }));
-    const aloud = document.querySelector('.lm-nt-aloud[role="status"]')!;
+    const aloud = document.querySelector(".lm-nt-aloud[aria-live=polite]")!;
     expect(aloud.textContent).toBe("a more of it");
     told(say("b"));
     expect(aloud.textContent).toBe("b");

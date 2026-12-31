@@ -174,7 +174,7 @@ function Aloud({ rows }: { rows: readonly Row[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each that comes, in the words it came with
   }, [newest]);
   return (
-    <p className="lm-nt-aloud" role="status">
+    <p className="lm-nt-aloud" aria-live="polite" aria-atomic="true">
       {words}
     </p>
   );

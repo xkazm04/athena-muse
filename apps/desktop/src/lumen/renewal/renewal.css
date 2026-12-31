@@ -42,3 +42,10 @@
 [data-lumen] .rn-origin {
   color: var(--lm-ink);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .rn-box * {
+    transition: none;
+    animation: none;
+  }
+}

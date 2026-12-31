@@ -3565,7 +3565,6 @@
         "apps/desktop/src/lumen/service/Waking.tsx",
         "apps/desktop/src/lumen/service/boot.ts",
         "apps/desktop/src/lumen/service/first.ts",
-        "apps/desktop/src/lumen/service/service.css",
         "apps/desktop/src/lumen/service/service.test.tsx",
         "apps/desktop/src/lumen/service/waking.css",
         "apps/desktop/src/lumen/service/words.ts",

@@ -1,5 +1,5 @@
 import { t } from "../locale/t";
-import "./service.css";
+import "../notices/notices.css";
 
 /** A program's output: shown as text, in its own direction, never as Athena's words. */
 export function LastWords({ words }: { words: string }) {
