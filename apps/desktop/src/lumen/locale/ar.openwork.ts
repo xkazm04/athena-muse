@@ -130,6 +130,9 @@ export const openwork = {
   "openwork.closed": "مغلق: للقراءة فقط",
   "openwork.saveFailed": "لم يُحفظ: {reason}",
 
+  "openwork.roadmap.fold.waits": { zero: "اكتمل: {n}", one: "اكتمل: {n}", two: "اكتمل: {n}", few: "اكتمل: {n}", many: "اكتمل: {n}", other: "اكتمل: {n}" },
+  "openwork.roadmap.fold.done": { zero: "أُنجز: {n}", one: "أُنجز: {n}", two: "أُنجز: {n}", few: "أُنجز: {n}", many: "أُنجز: {n}", other: "أُنجز: {n}" },
+  "openwork.roadmap.fold.dropped": { zero: "أُسقط: {n}", one: "أُسقط: {n}", two: "أُسقط: {n}", few: "أُسقط: {n}", many: "أُسقط: {n}", other: "أُسقط: {n}" },
   "openwork.roadmap.title": "خريطة الطريق",
   "openwork.roadmap.sub": {
     zero: "لا أهداف",
@@ -327,6 +330,17 @@ export const openwork = {
   "openwork.off.turnOn": "فعّله في «طريقة عملها»",
 
   "openwork.runs.title": "التشغيلات",
+  "openwork.runs.sub": { zero: "لا تشغيل", one: "تشغيل واحد", two: "تشغيلان", few: "{n} تشغيلات", many: "{n} تشغيلًا", other: "{n} تشغيل" },
+  "openwork.stands.yours": { zero: "يحتاج إليك: {n}", one: "يحتاج إليك: {n}", two: "يحتاج إليك: {n}", few: "يحتاج إليك: {n}", many: "يحتاج إليك: {n}", other: "يحتاج إليك: {n}" },
+  "openwork.stands.running": { zero: "قيد العمل: {n}", one: "قيد العمل: {n}", two: "قيد العمل: {n}", few: "قيد العمل: {n}", many: "قيد العمل: {n}", other: "قيد العمل: {n}" },
+  "openwork.stands.hers": { zero: "اكتمل: {n}", one: "اكتمل: {n}", two: "اكتمل: {n}", few: "اكتمل: {n}", many: "اكتمل: {n}", other: "اكتمل: {n}" },
+  "openwork.stands.hers.why": "لا شيء عليك هنا: يدخل كل عمل بعد الذي بُني عليه، أو بعد أن تصلحه Athena.",
+  "openwork.stands.failed": { zero: "لم ينتج عنه شيء: {n}", one: "لم ينتج عنه شيء: {n}", two: "لم ينتج عنه شيء: {n}", few: "لم ينتج عنه شيء: {n}", many: "لم ينتج عنه شيء: {n}", other: "لم ينتج عنه شيء: {n}" },
+  "openwork.stands.done": { zero: "في المشروع: {n}", one: "في المشروع: {n}", two: "في المشروع: {n}", few: "في المشروع: {n}", many: "في المشروع: {n}", other: "في المشروع: {n}" },
+  "openwork.stands.rest": { zero: "لا مزيد", one: "عرض واحد آخر", two: "عرض اثنين آخرين", few: "عرض {n} أخرى", many: "عرض {n} أخرى", other: "عرض {n} أخرى" },
+  "openwork.stands.fewer": "عرض أقل",
+  "openwork.long.all": "عرض الكل",
+  "openwork.long.less": "عرض أقل",
   "openwork.runs.reading": "جارٍ قراءة التشغيلات…",
   "openwork.runs.problem": "تعذّرت قراءة التشغيلات.",
   "openwork.runs.none": "لا تشغيل بعد.",

@@ -197,6 +197,13 @@ charge alone. The host's minute looks, and one project is written for at a time.
 
 ## The work view
 
+A project may open on a page of its own instead, one press from here ([A page for a project from a folder](project-pages.md)).
+
+**With more than four runs** the two long lists take the whole height, the runs first (`openwork/runs.tsx`). Runs stand in groups: needs you, being worked on, finished (she
+goes on with these herself), came to nothing, in the project. Each shows its newest three (five of those that need you) and the rest on a press. Whether one needs the
+person is the daemon's word, `needs_you` (`runs/yours.py`). A row says outright only what the person has to know; the rest is under Details. Words of any length take three
+lines until "Show all". In the roadmap goals that are done are folded, and more than three whose work waits.
+
 The panels on the project's Use stage (`lumen/openwork`): **Roadmap** (priorities reordered by dragging
 the handle or with the arrow keys; goals under them with their status and what can be done next),
 **Tonight** (what the night host would work on, and the night's hours and count, both changed there),

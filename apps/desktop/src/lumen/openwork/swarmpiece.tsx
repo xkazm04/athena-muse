@@ -8,7 +8,7 @@ import { comma, lengthOf } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { ago } from "../places/load";
-import { FailedCommand } from "./panels";
+import { FailedCommand } from "./runs";
 import { afterNames, attemptWords, tokenWords } from "./swarmplan";
 import { going, pieceUse, tokensOf } from "./swarms";
 

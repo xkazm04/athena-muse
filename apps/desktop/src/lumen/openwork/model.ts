@@ -61,6 +61,25 @@ export function waitingRuns(runs: readonly AgentRun[]): Map<string, string | und
   return out;
 }
 
+/** What a press on the project's own page led to (front/FrontStage.tsx): the work view opens it. A new object each time. */
+export interface Led {
+  kind: "run" | "goal";
+  id: string;
+}
+
+/** How a run stands for the person, in the order they read them: what needs them, what is worked on, what Athena goes on with
+ *  herself, what came to nothing, what is in. */
+export type Stands = "yours" | "running" | "hers" | "failed" | "done";
+export const STANDS: readonly Stands[] = ["yours", "running", "hers", "failed", "done"];
+
+/** Whether a waiting piece needs the person is the daemon's to say (`needs_you`), as it says it to the project's own page and to
+ *  an app. One made on another computer (`there`) is signed over there. */
+export function standsOf(run: AgentRun, there = false): Stands {
+  if (run.status === "running" || run.merging) return "running";
+  if (run.status === "review") return run.needs_you && !there ? "yours" : "hers";
+  return run.status === "done" ? "done" : "failed";
+}
+
 /** Where another computer's run holds a goal, and whether it still works or waits for the signature there. */
 export interface Held {
   name: string;

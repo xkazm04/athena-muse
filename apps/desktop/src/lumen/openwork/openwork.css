@@ -79,6 +79,7 @@
 [data-lumen] .ow-tools {
   display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   min-inline-size: 0;
 }
@@ -341,11 +342,83 @@
   gap: 8px;
 }
 
-[data-lumen] .ow-summary {
+/* words of any length: three lines, and all of them on a press (runs.tsx, `Long`) */
+[data-lumen] .ow-long > p[data-cut] {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+[data-lumen] .ow-long > p:not([data-cut]) {
+  white-space: pre-line;
+}
+
+[data-lumen] .ow-long > .ow-long__all {
+  margin: 0;
+  padding-inline: 0;
+  font-size: var(--lm-fs-meta);
+}
+
+/* runs that stand alike, and how many: a word and a number, and no box around them */
+[data-lumen] .ow-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-group h4 {
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  font-weight: 600;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .ow-group[data-stands="yours"] h4 {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .ow-group .ow-goal__t {
+  color: var(--lm-ink);
+}
+
+[data-lumen] :is(.ow-runs li, .ow-goal)[data-led] {
+  border-inline-start: 2px solid var(--lm-a1);
+  padding-inline-start: 10px;
+}
+
+/* goals that are looked for, not read each time */
+[data-lumen] .ow-fold__head {
+  inline-size: 100%;
+  min-block-size: 28px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-body);
+  text-align: start;
+}
+
+[data-lumen] .ow-fold__head::before {
+  content: "+";
+  display: inline-block;
+  inline-size: 1.1em;
+}
+
+[data-lumen] .ow-fold__head[aria-expanded="true"]::before {
+  content: "−";
+}
+
+[data-lumen] .ow-fold__head:hover {
+  background: var(--lm-hover);
+  color: var(--lm-ink);
 }
 
 [data-lumen] .ow-plan h4 {

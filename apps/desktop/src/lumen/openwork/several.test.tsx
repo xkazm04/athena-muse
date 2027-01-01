@@ -263,7 +263,9 @@ describe("further goals", () => {
 describe("a goal that is over", () => {
   const at = async (status: "done" | "dropped" | "queued", over: Partial<Roadmap> = {}) => {
     await open({ goals: plan.goals.map((g) => (g.id === "goal_1" ? { ...g, status } : g)), ...over });
-    await act(async () => void fireEvent.click(within(panel("Roadmap")).getByRole("button", { name: /Keep the basket/ })));
+    const roadmap = within(panel("Roadmap"));
+    if (status === "done") await act(async () => void fireEvent.click(roadmap.getByRole("button", { name: "Done, 1" })));
+    await act(async () => void fireEvent.click(roadmap.getByRole("button", { name: /Keep the basket/ })));
   };
   const off = () => within(panel("Roadmap")).queryByRole("button", { name: "Take off the list" });
 

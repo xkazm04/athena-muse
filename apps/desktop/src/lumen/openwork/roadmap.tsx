@@ -3,7 +3,7 @@
 // and what may be done with it. Dragging follows the pointer itself: the shell's window takes HTML drag
 // and drop for files.
 
-import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { Goal, Priority, Roadmap } from "../../lib/contract";
 import { said as worded } from "../locale/said";
 import { t } from "../locale/t";
@@ -30,9 +30,15 @@ export interface RoadmapProps {
   held?: ReadonlyMap<string, Held>;
   /** What several agents could do, or do, with a goal. */
   swarm?: (goal: Goal) => GoalSwarm | null;
+  /** The goal a press on the project's page led to: it is opened and brought into sight. */
+  led?: string;
 }
 
-export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting, kept, held, swarm }: RoadmapProps) {
+/** So many goals whose work waits, and that were dropped, stand among the others; more are folded: the runs list each that
+ *  waits, and a dropped one is looked for to take it up again. What is done is always folded. */
+const WAITS_SHOWN = 3, DROPPED_SHOWN = 2;
+
+export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting, kept, held, swarm, led }: RoadmapProps) {
   const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
   const [said, setSaid] = useState("");
   const list = useRef<HTMLOListElement>(null);
@@ -110,6 +116,7 @@ export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting,
             kept={kept}
             held={held}
             swarm={swarm}
+            led={led}
             dragged={drag?.id === p.id}
             onKey={(e) => onKey(e, p.id, i)}
             onDown={(e) => onDown(e, p.id, i)}
@@ -142,6 +149,7 @@ function PriorityItem({
   kept,
   held,
   swarm,
+  led,
   dragged,
   onKey,
   onDown,
@@ -155,7 +163,11 @@ function PriorityItem({
 }) {
   const goals = goalsOf(plan, priority);
   const total = undropped(goals).length;
-  const done = goals.filter((g) => g.status === "done").length;
+  const over = goals.filter((g) => g.status === "done"), dropped = goals.filter((g) => g.status === "dropped"), done = over.length;
+  const waits = goals.filter((g) => g.status === "review"), folded = { review: waits.length > WAITS_SHOWN, dropped: dropped.length > DROPPED_SHOWN, done: true };
+  const open = goals.filter((g) => !(g.status in folded && folded[g.status as keyof typeof folded]));
+  const row = (g: Goal) => <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} own={own} waiting={waiting} kept={kept} held={held} swarm={swarm} led={led} />;
+  const fold = (of: Goal[], words: string) => (of.length ? <Fold words={words} open={of.some((g) => g.id === led)}>{of.map(row)}</Fold> : null);
   return (
     <li className="ow-priority" data-id={priority.id} data-dragged={dragged ? "" : undefined}>
       <div className="ow-priority__head">
@@ -185,11 +197,12 @@ function PriorityItem({
         ) : null}
       </div>
       {goals.length ? (
-        <ul className="ow-goals">
-          {goals.map((g) => (
-            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} own={own} waiting={waiting} kept={kept} held={held} swarm={swarm} />
-          ))}
-        </ul>
+        <>
+          {open.length ? <ul className="ow-goals">{open.map(row)}</ul> : null}
+          {folded.review ? fold(waits, t("openwork.roadmap.fold.waits", { n: waits.length })) : null}
+          {fold(over, t("openwork.roadmap.fold.done", { n: done }))}
+          {folded.dropped ? fold(dropped, t("openwork.roadmap.fold.dropped", { n: dropped.length })) : null}
+        </>
       ) : (
         <p className="ow-none">{t("openwork.roadmap.noGoals")}</p>
       )}
@@ -205,8 +218,28 @@ function PriorityItem({
   );
 }
 
-function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept, held: elsewhere, swarm }: RoadmapProps & { goal: Goal }) {
-  const [open, setOpen] = useState(false);
+/** Goals that are looked for and not read each time: how many, and all of them on a press. */
+function Fold({ words, open: led, children }: { words: string; open: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(led);
+  useEffect(() => {
+    if (led) setOpen(true);
+  }, [led]);
+  return (
+    <div className="ow-fold">
+      <button type="button" className="ow-fold__head" aria-expanded={open} onClick={() => setOpen(!open)}>{words}</button>
+      {open ? <ul className="ow-goals">{children}</ul> : null}
+    </div>
+  );
+}
+
+function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept, held: elsewhere, swarm, led }: RoadmapProps & { goal: Goal }) {
+  const ref = useRef<HTMLLIElement>(null), here = goal.id === led;
+  const [open, setOpen] = useState(here);
+  useEffect(() => {
+    if (!here) return;
+    setOpen(true);
+    ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, [here]);
   const there = goal.status === "done" || goal.status === "dropped" ? undefined : elsewhere?.get(goal.id);
   const held = !!waiting?.has(goal.id);
   const card = waiting?.get(goal.id);
@@ -225,7 +258,7 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept
   const several = open && !there ? swarm?.(goal) : null;
 
   return (
-    <li className="ow-goal" data-status={goal.status} data-open={open ? "" : undefined}>
+    <li ref={ref} className="ow-goal" data-status={goal.status} data-open={open ? "" : undefined} data-led={here ? "" : undefined}>
       <button type="button" className="ow-goal__head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="ow-goal__t" dir="auto">
           {goal.title}
