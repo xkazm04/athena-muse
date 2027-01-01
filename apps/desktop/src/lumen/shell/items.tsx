@@ -54,7 +54,8 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
     { text: t("sheet.check.filed", { where: whereName(spaces, card.space_id), when: clock(card.created) }) },
     { text: t("sheet.check.decline") },
   ];
-  if (simulated) checks.push({ text: t("sheet.check.simulated"), warn: true });
+  // said in full under the hold (`note`), where nobody can miss it
+  if (simulated) checks.push({ text: t("sheet.check.simulated") });
   const tried = triedAt(card);
   // A twin's describer words its own second try; any other card is held as one here.
   const again = tried !== null && !card.action.startsWith("twin_send");

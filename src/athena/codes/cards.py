@@ -58,6 +58,15 @@ CODES: dict[str, Entry] = {
     ),
     "cards.twin.there": "This project has a twin already, so nothing was added.",
     "cards.forget": "Forget: {line}",
+    # An app's action and an outside agent's limits, as the person reads them: what the app says it does,
+    # not its tool's name. The name stands in the card's English, for the logs and for her, and among what
+    # is signed.
+    "cards.app.act": "Use {app}: “{what}”",
+    "cards.app.act.bare": "Use {app}",
+    "cards.agent.grant": (
+        "Let {agent} use {apps} once in the next {span}, without asking you",
+        "Let {agent} use {apps} up to {n} times in the next {span}, without asking you",
+    ),
     # A grant for an outside agent that nobody can use any more (agents/store.py, ADR NEXT-O).
     "cards.agent.left": "That agent is no longer connected, so nothing was allowed.",
     "cards.agent.revoked": "That agent's access was ended, so nothing was allowed.",

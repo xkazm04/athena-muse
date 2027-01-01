@@ -177,7 +177,7 @@ describe("the card you are reading stays", () => {
 /** The fields of the card on the sheet, by label. */
 const facts = () =>
   Object.fromEntries(
-    [...sheet().querySelector(".lm-sg-in > .lm-sg-facts")!.querySelectorAll(":scope > div")].map((d) => [d.querySelector("dt")!.textContent!.replace(/[\u2066-\u2069]/g, ""), d.querySelector("dd")!.textContent!]),
+    [...sheet().querySelector(".lm-sg-in .lm-sg-facts")!.querySelectorAll(":scope > div")].map((d) => [d.querySelector("dt")!.textContent!.replace(/[\u2066-\u2069]/g, ""), d.querySelector("dd")!.textContent!]),
   );
 const exact = () => within(sheet()).getByText(/^(Exact details|Details)$/).closest("details")!;
 const bare = (s: string | null | undefined) => (s ?? "").replace(/[\u2066-\u2069]/g, "");
@@ -219,19 +219,36 @@ describe("read what you sign", () => {
   it("says an app's tool with each argument under its own name, and shows one it does not know", async () => {
     vi.mocked(api.spaceApps).mockResolvedValue([{ app_id: "app_1", label: "Studio", remotes: [] }] as never);
     await show(filedAs("app_act", { app_id: "app_1", tool: "post_track", arguments: { title: "Night drive", public: false }, extra: "kept in sight" }));
-    expect(facts()).toMatchObject({ App: "Studio", Tool: "post_track", "Its “title”": "Night drive", "Its “public”": "false" });
+    expect(facts()).toMatchObject({ App: "Studio", "What it does": "post_track", "Its “title”": "Night drive", "Its “public”": "false" });
     expect(exact().textContent).toContain("kept in sight");
   });
 
   it("says an agent's limits, and copes when the card does not carry the newer ones", async () => {
     await show(filedAs("agent_grant", { lease_id: "lse_1", tools: ["a__post"], max_calls: 3 }));
-    expect(Object.keys(facts())).toEqual(["Tools", "Calls without asking"]);
+    expect(Object.keys(facts())).toEqual(["What it may do", "How often"]);
+    expect(facts()).toMatchObject({ "What it may do": "a__post", "How often": "Up to 3 times" });
     cleanup();
     resetShell();
     await show(filedAs("agent_grant", { lease_id: "lse_1", tools: ["a__post"], max_calls: 3, label: "Builder", minutes: 30, file_bytes: 2048 }));
     expect(facts()).toMatchObject({ Agent: "Builder" });
-    expect(bare(facts()["For"])).toBe("30 minutes");
+    expect(bare(facts()["Within"])).toBe("30 minutes");
     expect(bare(facts()["Largest file"])).toBe("2,048 bytes");
+  });
+
+  it("says what an app's tool does in the app's own words, here and on a paired computer, and keeps the names that are signed", async () => {
+    const tool = (name: string, description: string) => ({ name, description });
+    vi.mocked(api.spaceApps).mockResolvedValue([
+      { app_id: "app_1", slug: "studio", label: "Studio", tools: [tool("post_track", "Publish a track"), tool("drop", "")], remotes: [{ device: "Attic PC", tools: [tool("render", "Start a render")] }] },
+    ] as never);
+    await show(filedAs("app_act", { app_id: "app_1", tool: "post_track", arguments: {} }));
+    expect(bare(facts()["What it does"])).toBe("“Publish a track”post_track in Studio");
+    cleanup();
+    resetShell();
+    await show(filedAs("agent_grant", { lease_id: "lse_1", tools: ["studio__post_track", "studio_on_attic_pc__render", "studio__drop", "other__post_track"], max_calls: 1, label: "Builder" }));
+    const may = [...sheet().querySelectorAll(".lm-sg-plain li")].map((li) => bare(li.textContent));
+    expect(may).toEqual(["“Publish a track”post_track in Studio", "“Start a render”render in Studio", "studio__drop", "other__post_track"]);
+    expect(facts()["How often"]).toBe("Once");
+    expect(exact().textContent).toContain("studio_on_attic_pc__render");
   });
 
   it("shows the fact a new one replaces whole when the card carries it", async () => {
@@ -295,13 +312,17 @@ describe("read what you sign", () => {
     await openSheetByDock();
     expect(within(sheet()).queryByRole("group", { name: "Music" })).toBeNull();
     expect(bare(sheet().textContent)).toContain("1 of 25");
+    // one decided elsewhere is no longer among them, and is not counted as "0 of 24"
+    await file(Array.from({ length: 24 }, (_, i) => card(`c${i + 2}`)).concat(card("c26")));
+    expect(bare(sheet().textContent)).toContain("This was decided elsewhere");
+    expect(bare(sheet().textContent)).not.toMatch(/\d+ of 2\d/);
   });
 
   it("says before anything else what the person must know, and folds what was in order", async () => {
     await show(filedAs("card_status", { something: "new" }));
     const warned = within(sheet()).getByText(/has no plain words for this kind of action/);
     expect(warned.compareDocumentPosition(sheet().querySelector(".lm-sg-facts")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(sheet()).getByText("3 things checked").closest("details")!.open).toBe(false);
+    expect(within(sheet()).getByText("4 things checked").closest("details")!.open).toBe(false);
   });
 
   it("says what came of a signature in the sheet, and goes on to the next", async () => {

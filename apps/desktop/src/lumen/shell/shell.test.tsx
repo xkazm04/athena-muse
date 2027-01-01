@@ -178,9 +178,11 @@ describe("Lumen in the booted app", () => {
     expect(within(sheet).queryByText("Elsewhere")).toBeNull();
     const checks = within(sheet).getByRole("list", { name: "What was checked" });
     expect(checks.textContent).toContain("Athena stopped and asked");
-    // what the person must know stands open above, not among what was in order
-    expect(checks.textContent).not.toContain("Simulated");
-    expect(within(sheet).getByText(/^Simulated: her words/)).toBeTruthy();
+    // that it is simulated stands open under the hold, and among what was checked
+    expect(checks.textContent).toContain("Simulated: her words");
+    const note = within(sheet).getByText(/Her words are simulated/);
+    expect(note.closest("details")).toBeNull();
+    expect(note.closest(".lm-sg-yours")).not.toBeNull();
     expect(sheet.querySelector(".lm-sg-kicker")!.textContent).toContain("Music");
     expect((within(sheet).getByRole("textbox", { name: "Message text" }) as HTMLTextAreaElement).value).toBe("Thanks, the mix is on its way.");
     expect(api.decide).not.toHaveBeenCalled();
@@ -214,7 +216,7 @@ describe("Lumen in the booted app", () => {
     });
     const why = await within(sheet).findByRole("alert");
     expect(why.textContent).toContain("not committed");
-    expect(why.closest(".lm-sg-hers")).toBeNull();
+    expect(why.closest(".lm-sg-in")).toBeNull();
     expect(within(sheet).getByRole("button", { name: "Hold to send" })).toBeTruthy();
   });
 
@@ -359,7 +361,7 @@ describe("Lumen in the booted app", () => {
     const note = screen.getByRole("note");
     expect(note.textContent).toContain("may already have happened");
     expect(note.textContent).toContain("Dec 21");
-    expect(note.closest(".lm-sg-hers")).toBeNull();
+    expect(note.closest(".lm-sg-in")).toBeNull();
     expect(screen.getByRole("button", { name: "Hold to try a second time" })).toBeTruthy();
   });
 

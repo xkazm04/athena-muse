@@ -210,21 +210,21 @@
   margin: 0;
   padding: 9px 14px;
   border-radius: var(--lm-r-sm);
-  border: 1px solid var(--lm-sigcard-line);
-  background: var(--lm-sigcard-bg);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-field);
   text-align: start;
-  color: var(--lm-sigcard-ink);
+  color: var(--lm-ink);
 }
 
 [data-lumen] button.lm-tk-card:hover {
-  border-color: var(--lm-sigcard-line-hover);
+  border-color: color-mix(in srgb, var(--lm-mt-you) 55%, transparent);
 }
 
 [data-lumen] .lm-tk-card svg {
   flex: none;
   inline-size: 16px;
   block-size: 16px;
-  color: var(--lm-sigcard-lock-ink);
+  color: var(--lm-mt-you);
 }
 
 [data-lumen] .lm-tk-card b {
@@ -237,7 +237,7 @@
 
 [data-lumen] .lm-tk-card small {
   font-size: var(--lm-fs-label);
-  color: var(--lm-sigcard-ink2);
+  color: var(--lm-ink3);
 }
 
 [data-lumen] .lm-tk-card[data-done] {

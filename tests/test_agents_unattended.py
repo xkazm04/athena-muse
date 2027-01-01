@@ -13,7 +13,7 @@ from starlette.testclient import TestClient
 
 from agents_kit import connect, project, text, tool
 from apps_fake import HttpApp, app
-from athena import mcp
+from athena import codes, mcp
 from athena.agents.ceiling import USED_UP
 from athena.app import Daemon
 
@@ -47,6 +47,9 @@ def test_the_connect_files_one_grant_card_in_the_persons_words(
     card = daemon.gate.get(lease["ceiling"]["card_id"])
     assert card["action"] == "agent_grant" and card["state"] == "waiting"
     assert card["label"] == "Let Claude run erase in Queue up to 5 times for 45 minutes without asking"
+    # the person reads which app and how often, and the tool among what is signed
+    worded = codes.english(card["label_code"])
+    assert worded == "Let Claude use Queue up to 5 times in the next 45 minutes, without asking you"
     # nothing runs unattended before the signature: the call files the ordinary card
     filed = tool(client, made["token"], "queue__erase")
     assert filed["structuredContent"]["pending"]["card_id"] and app.calls == []

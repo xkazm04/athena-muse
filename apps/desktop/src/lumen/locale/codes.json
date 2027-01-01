@@ -676,6 +676,18 @@
     "en": "How runs work there has changed since you read it. Read it again.",
     "slots": []
   },
+  "cards.agent.grant": {
+    "en": {
+      "one": "Let {agent} use {apps} once in the next {span}, without asking you",
+      "other": "Let {agent} use {apps} up to {n} times in the next {span}, without asking you"
+    },
+    "slots": [
+      "agent",
+      "apps",
+      "n",
+      "span"
+    ]
+  },
   "cards.agent.left": {
     "en": "That agent is no longer connected, so nothing was allowed.",
     "slots": []
@@ -696,6 +708,19 @@
     "slots": [
       "new",
       "read"
+    ]
+  },
+  "cards.app.act": {
+    "en": "Use {app}: “{what}”",
+    "slots": [
+      "app",
+      "what"
+    ]
+  },
+  "cards.app.act.bare": {
+    "en": "Use {app}",
+    "slots": [
+      "app"
     ]
   },
   "cards.app.command": {

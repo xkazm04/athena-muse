@@ -27,7 +27,7 @@ from athena import admission
 from athena.agents.ceiling import Ceiling, check, whole
 from athena.agents.notes import Notes
 from athena.clock import mint, now_iso
-from athena.codes import said
+from athena.codes import Said, phrase, said
 from athena.contracts import (
     AGENT_LABEL_MAX,
     AGENT_MINUTES_DEFAULT,
@@ -210,16 +210,29 @@ class Agents:
             raise ApiError("bad_request", f"This project has no tool called {_and(unknown)}")
         return names
 
-    def _grant_label(self, daemon: Daemon, space_id: str, label: str, ceiling: Ceiling, minutes: int) -> str:
+    def _grant_label(self, daemon: Daemon, space_id: str, label: str, ceiling: Ceiling, minutes: int) -> Said:
         from athena.apps import tools as apps_tools
 
-        said: list[str] = []
+        named: list[str] = []
+        apps: list[str] = []
         for name in ceiling.tools:
             entry = apps_tools.entry(daemon, space_id, name)
-            said.append(f"{entry.tool['name']} in {entry.where}" if entry is not None else name)
+            named.append(f"{entry.tool['name']} in {entry.where}" if entry is not None else name)
+            where = entry.where if entry is not None else name
+            if where not in apps:
+                apps.append(where)
         times = "once" if ceiling.max_calls == 1 else f"up to {ceiling.max_calls} times"
         span = "1 minute" if minutes == 1 else f"{minutes} minutes"
-        return f"Let {label} run {_and(said)} {times} for {span} without asking"
+        return Said(
+            f"Let {label} run {_and(named)} {times} for {span} without asking",
+            phrase(
+                "cards.agent.grant",
+                agent=label,
+                apps=list(apps),
+                n=ceiling.max_calls,
+                span=phrase("span.minutes", n=minutes),
+            ),
+        )
 
     # --- what the window and the server read ----------------------------------------------------
 

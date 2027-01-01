@@ -5,7 +5,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
-import type { Card, LinkTool, Phrase, PhraseValue } from "../../lib/contract";
+import type { App, AppTool, Card, LinkTool, Phrase, PhraseValue } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { andList, comma } from "../locale/format";
 import { said, worded } from "../locale/said";
@@ -140,6 +140,41 @@ const appName = (card: Card, id: unknown) => (
   <Asked of={`${card.space_id}:${String(id)}`} fallback={String(id ?? "")} read={async () => (await api.spaceApps(card.space_id)).find((a) => a.app_id === id)?.label} />
 );
 
+/** What a tool does, in its app's own words, and small beside it the name that is signed. Until it is read, and where
+ *  the app says nothing, the name alone. `is`: the one that is meant, among the tools of an app here or on a paired computer. */
+function Tool({ card, name, is }: { card: Card; name: string; is: (app: App, where: string, tool: AppTool) => boolean }) {
+  const [found, setFound] = useState<{ does: string; app: string; tool: string }>();
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve()
+      .then(() => api.spaceApps(card.space_id))
+      .then((apps) => {
+        for (const app of apps)
+          for (const at of [{ where: "", tools: app.tools }, ...app.remotes.map((r) => ({ where: r.device, tools: r.tools }))]) {
+            const tool = at.tools.find((x) => is(app, at.where, x));
+            if (tool?.description && live) return setFound({ does: tool.description, app: app.label, tool: tool.name });
+          }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `name` is what `is` looks for
+  }, [card.space_id, name]);
+  if (!found) return <bdi>{name}</bdi>;
+  return (
+    <>
+      {/* in quotation marks: it is the app that says so, and nobody has checked it */}
+      <bdi>{t("sheet.tool.says", { what: found.does })}</bdi>
+      <small className="lm-sg-named">{t("sheet.tool.named", { app: found.app, tool: found.tool })}</small>
+    </>
+  );
+}
+
+/** As the daemon names a tool to an agent: the app, the computer it is on, and the app's own name for it. */
+const offeredAs = (app: App, where: string, tool: AppTool) =>
+  `${app.slug}${where ? `_on_${where.toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "") || "device"}` : ""}__${tool.name}`;
+
 const link = async (id: unknown) => (await api.links()).find((l) => l.id === id);
 
 const setting = async (key: unknown) => worded(await api.usageSettings()).find((s) => s.key === key);
@@ -239,7 +274,11 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
   app_act: (card) => {
     const out = view(card.args);
     if (has(card.args.app_id)) out.add("sheet.field.app", appName(card, card.args.app_id));
-    out.arg("sheet.field.tool", "tool");
+    const { tool, app_id } = card.args;
+    if (typeof tool === "string") {
+      out.add("sheet.field.tool", <Tool card={card} name={tool} is={(app, _, x) => app.app_id === app_id && x.name === tool} />);
+      out.shown.push("tool");
+    }
     eachArg(out, card.args, "arguments");
     return out;
   },
@@ -310,8 +349,20 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
   agent_grant: (card) => {
     const out = view(card.args);
     out.arg("sheet.field.agent", "label");
-    out.arg("sheet.field.tools", "tools");
-    out.arg("sheet.field.calls", "max_calls");
+    const { tools } = card.args;
+    // the names as they are signed stay among the exact details
+    if (Array.isArray(tools))
+      out.add(
+        "sheet.field.tools",
+        <ul className="lm-sg-plain">
+          {tools.map((name) => (
+            <li key={String(name)}>
+              <Tool card={card} name={String(name)} is={(app, where, x) => offeredAs(app, where, x) === name} />
+            </li>
+          ))}
+        </ul>,
+      );
+    out.arg("sheet.field.calls", "max_calls", (v) => (typeof v === "number" ? t("sheet.value.times", { n: v }) : <Signed value={v} />));
     out.arg("sheet.field.for", "minutes", (v) => (typeof v === "number" ? t("sheet.value.minutes", { n: v }) : <Signed value={v} />));
     out.arg("sheet.field.fileBytes", "file_bytes", bytes);
     return out;

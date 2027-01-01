@@ -24,7 +24,7 @@ from athena.apps.client import Reach
 from athena.apps.store import AppRow
 from athena.browser.actions import Dispatched
 from athena.clock import mint
-from athena.codes import said
+from athena.codes import Said, phrase, said
 from athena.connectors._fence import shut
 from athena.contracts import (
     APP_FILE_MAX_BYTES,
@@ -284,6 +284,24 @@ def _label(entry: Entry, arguments: dict[str, Any]) -> str:
     return _short(f"{entry.where}: {entry.tool['name']} {said}", 300)
 
 
+def _what(entry: Entry) -> str:
+    """What a tool does, in its app's own words: the first sentence of its description."""
+    first = re.split(r"(?<=[.!?])\s|\n", entry.tool["description"].strip(), maxsplit=1)[0]
+    return _short(first, 90).rstrip(".")
+
+
+def _asked(entry: Entry, label: str) -> Said:
+    """The card's words: with the tool's name and arguments for her and the logs, and what the app says it
+    does for the person, who has the name and each argument among what is signed."""
+    what = _what(entry)
+    code = (
+        phrase("cards.app.act", app=entry.where, what=what)
+        if what
+        else phrase("cards.app.act.bare", app=entry.where)
+    )
+    return Said(label, code)
+
+
 def act(daemon: Daemon, space_id: str, name: str, arguments: dict[str, Any]) -> Dispatched:
     """One call she made to an app tool (or `app_fetch`), from a turn's round or the MCP server."""
     if name == FETCH:
@@ -299,7 +317,7 @@ def act(daemon: Daemon, space_id: str, name: str, arguments: dict[str, Any]) -> 
     if entry.remote is not None:
         args["peer_id"] = entry.remote["peer_id"]
     label = _label(entry, arguments)
-    card = daemon.gate.file(space_id, "app_act", args, label)
+    card = daemon.gate.file(space_id, "app_act", args, _asked(entry, label))
     return Dispatched(FILED, [tool_event("app_act", label), {"type": "card", "card": card}], card)
 
 

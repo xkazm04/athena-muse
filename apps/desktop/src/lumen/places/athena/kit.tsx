@@ -1,7 +1,7 @@
 // What the places on Athena's page share (ADR 0197): the size of the window, the ways back, one line that says what was
 // just done and takes it back, the words of a page of her journal, one thing she did, and the ways to teach her.
 
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import * as api from "../../../lib/api";
 import type { AloneItem, AloneKind, JournalDay, SpaceSummary } from "../../../lib/contract";
@@ -53,25 +53,6 @@ export function useSize(): { w: number; h: number; letters: number } {
     return () => (removeEventListener("resize", again), letters());
   }, []);
   return size;
-}
-
-/** How large a part of the page is, in its own px: what is in it is drawn for that size, not stretched to it. */
-export function useBox(ref: RefObject<Element>, first: { w: number; h: number }): { w: number; h: number } {
-  const [box, setBox] = useState(first);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const read = () => {
-      const { clientWidth: w, clientHeight: h } = el;
-      if (w && h) setBox((had) => (had.w === w && had.h === h ? had : { w, h }));
-    };
-    read();
-    if (typeof ResizeObserver === "undefined") return;
-    const sees = new ResizeObserver(read);
-    sees.observe(el);
-    return () => sees.disconnect();
-  }, [ref]);
-  return box;
 }
 
 /** What is said of this moment, looked at again every half minute: drawn anew only when it says something else. */

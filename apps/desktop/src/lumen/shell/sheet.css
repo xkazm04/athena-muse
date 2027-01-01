@@ -1,4 +1,4 @@
-/* The trusted frame (ADR 0218), on the line and small in the bar's list (Signs.tsx), in the page's own light: what is hers is cool, and what the person does,
+/* The trusted frame (ADRs 0218, 0237), over the window and small in the bar's list (Signs.tsx), in the page's own light: what is hers is cool, and what the person does,
  * signing, is the one warm thing on it. The parts a card draws itself (Signed, offers, a look) read the names of the
  * trusted frame's colours (--lm-sig-*), so those names are given the theme's colours here. Logical properties only (ADR 0087). */
 
@@ -7,7 +7,7 @@
   --sg-hair: color-mix(in srgb, var(--sg-hers) 17%, transparent);
   --sg-card: linear-gradient(var(--lm-mt-glass), color-mix(in srgb, var(--lm-mt-glass) 55%, transparent)), color-mix(in srgb, var(--lm-mt-bg) 46%, transparent);
   --sg-solid: linear-gradient(var(--lm-mt-glass), color-mix(in srgb, var(--lm-mt-glass) 60%, transparent)), var(--lm-mt-bg);
-  --lm-fs-sg-title: clamp(calc(var(--fs-xl) + 1px), calc(3.3vh + var(--fs-grow)), calc(var(--fs-2xl) + 2px));
+  --lm-fs-sg-title: clamp(calc(var(--fs-lg) + 3px), calc(2.6vh + var(--fs-grow)), calc(var(--fs-xl) + 2px));
   --lm-fs-sg-lead: calc(var(--fs-lg) + var(--fs-grow));
   --lm-fs-sg-text: calc(var(--fs-md) + 1px);
 
@@ -95,12 +95,11 @@
   line-height: 1.22;
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 [data-lumen] :is(.lm-sheet, .lm-signs) .lm-sg-does {
-  margin-block-start: 10px;
-  max-inline-size: 62ch;
+  margin-block-start: 8px;
   font-size: var(--lm-fs-sg-lead);
   line-height: 1.45;
   color: var(--lm-mt-dim);
@@ -131,6 +130,18 @@
 [data-lumen] .lm-sg-facts dd {
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+/* the name a tool is signed by, beside what it does */
+[data-lumen] .lm-sg-named {
+  display: block;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sg-plain {
+  display: grid;
+  gap: 8px;
 }
 
 [data-lumen] .lm-sg-words textarea {
@@ -263,9 +274,9 @@
 [data-lumen] :is(.lm-sg-quiet, .lm-sg-go) {
   flex: none;
   min-block-size: 52px;
-  padding-inline: 22px;
+  padding-inline: 24px;
   border: 1px solid var(--lm-mt-edge);
-  border-radius: 16px;
+  border-radius: 999px;
   font-size: var(--lm-fs-sg-text);
 }
 
@@ -284,11 +295,12 @@
 }
 
 [data-lumen] :is(.lm-sheet, .lm-signs) .lm-hold {
+  min-inline-size: 240px;
   block-size: 52px;
   padding-inline: 30px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--lm-mt-you) 16%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lm-mt-you) 62%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lm-mt-you) 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
   font-weight: 550;
   font-size: var(--lm-fs-sg-lead);
   color: var(--lm-mt-you);
@@ -318,53 +330,23 @@
   background: var(--lm-mt-you);
 }
 
-/* ---------- on the line: hers above it, the person's name-stroke below ---------- */
+/* ---------- over the whole window: what stands in it is in ways.css ---------- */
 
 [data-lumen] .lm-sheet {
   position: absolute;
   z-index: var(--lm-z-sheet);
+  inset: 0;
+  overflow: hidden;
   outline: none;
-  inset-inline: 0;
-  inset-block: var(--lm-bar) calc(var(--lm-dock) - 18px);
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  background: color-mix(in srgb, var(--lm-mt-bg) 90%, transparent);
-  backdrop-filter: blur(18px);
-  animation: lm-sg-dim 0.35s var(--lm-ease) both;
-}
-
-[data-lumen] .lm-sg-hers {
-  display: grid;
-  min-block-size: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable both-edges;
+  background: var(--lm-mt-bg);
+  animation: lm-sg-dim 0.3s var(--lm-ease) both;
 }
 
 [data-lumen] .lm-sg-in {
   display: grid;
-  grid-auto-rows: max-content;
-  gap: 20px;
   align-content: start;
-  inline-size: min(820px, 100% - 2 * var(--lm-gutter));
-  margin: auto;
-  padding-block: 28px 32px;
-  animation: lm-sg-rise 0.45s var(--lm-ease) both;
-}
-
-/* words and what is said about them side by side */
-[data-lumen] .lm-sg-in[data-words] {
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  align-items: start;
-  column-gap: 28px;
-  inline-size: min(1160px, 100% - 2 * var(--lm-gutter));
-}
-
-[data-lumen] .lm-sg-in[data-words] > header {
-  grid-column: 1 / -1;
-}
-
-[data-lumen] .lm-sg-in[data-words] > .lm-sg-words {
-  grid-row: 2 / span 8;
+  gap: 20px;
+  animation: lm-sg-rise 0.4s var(--lm-ease) both;
 }
 
 [data-lumen] .lm-sg-string {
@@ -476,14 +458,10 @@
 [data-lumen] .lm-sg-yours {
   display: grid;
   gap: 8px;
-  inline-size: min(820px, 100% - 2 * var(--lm-gutter));
-  margin-inline: auto;
-  padding-block: 12px 20px;
 }
 
 [data-lumen] .lm-sg-yours .lm-sg-end {
   justify-content: center;
-  min-block-size: 76px;
 }
 
 [data-lumen] .lm-sg-yours .lm-sg-end:not([data-over]) > p {
@@ -495,37 +473,6 @@
   font-size: var(--lm-fs-label);
   text-align: center;
   color: var(--lm-mt-dim);
-}
-
-/* the signature: a dashed line that is drawn from its beginning to its end while it is held, and what stands on it is
-   lit as the light goes by */
-[data-lumen] .lm-sg-yours .lm-hold {
-  inline-size: min(460px, 100%);
-  block-size: 72px;
-  padding-inline: 12px;
-  border-radius: 0;
-  background: linear-gradient(90deg, var(--lm-mt-faint) 55%, transparent 0) 0 100% / 13px 2px repeat-x;
-  box-shadow: none;
-  font-weight: 500;
-  font-size: var(--lm-fs-sg-title);
-}
-
-[data-lumen] .lm-sg-yours .lm-hold:hover:not(:disabled) {
-  background: linear-gradient(90deg, var(--lm-mt-you) 55%, transparent 0) 0 100% / 13px 2px repeat-x;
-}
-
-[data-lumen] .lm-sg-yours .lm-hold::before {
-  inset-block: auto 0;
-  block-size: 2px;
-  box-shadow: 0 0 16px 2px color-mix(in srgb, var(--lm-mt-you) 70%, transparent);
-}
-
-[data-lumen] .lm-sg-yours .lm-hold > span {
-  background-image: linear-gradient(90deg, var(--lm-mt-you) calc(var(--lm-p, 0) * 130% - 15%), var(--lm-mt-ink) 0);
-}
-
-[data-lumen] .lm-sg-yours .lm-hold:dir(rtl) > span {
-  background-image: linear-gradient(270deg, var(--lm-mt-you) calc(var(--lm-p, 0) * 130% - 15%), var(--lm-mt-ink) 0);
 }
 
 /* ---------- small, in the bar's list ---------- */
@@ -642,14 +589,13 @@
 
 [data-lumen] .lm-signs .lm-sg-yours .lm-hold {
   flex: 1;
-  inline-size: auto;
-  block-size: 48px;
+  min-inline-size: 0;
+  block-size: 44px;
 }
 
 [data-lumen] .lm-signs :is(.lm-sg-quiet, .lm-sg-go) {
-  min-block-size: 40px;
-  padding-inline: 16px;
-  border-radius: 12px;
+  min-block-size: 44px;
+  padding-inline: 18px;
 }
 
 /* ---------- values a card draws itself, and the hold wherever something is held ---------- */
@@ -765,31 +711,6 @@
   from {
     opacity: 0;
     translate: 0 14px;
-  }
-}
-
-/* a low window: what is read keeps the room */
-@media (max-height: 800px) {
-  [data-lumen] .lm-sg-in {
-    gap: 14px;
-    padding-block: 18px 20px;
-  }
-
-  [data-lumen] .lm-sheet .lm-sg-kicker {
-    margin-block-end: 8px;
-  }
-
-  [data-lumen] .lm-sg-yours {
-    gap: 6px;
-    padding-block: 2px 20px;
-  }
-
-  [data-lumen] .lm-sg-yours .lm-sg-end {
-    min-block-size: 58px;
-  }
-
-  [data-lumen] .lm-sg-yours .lm-hold {
-    block-size: 56px;
   }
 }
 

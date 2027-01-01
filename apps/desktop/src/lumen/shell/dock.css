@@ -720,10 +720,8 @@
   gap: 8px;
   margin-block: 0 8px;
   margin-inline: 4px 0;
-  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
-  letter-spacing: var(--lm-track-label);
-  text-transform: uppercase;
-  color: var(--lm-sigcard-label);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  color: var(--lm-mt-you);
 }
 
 [data-lumen] .lm-sigcard {
@@ -733,10 +731,10 @@
   gap: 12px;
   inline-size: 100%;
   padding: 12px 14px;
-  border-radius: var(--lm-r-md);
-  background: var(--lm-sigcard-bg);
-  border: 1px solid var(--lm-sigcard-line);
-  box-shadow: var(--lm-sigcard-shadow);
+  border-radius: 18px;
+  background: var(--lm-field);
+  border: 1px solid var(--lm-line2);
+  box-shadow: var(--lm-shadow-field);
   text-align: start;
   transition:
     transform 0.3s var(--lm-ease),
@@ -745,7 +743,7 @@
 
 [data-lumen] .lm-sigcard:hover {
   transform: translateY(-2px);
-  border-color: var(--lm-sigcard-line-hover);
+  border-color: color-mix(in srgb, var(--lm-mt-you) 55%, transparent);
 }
 
 [data-lumen] .lm-sigcard[data-empty] {
@@ -781,7 +779,7 @@
 }
 
 [data-lumen] .lm-sigcard[aria-expanded="true"] {
-  border-color: var(--lm-sigcard-line-hover);
+  border-color: color-mix(in srgb, var(--lm-mt-you) 55%, transparent);
 }
 
 [data-lumen] .lm-lock {
@@ -791,8 +789,8 @@
   inline-size: 34px;
   block-size: 34px;
   border-radius: 10px;
-  background: var(--lm-sigcard-lock-bg);
-  color: var(--lm-sigcard-lock-ink);
+  background: color-mix(in srgb, var(--lm-mt-you) 14%, transparent);
+  color: var(--lm-mt-you);
 }
 
 [data-lumen] .lm-lock svg {
@@ -812,7 +810,7 @@
   font-weight: 500;
   font-size: var(--lm-fs-body);
   overflow-wrap: anywhere;
-  color: var(--lm-sigcard-ink);
+  color: var(--lm-ink);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
@@ -831,7 +829,7 @@
   font-size: var(--lm-fs-label);
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--lm-sigcard-ink2);
+  color: var(--lm-ink3);
 }
 
 [data-lumen] .lm-sigcard__n {
@@ -839,9 +837,9 @@
   margin-inline-start: auto;
   padding: 5px 8px;
   border-radius: 999px;
-  background: var(--lm-sigcard-n-bg);
-  font: 600 var(--lm-fs-label) / 1 var(--lm-mono);
-  color: var(--lm-sigcard-n-ink);
+  background: var(--lm-mt-you);
+  font: 650 var(--lm-fs-label) / 1 var(--lm-sans);
+  color: var(--lm-mt-on-you);
 }
 
 /* A card the gate just filed: the trusted frame's card pulses twice. */
@@ -852,8 +850,8 @@
 @keyframes lm-sigpulse {
   50% {
     box-shadow:
-      0 0 0 6px var(--lm-sigcard-pulse),
-      0 0 40px var(--lm-sigcard-pulse);
+      0 0 0 6px color-mix(in srgb, var(--lm-mt-you) 18%, transparent),
+      0 0 40px color-mix(in srgb, var(--lm-mt-you) 18%, transparent);
   }
 }
 

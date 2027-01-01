@@ -38,7 +38,7 @@ from typing import Any, Literal, Protocol
 
 from athena import taint
 from athena.clock import mint, now_iso
-from athena.codes import Said, said
+from athena.codes import Said, phrase
 from athena.contracts import TEXT_MAX, ActionName, Card, CardState, Verdict
 from athena.errors import ApiError
 from athena.events import Events
@@ -175,8 +175,9 @@ class Gate:
         with a code keeps it beside its English (`label_code`), for the window to word."""
         asker, filing = ASKER.get(), FILING.get()
         if asker:
+            # the card's own English: an app's action names its tool there, which its phrase does not
             label = (
-                said("cards.asks", asker=asker, label=label.code)
+                Said(f"{asker} asks: {label.text}", phrase("cards.asks", asker=asker, label=label.code))
                 if isinstance(label, Said)
                 else f"{asker} asks: {label}"
             )

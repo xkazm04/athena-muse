@@ -76,22 +76,24 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
   is read whole); threads tie a claim to its evidence.
 - <a id="trusted-frame"></a>**The trusted frame.** The dock's card counts what waits for a signature in this project, the first
-  card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
-  lists the waiting cards with their fields (a structured value, such as a record's body, as its own
+  card's title on two lines at most (whole in the card's tooltip and on the sheet). The sheet has the whole window, in the
+  form of the first meeting ([ADR 0237](../adr/0237-a-signature-is-asked-over-the-whole-window.md)); three forms of it are
+  tried behind tabs in a development build (`shell/ways.tsx`). It shows the waiting cards with their fields (a structured value, such as a record's body, as its own
   fields, every key and value as signed, in order, nothing cut), a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. **Read what you sign** (ADR NEXT-P): every action says in a
   sentence what a signature does and lists its facts as labelled fields in the reader's language, whole. Ids, and
-  any argument with no words of its own, are in one folded "Exact details"; an action nothing describes says that
+  any argument with no words of its own, are in one folded "Exact details"; an app's tool is
+  told by what its app says it does, in quotation marks, its name smaller under it; an action nothing describes says that
   it has no plain words and shows every value (`shell/describe.tsx`, held to the daemon's list by
-  `gates/cards.test.ts`). The title stands whole. Past four waiting items the tabs give way to "3 of 40" with
-  previous and next and a list by project that opens on demand. Holding the button signs (`/decisions`); Decline runs
+  `gates/cards.test.ts`). The title stands whole. What else waits
+  is one step away, as beads on her line (past 24 of them, "3 of 40") with previous and next. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened, and a refused signature says why beside the button, however
   long the card. **The card being read stays** (ADR NEXT-P): the sheet holds the one it shows, so a card filed
   meanwhile joins the others; one decided somewhere else says so in its place before the next is read.
   What the person typed over a draft is kept by card, through a new card, another tab, a closed sheet or
   another project, until that card is decided or the original is put back, and the sheet says the text is
   edited. A signature that outlasts the sheet shows on the dock as running, then, if refused, as refused
-  with the reason until it is opened; several run side by side. The sheet keeps its warm dark in every palette. A card's
+  with the reason until it is opened; several run side by side. The dock's card and the sheet wear the palette; amber is what waits for the person. A card's
   title and the action it signs read in the reader's language where the daemon filed them as codes
   (her turn's brief, forget and apps, her browser's hands, a twin's sends and notes, and who asks around
   an outside agent's card); a name, an address or a value inside one reads as written.
