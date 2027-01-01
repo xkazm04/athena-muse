@@ -22,7 +22,33 @@ export function builtPolicy(html) {
 }
 
 /** For the dev server, whose own scripts and styles stand in the page: a nonce of this start lets them in. */
-export const devPolicy = (nonce) => line(with_(written(), { "script-src": [`'nonce-${nonce}'`], "style-src": [`'nonce-${nonce}'`] }));
+export const devPolicy = (nonce, more = {}) => line(with_(written(), { "script-src": [`'nonce-${nonce}'`], "style-src": [`'nonce-${nonce}'`], ...more }));
+
+/** The door the shell is for a page in its closed frame (src-tauri/src/pages.rs), on the dev server of a look at the app in a
+ *  browser (scripts/look.mjs): a page stands at `design.<ticket>.localhost` of the same port. ATHENA_PAGE_DOOR names the file that
+ *  says which service to bring the ticket to; without it there is no door. */
+export function pageDoor() {
+  return {
+    name: "athena-page-door",
+    apply: "serve",
+    configureServer(server) {
+      const door = process.env.ATHENA_PAGE_DOOR;
+      if (!door) return;
+      server.middlewares.use((req, res, next) => {
+        const ticket = /^design\.([0-9a-f]{48})\.localhost(:|$)/.exec(req.headers.host ?? "")?.[1];
+        if (!ticket) return next();
+        const shut = () => res.writeHead(404, { "content-security-policy": "default-src 'none'; sandbox" }).end();
+        if (req.url !== "/") return shut();
+        const { url, token } = JSON.parse(readFileSync(door, "utf8"));
+        fetch(`${url}/pages/show/${ticket}`, { headers: { Authorization: `Bearer ${token}` } }).then(async (r) => {
+          if (!r.ok) return shut();
+          const head = Object.fromEntries([...r.headers].filter(([k]) => !["content-length", "server", "date", "connection"].includes(k)));
+          res.writeHead(200, head).end(Buffer.from(await r.arrayBuffer()));
+        }, shut);
+      });
+    },
+  };
+}
 
 /** Vite's part: the dev server's pages carry the policy. A build carries nothing; there it is Tauri's. */
 export function contentPolicy() {
@@ -36,7 +62,7 @@ export function contentPolicy() {
         const { pathname } = new URL(req.url ?? "/", "http://window");
         // the windows' pages alone, which stand at the root: the pages for tests below it are no windows, and a
         // worker's file has no policy from Tauri either
-        if (/^\/([\w-]+\.html)?$/.test(pathname)) res.setHeader("Content-Security-Policy", devPolicy(nonce));
+        if (/^\/([\w-]+\.html)?$/.test(pathname)) res.setHeader("Content-Security-Policy", devPolicy(nonce, process.env.ATHENA_PAGE_DOOR ? { "frame-src": [`http://*.localhost:${server.config.server.port}`] } : {}));
         next();
       });
     },

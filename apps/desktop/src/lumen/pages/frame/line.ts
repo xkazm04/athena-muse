@@ -29,7 +29,11 @@ export type Leaving =
 /** What a page may say. `id`: what an answer names. */
 export type Heard =
   /** `somebody`: a key, a press or a scroll of the person in there, once a minute at most and nothing about it. */
-  | { type: "alive" | "ready" | "somebody"; id: number }
+  | { type: "alive" | "somebody"; id: number }
+  /** `empty`: it stands, and nothing is to be seen on it (said by the page of a folder's project, frontpage/bridge.js). */
+  | { type: "ready"; id: number; empty?: true }
+  /** The page of a folder's project would have the window open a run, a goal or the work view (ADR 0240). */
+  | { type: "shows"; id: number; press: number; kind: "run" | "goal" | "work"; of: string }
   | { type: "error"; id: number; words: string }
   | { type: "unpressed"; id: number; of: string }
   | { type: "press"; id: number; n: number }
@@ -139,9 +143,12 @@ export function read(m: unknown): Heard | null {
   const id = m.id, press = typeof m.press === "number" ? m.press : -1;
   switch (m.type) {
     case "alive":
-    case "ready":
     case "somebody":
       return { type: m.type, id };
+    case "ready":
+      return { type: "ready", id, ...(m.empty === true ? { empty: true as const } : {}) };
+    case "shows":
+      return m.kind === "work" || ((m.kind === "run" || m.kind === "goal") && typeof m.of === "string" && /^[\w-]{1,80}$/.test(m.of)) ? { type: "shows", id, press, kind: m.kind, of: m.kind === "work" ? "" : String(m.of) } : null;
     case "error":
       return { type: "error", id, words: words(m.words, 300) };
     case "unpressed":

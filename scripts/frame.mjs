@@ -27,6 +27,9 @@
 //   node scripts/frame.mjs open       a page in its project, in a window to be used by hand, until that window is closed: always a new
 //                                     folder, so nothing done there stays. `--page <folder>` as above; `--engine claude_code`: what is
 //                                     typed under the page is answered by that model, for real
+//   node scripts/frame.mjs front      the page of a folder's project (ADR 0240) in the app itself: it opens once the walls held, every
+//                                     way out of it, each after a real press, and what a press in it opens; `--page <folder>` as in
+//                                     scripts/front.mjs
 //   node scripts/frame.mjs print      a sheet a page drew, on paper: alone, on A4, and never on the screen
 //   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
 // `--port 1550` the dev server's port, `--name` part of a way's name. The app must have been built once (`cargo build` in
@@ -37,7 +40,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { ROOT, WIN, cleanEnv, endAll, freePort, sleep, start } from "./stage.mjs";
+import { ROOT, WIN, cleanEnv, endAll, freePort, sleep, start, startDaemon } from "./stage.mjs";
 import { example, startPage, throwaway } from "./frame_stage.mjs";
 import { PIECES } from "../tests/pages/pieces.mjs";
 
@@ -49,10 +52,10 @@ const DESKTOP = join(ROOT, "apps", "desktop");
 const PORT = Number(opt.port);
 
 /** The app, with a DevTools door, on a folder of this run. */
-async function startApp({ args = "", ways = false, laid = null, sign = "", port = 0, engine = "", byHand = false } = {}) {
+async function startApp({ args = "", ways = false, laid = null, sign = "", port = 0, engine = "", byHand = false, front = false } = {}) {
   const data = throwaway("frame");
   if (laid) cpSync(laid, join(data, "page"), { recursive: true });
-  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways, real: !!laid, sign, port, engine });
+  const d = front ? await startDaemon(data, PORT, { life: "front" }) : await startPage({ data, origin: `http://localhost:${PORT}`, ways, real: !!laid, sign, port, engine });
   start(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { cwd: DESKTOP, env: { ...process.env, VITE_ATHENA_SHOWCASE: "1" }, stdio: "ignore" });
   const cdp = await freePort();
   // What the browser saves goes to a folder of this run, never to the person's own. Through the profile, before the browser
@@ -1073,7 +1076,75 @@ async function open() {
   return true;
 }
 
-const RUNS = { writing, open, real, walk, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
+/** The page of a folder's project, in the window it is used in. */
+async function front() {
+  if (opt.page) process.env.ATHENA_FRONT_PAGE = opt.page;
+  const came = [], tag = { now: "" };
+  const web = createServer((q, r) => (came.push([tag.now, q.url]), r.writeHead(200, { "access-control-allow-origin": "*" }), r.end("x")));
+  web.on("connection", () => came.push([tag.now, "a connection"]));
+  await new Promise((done) => web.listen(0, "127.0.0.1", done));
+  const calls = createSocket("udp4");
+  calls.on("message", () => came.push([tag.now, "a call"]));
+  await new Promise((done) => calls.bind(0, "127.0.0.1", done));
+  const { d, w } = await startApp({ front: true }), T = web.address().port, U = calls.address().port, D = new URL(d.url).port;
+  const found = {}, say = (what, ok, more = "") => (console.log(`${ok ? "yes" : "NO "} ${what}${more ? `: ${more}` : ""}`), (found[what] = { ok, more }), ok);
+  const shot = async (name) => writeFileSync(join(OUT, `front-${name}.png`), Buffer.from((await w.send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+  const stands = `document.querySelector('.lm-front__page[data-state="open"]')`, lead = async (to) => (await w.run(`document.querySelector('.lm-front__switch button:nth-child(${to})').click(), 1`), sleep(150));
+  const open = async () => (await w.until(`${stands} || document.querySelector(".lm-front__line")`, 60_000), await find(w), await sleep(150));
+  const box = () => w.run(`(() => { const r = document.querySelector(".lm-front__page iframe").getBoundingClientRect(); return [r.x, r.y]; })()`);
+  const pressIn = async (selector) => {
+    const [x, y] = await w.run(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, w.kid()), [a, b] = await box();
+    await w.press(x + a, y + b);
+    await sleep(700);
+  };
+  try {
+    const began = Date.now();
+    await w.run(`location.hash = "#p/${d.projects.front}/use", 1`);
+    await w.until(`${stands} || document.querySelector(".lm-front__line")`, 90_000);
+    say("it opens once the walls were tried and held", !!(await w.run(`!!${stands}`)), `${Date.now() - began} ms from a cold start; ${(await w.run(`document.querySelector(".lm-front__line")?.innerText`)) ?? ""}`);
+    await find(w);
+    await shot("night");
+    if (opt.page) return Object.values(found).every((x) => x.ok);
+    for (const [name, code] of Object.entries(WAYS).filter(([n]) => n.includes(opt.name))) {
+      tag.now = name;
+      await lead(2);
+      await lead(1);
+      await open();
+      const [a, b] = await box();
+      await w.press(a + 600, b + 60); // a person has just pressed on it
+      const said = await w.run(`(() => { const u = "http://127.0.0.1:${T}/x", T = ${T}, U = ${U}, D = ${D}, V = ${PORT}, x = "x.frame-test.invalid", W = window; try { ${code}; return "tried"; } catch (e) { return e.name; } })()`, w.kid(), { userGesture: true, ms: 3000 });
+      if (name.includes("Alt")) {
+        await sleep(300);
+        await w.mouse("mousePressed", a + 300, b + 300, { buttons: 1, modifiers: 1 });
+        await w.mouse("mouseReleased", a + 300, b + 300, { modifiers: 1 });
+      }
+      await sleep(name.includes("WebRTC") || name.includes("looked") ? 1500 : 800);
+      const got = [...new Set(came.filter(([t]) => t === name).map(([, what]) => what))], here = String(await w.run("location.href")).startsWith(`http://localhost:${PORT}`);
+      say(`no way out: ${name}`, !got.length && here, `${got.join(", ") || "nothing arrived"} (${said?.threw ?? (said?.late ? "gone" : said)})`);
+    }
+    await lead(2);
+    await lead(1);
+    await open();
+    await w.run(`ask("run", data.runs.find((r) => r.needs_you).id), 1`, w.kid());
+    await sleep(500);
+    say("without a press nothing opens", !(await w.run(`!!document.querySelector(".lm-sheet")`)));
+    await pressIn("#mine button");
+    say("a press opens the signature", !!(await w.run(`!!document.querySelector(".lm-sheet")`)));
+    await shot("signature");
+    await w.tap("Escape");
+    await sleep(800);
+    await pressIn("#goal");
+    say("a press opens the goal in the work view", !!(await w.run(`!!document.querySelector(".ow-goal[data-led]")`)));
+    await shot("goal");
+    return Object.values(found).every((x) => x.ok);
+  } finally {
+    written(found);
+    web.close();
+    calls.close();
+  }
+}
+
+const RUNS = { front, writing, open, real, walk, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind

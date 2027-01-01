@@ -41,7 +41,7 @@ def told(args: list[str]) -> tuple[int, str]:
     return run.wait(), "".join(said)
 
 
-@pytest.mark.parametrize("name", ["bridge", "walls", "checks", "table"])
+@pytest.mark.parametrize("name", ["bridge", "walls", "checks", "table", "front"])
 def test_in_a_browser(name: str) -> None:
     node = shutil.which("node")
     if not node:

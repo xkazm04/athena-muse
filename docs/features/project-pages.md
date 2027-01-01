@@ -69,11 +69,13 @@ images and fonts only as `data:`. One page is 500 KB at most and holds at most 4
 
 - `node scripts/front.mjs`: an invented bakery, walked with a real mouse in a headless browser; `--page <folder>` opens a page of yours (`page.html`, `files.json`, `data.json`) by night and day.
 - `node scripts/look.mjs front --life front`: one picture. `ATHENA_FRONT_PAGE=<folder>` lays your page there.
+- `node scripts/frame.mjs front`: the running app, every way out of the frame. Build the shell once before.
 - `node --test tests/pages/front.test.mjs`: the frame's side with real presses, and a page that means no good.
 
 ## Known
 
-- Not walked in the app's own shell yet: the walls' try, the memory watch and the shell's door are those of [Pages](pages.md), which were.
+- Measured 1 Jan 2027 on Windows 11 in the running app (`node scripts/frame.mjs front`): open 5.2 s after a cold start, the try of the walls with it; 50 ways out, each after a real press, and
+  nothing arrived. Not tried there: a page that fills the memory, macOS, Linux.
 - The page's own words are in its own language; the bar around it is in the reader's.
 - A page put on one computer is not on the other.
 - Athena designs no such page herself. Her way in is `store.put(..., by="Athena")`.

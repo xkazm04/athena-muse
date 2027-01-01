@@ -1,0 +1,148 @@
+/* The page of a folder's project in its place (FrontStage.tsx, ADR 0240): a slim bar of the window's over the closed frame. The
+ * frame's own sheet is pages/frame/frame.css. */
+
+[data-lumen] .lm-front {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  container-type: inline-size;
+}
+
+[data-lumen] .lm-front__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  min-inline-size: 0;
+  min-block-size: 42px;
+  padding: 4px var(--lm-gutter);
+  border-block-end: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-label);
+}
+
+[data-lumen] .lm-front__switch {
+  flex: none;
+}
+
+[data-lumen] .lm-front__switch button {
+  min-block-size: 28px;
+  padding-inline: 14px;
+}
+
+[data-lumen] .lm-front__ways {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* the switch stands at the end, where the work view's head has it */
+[data-lumen] .lm-front__told {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-front__from {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--lm-ink3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* said quietly: each of them is there when it is looked for */
+[data-lumen] :is(.lm-front__quiet, .lm-front__new) {
+  flex: none;
+  min-block-size: 28px;
+  color: var(--lm-ink2);
+  font-size: var(--lm-fs-label);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-front__new {
+  color: var(--lm-a1);
+  font-weight: 600;
+}
+
+[data-lumen] :is(.lm-front__quiet, .lm-front__new, .lm-front__line button):hover {
+  color: var(--lm-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+[data-lumen] .lm-front__warn {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-front__left {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  max-block-size: 30%;
+  margin: 0;
+  padding: 10px var(--lm-gutter);
+  overflow: auto;
+  border-block-end: 1px solid var(--lm-line);
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  list-style: none;
+}
+
+[data-lumen] .lm-front__left bdi {
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-front__in {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-front__page {
+  position: absolute;
+  inset: 0;
+}
+
+/* newer data opens behind what is read, and takes its place when it stands */
+[data-lumen] .lm-front__page[data-state="opening"]:not(:first-child) {
+  pointer-events: none;
+}
+
+[data-lumen] .lm-front__page:not(:first-child) .lm-page__opening {
+  display: none;
+}
+
+/* why the work view stands here and not the page */
+[data-lumen] .lm-front__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin: 0 0 10px;
+  color: var(--lm-ink2);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-front__line button {
+  color: var(--lm-a1);
+  font: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-front__bar * {
+    transition: none;
+  }
+}
+
+@container (max-inline-size: 900px) {
+  [data-lumen] .lm-front__from {
+    display: none;
+  }
+}

@@ -340,6 +340,13 @@ import type {
   Fill,
   FillSure,
   FillSureBody,
+  FrontFirst,
+  FrontKind,
+  FrontLeads,
+  FrontShowBody,
+  FrontStamp,
+  FrontTicket,
+  FrontView,
   PageActBody,
   PageActed,
   PagesAtWork,
@@ -1276,6 +1283,17 @@ export const pageChecked = (id: string, n: number, body: PageCheckedBody) =>
 /** A ticket the shell brings to open the page once, within 30 seconds. */
 export const showPage = async (id: string, body: PageShowBody) =>
   (await request<{ ticket: string }>("POST", path(ROUTES.space_page_show, { id }), body)).ticket;
+/** The page of a project added from a folder (ADR 0240): which one stands, without a look into the folder. */
+export const frontPage = (id: string) => request<FrontView>("GET", path(ROUTES.space_front, { id }));
+/** A ticket for one look at it, with what the project holds now; the shell brings the page with it once, within 30 seconds. */
+export const showFront = (id: string, body: FrontShowBody) => request<FrontTicket>("POST", path(ROUTES.space_front_show, { id }), body);
+/** The word for what it would be given now. */
+export const frontStamp = (id: string) => request<FrontStamp>("GET", path(ROUTES.space_front_stamp, { id }));
+/** An earlier page stands again: the one before, `n`, or none (0). */
+export const frontBack = (id: string, n?: number) => request<FrontView>("POST", path(ROUTES.space_front_back, { id }), n === undefined ? {} : { n });
+export const frontFirst = (id: string, first: FrontFirst) => request<FrontView>("POST", path(ROUTES.space_front_first, { id }), { first });
+/** Where a press on the page leads: refused for what is not this project's. */
+export const frontLeads = (id: string, kind: FrontKind, of: string) => request<FrontLeads>("GET", path(ROUTES.space_front_leads, { id }) + query({ kind, id: of }));
 export const takeFromPage = async (id: string, body: PageTakeBody) =>
   (await request<{ file: FileItem }>("POST", path(ROUTES.space_page_take, { id }), body)).file;
 /** What was taken away from the page so far, the newest first. */

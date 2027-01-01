@@ -100,6 +100,7 @@ headless browser, waits until its reads and its entrance motion are over, writes
 says what the console said and which words do not fit. No waiting time has to be guessed, and nothing has to be running.
 
 - A place is a name (`node scripts/look.mjs nowhere` lists them) or an address, `'#projects/{relay}/memory'`.
+- `front --life front` is a project with a page of its own, and the amounts such a project has after some weeks ([its page](project-pages.md)).
 - A movement is filmed and measured by `node scripts/film.mjs '#home' --life many --do 'go:#athena'`: one sheet with its pictures
   side by side, the pictures a second, the layout work and what was read; `--dist DIR` for the built app.
 - `--keep`, run in the background, leaves the app up: the next looks use it, and an edit shows at the next look.

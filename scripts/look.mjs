@@ -11,6 +11,7 @@
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
 //   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
 //   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many, sample, asking) in place of the showcase
+//   node scripts/look.mjs front --life front         a project with a page of its own (scripts/front_fixture.py); ATHENA_FRONT_PAGE=<folder> lays another one
 //   node scripts/look.mjs '#projects' --press '.lm-x' --name open   what is clicked
 //                                                   before the picture (--press again for more), and its name
 //                                                   (settings such as the language are the app's: looks at one kept app
@@ -112,14 +113,15 @@ export async function unread(page, ms = READ_MS) {
 }
 
 export async function up(base, life) {
-  const window = await freePort();
+  const window = await freePort(), door = join(base, "door.json");
   const vite = start(process.execPath, [join(ROOT, "apps/desktop/node_modules/vite/bin/vite.js"), "--port", String(window), "--strictPort"], {
     cwd: join(ROOT, "apps/desktop"),
-    env: cleanEnv(),
+    env: { ...cleanEnv(), ATHENA_PAGE_DOOR: door },
   });
   let said = "";
   for (const stream of [vite.stdout, vite.stderr]) stream.on("data", (b) => (said += b));
   const d = await startDaemon(join(base, "data"), window, { life });
+  writeFileSync(door, JSON.stringify({ url: d.url, token: d.token })); // where a page in its closed frame is brought from
   for (let i = 0; !(await fetch(d.origin).then((r) => r.ok, () => false)); i++) {
     if (vite.exitCode !== null || i > 300) throw new Error(`the window's dev server did not start:\n${said}`);
     await sleep(100);

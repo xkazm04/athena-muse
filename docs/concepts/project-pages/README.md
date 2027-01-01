@@ -9,6 +9,9 @@ Code Athena writes herself, which runs inside the one Athena window and replaces
 no second window, no fixed kit of parts. Each project looks different because each use is different; what is taught to
 her is a way of designing, with examples. A project can be a person's household, a small business, a study or a game.
 
+A project added from a folder has a page of another kind since 1 January 2027: data in the app's store, put by a connected app, over the files of its repository
+([features/project-pages](../../features/project-pages.md)). That Athena designs one of those herself is open.
+
 ## Settled
 - **How it begins:** a talk beside the page ([ADR 0138](../../adr/0138-a-project-begins-with-a-talk-and-no-words-are-refused.md));
   what the person has already told fills the first records, with one Undo

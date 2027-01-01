@@ -46,6 +46,7 @@ import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 // a page of her own (wave 1)
 import { frame } from "./en.frame";
+import { front } from "./en.front";
 import { bring } from "./en.bring";
 import { many } from "./en.many";
 import { pages } from "./en.pages";
@@ -64,7 +65,7 @@ import { translate, type MessageKey } from "./t";
 
 const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsAsk, settingsDevices, settingsPeople, twins, places, athena, golden, locale, figures, standing, once, runs, openwork, swarm, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
-  frame, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
+  frame, front, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
   portfolio, trial, both, renewal, sent, notices, keys, small, keeps };
 
 describe("the English catalog's files", () => {

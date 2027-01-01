@@ -1,6 +1,7 @@
 # Pages - what holds a page of hers
 
-The page itself and how it comes about: [A page of her own](page-of-her-own.md). No place in the app shows one yet.
+The page itself and how it comes about: [A page of her own](page-of-her-own.md). The page of a project added from a folder runs in the same frame, with a smaller
+bridge of its own (`frontpage/bridge.js`): [its page](project-pages.md).
 
 ## What holds a page
 

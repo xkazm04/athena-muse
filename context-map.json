@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 54,
-    "files": 2785
+    "contexts": 55,
+    "files": 2910
   },
   "groups": [
     {
@@ -1385,12 +1385,57 @@
         "tests/test_pages_since.py",
         "tests/test_pages_stand.py",
         "tests/test_pages_store.py",
-        "tests/test_pages_tables.py"
+        "tests/test_pages_tables.py",
+        "src/athena/codes/front.py"
       ],
       "entry_points": [
         "src/athena/pages/run.py"
       ],
       "api_surface": ""
+    },
+    {
+      "id": "folder-page",
+      "name": "folder-page",
+      "group": "projects",
+      "category": "logic",
+      "description": "The page of its own a project added from a folder has (ADR 0240): a document and what it reads, put by a connected app, fed by Athena's own code and shown in the closed frame beside the work view.",
+      "keywords": [
+        "front",
+        "page",
+        "folder",
+        "files",
+        "frame",
+        "app",
+        "versions"
+      ],
+      "file_paths": [
+        "apps/desktop/src/lumen/front/FrontFrame.tsx",
+        "apps/desktop/src/lumen/front/FrontStage.tsx",
+        "apps/desktop/src/lumen/front/front.css",
+        "apps/desktop/src/lumen/front/front.test.tsx",
+        "apps/desktop/src/lumen/front/read.ts",
+        "apps/desktop/src/lumen/front/walls.test.tsx",
+        "scripts/front.mjs",
+        "scripts/front_fixture.py",
+        "src/athena/frontpage/__init__.py",
+        "src/athena/frontpage/bridge.js",
+        "src/athena/frontpage/declared.py",
+        "src/athena/frontpage/reading.py",
+        "src/athena/frontpage/routes.py",
+        "src/athena/frontpage/show.py",
+        "src/athena/frontpage/store.py",
+        "src/athena/links/fronts.py",
+        "tests/front_kit.py",
+        "tests/pages/front.test.mjs",
+        "tests/test_front_page.py",
+        "tests/test_front_reading.py",
+        "tests/test_links_front.py"
+      ],
+      "entry_points": [
+        "src/athena/frontpage/show.py",
+        "apps/desktop/src/lumen/front/FrontStage.tsx"
+      ],
+      "api_surface": "/spaces/{id}/front /spaces/{id}/front/show /spaces/{id}/front/back"
     },
     {
       "id": "project-core",
@@ -1789,7 +1834,11 @@
         "src/athena/erase.py",
         "tests/many_kit.py",
         "tests/test_many.py",
-        "tests/test_many_round.py"
+        "tests/test_many_round.py",
+        "src/athena/runs/yours.py",
+        "tests/test_runs_yours.py",
+        "apps/desktop/src/lumen/openwork/runs.tsx",
+        "apps/desktop/src/lumen/openwork/runs.test.tsx"
       ],
       "entry_points": [
         "src/athena/openwork/__init__.py",
@@ -2457,7 +2506,8 @@
         "tests/test_contract_spend.py",
         "tests/test_contract_usage.py",
         "tests/test_routes_planned.py",
-        "tests/test_server_origins.py"
+        "tests/test_server_origins.py",
+        "src/athena/contracts/front.py"
       ],
       "entry_points": [
         "src/athena/contracts/__init__.py",
@@ -3498,7 +3548,9 @@
         "apps/desktop/src/lumen/locale/ar.renewal.ts",
         "apps/desktop/src/lumen/locale/en.renewal.ts",
         "apps/desktop/src/lumen/locale/ar.keys.ts",
-        "apps/desktop/src/lumen/locale/en.keys.ts"
+        "apps/desktop/src/lumen/locale/en.keys.ts",
+        "apps/desktop/src/lumen/locale/en.front.ts",
+        "apps/desktop/src/lumen/locale/ar.front.ts"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/locale/t.ts",

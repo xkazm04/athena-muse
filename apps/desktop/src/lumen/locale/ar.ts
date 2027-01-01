@@ -46,6 +46,7 @@ import { around } from "./ar.around";
 // a page of her own (wave 1)
 import { frame } from "./ar.frame";
 import { bring } from "./ar.bring";
+import { front } from "./ar.front";
 import { many } from "./ar.many";
 import { pages } from "./ar.pages";
 import { say } from "./ar.say";
@@ -67,7 +68,7 @@ import type { ArEntry } from "./entry";
 /** Each Arabic file, by the English file it mirrors (the catalog test and the missing-key list read it). */
 export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsAsk, settingsDevices, settingsPeople, twins, places, athena, golden, locale, figures, standing, once, runs, openwork, swarm, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
-  frame, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
+  frame, front, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
   portfolio, trial, both, renewal, sent, notices, keys, small, keeps } as const;
 
 export const ar: Partial<Record<MessageKey, ArEntry>> = {
@@ -122,6 +123,7 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...codes,
   // a page of her own (wave 1)
   ...frame,
+  ...front,
   ...bring,
   ...many,
   ...pages,

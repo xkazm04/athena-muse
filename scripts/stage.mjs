@@ -93,7 +93,7 @@ async function answers(url, token) {
 }
 
 /** The script that fills `data`, and what it takes: a made-up life, the sample world with something on every page, or the showcase. */
-export const seedOf = (data, life) => (life === "asking" ? ["scripts/sample_world.py", data] : life === "sample" ? ["scripts/sample_world.py", data, "--quiet"] : life ? ["scripts/home_fixture.py", data, life] : ["scripts/showcase_fixture.py", data]);
+export const seedOf = (data, life) => (life === "asking" ? ["scripts/sample_world.py", data] : life === "sample" ? ["scripts/sample_world.py", data, "--quiet"] : life === "front" ? ["scripts/front_fixture.py", data] : life ? ["scripts/home_fixture.py", data, life] : ["scripts/showcase_fixture.py", data]);
 
 /** `scale`: that many projects more, with years of use in them (scripts/scale_fixture.py). `life`: a made-up life of
  *  scripts/home_fixture.py (evening, month, years, many) in the showcase's place, with its computers and plans. */
@@ -382,6 +382,7 @@ export const HER = { file: "athena.html", shown: `document.querySelector(".lm-sm
 
 /** The showcase's places by name, each with its address. */
 export const placesOf = (d) => {
+  if (d.projects.front) return [["front", `#p/${d.projects.front}/use`], ["home", "#home"], ["settings", "#settings"]];
   const [relay, , papertrail, forma, vinohrady] = Object.values(d.projects);
   return [
     ["home", "#home"],
