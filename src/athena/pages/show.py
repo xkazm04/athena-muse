@@ -248,6 +248,11 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
         wears=version.get("look", ""),
         theme=version.get("theme") if Params(daemon.settings).on("page_own_look") else None,
     )
+    return lay(daemon, page, headers)
+
+
+def lay(daemon: Daemon, page: bytes, headers: dict[str, str]) -> str:
+    """Puts a whole page where the shell can bring it, once and soon; answers the ticket that opens it."""
     given, now = secrets.token_hex(24), clock.monotonic_ms() / 1000
     with _lock:
         lying = _tickets.setdefault(daemon.store, {})

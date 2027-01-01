@@ -48,6 +48,7 @@ from athena.develop import routes as routes_develop
 from athena.engine import Engine
 from athena.errors import ApiError
 from athena.fill import run as fill
+from athena.frontpage import routes as routes_front
 from athena.intake import routes as routes_intake
 from athena.keydesk import shapes
 from athena.keys import KeyStore
@@ -191,6 +192,7 @@ def create_app(
         *pictures.routes(daemon),  # detail: a picture's bytes
         *peer_wiring.install(daemon),
         *routes_pages.routes(daemon),  # a page of her own: the page, a press, filling it, a file brought
+        *routes_front.routes(daemon),  # ADR 0240: the page of a project added from a folder
         *routes_planned.routes(),  # ADR 0080: last, so a built route always matches first
     ]
 

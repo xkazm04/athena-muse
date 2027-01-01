@@ -382,6 +382,10 @@ CREATE TABLE IF NOT EXISTS page_runs (
   space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, started TEXT NOT NULL, ended TEXT);
 CREATE TABLE IF NOT EXISTS page_boxes (
   space_id TEXT PRIMARY KEY, mode TEXT NOT NULL, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS front_pages (
+  space_id TEXT NOT NULL, n INTEGER NOT NULL, by TEXT NOT NULL, made TEXT NOT NULL, same_as INTEGER,
+  html TEXT NOT NULL, files TEXT NOT NULL, PRIMARY KEY (space_id, n));
+CREATE TABLE IF NOT EXISTS front_first (space_id TEXT PRIMARY KEY, first TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS fills (
   space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
   ended TEXT);
@@ -543,6 +547,11 @@ PAGE_TABLES = (
     "page_runs",
     "page_boxes",
 )
+
+#: The page of a project added from a folder (ADR 0240), by `space_id`: erased with the space. `front_pages`
+#: holds every version, the newest standing (`same_as`: it is that earlier one again, whose code is not kept
+#: twice; 0: the page was taken off), and `front_first` which of page and work view the person opens first.
+FRONT_TABLES = ("front_pages", "front_first")
 
 #: For a count of `records`: a row that stands for something kept. A value told for the whole project is no
 #: record, and nor is one of the project's own that was taken out.

@@ -249,6 +249,9 @@ const LINK_TOOL: Record<LinkTool, MessageKey> = {
   project_offers: "sheet.link.project_offers",
   project_take: "sheet.link.project_take",
   work_settings: "sheet.link.work_settings",
+  project_page: "sheet.link.project_page",
+  project_page_put: "sheet.link.project_page_put",
+  project_page_back: "sheet.link.project_page_back",
 };
 
 const SETUP_STEP: Record<string, MessageKey> = {

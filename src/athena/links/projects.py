@@ -59,7 +59,7 @@ def every(link: Held) -> None:
         raise ApiError("bad_request", EVERY)
 
 
-def _receipt(daemon: Daemon, link: Held, space_id: str, action: str, target: str, summary: str) -> None:
+def receipt(daemon: Daemon, link: Held, space_id: str, action: str, target: str, summary: str) -> None:
     daemon.receipts.write(
         space_id=space_id,
         actor=f"agent:{link.label}",
@@ -91,7 +91,7 @@ def _runs(daemon: Daemon, space_id: str, titles: dict[str, str]) -> list[dict[st
             "status": run["status"],
             "started": run["started"],
         }
-        for key in ("ended", "reading", "objections", "held_together"):
+        for key in ("ended", "reading", "objections", "held_together", "needs_you"):
             if key in run:
                 one[key] = cast("dict[str, Any]", run)[key]
         if why := run.get("waits") or run.get("reason"):
@@ -265,7 +265,7 @@ def add(daemon: Daemon, link: Held, args: dict[str, Any]) -> dict[str, Any]:
         if "model" in how:
             _use_model(daemon, space_id, how["model"])
     name = daemon.spaces.get(space_id)["name"]
-    _receipt(daemon, link, space_id, "project_add", name, f"Added the project {name} from its folder")
+    receipt(daemon, link, space_id, "project_add", name, f"Added the project {name} from its folder")
     daemon.events.publish({"type": "space_changed", "space_id": space_id})
     trouble = _finished(daemon, space_id, how)
     goals = "It has no goals yet: project_plan adds them." if not shown(daemon, space_id)["goals"] else ""
@@ -334,7 +334,7 @@ def configure(daemon: Daemon, link: Held, space_id: str, args: dict[str, Any]) -
         daemon.both.take_charge(space_id)
     name = daemon.spaces.get(space_id)["name"]
     changed = ", ".join(k.replace("_", " ") for k in given)
-    _receipt(daemon, link, space_id, "project_configure", name, f"Changed in {name}: {changed}")
+    receipt(daemon, link, space_id, "project_configure", name, f"Changed in {name}: {changed}")
     out = show(daemon, space_id, trouble or "Changed.")
     return {**out, "isError": bool(trouble)}
 
@@ -395,7 +395,7 @@ def plan(daemon: Daemon, link: Held, space_id: str, args: dict[str, Any]) -> dic
         if given.get(k)
     ]
     summary = f"Changed the plan of {name}: {', '.join(counts) or 'its order'}"
-    _receipt(daemon, link, space_id, "project_plan", name, summary)
+    receipt(daemon, link, space_id, "project_plan", name, summary)
     return show(daemon, space_id, "The plan is changed.")
 
 
@@ -405,7 +405,7 @@ def plan(daemon: Daemon, link: Held, space_id: str, args: dict[str, Any]) -> dic
 def share(daemon: Daemon, link: Held, space_id: str, peer_id: str, name: str) -> dict[str, Any]:
     daemon.both.offer(space_id, peer_id)
     own = daemon.spaces.get(space_id)["name"]
-    _receipt(daemon, link, space_id, "project_share", name, f"Offered {own} to {name}")
+    receipt(daemon, link, space_id, "project_share", name, f"Offered {own} to {name}")
     lead = (
         f"Offered to {name}. Nothing of it is there yet: an app connected on {name} takes it with "
         "project_take and says where its folder is, or the person takes it in Athena's window there."
@@ -478,7 +478,7 @@ def take(daemon: Daemon, link: Held, args: dict[str, Any]) -> dict[str, Any]:
     )
     daemon.both.take_offer(one["id"], one["computer_id"], folder, digest)
     summary = f"Took {one['name']} from {one['computer']}"
-    _receipt(daemon, link, one["id"], "project_take", one["name"], summary)
+    receipt(daemon, link, one["id"], "project_take", one["name"], summary)
     lead = (
         f"Taken. It is worked here as on {one['computer']}, whose plan arrives now. What that computer "
         "allows without a sandbox, and that finished work goes in by itself, holds there alone: "
@@ -502,7 +502,7 @@ def work(daemon: Daemon, link: Held, args: dict[str, Any]) -> dict[str, Any]:
                 params.set(key, value)
         daemon.usage.changed()
         summary = ", ".join(f"{k} {v}" for k, v in given.items())
-        _receipt(daemon, link, "", "work_settings", "this computer", f"Changed how it works: {summary}")
+        receipt(daemon, link, "", "work_settings", "this computer", f"Changed how it works: {summary}")
     now = {key: params.get(key) for key in offer.WORK}
     listed = {row["key"]: row for row in params.list()}
     lines = [

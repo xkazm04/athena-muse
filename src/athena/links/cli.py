@@ -5,11 +5,13 @@
     athena-apps --data <dir> status
     athena-apps --data <dir> setup --name "Claude Code"
     athena-apps --data <dir> call --name "Claude Code" <tool> [<arguments as JSON, or - to read them>]
+    athena-apps --data <dir> page --name "Claude Code" <project> <folder with page.html and files.json>
 
 ``ask`` files the card that says what the program may do: the person's projects and computers, and nothing of
 what she remembers. It cannot sign it: only the person does, in Athena's window. ``setup`` prints the one
 command that adds her to Claude Code. ``call`` uses the connection as the program itself would, with that
-connection's own key and never with the window's, so it can do what was signed and nothing else.
+connection's own key and never with the window's, so it can do what was signed and nothing else. ``page``
+is ``call`` for a page that lies in two files, which this program reads: Athena is never given a path.
 
 Each takes ``--json``. Exit 0 when done, 1 when refused, 2 when Athena could not be reached, 3 while the card
 waits for the person.
@@ -49,6 +51,9 @@ TOOLS: tuple[LinkTool, ...] = (
     "project_offers",
     "project_take",
     "work_settings",
+    "project_page",
+    "project_page_put",
+    "project_page_back",
 )
 SIGN = "It waits for you in Athena's window on this computer: read what it may do, and sign it there."
 
@@ -103,14 +108,30 @@ def _call(client: httpx.Client, args: argparse.Namespace) -> Answer:
         given = None
     if not isinstance(given, dict):
         raise Refused("Send the arguments as one JSON object.")
+    return _use(client, args, args.tool, given)
+
+
+def _use(client: httpx.Client, args: argparse.Namespace, tool: str, given: dict[str, Any]) -> Answer:
     link = _named(client, args.name)
-    result = Bridge(link["id"], args.data, lambda _: None).call(args.tool, given)
+    result = Bridge(link["id"], args.data, lambda _: None).call(tool, given)
     words = result["content"][0]["text"]
     code = WAITS if link["state"] == "waiting" else REFUSED if result.get("isError") else DONE
     return code, result, words
 
 
-COMMANDS = {"ask": _ask, "status": _status, "setup": _setup, "call": _call}
+def _page(client: httpx.Client, args: argparse.Namespace) -> Answer:
+    try:
+        html = (args.folder / "page.html").read_text(encoding="utf-8")
+        files = json.loads((args.folder / "files.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise Refused(f"That folder holds no page.html with a files.json: {type(e).__name__}.") from None
+    if not isinstance(files, dict) or set(files) != {"files"}:
+        raise Refused('files.json holds one list named "files".')
+    given = {"space_id": args.project, "html": html, "files": files["files"]}
+    return _use(client, args, "project_page_put", given)
+
+
+COMMANDS = {"ask": _ask, "status": _status, "setup": _setup, "call": _call, "page": _page}
 
 
 def parser() -> argparse.ArgumentParser:
@@ -122,12 +143,16 @@ def parser() -> argparse.ArgumentParser:
         ("ask", "ask the person to connect a program"),
         ("setup", "the command that adds Athena to Claude Code"),
         ("call", "use a connection that is signed"),
+        ("page", "give a project the page that lies in a folder"),
     ):
         one = sub.add_parser(name, help=words)
         one.add_argument("--name", default="Claude Code", help="what the program is called")
     call = sub.choices["call"]
     call.add_argument("tool", choices=TOOLS)
     call.add_argument("arguments", nargs="?", default="{}")
+    page = sub.choices["page"]
+    page.add_argument("project", help="the project's id, from projects_list")
+    page.add_argument("folder", type=Path, help="where page.html and files.json lie")
     for command in sub.choices.values():
         command.add_argument("--json", action="store_true", help="print the app's own answer")
     return top

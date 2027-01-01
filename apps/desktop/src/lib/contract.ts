@@ -4756,6 +4756,11 @@ export interface AgentRun {
   /** Although such a word is given, this one waits for a signature, and why. */
   waits?: string;
   waits_code?: Phrase;
+  /**
+   * It waits, and nothing moves it on until the person does something: they sign it, or settle why it waits
+   * (`runs/yours.py`). Omitted for one that Athena goes on with herself, and for one that does not wait.
+   */
+  needs_you?: boolean;
   /** What they last came to there; `already`: that one fails on the branch alone too. */
   merged_checks?: RunCheck[];
   /** Built again on the person's version: the files whose changes of theirs its agent was told to keep. */
@@ -8923,7 +8928,11 @@ export type LinkTool =
   | "project_share"
   | "project_offers"
   | "project_take"
-  | "work_settings";
+  | "work_settings"
+  // the page a project added from a folder has of its own (ADR 0240)
+  | "project_page"
+  | "project_page_put"
+  | "project_page_back";
 export type LinkState = "waiting" | "active" | "revoked";
 export const LINKS_MAX = 8;
 export const LINK_LABEL_MAX = 40;
@@ -9711,6 +9720,109 @@ export interface Fill {
   ended?: string;
   cost_usd?: number;
   simulated?: boolean;
+}
+
+// === src/athena/contracts/front.py
+// The page of its own that a project added from a folder has (ADR 0240): which one stands, what it was given,
+// and what a press in it leads to.
+
+/** one page, its fonts and pictures with it */
+export const FRONT_BYTES_MAX = 500_000;
+/** paths one page may declare */
+export const FRONT_PATHS_MAX = 60;
+/** files it is given */
+export const FRONT_FILES_MAX = 400;
+/** bytes of them together: 4 MB */
+export const FRONT_READ_MAX = 4_194_304;
+/** Which of the two a project opens on: its own page, or the work view (the plan and the runs). */
+export type FrontFirst = "page" | "work";
+/** What a page may ask the window to open. It changes nothing by asking. */
+export type FrontKind = "run" | "goal" | "work";
+
+export interface FrontVersion {
+  n: number;
+  /** the connected app that put it there, by the name the person gave it */
+  by: string;
+  /** ISO 8601 UTC */
+  made: string;
+  /** it is this earlier one, taken back */
+  back_to?: number;
+}
+
+/** A file the page names and was not given. */
+export interface FrontLeft {
+  path: string;
+  why: string;
+  why_code: Phrase;
+}
+
+/** GET /spaces/{id}/front. Without `version` the project shows its work view, as before. */
+export interface FrontView {
+  space_id: string;
+  first: FrontFirst;
+  /** the one that stands */
+  version?: FrontVersion;
+  /** the one "Take the one before" brings; omitted: there is none */
+  before?: FrontVersion;
+  /** none stands because this one was taken off: it can be put back */
+  taken_off?: FrontVersion;
+}
+
+/** POST /spaces/{id}/front/show: a ticket for one look at the page that stands. */
+export interface FrontShowBody {
+  look: "dark" | "light";
+  /** the person wants nothing to move */
+  calm?: true;
+}
+
+export interface FrontTicket {
+  /** opens the page once, within 30 seconds (`page_shown`) */
+  ticket: string;
+  /** the version it shows */
+  n: number;
+  /** what it was given, as one word */
+  stamp: string;
+  /** how many files that is */
+  files: number;
+  /** at most 20; omitted when there are none */
+  left_out?: FrontLeft[];
+  /** all of them, when they are more than are listed */
+  left_out_n?: number;
+  /** Nothing of the project could be read (its folder is not there): the page opens without its files. */
+  problem?: string;
+  problem_code?: Phrase;
+}
+
+/**
+ * GET /spaces/{id}/front/stamp: what the page would be given now. Another word than the one on its ticket
+ * means that there is something new to show.
+ */
+export interface FrontStamp {
+  n: number;
+  stamp: string;
+}
+
+/**
+ * POST /spaces/{id}/front/back: an earlier page stands again. Without `n` the one before; 0 takes the
+ * page off, and the project shows its work view.
+ */
+export interface FrontBackBody {
+  n?: number;
+}
+
+/** POST /spaces/{id}/front/first */
+export interface FrontFirstBody {
+  first: FrontFirst;
+}
+
+/**
+ * GET /spaces/{id}/front/leads?kind=run&id=...: where a press in the page leads. `card`: the signature
+ * that waits for that run; `run` and `goal`: its place in the work view.
+ */
+export interface FrontLeads {
+  kind: "card" | "run" | "goal" | "work";
+  /** "" for the work view */
+  id: string;
 }
 
 // === src/athena/contracts/home.py
@@ -11788,6 +11900,13 @@ export const ROUTES = {
   space_page_take: "/spaces/{id}/page/take",
   space_page_taken: "/spaces/{id}/page/taken",
   space_page_taken_one: "/spaces/{id}/page/taken/{file_id}",
+  // the page of a project added from a folder (ADR 0240); it is shown through `page_shown` too
+  space_front: "/spaces/{id}/front",
+  space_front_show: "/spaces/{id}/front/show",
+  space_front_stamp: "/spaces/{id}/front/stamp",
+  space_front_back: "/spaces/{id}/front/back",
+  space_front_first: "/spaces/{id}/front/first",
+  space_front_leads: "/spaces/{id}/front/leads",
   space_fill: "/spaces/{id}/fill",
   space_fill_stop: "/spaces/{id}/fill/stop",
   space_fill_sure: "/spaces/{id}/fill/sure",

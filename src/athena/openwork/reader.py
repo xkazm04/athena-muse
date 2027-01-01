@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -119,6 +120,61 @@ def redact(text: str) -> str:
     for pattern in (_HEADER, _QUOTED, _ASSIGNED):
         text = pattern.sub(lambda m: f"{m.group(1)}{HELD_BACK}", text)
     return _URL_USER.sub(lambda m: f"{m.group(1)}{HELD_BACK}@", text)
+
+
+#: Words that have to stand in a text for `redact` to find anything in it: looked for first, in one pass.
+_SIGN = re.compile(
+    r"private key|(?:sk|pk|rk)[-_]|gh[pousr]_|github_pat_|xox[abprs]-|akia|aiza|eyj|whsec_|bearer"
+    r"|authorization|password|passwd|secret|token|api[_-]?key|access[_-]?key|pass|pwd|://",
+    re.I,
+)
+#: A name this long is no name. Trying each place of it as the start of one takes minutes for some tens of
+#: thousands of characters, so a run like it is only looked through for the keys that are known by their form.
+_RUN = re.compile(r"([\w.-]{120,})")
+_PIECE = 4000
+
+
+class TooSlow(Exception):
+    """A text was not looked through for keys in the time there was."""
+
+
+def redact_long(text: str, go_on: Callable[[], bool] = lambda: True) -> str:
+    """`redact` for a text of any length, whoever wrote it: piece by piece, each ending at a line or a word
+    where there is one. Raises TooSlow once `go_on` says no."""
+    if _SIGN.search(text) is None:
+        return text
+    for pattern in _SECRETS:
+        text = pattern.sub(HELD_BACK, text)
+    out: list[str] = []
+    at = 0
+    while at < len(text):
+        if not go_on():
+            raise TooSlow
+        end = at + _PIECE
+        if end < len(text):
+            cut = max(text.rfind("\n", at + _PIECE // 2, end), text.rfind(" ", at + _PIECE - 200, end))
+            end = cut + 1 if cut > 0 else end
+        parts = _RUN.split(text[at:end])
+        out += [part if n % 2 or not part else redact(part) for n, part in enumerate(parts)]
+        at = end
+    return "".join(out)
+
+
+def home_folder(slash: str = r"[\\/]+") -> re.Pattern[str]:
+    """This person's home folder, in a path of any writing, and as a name made of one. `slash`: how the
+    folders of a path are kept apart in the text that is looked at."""
+    parts = [re.escape(part) for part in Path.home().parts[1:]]
+    if not parts:
+        return re.compile(r"(?!)")  # somebody at home in the whole computer: nothing of a path is theirs
+    ways = [slash + slash.join(parts), *(["-" + "-".join(parts)] if len(parts) > 1 else [])]
+    return re.compile(rf"(?:{'|'.join(ways)})(?!\w|\.\w)", re.I)
+
+
+def without_home(text: str) -> str:
+    """`text` with `~` for the person's own folder, its drive with it: where they keep things, and the name
+    their computer knows them by, are nobody's business."""
+    drive = r"(?:\b[a-z]:|(?<![\w.])/(?:mnt/)?[a-z](?=/)|\b[a-z]-(?=-))?" if sys.platform == "win32" else ""
+    return re.sub(drive + home_folder().pattern, "~", text, flags=re.I)
 
 
 #: An unquoted value of a line of code that could be a key: a name or a call there holds no digit, or a sign

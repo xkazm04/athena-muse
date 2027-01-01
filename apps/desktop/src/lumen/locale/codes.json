@@ -3217,6 +3217,148 @@
     "en": "Something went wrong on the way. What is in stays.",
     "slots": []
   },
+  "front.files.hidden": {
+    "en": "{path} is hidden, and a page is given nothing hidden.",
+    "slots": [
+      "path"
+    ]
+  },
+  "front.files.kind": {
+    "en": "{path} is no .json, .jsonl, .csv, .md or .txt file.",
+    "slots": [
+      "path"
+    ]
+  },
+  "front.files.many": {
+    "en": "files.json names more than {n} paths.",
+    "slots": [
+      "n"
+    ]
+  },
+  "front.files.path": {
+    "en": "{path} is no path inside the project's folder. Write it from there, with forward slashes and without .. or a drive.",
+    "slots": [
+      "path"
+    ]
+  },
+  "front.files.secret": {
+    "en": "{path} may hold secrets by its name, so no page is given it.",
+    "slots": [
+      "path"
+    ]
+  },
+  "front.files.shape": {
+    "en": "files.json holds one list named \"files\". Each entry has a \"path\" and at most \"from\": \"folder\" beside it.",
+    "slots": []
+  },
+  "front.files.star": {
+    "en": "{path}: * stands for a part of one name, never for several folders.",
+    "slots": [
+      "path"
+    ]
+  },
+  "front.gone": {
+    "en": "That page is not kept any more.",
+    "slots": []
+  },
+  "front.leads.none": {
+    "en": "The page asked for something that is not part of this project, so nothing opened.",
+    "slots": []
+  },
+  "front.left.away": {
+    "en": "It lies in a cloud folder and not on this computer.",
+    "slots": []
+  },
+  "front.left.csv": {
+    "en": "It is no valid CSV.",
+    "slots": []
+  },
+  "front.left.hidden": {
+    "en": "It is hidden.",
+    "slots": []
+  },
+  "front.left.json": {
+    "en": "It is no valid JSON.",
+    "slots": []
+  },
+  "front.left.jsonl": {
+    "en": "Line {line} is no valid JSON.",
+    "slots": [
+      "line"
+    ]
+  },
+  "front.left.large": {
+    "en": "It is too large: a page is given {n} MB at most.",
+    "slots": [
+      "n"
+    ]
+  },
+  "front.left.link": {
+    "en": "It is a link or a second name of another file.",
+    "slots": []
+  },
+  "front.left.many": {
+    "en": "A page is given {n} files at most.",
+    "slots": [
+      "n"
+    ]
+  },
+  "front.left.missing": {
+    "en": "It is not there.",
+    "slots": []
+  },
+  "front.left.nothing": {
+    "en": "No file fits it.",
+    "slots": []
+  },
+  "front.left.secret": {
+    "en": "It may hold secrets by its name.",
+    "slots": []
+  },
+  "front.left.slow": {
+    "en": "It could not be looked through for keys and passwords in time.",
+    "slots": []
+  },
+  "front.left.text": {
+    "en": "It is no plain text.",
+    "slots": []
+  },
+  "front.left.unreadable": {
+    "en": "It could not be opened.",
+    "slots": []
+  },
+  "front.no_before": {
+    "en": "There is no page before this one.",
+    "slots": []
+  },
+  "front.no_folder": {
+    "en": "Only a project added from a folder has a page of this kind.",
+    "slots": []
+  },
+  "front.none": {
+    "en": "This project has no page of its own.",
+    "slots": []
+  },
+  "front.page.empty": {
+    "en": "The page is empty. Send a whole HTML document.",
+    "slots": []
+  },
+  "front.page.large": {
+    "en": "The page is larger than {n} KB.",
+    "slots": [
+      "n"
+    ]
+  },
+  "front.page.markup": {
+    "en": "The page is no HTML document.",
+    "slots": []
+  },
+  "front.page.scripts": {
+    "en": "The page holds more than {n} scripts.",
+    "slots": [
+      "n"
+    ]
+  },
   "helping.asker_stopped": {
     "en": "The computer that asked for it stopped it.",
     "slots": []
@@ -5726,6 +5868,10 @@
   },
   "retention.what.files": {
     "en": "files",
+    "slots": []
+  },
+  "retention.what.front": {
+    "en": "versions of its page",
     "slots": []
   },
   "retention.what.lab": {

@@ -142,6 +142,9 @@ TABLES: dict[str, dict[str, str]] = {
     "page_runs": {},
     "page_boxes": {},
     "fills": {},
+    # The page of a project added from a folder, in every version kept (ADR 0240).
+    "front_pages": {},
+    "front_first": {},
     # An Athena being made and every step of it (ADR 0192): what the person said, decided and had drawn.
     "makings": {},
     "making_steps": {},

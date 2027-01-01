@@ -35,7 +35,7 @@ from athena.engine.cli import CallLimits, call_limits
 from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.openwork import versions
-from athena.openwork.reader import holds_secret
+from athena.openwork.reader import holds_secret, home_folder
 from athena.receipts import note as note_receipt
 from athena.runs import line, mending, reading, whole
 from athena.runs.git import Git, GitError, NotThere, Remote
@@ -1337,7 +1337,7 @@ def _tells(git: Git, top: Path, have: str, want: str) -> Said | None:
     if apart := git.apart(top, want, brought):
         return said("runs.waits_apart", files=versions.in_words(apart))
     mail = git._run(["config", "user.email"], cwd=top).stdout.strip().lower()
-    home = _home()
+    home = home_folder("/")
     for path, text in brought.items():
         shown = versions.shown(path) if path else said("runs.words_beside").code
         code = PurePosixPath(path.lower()).suffix in _CODE or not path
@@ -1353,10 +1353,3 @@ def _tells(git: Git, top: Path, have: str, want: str) -> Said | None:
 def _slashed(text: str) -> str:
     """Text in which a path reads the same however it was written."""
     return re.sub(r"[\\/]+", "/", text).lower()
-
-
-def _home() -> re.Pattern[str]:
-    """This person's home folder, in a path of any writing, and as a name made of one."""
-    parts = [p.lower() for p in Path.home().parts[1:]]
-    ways = [re.escape(joint + joint.join(parts)) for joint in ("/-" if len(parts) > 1 else "/")]
-    return re.compile(rf"(?:{'|'.join(ways)})(?![\w.])")

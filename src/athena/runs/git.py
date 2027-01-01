@@ -21,7 +21,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, overload
@@ -452,9 +452,11 @@ class Git:
         """A new branch at the commit checked out, checked out."""
         self._out(["checkout", "-q", "-b", name], cwd=top)
 
-    def held(self, top: Path, ref: str) -> dict[str, tuple[str, str, int]]:
-        """The files of a commit: the mode, the object and the size of each. A submodule has size -1."""
-        done = self._run(["ls-tree", "-r", "-l", "-z", "--full-tree", ref], cwd=top)
+    def held(self, top: Path, ref: str, under: Sequence[str] = ()) -> dict[str, tuple[str, str, int]]:
+        """The files of a commit: the mode, the object and the size of each. A submodule has size -1.
+        `under`: only those folders and files of it, each by its path."""
+        args = ["ls-tree", "-r", "-l", "-z", "--full-tree", ref, *(["--", *under] if under else [])]
+        done = self._run(["--literal-pathspecs", *args], cwd=top)
         if done.returncode != 0:
             raise GitError("git ls-tree")
         out: dict[str, tuple[str, str, int]] = {}
@@ -467,6 +469,25 @@ class Git:
 
     def blob(self, top: Path, sha: str) -> bytes:
         return self._bytes(["cat-file", "blob", sha], cwd=top)
+
+    def blobs(self, top: Path, shas: Sequence[str]) -> dict[str, bytes]:
+        """What each of these objects holds, asked in one go; one that is not there is left out."""
+        if not shas:
+            return {}
+        feed = "".join(f"{sha}\n" for sha in dict.fromkeys(shas)).encode("ascii")
+        told = self._bytes(["cat-file", "--batch"], cwd=top, feed=feed)
+        out: dict[str, bytes] = {}
+        at = 0
+        while (end := told.find(b"\n", at)) >= 0:
+            words = told[at:end].split(b" ")
+            at = end + 1
+            if len(words) != 3 or not words[2].isdigit():
+                continue  # "<name> missing"
+            size = int(words[2])
+            if words[1] == b"blob":
+                out[words[0].decode("ascii")] = told[at : at + size]
+            at += size + 1
+        return out
 
     def tree_with(self, top: Path, ref: str, files: dict[str, tuple[str, str] | None]) -> str:
         """The tree of `ref` with each of `files` as given (its mode and object), or without it. Nothing of

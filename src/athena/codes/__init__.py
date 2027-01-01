@@ -47,6 +47,7 @@ from athena.codes import (
     engines,
     files,
     fill,
+    front,
     helping,
     keys,
     lab,
@@ -110,6 +111,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "people": people.CODES,  # sharing is off, and why
     "own": own.CODES,
     "fill": fill.CODES,  # how filling a page went
+    "front": front.CODES,  # the page of a project added from a folder
     "pages": pages.CODES,  # how the writing of a page went
     "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws

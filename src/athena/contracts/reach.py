@@ -341,6 +341,10 @@ LinkTool = Literal[
     "project_offers",
     "project_take",
     "work_settings",
+    # the page a project added from a folder has of its own (ADR 0240)
+    "project_page",
+    "project_page_put",
+    "project_page_back",
 ]
 LinkState = Literal["waiting", "active", "revoked"]
 LINKS_MAX = 8

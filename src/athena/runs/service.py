@@ -56,7 +56,7 @@ from athena.gate import SetAside
 from athena.openwork import store as openwork
 from athena.openwork import versions
 from athena.openwork.facts import is_test, own_tests
-from athena.runs import box, guard, line, mending, output, reading, together
+from athena.runs import box, guard, line, mending, output, reading, together, yours
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief, sent_back
@@ -415,7 +415,8 @@ class Runs:
         if not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         runs = self._table().of_space(space_id)
-        listed = {g["id"] for g in openwork.roadmap(daemon, space_id)["goals"]} if runs else set()
+        plan = openwork.roadmap(daemon, space_id) if runs else None
+        listed = {g["id"] for g in plan["goals"]} if plan else set()
         out: AgentRuns = {"runs": [run.wire(listed) for run in runs]}
         keeping = set(kept(runs).values())
         unasked = openwork.word(daemon, space_id) is None
@@ -424,6 +425,8 @@ class Runs:
                 one["kept"] = True
             if unasked and "sent" not in run.place and "waits" in one:
                 del one["waits"], one["waits_code"]
+            if plan is not None and yours.needs_you(run, plan, not unasked):
+                one["needs_you"] = True
         elsewhere: list[ElsewhereRun] = [
             {
                 "device": r["device"],

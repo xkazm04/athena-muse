@@ -31,6 +31,7 @@ CODES: dict[str, Entry] = {
     "retention.what.runs": "routine runs",
     "retention.what.notes": "notes left by agents",
     "retention.what.twin": "twin, with its voice, missions and messages",
+    "retention.what.front": "versions of its page",
     "retention.what.lab": "design in Think lab, with its points and ideas",
     "retention.what.lab_rounds": "steps of that design",
     "retention.what.consults": "questions put to other models, with their answers",

@@ -11,7 +11,15 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 from typing import Any, get_args
 
-from athena.contracts import BRIEF_MAX, NAME_MAX, TEXT_MAX, VERSION, LinkTool
+from athena.contracts import (
+    BRIEF_MAX,
+    FRONT_BYTES_MAX,
+    FRONT_PATHS_MAX,
+    NAME_MAX,
+    TEXT_MAX,
+    VERSION,
+    LinkTool,
+)
 from athena.mcp import PROTOCOLS, SERVER_NAME
 
 #: Every tool a link may be given, in the order the card and the list name them.
@@ -48,6 +56,12 @@ WORDS: dict[LinkTool, str] = {
     "project_offers": "see which projects your other computers offer this one",
     "project_take": "take such a project onto this computer, with the commands that run in it",
     "work_settings": "change how many projects are worked at once and how hard this computer works for them",
+    "project_page": "see which page of its own a project has",
+    "project_page_put": (
+        "give a project a page of its own, which shows you the project's data and plan in a closed frame and "
+        "can change nothing; you can take the one before"
+    ),
+    "project_page_back": "have an earlier page of a project stand again",
 }
 #: The tools that change nothing.
 READS: frozenset[LinkTool] = frozenset(
@@ -61,6 +75,7 @@ READS: frozenset[LinkTool] = frozenset(
         "device_connect_status",
         "project_show",
         "project_offers",
+        "project_page",
     }
 )
 
@@ -451,6 +466,60 @@ TOOLS: dict[LinkTool, dict[str, Any]] = {
         "how full memory and processors may be. Without settings it answers how they stand.",
         {"settings": _object(WORK, said="The settings to change")},
         optional=("settings",),
+    ),
+    "project_page": _tool(
+        "project_page",
+        "See the page a project has",
+        "Which page of its own a project added from a folder has: its number, who it is from, which files it "
+        "is given and which were left out and why, and which earlier pages are kept.",
+        {"space_id": _PROJECT, "with_page": _flag("true: with the HTML of the page that stands")},
+        optional=("with_page",),
+    ),
+    "project_page_put": _tool(
+        "project_page_put",
+        "Give a project a page of its own",
+        "Put a page in the place of the one a project added from a folder has; the person can take the one "
+        "before. The page runs in a closed frame: no network, no storage, no link that leads away, nothing "
+        "loaded from an address. Athena reads the files you name and writes them, with the project's runs "
+        'and goals, into <script type="application/json" id="data">: {"project": {"name"}, "as_of", "files": '
+        '{"<path>": <content>}, "commit": {"id", "waiting"}, "runs", "goals", "priorities", "left_out"}. The '
+        "page reads its data from there alone, as text. commit.waiting: the files are of the newest finished "
+        "work, which is not in the project yet. data-theme on the root says dark or light. On a press it may "
+        'ask Athena to open something: parent.postMessage({type: "ask", kind: "run" | "goal" | "work", id}, '
+        '"*").',
+        {
+            "space_id": _PROJECT,
+            "html": ("The whole page: one HTML document with its styles and scripts in it", FRONT_BYTES_MAX),
+            "files": _list(
+                "What the page is given of the project's files, and nothing else: .json, .jsonl, .csv, .md "
+                "and .txt, 400 files and 4 MB together",
+                _object(
+                    {
+                        "path": _text(
+                            "From the project's folder, such as cases/*.json; * inside one name", 300
+                        ),
+                        "from": _one_of(
+                            "Left out: as git has it, of the newest finished work. folder: from the working "
+                            "folder, for a file git does not keep",
+                            "folder",
+                        ),
+                    },
+                    "path",
+                ),
+                FRONT_PATHS_MAX,
+            ),
+        },
+    ),
+    "project_page_back": _tool(
+        "project_page_back",
+        "Take an earlier page back",
+        "Have an earlier page of a project stand again. Left out, the one before; 0 takes the page off, and "
+        "Athena shows the project's plan and runs.",
+        {
+            "space_id": _PROJECT,
+            "n": {"type": "number", "description": "The number of a page that is kept, from project_page"},
+        },
+        optional=("n",),
     ),
 }
 

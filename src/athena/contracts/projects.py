@@ -592,6 +592,9 @@ class AgentRun(TypedDict):
     #: Although such a word is given, this one waits for a signature, and why.
     waits: NotRequired[str]
     waits_code: NotRequired[Phrase]
+    #: It waits, and nothing moves it on until the person does something: they sign it, or settle why it waits
+    #: (`runs/yours.py`). Omitted for one that Athena goes on with herself, and for one that does not wait.
+    needs_you: NotRequired[bool]
     #: What they last came to there; `already`: that one fails on the branch alone too.
     merged_checks: NotRequired[list[RunCheck]]
     #: Built again on the person's version: the files whose changes of theirs its agent was told to keep.

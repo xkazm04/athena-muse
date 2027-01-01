@@ -27,8 +27,9 @@ from athena.routines.host import Host
 
 #: The route that checks its own bearer (a link's), not the daemon's token.
 LINK_PATH = ROUTES["link_mcp"]
-#: The most one message may hold: the longest question is far under it.
-BODY_MAX = 256 * 1024
+#: The most one message may hold: the longest question is far under it. And of an app that may bring a whole
+#: page (`FRONT_BYTES_MAX`, each letter as JSON writes it).
+BODY_MAX, PAGE_BODY_MAX = 256 * 1024, 3 * 1024 * 1024
 
 _WRONG = "missing or wrong token, or this app was disconnected"
 
@@ -46,14 +47,16 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def serve(request: Request) -> Response:
         header = request.headers.get("authorization", "")
         given = header[7:].strip() if header.lower().startswith("bearer ") else ""
-        if not given or daemon.links.check(given) is None:
+        asks = daemon.links.check(given) if given else None
+        if asks is None:
             return ApiError("unauthorized", _WRONG).response()
         if request.method != "POST":
             return Response(status_code=405, headers={"Allow": "POST"})
-        body = b""
+        most = PAGE_BODY_MAX if "project_page_put" in asks.tools else BODY_MAX
+        body = bytearray()
         async for chunk in request.stream():
             body += chunk
-            if len(body) > BODY_MAX:
+            if len(body) > most:
                 return ApiError("bad_request", "that is too long for one message", status=413).response()
         try:
             message = json.loads(body)

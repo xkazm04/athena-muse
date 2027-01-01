@@ -27,6 +27,7 @@ The person connects an app on this computer, such as Claude Desktop or ChatGPT, 
 | `project_plan` | priorities and goals added, changed, put first or taken out |
 | `project_share`, `project_offers`, `project_take` | a project on another connected computer too |
 | `work_settings` | how many projects at once and how hard this computer works |
+| `project_page`, `project_page_put`, `project_page_back` | a project's page of its own: which stands, another one, an earlier one again ([its page](project-pages.md)) |
 
 Signing never leaves Athena's window. Revoking refuses the next call and stops what the app is asking.
 
@@ -45,11 +46,11 @@ what the window's routes call and are refused the same.
 - **`second_reader`** (`codex`, `claude_code`, `nobody`) with `second_reader_model` reads each finished piece and builds nothing ([ADR 0235](../adr/0235-a-project-names-who-reads-and-who-builds.md)).
 - **`mends`**: she has what a second reader holds mended by herself ([ADR 0239](../adr/0239-what-the-reader-holds-is-mended-without-the-person.md)).
 - **`project_show`** names the last six runs too: what each came to, which checks failed, why one waits or failed, and what a reader
-  still holds against it or against the pieces it goes in with ([ADR 0236](../adr/0236-what-a-later-piece-mended-goes-in-as-one.md)).
+  still holds against it or against the pieces it goes in with, and whether it needs the person (`needs_you`) ([ADR 0236](../adr/0236-what-a-later-piece-mended-goes-in-as-one.md)).
 - **`work_settings`** also sets `run_sent_back`: how often what a second reader finds goes back to an agent.
 - **On two computers:** `project_share` here, `project_take` there with the folder's path there. The path may differ; the
   repository may not. Commands and agents come along, the two consents do not.
-- **From the command line:** `athena-apps` (`src/athena/links/cli.py`) with `ask`, `status`, `setup` and `call`, and the skill
+- **From the command line:** `athena-apps` (`src/athena/links/cli.py`) with `ask`, `status`, `setup`, `call` and `page`, and the skill
   `/projects`. `call` uses the connection's own key, never the window's.
 
 ## The person's other computers
@@ -131,6 +132,7 @@ ended goes at the next check. Like everything forgotten, it lies in the trash of
   computer, broken off in the middle too.
 - `tests/test_links_projects.py`: a folder that becomes a project, each setting, the word for finished work, the plan, who may,
   two computers with two paths, the command line.
+- `tests/test_links_front.py`: a project's page put, read and taken back, and what is refused.
 - `tests/test_links_bridge.py`: the real program over real pipes while Athena closes, opens on another port and revokes it.
 - **The seam** (`scripts/links_seam.py`, 2026-12-21, 14/14): real `claude -p` (2.1.354, haiku) and `codex exec` (0.177.4), one model run each. It is not a gate.
 

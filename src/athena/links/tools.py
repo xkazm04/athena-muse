@@ -20,7 +20,7 @@ from athena.contracts import Card, LinkTool, SpaceSummary
 from athena.engine import EngineError
 from athena.engine.cli import CallLimits, call_limits
 from athena.errors import ApiError
-from athena.links import offer, projects
+from athena.links import fronts, offer, projects
 from athena.links.asked import Asked
 from athena.links.store import Held, plain
 from athena.peer import check
@@ -529,6 +529,23 @@ def _work_settings(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, An
     return projects.work(desk.daemon, link, args)
 
 
+# --- the page of its own a project has (ADR 0240) ----------------------------------------------
+
+
+def _project_page(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    space_id = _reach(desk.daemon, link, args["space_id"])
+    return fronts.show(desk.daemon, space_id, whole=args.get("with_page", False))
+
+
+def _project_page_put(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    space_id = _reach(desk.daemon, link, args["space_id"])
+    return fronts.put(desk.daemon, link, space_id, args["html"], args["files"])
+
+
+def _project_page_back(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    return fronts.back(desk.daemon, link, _reach(desk.daemon, link, args["space_id"]), args.get("n"))
+
+
 _DO: dict[LinkTool, Callable[[Desk, Held, dict[str, Any]], dict[str, Any]]] = {
     "projects_list": _projects_list,
     "cards_waiting": _cards_waiting,
@@ -551,4 +568,7 @@ _DO: dict[LinkTool, Callable[[Desk, Held, dict[str, Any]], dict[str, Any]]] = {
     "project_offers": _project_offers,
     "project_take": _project_take,
     "work_settings": _work_settings,
+    "project_page": _project_page,
+    "project_page_put": _project_page_put,
+    "project_page_back": _project_page_back,
 }

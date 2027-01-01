@@ -72,6 +72,7 @@ class Held:
     runs: int = 0
     notes: int = 0
     twin: int = 0
+    front: int = 0
     lab: int = 0
     lab_rounds: int = 0
     consults: int = 0
@@ -186,6 +187,7 @@ def gather(daemon: Daemon, space_id: str) -> Held:
         runs=rows("routine_runs"),
         notes=rows("agent_notes"),
         twin=rows("twins"),
+        front=rows("front_pages"),
         lab=rows("labs"),
         lab_rounds=rows("lab_rounds"),
         consults=rows("consults"),
@@ -232,6 +234,7 @@ def build(space_id: str, held: Held, stopped: list[Said]) -> Retention:
         _line("runs", held.runs, said("retention.kept.runs", n=RUNS_KEPT)),
         _line("notes", held.notes, erased),
         _line("twin", held.twin, erased),
+        _line("front", held.front, erased),
         _line("lab", held.lab, erased),
         _line("lab_rounds", held.lab_rounds, erased),
         _line("consults", held.consults, erased),

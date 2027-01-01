@@ -54,6 +54,7 @@ from athena.store import (
     COUNTED,
     DEVELOP_TABLES,
     ERASED_SPACE,
+    FRONT_TABLES,
     LAB_TABLES,
     LINK_TABLES,
     MAKING_TABLES,
@@ -790,6 +791,7 @@ class Spaces:
                 *READ_TABLES,  # ADR 0139: what she may read in it
                 *TIDY_TABLES,  # ADR 0180: what she tidied by herself in it
                 *PAGE_TABLES,  # its own page: kinds, versions, changes and what was put in
+                *FRONT_TABLES,  # ADR 0240: the page over its folder; nothing of it lies in the folder
                 *MAKING_TABLES,  # ADR 0192: the Athena made in it and every step; she stays on the shelf
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )

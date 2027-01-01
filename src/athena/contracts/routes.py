@@ -375,6 +375,13 @@ ROUTES = {
     "space_page_take": "/spaces/{id}/page/take",
     "space_page_taken": "/spaces/{id}/page/taken",
     "space_page_taken_one": "/spaces/{id}/page/taken/{file_id}",
+    # the page of a project added from a folder (ADR 0240); it is shown through `page_shown` too
+    "space_front": "/spaces/{id}/front",
+    "space_front_show": "/spaces/{id}/front/show",
+    "space_front_stamp": "/spaces/{id}/front/stamp",
+    "space_front_back": "/spaces/{id}/front/back",
+    "space_front_first": "/spaces/{id}/front/first",
+    "space_front_leads": "/spaces/{id}/front/leads",
     "space_fill": "/spaces/{id}/fill",
     "space_fill_stop": "/spaces/{id}/fill/stop",
     "space_fill_sure": "/spaces/{id}/fill/sure",

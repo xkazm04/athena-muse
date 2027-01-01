@@ -18,6 +18,7 @@ from athena.contracts.conversation import *
 from athena.contracts.engines import *
 from athena.contracts.events import *
 from athena.contracts.fill import *
+from athena.contracts.front import *
 from athena.contracts.home import *
 from athena.contracts.keys import *
 from athena.contracts.lab import *
