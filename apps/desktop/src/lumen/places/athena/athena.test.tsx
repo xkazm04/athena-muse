@@ -67,7 +67,7 @@ describe("the way into the four parts", () => {
   it("leads to the days, which have the window for themselves, and is there again with the keyboard on them", async () => {
     await open();
     await click(place("The days"));
-    expect(h2()).toBe("Monday, December 28");
+    expect(h2()).toBe("The days");
     await press("Escape");
     await waitFor(() => expect(place("The days")).toBe(document.activeElement));
   });
@@ -103,7 +103,7 @@ describe("the way into the four parts", () => {
     await click(place("What I know of you"));
     expect(await screen.findByText(/^I know nothing of you yet\. Tell me one thing/)).toBeTruthy();
     await click(button("What I keep for your projects"));
-    expect(screen.getByText(/^I keep nothing for a project yet\./)).toBeTruthy();
+    expect(await screen.findByText(/^I keep nothing for a project yet\./)).toBeTruthy();
     await click(button("The two of us"));
     expect(screen.getByText(/^Nothing holds always yet\./)).toBeTruthy();
   });
@@ -127,7 +127,7 @@ describe("the two of us", () => {
     life.kept.push({ ...life.kept[2]!, id: "mem_ten", line: "Never before ten.", created: "2026-12-20T10:00:00Z" });
     await open("#athena/us");
     const agreed = within(screen.getByRole("list", { name: "What we agreed on" })).getAllByRole("listitem");
-    expect(agreed.map((li) => li.querySelector("button")!.textContent)).toEqual(["Never before ten.", "Write to me in short sentences."]);
+    expect(agreed.map((li) => li.querySelector("button > span")!.textContent).sort()).toEqual(["Never before ten.", "Write to me in short sentences."]);
     expect(screen.getByText("room for 1,952 more letters")).toBeTruthy();
     expect(await screen.findByText("Changing the project's brief")).toBeTruthy();
   });
@@ -220,7 +220,7 @@ describe("the addresses", () => {
   it("one that never was leads to the days", async () => {
     await open("#athena/p99");
     await waitFor(() => expect(window.location.hash).toBe("#athena/days"));
-    expect(h2()).toBe("Monday, December 28");
+    expect(h2()).toBe("The days");
   });
 
   it("what waited in her book opens the sheet where everything is signed", async () => {

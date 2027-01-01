@@ -5,11 +5,11 @@ import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import type { AthenaIn } from "../../../../main/route";
 import { useHer } from "../../../her/store";
 import { PLACES } from "../names";
-import { type Mark, Thread } from "./thread";
+import { Thread } from "./thread";
 import type { Way } from "./way";
 
 /** Her own line is out for as long as another one carries her. */
-export function useOwnLine(): void {
+function useOwnLine(): void {
   const her = useHer((s) => s.her);
   useLayoutEffect(() => {
     if (!her) return;
@@ -19,7 +19,7 @@ export function useOwnLine(): void {
 }
 
 /** Tells where the hand is, over the whole window. */
-export function useHand(on: RefObject<{ touch(x: number, y: number): void } | null>): void {
+function useHand(on: RefObject<{ touch(x: number, y: number): void } | null>): void {
   useEffect(() => {
     const hand = (e: PointerEvent) => on.current?.touch(e.clientX, e.clientY);
     addEventListener("pointermove", hand, { passive: true });
@@ -27,7 +27,7 @@ export function useHand(on: RefObject<{ touch(x: number, y: number): void } | nu
   }, [on]);
 }
 
-export function Line({ way, marks, near, w, h }: { way: Way; marks?: readonly Mark[]; near: AthenaIn | null; w: number; h: number }) {
+export function Line({ way, near, w, h }: { way: Way; near: AthenaIn | null; w: number; h: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const thread = useRef<Thread | null>(null);
   useOwnLine();
@@ -39,8 +39,8 @@ export function Line({ way, marks, near, w, h }: { way: Way; marks?: readonly Ma
   }, []);
   useLayoutEffect(() => {
     thread.current?.size(w, h);
-    thread.current?.lie(way, marks);
-  }, [way, marks, w, h]);
+    thread.current?.lie(way);
+  }, [way, w, h]);
   useLayoutEffect(() => thread.current?.point(near ? PLACES.indexOf(near) : -1), [near]);
   return <canvas ref={ref} className="lm-ath-drawn" aria-hidden="true" />;
 }

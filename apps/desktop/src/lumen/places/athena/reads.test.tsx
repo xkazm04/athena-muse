@@ -13,16 +13,12 @@ import { pageComes } from "../../motion/turns";
 import { useStill } from "./kit";
 import { followAthena, useAthena, useDays } from "./store";
 import { at, begin, button, click, did, life, open, read, site, tells } from "./testing/life";
-import { choose } from "./tries/pick";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-beforeEach(async () => {
-  begin();
-  await act(async () => choose("you", "now"));
-});
+beforeEach(begin);
 tidy();
 
 /** Longer than what was heard waits to be read. */
@@ -90,18 +86,16 @@ describe("what is asked for", () => {
     await click(button("The deposit worries you."));
     await waitFor(() => expect(button("Hold to it always")).toBeTruthy());
     vi.mocked(api.memory).mockClear();
-    vi.mocked(api.forgotten).mockClear();
     vi.mocked(api.journal).mockClear();
     await click(button("Hold to it always"));
     await heard();
-    expect(screen.queryByText("The deposit worries you.")).toBeNull();
+    expect(document.querySelector("tr[data-always] [data-fact=mem_worry]")).toBeTruthy();
     expect(vi.mocked(api.memory).mock.calls.map(([ref, kind, limit]) => `${ref} ${kind} ${limit}`).filter((c) => c.includes("fact")).sort()).toEqual([
       `${CORE} fact 1`, // the shell's own, for its counts
-      `${CORE} fact 200`,
-      `${CORE} fact 40`,
+      `${CORE} fact 200`, // the days', for what was learned on each
+      `${CORE} fact 200`, // the table's, which reads on from there
       `${CORE} fact 60`,
     ]);
-    expect(api.forgotten).toHaveBeenCalledTimes(1);
     expect(api.journal).toHaveBeenCalledTimes(1);
   });
 });

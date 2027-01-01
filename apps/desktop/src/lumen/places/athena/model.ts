@@ -24,8 +24,6 @@ export function noonOf(key: string): number {
 }
 /** The day so many days after another one; before it when `by` is negative. */
 export const dayAfter = (key: string, by: number): string => dayKey(noonOf(key) + by * DAY);
-/** Whole days from one day to a later one. */
-export const daysBetween = (from: string, to: string): number => Math.round((noonOf(to) - noonOf(from)) / DAY);
 
 /** When a page is due: its hour (`journal_hour`), and the hour the person's day begins at. */
 export interface PageHours {
@@ -129,12 +127,6 @@ export function daysOf(told: { pages: readonly JournalDay[]; sums: readonly Alon
 
 /** Whether there is anything to tell of it. */
 export const isBare = (day: Day | undefined): boolean => !day || (!day.page && !day.did && !day.learned.length);
-
-/** The day the page opens on: today, or yesterday while today has nothing yet and yesterday has. */
-export function opensOn(days: ReadonlyMap<string, Day>, today: string): string {
-  const before = dayAfter(today, -1);
-  return isBare(days.get(today)) && !isBare(days.get(before)) ? before : today;
-}
 
 /** A newer reading of the first page over the ones that were read before it: what is in both is taken from the newer,
  *  and what stands before its oldest stays. `whole`: the newer one is all there is. */

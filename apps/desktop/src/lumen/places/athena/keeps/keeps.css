@@ -1,0 +1,355 @@
+/* The one table of what she keeps (Table.tsx, ADR 0228); what is hers is cool, what the person said is amber, as on the rest
+ * of her page. */
+
+[data-lumen] .lm-keeps {
+  --lm-keeps-ground: color-mix(in srgb, var(--lm-mt-bg) 94%, var(--lm-mt-cool));
+
+  flex: 1;
+  display: flex;
+  gap: 14px;
+  inline-size: 100%;
+  min-block-size: 0;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.4;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-keeps-panel {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 16px 22px;
+  border-radius: 18px;
+  background: var(--lm-keeps-ground);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-ath .lm-keeps h3 {
+  min-inline-size: 0;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 540;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-keeps-part {
+  display: grid;
+  gap: 8px;
+}
+
+[data-lumen] .lm-keeps .lm-ath-gone {
+  margin-block: 0;
+}
+
+[data-lumen] .lm-keeps .lm-ath-habit {
+  margin-block-start: 0;
+}
+
+[data-lumen] .lm-keeps :is(.lm-ath-gone li, .lm-ath-fact__line, .lm-ath-right textarea, .lm-ath-line) {
+  font-size: var(--lm-fs-home-text);
+}
+
+[data-lumen] .lm-keeps .lm-ath-teach__one {
+  padding: 6px 13px;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-keeps .lm-ath-teach {
+  gap: 8px;
+}
+
+/* ---------- one of them ---------- */
+
+[data-lumen] .lm-keeps small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-keeps-open {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 86%, var(--lm-mt-cool));
+  break-inside: avoid;
+}
+
+[data-lumen] .lm-keeps-open > form {
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-keeps-open .lm-ath-do[data-away] {
+  margin-inline-start: 0;
+}
+
+/* ---------- found and told in one field ---------- */
+
+[data-lumen] .lm-keeps-find {
+  flex: 1 1 14em;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-keeps-find input {
+  flex: 1 1 8em;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 4px 0 6px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: 0 1px 0 var(--lm-mt-faint);
+  font: inherit;
+  text-overflow: ellipsis;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-keeps-find input:focus {
+  box-shadow: 0 1.5px 0 var(--lm-mt-you);
+}
+
+[data-lumen] .lm-keeps-find input::placeholder {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-keeps-find button {
+  flex: none;
+}
+
+/* ---------- a table that is as long as the window ---------- */
+
+[data-lumen] .lm-keeps-rows {
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+[data-lumen] .lm-keeps-rows[data-open] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-edge) transparent;
+}
+
+[data-lumen] .lm-keeps table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+[data-lumen] .lm-keeps thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--lm-z-in);
+  padding-block: 0 8px;
+  padding-inline: 0 18px;
+  background: var(--lm-keeps-ground);
+  box-shadow: inset 0 -1px 0 var(--lm-mt-edge);
+  font-weight: 400;
+  text-align: start;
+  vertical-align: baseline;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-keeps thead th > .lm-keeps-find {
+  display: inline-flex;
+  inline-size: calc(100% - 2.4em);
+}
+
+[data-lumen] .lm-keeps thead button[aria-label] {
+  padding-inline: 5px;
+}
+
+[data-lumen] .lm-keeps thead :is(button:hover, [aria-sort] > button) {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-keeps select {
+  max-inline-size: calc(100% - 2em);
+  margin: 0;
+  margin-inline-start: -4px;
+  padding: 0;
+  border: 0;
+  outline-offset: 4px;
+  background: none;
+  font: inherit;
+  text-overflow: ellipsis;
+  color: inherit;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-keeps select[data-on] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-keeps option {
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-keeps tbody :is(th, td) {
+  padding-block: 0;
+  padding-inline: 0 18px;
+  font-weight: 400;
+  text-align: start;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-keeps-panel > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--lm-mt-edge);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-keeps-panel > footer > .lm-ath-do {
+  margin-inline-start: auto;
+}
+
+[data-lumen] .lm-keeps-panel > footer > .lm-ath-teach {
+  margin-inline: 10px;
+}
+
+[data-lumen] .lm-keeps-pager {
+  display: inline-flex;
+  gap: 4px;
+}
+
+[data-lumen] .lm-keeps-pager button {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-keeps-pager button::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-block-end: 1.5px solid;
+  border-inline-start: 1.5px solid;
+  rotate: 45deg;
+  translate: 2px 0;
+}
+
+[data-lumen] .lm-keeps-pager button + button::before {
+  rotate: -135deg;
+  translate: -2px 0;
+}
+
+[data-lumen] .lm-keeps-pager button:dir(rtl)::before {
+  rotate: -45deg;
+  translate: -2px 0;
+}
+
+[data-lumen] .lm-keeps-pager button + button:dir(rtl)::before {
+  rotate: 135deg;
+  translate: 2px 0;
+}
+
+[data-lumen] .lm-keeps-pager button:disabled {
+  color: var(--lm-mt-faint);
+}
+
+[data-lumen] .lm-keeps-table th:nth-child(2) {
+  inline-size: 20%;
+}
+
+[data-lumen] .lm-keeps-table th:nth-child(3) {
+  inline-size: 13%;
+}
+
+[data-lumen] .lm-keeps-table th:nth-child(4) {
+  inline-size: 11%;
+}
+
+[data-lumen] .lm-keeps-table th:nth-child(5) {
+  inline-size: 11%;
+}
+
+[data-lumen] .lm-keeps-table tbody tr:not([data-open]) > * {
+  block-size: calc(2.5 * var(--lm-fs-home-text));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-keeps-table tbody tr + tr > * {
+  border-block-start: 1px solid color-mix(in srgb, var(--lm-mt-edge) 55%, transparent);
+}
+
+[data-lumen] .lm-keeps-table tbody tr:hover {
+  background: var(--lm-mt-glass);
+}
+
+[data-lumen] .lm-keeps-table tbody button[data-fact] {
+  display: block;
+  inline-size: 100%;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-keeps-table tbody td > button {
+  display: block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--lm-mt-cool);
+}
+
+/* words of the other direction are cut at their own end, and still stand at the edge of the page's */
+[data-lumen] .lm-keeps tbody button > :is(span, bdi) {
+  display: block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-keeps-table tbody td > button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-keeps-table [data-always] td:nth-child(4) {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-keeps-table [data-open] > td {
+  padding-block: 8px;
+  padding-inline: 0;
+}
+
+[data-lumen] .lm-keeps-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26em), 1fr));
+  align-items: start;
+  gap: 16px 44px;
+  max-block-size: 46%;
+  padding-block: 14px;
+  border-block-start: 1px solid var(--lm-mt-edge);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-edge) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-keeps * {
+    animation: none;
+  }
+}

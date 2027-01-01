@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AloneItem, Card, MemoryRow } from "../../../lib/contract";
 import type { Exchange } from "../../partner/exchanges";
-import { beginningOf, came, dayAfter, dayKey, daysBetween, daysOf, groupsOf, isGoing, joined, layRows, matters, needsEye, openingOf, opensOn, PAGE_HOURS, pageDayOf, paragraphsOf, partsOf, spanOf } from "./model";
+import { beginningOf, came, dayAfter, dayKey, daysOf, groupsOf, isGoing, joined, layRows, matters, needsEye, openingOf, PAGE_HOURS, pageDayOf, paragraphsOf, partsOf, spanOf } from "./model";
 
 const TODAY = "2026-12-28";
 const at = (day: number, hour = 10) => new Date(2026, 11, day, hour).toISOString();
@@ -15,7 +15,6 @@ describe("days", () => {
     expect(dayKey(new Date(2026, 11, 28, 18).getTime())).toBe(TODAY);
     expect(dayAfter("2026-03-28", 1)).toBe("2026-03-29");
     expect(dayAfter("2026-03-29", 1)).toBe("2026-03-30");
-    expect(daysBetween("2026-10-24", "2026-10-26")).toBe(2);
   });
 
   it("hold her page, what she did in numbers, the projects with most first, and what she learned; what holds always is of no day", () => {
@@ -29,13 +28,6 @@ describe("days", () => {
     const days = daysOf({ pages: [], sums: [{ day: "2026-12-29", projects: [{ ok: 2 }] }], facts: [fact({ created: at(28, 22) })] }, TODAY, of);
     expect([...days.keys()]).toEqual([TODAY]);
     expect(days.get(TODAY)).toMatchObject({ did: 2, learned: [{ id: "m" }] });
-  });
-
-  it("open on today, or on yesterday while today has nothing yet", () => {
-    const on = (...pages: string[]) => opensOn(daysOf({ pages: pages.map((d) => page(d)), sums: [], facts: [] }, TODAY, of), TODAY);
-    expect(on(TODAY, "2026-12-27")).toBe(TODAY);
-    expect(on("2026-12-27")).toBe("2026-12-27");
-    expect(on("2026-12-20")).toBe(TODAY);
   });
 
   it("join a newer reading with the older pages, without what is gone from it", () => {

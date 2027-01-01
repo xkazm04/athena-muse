@@ -1,14 +1,14 @@
-// How the two of them are with each other, for every way to show it (ADR 0228): how she writes, what she calls the person,
+// How the two of them are with each other: how she writes, what she calls the person,
 // whether she speaks first, what they agreed on, and what she never does without a signature. What is changed is stored by
 // itself.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import * as api from "../../../../../lib/api";
-import type { MannerCheckins, MemoryRow, SpaceRule, WritingTone } from "../../../../../lib/contract";
-import { reasonOf, useMain } from "../../../../../main/store";
-import { t } from "../../../../locale/t";
-import { CALM, type DialKey } from "../../../../setup/tone";
-import { readUs, useAthena } from "../../store";
+import * as api from "../../../../lib/api";
+import type { MannerCheckins, MemoryRow, SpaceRule, WritingTone } from "../../../../lib/contract";
+import { reasonOf, useMain } from "../../../../main/store";
+import { t } from "../../../locale/t";
+import { CALM, type DialKey } from "../../../setup/tone";
+import { readUs, useAthena } from "../store";
 
 /** A dial that is still being moved is not stored at each step of it. */
 const SETTLES_MS = 450;

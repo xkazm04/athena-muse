@@ -39,7 +39,7 @@ const undo = (of: string) => within(list()).getByRole("button", { name: `Take it
 
 describe("on its day", () => {
   it("is one line in numbers, over core and the projects, after what was done, and opens to where each was said", async () => {
-    await open("#athena/days");
+    await open("#athena/days/2026-12-28");
     await waitFor(line);
     expect(words()).toBe("I tidied my memory1 kept · 1 changed · 1 ended · 1 joined");
     expect([...document.querySelectorAll(".lm-ath-group__line")].pop()).toBe(line());
@@ -74,7 +74,7 @@ describe("on its day", () => {
 
   it("takes one line back and reads again, and says why when it cannot", async () => {
     vi.mocked(api.undoTidied).mockResolvedValue({ undone: 1, stayed: 0 });
-    await open("#athena/days");
+    await open("#athena/days/2026-12-28");
     await waitFor(line);
     await click(line());
     const facts = vi.mocked(api.memory).mock.calls.length;
@@ -97,7 +97,7 @@ describe("on its day", () => {
       life.tidied[ref]!.days = life.tidied[ref]!.days.map((d) => ({ ...d, lines: d.lines.map((l) => ({ ...l, undone: true as const })) }));
       return { undone: 1, stayed: ref === CORE ? 1 : 0 };
     });
-    await open("#athena/days");
+    await open("#athena/days/2026-12-28");
     await waitFor(line);
     await click(line());
     await click(button("Take back all of it"));
@@ -112,7 +112,7 @@ describe("on its day", () => {
 
   it("comes while the day is open, by the word of the daemon", async () => {
     life.tidied = {};
-    await open("#athena/days");
+    await open("#athena/days/2026-12-28");
     expect(screen.queryByRole("button", { name: /^I tidied/ })).toBeNull();
     life.tidied = { [CORE]: { on: true, days: [{ day: "2026-12-28", lines: LINES }] } };
     vi.mocked(api.tidiedDay).mockClear();
@@ -123,7 +123,7 @@ describe("on its day", () => {
 
   it("says when it could not be read, and reads it again", async () => {
     vi.mocked(api.tidiedDay).mockRejectedValueOnce(new DaemonError(500, "bad_request", "The memory did not answer."));
-    await open("#athena/days");
+    await open("#athena/days/2026-12-28");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("The memory did not answer."));
     expect(screen.queryByRole("button", { name: /^I tidied/ })).toBeNull();
     await click(button("Try again"));
@@ -133,11 +133,13 @@ describe("on its day", () => {
 });
 
 describe("that she does it", () => {
+  const more = () => click(button("What I let go and tidied"));
   const real = { engine: { simulated: false } as never };
   it("is said at the foot of what she knows, with how far the older talk is read, and leads to the last of it, open", async () => {
     life.tidied[CORE]!.older = { read: 40, of: 200 };
     life.tidied[FLAT]!.older = { read: 8, of: 100 };
     await open("#athena/you", real);
+    await more();
     await waitFor(() => screen.getByText(/^Once a day, when you have been away/));
     expect(screen.getByText(/48 of 300 so far/)).toBeTruthy();
     await click(button(/^What I tidied last/));
@@ -150,12 +152,14 @@ describe("that she does it", () => {
   it("says that it is switched off, and leads to the switch; and that a simulated engine does none of it", async () => {
     life.tidied = { [CORE]: { on: false, days: [] } };
     await open("#athena/you", real);
+    await more();
     await waitFor(() => screen.getByText(/switched off/));
     await act(async () => void fireEvent.click(button("Switch it on in Settings")));
     expect(useMain.getState().route).toEqual({ view: "settings", item: "data" });
     cleanup();
     begin();
     await open("#athena/you", { engine: { simulated: true } as never });
+    await more();
     await waitFor(() => screen.getByText(/With a simulated engine I leave it as it is/));
   });
 

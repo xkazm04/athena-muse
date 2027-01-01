@@ -25,14 +25,6 @@ const SHINE: readonly (readonly [number, number])[] = [[20, 0.016], [14.5, 0.024
 /** What is meant is brighter by a second line over the first, which comes and goes over so many px at its ends. */
 const SOFT = 26;
 
-export interface Mark {
-  /** The point of the way it stands on. */
-  i: number;
-  part: number;
-  /** How large it is, in px. */
-  r: number;
-}
-
 interface Light {
   at: number;
   to: number;
@@ -40,7 +32,6 @@ interface Light {
 
 export class Thread extends Drawn {
   private way: Way | null = null;
-  private marks: readonly Mark[] = [];
   private near = -1;
   private lit = [0, 0, 0, 0];
   private back = 0;
@@ -48,17 +39,13 @@ export class Thread extends Drawn {
   private done = 0;
   private u = new Float32Array(0);
   private v = new Float32Array(0);
-  private held: number[] = [];
   private lights: Light[] = [];
   private hand: readonly [number, number] | null = null;
 
-  lie(way: Way, marks: readonly Mark[] = []): void {
+  lie(way: Way): void {
     this.way = way;
-    this.marks = marks;
     const n = Math.ceil(way.n / EVERY) + 1;
     if (this.u.length !== n) [this.u, this.v] = [new Float32Array(n), new Float32Array(n)];
-    // where a strand begins and ends it is held
-    this.held = way.strands.flatMap((s) => [Math.floor(s.from / EVERY), Math.ceil(s.to / EVERY)]);
     this.lights = [];
     if (this.calm) this.done = 1;
     this.ask();
@@ -124,7 +111,6 @@ export class Thread extends Drawn {
     const h = dt / steps;
     for (let s = 0; s < steps; s++) {
       for (let i = 1; i < u.length - 1; i++) v[i]! += ((u[i - 1]! - 2 * u[i]! + u[i + 1]!) * PULL - v[i]! * DRAG - u[i]! * HOME) * h;
-      for (const i of this.held) v[i] = 0;
       for (let i = 1; i < u.length - 1; i++) {
         u[i] = Math.max(-SWINGS, Math.min(SWINGS, u[i]! + v[i]! * h));
         most = Math.max(most, Math.abs(u[i]!) + Math.abs(v[i]!) * 0.02);
@@ -195,16 +181,12 @@ export class Thread extends Drawn {
     const way = this.way;
     if (!way) return;
     // quick at first, and slower where it ends
-    const ease = 1 - (1 - this.done) ** 1.8;
-    const reaches = (i: number) => {
-      const s = way.strands.find((x) => i >= x.from && i <= x.to)!;
-      return s.from + Math.round(ease * (s.to - s.from));
-    };
+    const reached = Math.round((1 - (1 - this.done) ** 1.8) * (way.n - 1));
     c.lineCap = "butt";
     c.lineJoin = "round";
     const { paper } = this.inks;
     for (const run of way.runs) {
-      const to = Math.min(run.to, reaches(run.from + 1));
+      const to = Math.min(run.to, reached);
       if (to <= run.from) continue;
       const lit = run.part < 0 ? 0 : this.lit[run.part]!;
       const seen = 1 - 0.55 * this.back;
@@ -231,8 +213,7 @@ export class Thread extends Drawn {
     }
     c.lineCap = "round";
     for (const l of this.lights) this.running(c, way, l);
-    if (this.done < 1) for (const s of way.strands) this.tip(c, way, reaches(s.from + 1));
-    for (const m of this.marks) if (m.i <= reaches(m.i)) this.mark(c, way, m);
+    if (this.done < 1) this.tip(c, way, reached);
   }
 
   private running(c: CanvasRenderingContext2D, way: Way, { at, to }: Light): void {
@@ -260,20 +241,4 @@ export class Thread extends Drawn {
     }
   }
 
-  private mark(c: CanvasRenderingContext2D, way: Way, { i, part, r }: Mark): void {
-    const [x, y] = this.xy(way, i);
-    const lit = this.lit[part]!;
-    const own = way.tint[i]! > 0.5 ? this.inks.you : mix(this.inks.cool, this.inks.hot, 0.35 + 0.65 * lit);
-    const seen = 1 - 0.55 * this.back * (1 - lit);
-    if (!this.inks.paper) {
-      c.beginPath();
-      c.arc(x, y, r * (1.75 + 0.6 * lit), 0, 7);
-      c.fillStyle = ink(own, (0.13 + 0.14 * lit) * seen);
-      c.fill();
-    }
-    c.beginPath();
-    c.arc(x, y, r * (1 + 0.15 * lit), 0, 7);
-    c.fillStyle = ink(own, seen);
-    c.fill();
-  }
 }

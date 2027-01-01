@@ -2,19 +2,19 @@
 // after them. What is looked for, the project or who finds it, where it came from and the order are set in the head.
 // Pressed, a line opens where it stands.
 
-import { Fragment, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
-import { type MemoryRow, CORE } from "../../../../../lib/contract";
-import { useMain } from "../../../../../main/store";
-import { byName } from "../../../../locale/format";
-import { t } from "../../../../locale/t";
-import type { MessageKey } from "../../../../locale/en";
-import { useShownRoute } from "../../../../motion/passage";
-import { useTyped } from "../../facts";
-import { goTo, Teach, useStill, Waiting } from "../../kit";
-import { ago } from "../../words";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { type MemoryRow, CORE } from "../../../../lib/contract";
+import { useMain } from "../../../../main/store";
+import { byName } from "../../../locale/format";
+import { t } from "../../../locale/t";
+import type { MessageKey } from "../../../locale/en";
+import { useShownRoute } from "../../../motion/passage";
+import { useTyped } from "../facts";
+import { goTo, Pick, Teach, useBox, useStill, Waiting } from "../kit";
+import { ago } from "../words";
 import { Find, OfProject, OfYou, Opened, Pager, refOf, SaidWith, usePlaceOf } from "./acts";
 import { ALL, type Column, NEWEST, type Order, ordered, paged, REACHES, reachOf, sifted, type Sieve, type Which } from "./model";
-import { useBox, useEverything, useHolding } from "./read";
+import { useEverything, useHolding } from "./read";
 
 const BY = ["person", "athena", "twin", "agent", "device"] as const;
 const BYS: Record<(typeof BY)[number], MessageKey> = { person: "athena.by.person", athena: "athena.by.athena", twin: "athena.by.twin", agent: "athena.by.agent", device: "athena.by.device" };
@@ -123,9 +123,7 @@ function Table({ which }: { which: "projects" | "you" }) {
             </thead>
             <tbody>
               {shown.rows.map((f, i) => (
-                <Fragment key={f.id}>
-                  <Line row={i ? undefined : line} fact={f} open={open === f.id} place={which === "projects" ? projectOf(f) : ""} second={which === "you" ? (f.about === undefined ? reachWord(f) : (spaces.find((s) => s.id === f.about)?.name ?? reachWord(f))) : projectOf(f)} by={byOf(f)} onOpen={(on) => setOpen(on ? f.id : null)} onPlace={which === "projects" && !space ? () => goTo({ in: "projects", id: f.space_id }) : undefined} />
-                </Fragment>
+                <Line key={f.id} row={i ? undefined : line} fact={f} open={open === f.id} place={which === "projects" ? projectOf(f) : ""} second={which === "you" ? (f.about === undefined ? reachWord(f) : (spaces.find((s) => s.id === f.about)?.name ?? reachWord(f))) : projectOf(f)} by={byOf(f)} onOpen={(on) => setOpen(on ? f.id : null)} onPlace={which === "projects" && !space ? () => goTo({ in: "projects", id: f.space_id }) : undefined} />
               ))}
             </tbody>
           </table>
@@ -136,10 +134,10 @@ function Table({ which }: { which: "projects" | "you" }) {
           ) : null}
           <Waiting part={all} again={all.again} />
         </div>
+        {which === "you" || project ? <SaidWith space={project?.id ?? CORE} words={words} /> : null}
         {more ? (
           <div className="lm-keeps-more">
             {project ? <OfProject project={project} /> : which === "you" ? <OfYou /> : null}
-            {which === "you" || project ? <SaidWith space={project?.id ?? CORE} words={words} /> : null}
           </div>
         ) : null}
         <footer>
@@ -200,15 +198,5 @@ function Line({ row, fact, open, place, second, by, onOpen, onPlace }: LineProps
         <time dateTime={fact.created}>{since}</time>
       </td>
     </tr>
-  );
-}
-
-/** The head of a column that is also its sieve: its name while all is shown, else what is. */
-function Pick({ label, value, onPick, children }: { label: string; value: string; onPick: (value: string) => void; children: ReactNode }) {
-  return (
-    <select value={value} aria-label={label} data-on={value ? "" : undefined} onChange={(e) => onPick(e.target.value)}>
-      <option value="">{label}</option>
-      {children}
-    </select>
   );
 }

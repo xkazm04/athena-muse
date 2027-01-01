@@ -52,7 +52,7 @@ describe("from one place to another", () => {
 
   it("goes from part to part the same way, and from day to day the page stays", async () => {
     await opened("#athena/us");
-    await go({ in: "days" });
+    await go({ in: "days", id: "2026-12-28" });
     expect([went(".lm-ath-whole").length, came(".lm-ath-whole").length]).toEqual([1, 1]);
     for (const p of [...plays]) await p.end();
     plays.length = 0;

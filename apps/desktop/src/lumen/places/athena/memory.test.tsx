@@ -9,26 +9,24 @@ import { CORE } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
-import { at, begin, button, click, fact, FLAT, flat, h2, life, open, press, read, site, type } from "./testing/life";
-import { choose } from "./tries/pick";
+import { at, begin, button, click, fact, FLAT, flat, h2, life, open, site, type } from "./testing/life";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-beforeEach(async () => {
-  begin();
-  // the lists of before, which every fact can be found in; the ways that are compared have keeps.test.tsx
-  await act(async () => (choose("you", "now"), choose("projects", "now")));
-});
+beforeEach(begin);
 tidy();
 
-const known = (name = "What I know of you") => [...within(screen.getByRole("list", { name })).getAllByRole("listitem")].map((li) => li.querySelector("button")!.textContent);
-const under = (words: string) => screen.getByText(words).closest("li")!;
+const RULE = "Write to me in short sentences.";
+/** What the table shows, line by line; what holds always is among it. */
+const known = () => [...document.querySelectorAll("tbody [data-fact]")].map((b) => b.textContent);
+const under = (words: string) => screen.getByText(words).closest<HTMLElement>("tr, li")!;
+const let_go = () => click(button("What I let go and tidied"));
 const find = (name = "Find, or tell me something to keep") => screen.getByRole("searchbox", { name });
 const field = () => screen.findByLabelText<HTMLTextAreaElement>("Put it right");
 /** Opens a fact and waits until every word of it is there. */
-async function putRight(words: string): Promise<HTMLTextAreaElement> {
+async function putRight(words: string | RegExp): Promise<HTMLTextAreaElement> {
   await click(button(words));
   const text = await field();
   await waitFor(() => expect(text.readOnly).toBe(false));
@@ -37,20 +35,23 @@ async function putRight(words: string): Promise<HTMLTextAreaElement> {
 const said = () => document.querySelector(".lm-ath-said")!.textContent;
 
 describe("what she knows of the person", () => {
-  it("stands newest first, each with who told it, when, and what it was before; what holds always stands with the two of us", async () => {
+  it("stands newest first, each with who told it, when, and whether it was another thing before; what holds always is marked", async () => {
     life.kept.push(fact("mem_pc", "You pay by card.", { by: "device", device: "Studio PC", edited: at(27), created: at(25) }));
     await open("#athena/you");
-    expect(known()).toEqual(["The deposit worries you.", "Petr eats no fish.", "You pay by card."]);
-    expect(under("The deposit worries you.").textContent).toContain("I noticed · ");
-    expect(under("You pay by card.").textContent).toMatch(/From Studio PC · .* · in your words/);
-    expect(within(under("Petr eats no fish.")).getByText("Petr eats everything.").tagName).toBe("DEL");
+    await waitFor(() => expect(known().filter((line) => line !== RULE)).toEqual(["The deposit worries you.", "Petr eats no fish.", "You pay by card."]));
+    expect(under("The deposit worries you.").textContent).toContain("I noticed");
+    expect(under("You pay by card.").textContent).toContain("From Studio PC");
+    expect(under("Petr eats no fish.").textContent).toContain("changed");
+    expect(under(RULE).textContent).toContain("always");
+    await putRight("You pay by card.");
+    expect(screen.getByText(/From Studio PC · .* · in your words/)).toBeTruthy();
   });
 
   it("says who else finds what was kept from the talk outside any project: nobody, or the one project it was about", async () => {
     life.kept.push(fact("own", "You sleep badly.", { personal: true }), fact("about", "The bank is slow.", { about: FLAT }));
     await open("#athena/you");
     expect(under("You sleep badly.").textContent).toContain("between us two");
-    expect(under("The bank is slow.").textContent).toContain("about Flat in Vinohrady");
+    expect(under("The bank is slow.").textContent).toContain("Flat in Vinohrady");
     await putRight("You sleep badly.");
     expect(screen.getByText(/Nobody else finds it/)).toBeTruthy();
   });
@@ -92,7 +93,7 @@ describe("what she knows of the person", () => {
     await click(button("What I know of you"));
     expect(await screen.findByText("Athena's background service is not reachable")).toBeTruthy();
     await click(button("Try again"));
-    await waitFor(() => expect(known()).toHaveLength(2));
+    await waitFor(() => expect(known()).toHaveLength(3));
   });
 
   it("lists what paired computers hold otherwise; a daemon without its pairing layer has nothing to compare", async () => {
@@ -105,6 +106,7 @@ describe("what she knows of the person", () => {
       total: 3,
     });
     await open("#athena/you");
+    await let_go();
     const held = (await screen.findByText("3 that another computer holds otherwise")).closest("section")!;
     expect([...held.querySelectorAll("small")].map((s) => s.textContent)).toEqual(["there it says: Prefers evenings", "it was forgotten there", "its words were changed there"]);
     vi.mocked(api.memoryConflicts).mockRejectedValue(new DaemonError(404, "unknown_ref", "no such route"));
@@ -179,10 +181,10 @@ describe("one fact, put right where it stands", () => {
   it("says so when longer words left one that held always no room, and it is let go of on a press", async () => {
     vi.mocked(api.editMemory).mockResolvedValue({ id: "mem_short", kind: "fact" } as never);
     await open("#athena/us");
-    await type(await putRight("Write to me in short sentences."), "Write to me in very short sentences.");
+    await type(await putRight(/Write to me in short sentences\.$/), "Write to me in very short sentences.");
     await click(button("Keep it like this"));
     expect(said()).toMatch(/^There was no room for it among what always holds/);
-    await putRight("Write to me in short sentences.");
+    await putRight(/Write to me in short sentences\.$/);
     await click(button("Not always any more"));
     expect(api.holdMemory).toHaveBeenCalledWith(CORE, "mem_short", false);
   });
@@ -209,9 +211,11 @@ describe("forgetting", () => {
     await click(button("Forget it"));
     expect(api.deleteMemory).toHaveBeenCalledWith(CORE, "mem_worry", false);
     expect(said()).toContain("For a day it can come back");
-    await waitFor(() => expect(known()).toEqual(["Petr eats no fish."]));
+    await waitFor(() => expect(known()).not.toContain("The deposit worries you."));
     await click(within(document.querySelector<HTMLElement>(".lm-ath-said")!).getByRole("button", { name: "Bring it back" }));
     await waitFor(() => expect(known()).toContain("The deposit worries you."));
+    await let_go();
+    await screen.findByText("You want two balconies.");
     vi.mocked(api.restoreMemory).mockRejectedValueOnce(new DaemonError(409, "bad_request", "The day is over."));
     await click(within(under("You want two balconies.")).getByRole("button", { name: "Bring it back" }));
     expect(said()).toBe("The day is over.");
@@ -241,45 +245,38 @@ describe("forgetting", () => {
 });
 
 describe("what she keeps for the projects", () => {
-  it("names those she keeps something for, the others on a press, and says the newest of one that is pointed at", async () => {
-    await open("#athena/projects");
-    const names = () => [...document.querySelectorAll(".lm-ath-projects button")].map((b) => b.getAttribute("aria-label"));
-    expect(names()).toEqual(["Flat in Vinohrady, one thing"]);
-    await act(async () => void fireEvent.focus(button("Flat in Vinohrady, one thing")));
-    expect(document.querySelector(".lm-ath-newest")!.textContent).toContain("It has no lift.");
-    await click(button("One project I keep nothing for"));
-    expect(names()).toHaveLength(2);
-  });
+  const LOOKS = "Find in what I keep";
 
-  it("finds a project by its name and a fact in any of them, but none that is core's", async () => {
+  it("has a line for each with its project, and finds one by its words, but none that is core's", async () => {
     life.kept.push(fact("site", "The studio works for theatres.", { space_id: site.id }));
     await open("#athena/projects");
-    await type(find("Find a project, or anything I keep for one"), "studio");
-    await waitFor(() => expect(known("What I keep for your projects")).toEqual(["The studio works for theatres."]));
-    expect(under("The studio works for theatres.").textContent).toContain("The studio's site · I noticed");
-    expect(button("The studio's site, 0 things")).toBeTruthy();
-    await type(find("Find a project, or anything I keep for one"), "deposit");
+    await waitFor(() => expect(known()).toHaveLength(2));
+    expect(under("The studio works for theatres.").textContent).toContain("The studio's siteI noticed");
+    await type(find(LOOKS), "theatres");
+    await waitFor(() => expect(known()).toEqual(["The studio works for theatres."]));
+    await type(find(LOOKS), "deposit");
     expect(await screen.findByText("I know nothing like that.")).toBeTruthy();
   });
 
-  it("has all that is kept for one, its own first, then what counts in every project", async () => {
+  it("has all that is kept for one, and is told more of it; what counts in every project stands with it", async () => {
     await open(`#athena/projects/${FLAT}`);
-    expect(h2()).toBe("Flat in Vinohrady");
-    expect(known("What I keep for your projects")).toEqual(["It has no lift."]);
-    const core = screen.getByRole("heading", { name: "What counts in every project" }).closest("section")!;
-    expect(core.textContent).toContain("Write to me in short sentences.");
+    await waitFor(() => expect(known()).toEqual(["It has no lift."]));
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Project" }).value).toBe(FLAT);
+    await click(button("More of Flat in Vinohrady"));
+    const core = (await screen.findByRole("heading", { name: "What counts in every project" })).closest("section")!;
+    expect(core.textContent).toContain(RULE);
     await putRight("It has no lift.");
     await click(button("Let it count everywhere"));
     expect(api.makeCore).toHaveBeenCalledTimes(1);
     expect(api.makeCore).toHaveBeenCalledWith(FLAT, "mem_lift");
-    await type(find(), "The cellar is dry.");
+    await type(find(LOOKS), "The cellar is dry.");
     await click(button("Keep it in these words"));
     expect(api.addMemory).toHaveBeenCalledWith(FLAT, "The cellar is dry.");
-    await press("Escape");
   });
 
   it("turns off what reaches a project out of core, and reads the projects again", async () => {
     await open(`#athena/projects/${FLAT}`);
+    await click(button("More of Flat in Vinohrady"));
     const before = vi.mocked(api.spaces).mock.calls.length;
     life.spaces = [{ ...flat, core_recall: false }, site];
     await click(screen.getByRole("switch", { name: /^What I know of you counts here too/ }));
@@ -296,28 +293,8 @@ describe("what she keeps for the projects", () => {
   });
 });
 
-describe("400 facts", () => {
-  it("in core stand forty at a time, are found by words, and the picture counts them all", async () => {
-    life.kept = Array.from({ length: 400 }, (_, i) => fact(`m${i}`, `Thing ${i} of yours.`, { created: new Date(Date.parse(at(28, 9)) - i * 3_600_000).toISOString() }));
-    await open("#athena");
-    expect(button(/^What I know of you/).textContent).toContain("400 things");
-    await click(button(/^What I know of you/));
-    await waitFor(() => expect(known()).toHaveLength(40));
-    await click(button("360 more"));
-    await waitFor(() => expect(known()).toHaveLength(80));
-    await type(find(), "thing 399");
-    await waitFor(() => expect(known()).toEqual(["Thing 399 of yours."]));
-  });
-
-  it("over sixty projects are found by name and by words", async () => {
-    life.spaces = Array.from({ length: 60 }, (_, i) => ({ ...flat, id: `s${i}`, name: `Project ${i}`, counts: { facts: 7, episodes: 0 } }));
-    life.kept = Array.from({ length: 420 }, (_, i) => fact(`m${i}`, `Thing ${i} for it.`, { space_id: `s${i % 60}` }));
-    await open("#athena/projects");
-    expect(document.querySelectorAll(".lm-ath-projects button")).toHaveLength(60);
-    await type(find("Find a project, or anything I keep for one"), "project 59");
-    await waitFor(() => expect(document.querySelectorAll(".lm-ath-projects button")).toHaveLength(1));
-    await type(find("Find a project, or anything I keep for one"), "thing 419");
-    await waitFor(() => expect(known("What I keep for your projects")).toEqual(["Thing 419 for it."]));
-    await read();
-  });
+it("the line that leads in counts 400 facts", async () => {
+  life.kept = Array.from({ length: 400 }, (_, i) => fact(`m${i}`, `Thing ${i} of yours.`, { created: new Date(Date.parse(at(28, 9)) - i * 3_600_000).toISOString() }));
+  await open("#athena");
+  expect(button(/^What I know of you/).textContent).toContain("400 things");
 });

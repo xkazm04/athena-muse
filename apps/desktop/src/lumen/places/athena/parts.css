@@ -1,0 +1,562 @@
+/* One part of Athena's page, whole (ADR 0228): its name over it, and panels as large as the page. Under that, what the
+ * days and the two of them are made of. */
+
+[data-lumen] .lm-ath-whole {
+  position: absolute;
+  inset-block: calc(var(--lm-bk-top) + 4px) calc(var(--lm-bk-foot) + 8px);
+  inset-inline: var(--lm-bk-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  outline: none;
+}
+
+/* what was opened has the keyboard for itself, and is no button to be shown with a ring */
+[data-lumen] .lm-ath :is(.lm-ath-day, .lm-ath-whole):focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-ath-whole > header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-ath .lm-ath-title {
+  overflow: hidden;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-whole > header > nav {
+  flex: none;
+  display: flex;
+  gap: 2px 26px;
+  margin-inline-start: auto;
+}
+
+[data-lumen] :is(.lm-ath-back, .lm-ath-step) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  color: var(--lm-mt-cool);
+  transition: background-color 0.2s;
+}
+
+[data-lumen] .lm-ath-back {
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
+[data-lumen] :is(.lm-ath-back, .lm-ath-step):hover:not(:disabled) {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-ath-step:disabled {
+  opacity: 0.3;
+}
+
+[data-lumen] :is(.lm-ath-back, .lm-ath-step) svg {
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] :is(.lm-ath-back, .lm-ath-step) svg:dir(rtl) {
+  scale: -1 1;
+}
+
+/* ---------- panels ---------- */
+
+[data-lumen] .lm-ath-board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 18px 22px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 95%, var(--lm-mt-cool));
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-ath-board > header {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+[data-lumen] .lm-ath-boards {
+  flex: 1;
+  display: grid;
+  gap: 14px;
+  min-block-size: 0;
+}
+
+/* a few words of which one holds */
+[data-lumen] .lm-ath-spans {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-ath-spans button {
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+  transition: background-color 0.2s;
+}
+
+[data-lumen] .lm-ath-spans button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-spans button[aria-pressed="true"] {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-hot);
+}
+
+/* ---------- a day that is open ---------- */
+
+[data-lumen] .lm-ath-day {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-block-size: 0;
+  outline: none;
+  container-type: inline-size;
+}
+
+[data-lumen] .lm-ath-day > header {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+[data-lumen] .lm-ath .lm-ath-day > header > h2 {
+  font-size: var(--lm-fs-home-value);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+[data-lumen] .lm-ath-day > header > nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+[data-lumen] .lm-ath-day > header > nav > .lm-ath-do {
+  margin-inline-end: 10px;
+}
+
+[data-lumen] .lm-ath-half {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-ath-half:empty {
+  display: none;
+}
+
+/* in the table her words are read at the size of what stands there */
+[data-lumen] .lm-ath-day .lm-ath-words > p:first-child {
+  font-size: var(--lm-fs-ath-page);
+}
+
+[data-lumen] .lm-ath-day .lm-ath-words {
+  font-size: var(--lm-fs-ath-row);
+}
+
+@container (inline-size < 640px) {
+  [data-lumen] .lm-ath-day .lm-ath-group__line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+@container (inline-size > 980px) {
+  [data-lumen] .lm-ath-day > .lm-ath-scroll:has(> .lm-ath-half) {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: 44px;
+  }
+}
+
+/* ---------- the table ---------- */
+
+[data-lumen] .lm-ath-table {
+  flex: 1;
+  display: block;
+  padding-block: 0 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+}
+
+[data-lumen] .lm-ath-table > table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-ath-table > table > thead th {
+  position: sticky;
+  z-index: var(--lm-z-in);
+  inset-block-start: 0;
+  padding-block: 14px 10px;
+  padding-inline: 0 22px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 95%, var(--lm-mt-cool));
+  box-shadow: inset 0 -1px 0 var(--lm-mt-edge);
+  font-weight: 400;
+  text-align: start;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-table thead th:is(:nth-child(1), :nth-child(5)) {
+  inline-size: 9.5em;
+}
+
+[data-lumen] .lm-ath-table thead th:nth-child(3) {
+  inline-size: 22%;
+}
+
+[data-lumen] .lm-ath-table thead th:nth-child(4) {
+  inline-size: 11em;
+}
+
+[data-lumen] .lm-ath-table thead th[aria-sort] {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-table .lm-ath-find {
+  margin: 0;
+  padding: 0 0 2px;
+  font-size: inherit;
+}
+
+[data-lumen] :is(.lm-ath-table, .lm-ath-asks) select {
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline-offset: 4px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-ath option {
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] :is(.lm-ath-table, .lm-ath-asks) select[data-on] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-table__month > th {
+  padding-block: 20px 6px;
+  font-weight: 500;
+  text-align: start;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-ath-table tbody > tr > td {
+  padding-block: 8px;
+  padding-inline: 0 22px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-table tr[data-day] {
+  cursor: pointer;
+}
+
+[data-lumen] .lm-ath-table tr[data-day]:hover > td {
+  background: color-mix(in srgb, var(--lm-mt-cool) 7%, transparent);
+}
+
+[data-lumen] .lm-ath-table tr[data-day] p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-ath-table td > button {
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-table [data-hers] > p {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-table td em {
+  font-style: normal;
+}
+
+[data-lumen] .lm-ath-table td .lm-ath-mark {
+  margin-inline-end: 9px;
+  vertical-align: middle;
+}
+
+[data-lumen] .lm-ath-table tr[data-day] > td:last-child {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-lumen] .lm-ath-table tr[data-day] > td:last-child > i {
+  position: absolute;
+  inset-block-end: 5px;
+  inset-inline-start: 0;
+  max-inline-size: calc(100% - 22px);
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--lm-mt-cool);
+  opacity: 0.65;
+}
+
+[data-lumen] .lm-ath-table tr[data-open] > td {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-table__open > td {
+  padding: 4px 0 18px;
+}
+
+[data-lumen] .lm-ath-table__open .lm-ath-day {
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 89%, var(--lm-mt-cool));
+}
+
+[data-lumen] .lm-ath-table__open .lm-ath-scroll {
+  overflow: visible;
+  mask-image: none;
+}
+
+[data-lumen] .lm-ath-table tfoot td {
+  padding-block: 14px;
+}
+
+/* ---------- the two of them ---------- */
+
+[data-lumen] .lm-ath-boards[data-of="thread"] > .lm-ath-board > header > h3 {
+  margin-inline-end: auto;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 500;
+}
+
+[data-lumen] .lm-ath-board[data-yours] h3 {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath figcaption {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath blockquote {
+  margin-block-start: 4px;
+  font-size: var(--lm-fs-ath-page);
+  line-height: 1.42;
+  color: var(--lm-mt-hot);
+  text-wrap: pretty;
+}
+
+/* what she calls the person, and who speaks first */
+[data-lumen] .lm-ath-board:has(> .lm-ath-ways) {
+  overflow: hidden auto;
+}
+
+[data-lumen] .lm-ath-boards .lm-ath-ways {
+  gap: 18px;
+}
+
+[data-lumen] .lm-ath-boards .lm-ath-ways > [role="group"] {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+/* what waits for a signature */
+[data-lumen] .lm-ath-asks {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.38;
+}
+
+[data-lumen] .lm-ath-asks th {
+  padding-block: 2px 8px;
+  padding-inline: 0 14px;
+  box-shadow: inset 0 -1px 0 var(--lm-mt-edge);
+  font-weight: 500;
+  text-align: start;
+  vertical-align: baseline;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-ath-asks th:last-child {
+  inline-size: 33%;
+  font-weight: 400;
+}
+
+[data-lumen] .lm-ath-asks td {
+  padding-block: 6px;
+  padding-inline: 0 14px;
+  vertical-align: baseline;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-asks td:last-child {
+  color: var(--lm-mt-dim);
+}
+
+/* two threads */
+[data-lumen] .lm-ath-boards[data-of="thread"] {
+  grid-template: "along along along" 1fr "voice calls asks" 1fr / 1.3fr 0.75fr 1.2fr;
+}
+
+[data-lumen] .lm-ath-boards[data-of="thread"] > :first-child {
+  grid-area: along;
+}
+
+[data-lumen] .lm-ath-along {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  margin-inline: -22px;
+}
+
+[data-lumen] .lm-ath-along > .lm-ath-pic:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+[data-lumen] .lm-ath-along .lm-ath-lights circle {
+  fill: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-along .lm-ath-lights[data-on] circle:first-child {
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-ath-along__stem {
+  stroke: var(--lm-mt-hot);
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-ath-along li {
+  position: absolute;
+  padding-inline-start: 10px;
+}
+
+[data-lumen] .lm-ath-along li button {
+  display: grid;
+  text-align: start;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.32;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-along li button:is(:hover, [aria-expanded="true"]) {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-along li span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+[data-lumen] .lm-ath-along li small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-along > p {
+  position: relative;
+  padding-inline: 22px;
+}
+
+[data-lumen] .lm-ath-held {
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 87%, var(--lm-mt-cool));
+}
+
+[data-lumen] .lm-ath-boards[data-of="thread"] blockquote {
+  margin: 0;
+  font-size: var(--lm-fs-ath-row);
+}
+
+/* ---------- two threads that are one (Woven.tsx) ---------- */
+
+[data-lumen] .lm-ath-pic {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: none;
+}
+
+[data-lumen] .lm-ath-lights circle {
+  fill: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-lights circle:first-child {
+  fill: var(--lm-mt-you);
+  opacity: 0.2;
+}
+
+[data-lumen] .lm-ath-hair path {
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.35;
+}
+
+[data-lumen] .lm-ath-hair[data-whose="yours"] path {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-hair > .lm-ath-hair__over.lm-ath-hair__over {
+  stroke: var(--lm-mt-bg);
+  stroke-width: 15;
+  opacity: 0.78;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-ath-back, .lm-ath-step, .lm-ath-spans button) {
+    transition: none;
+  }
+}

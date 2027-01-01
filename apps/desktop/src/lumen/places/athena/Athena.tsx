@@ -3,7 +3,7 @@
 // them are with each other. Each part has the page for itself; there she stands beside the question box, as on every page
 // beside Home.
 
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { type ComponentType, type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { type AthenaIn, type AthenaRoute } from "../../../main/route";
 import { Material } from "../../her/Material";
 import { frameOf } from "../../home/poses";
@@ -18,16 +18,19 @@ import type { HeadSpec } from "../../shell/state";
 import { runTurn } from "../../shell/turn";
 import type { Prompt } from "../../shell/types";
 import { setHere } from "../../shell/words";
-import { goTo, SaidLine, useEscape, useHour, usePlaces, useReturn, useSize, useVisit } from "./kit";
-import { type LeadProps } from "./lines/lead";
+import { goTo, SaidLine, useEscape, useHour, usePlaces, useReturn, useSize, useVisit, Waiting } from "./kit";
+import { DaysTable } from "./days/DaysTable";
+import { ProjectsTable, YouTable } from "./keeps/Table";
+import { Draws } from "./lines/Draws";
 import { isYours, NAME, PLACES } from "./names";
 import { useAllDays } from "./open";
 import { Passes } from "./Passes";
 import { followAthena, useDays } from "./store";
-import { leadOf, tryOf, useTried } from "./tries/pick";
-import { LeadTabs, TryTabs } from "./tries/TryTabs";
+import { Thread } from "./us/Thread";
 
 const NONE: Prompt[] = [];
+/** What each of the four has its page for. */
+const PARTS: Record<AthenaIn, ComponentType> = { days: DaysTable, projects: ProjectsTable, you: YouTable, us: Thread };
 
 export function AthenaPlace() {
   const route = useShownRoute();
@@ -64,48 +67,41 @@ export function AthenaPlace() {
   const from = useRef("");
   useReturn(at.in !== undefined, from);
   if (at.in) from.current = `.lm-ath-lead [data-part="${at.in}"]`;
-  const tried = useTried();
   return (
     <>
       <h1 className="lm-announce">{at.in ? `${t("brand.name")}: ${t(NAME[at.in])}` : t("brand.name")}</h1>
       <div ref={root} className="lm-ath" data-in={at.in ?? "lead"} style={frame}>
-        <Passes root={root} now={at.in ? `${at.in}:${tryOf(at.in, tried).id}` : leadOf(tried).id} />
+        <Passes root={root} now={at.in ?? "lead"} />
         {at.in ? (
           <>
             <Material />
-            <Whole key={at.in} place={at.in} id={at.in === "projects" ? at.id : undefined} />
+            <Whole key={at.in} place={at.in} id={at.id} />
           </>
         ) : (
-          <Lead days={days} now={now} w={w} h={h} />
+          <Draws days={days} now={now} w={w} h={h} />
         )}
       </div>
-      {at.in ? <TryTabs of={at.in} /> : <LeadTabs />}
     </>
   );
-}
-
-/** The way in that is looked at. */
-function Lead(props: LeadProps) {
-  const { Component, id } = leadOf(useTried());
-  return <Component key={id} {...props} />;
 }
 
 /** One of the four, whole: its name, the way back and to the others, and all the rest of the page for what is in it. */
 function Whole({ place, id }: { place: AthenaIn; id?: string }) {
   const ref = useVisit();
-  const { Component, id: of } = tryOf(place, useTried());
-  const project = usePlaces().find((p) => p.id === id);
-  const missing = useMain((s) => s.spacesLoad === "ready") && !!id && !project;
-  // the new ways to show the projects name the one that is open themselves
-  const title = (of === "now" && project?.name) || t(NAME[place]);
+  const Part = PARTS[place];
+  const [load, problem] = [useMain((s) => s.spacesLoad), useMain((s) => s.spacesProblem)];
+  const project = usePlaces().some((p) => p.id === id);
+  const missing = place === "projects" && load === "ready" && !!id && !project;
+  const title = t(NAME[place]);
   const back = () => goTo(id ? { in: place } : {});
   // the days have steps of their own on the way back (open.ts)
   useEscape(place === "days" ? null : back);
-  const Title = place === "days" ? "p" : "h2";
+  // a day that is open is the heading itself
+  const Title = place === "days" && id ? "p" : "h2";
   return (
     <section ref={ref} tabIndex={-1} className="lm-ath-whole" data-of={place} aria-label={title}>
       <header>
-        <button type="button" className="lm-ath-back" aria-label={id ? t(NAME[place]) : t("athena.back")} title={id ? t(NAME[place]) : t("athena.back")} onClick={back}>
+        <button type="button" className="lm-ath-back" aria-label={id ? title : t("athena.back")} title={id ? title : t("athena.back")} onClick={back}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M12.5 4.5 7 10l5.5 5.5" />
           </svg>
@@ -126,7 +122,8 @@ function Whole({ place, id }: { place: AthenaIn; id?: string }) {
           {t("athena.project.missing")}
         </p>
       ) : null}
-      <Component key={of} />
+      {place === "projects" && load === "problem" ? <Waiting part={{ data: null, problem }} again={() => void useMain.getState().loadSpaces()} /> : null}
+      <Part />
       <SaidLine />
     </section>
   );

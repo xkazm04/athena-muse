@@ -3,16 +3,16 @@
 // the person now.
 
 import { useMemo, useRef, useState } from "react";
-import type { MemoryRow } from "../../../../../lib/contract";
-import { TONE_DIAL_MAX } from "../../../../../lib/contract";
-import { useLocale, t } from "../../../../locale/t";
-import { DIALS, reply, toneName } from "../../../../setup/tone";
-import { Refusal } from "../../../parts";
-import { PutRight, Room } from "../../facts";
-import { Teach, Waiting } from "../../kit";
-import { layRows } from "../../model";
-import { useBox, Woven } from "../Woven";
-import { dated } from "../../words";
+import type { MemoryRow } from "../../../../lib/contract";
+import { TONE_DIAL_MAX } from "../../../../lib/contract";
+import { useLocale, t } from "../../../locale/t";
+import { DIALS, reply, toneName } from "../../../setup/tone";
+import { Refusal } from "../../parts";
+import { PutRight, Room } from "../facts";
+import { Teach, useBox, Waiting } from "../kit";
+import { layRows } from "../model";
+import { Woven } from "./Woven";
+import { dated } from "../words";
 import { useAgreed, useManner } from "./how";
 import { Asks, Calls, KeptWays, Styles } from "./parts";
 
@@ -106,7 +106,7 @@ function Along({ agreed, open, onOpen }: { agreed: readonly MemoryRow[]; open: s
     <div ref={ref} className="lm-ath-along">
       <svg className="lm-ath-pic" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         <g transform={`translate(0 ${mid - (h * BAND) / 2})`}>
-          <Woven w={w} h={h * BAND} turns={Math.max(7, Math.round(w / 130))} held={0} begins={0.07} />
+          <Woven w={w} h={h * BAND} turns={Math.max(7, Math.round(w / 130))} begins={0.07} />
         </g>
         {dots.map(({ of, at }) => (
           <g key={of.id} className="lm-ath-lights" data-on={of.id === open || undefined}>

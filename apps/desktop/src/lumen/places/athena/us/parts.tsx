@@ -1,14 +1,13 @@
-// What the ways to show "The two of us" share: what she calls the person, who speaks first, the ready styles, what waits
+// The panels under the two threads: what she calls the person, who speaks first, the ready styles, what waits
 // for a signature, and the ways of working she kept.
 
 import { useState } from "react";
-import { PERSON_NAME_MAX, type WritingTone } from "../../../../../lib/contract";
-import { t } from "../../../../locale/t";
-import { PRESETS, presetOf } from "../../../../setup/tone";
-import { Refusal } from "../../../parts";
-import { Waiting } from "../../kit";
-import { useAthena } from "../../store";
-import { Pick } from "../days/DaysTable";
+import { PERSON_NAME_MAX, type WritingTone } from "../../../../lib/contract";
+import { t } from "../../../locale/t";
+import { PRESETS, presetOf } from "../../../setup/tone";
+import { Refusal } from "../../parts";
+import { Pick, Waiting } from "../kit";
+import { useAthena } from "../store";
 import { type Area, AREAS, FIRSTS, useAsks, useCalls } from "./how";
 
 /** What she calls the person, and whether she speaks first. */
@@ -68,7 +67,7 @@ export function Asks() {
         <tr>
           <th scope="col">{t("athena.us.rules.what", { n: asks.length })}</th>
           <th scope="col">
-            <Pick name={t("athena.us.rules.where")} value={area} onPick={(v) => setArea(v as Area | "")}>
+            <Pick label={t("athena.us.rules.where")} value={area} onPick={(v) => setArea(v as Area | "")}>
               {AREAS.filter((a) => asks.some((r) => r.area === a)).map((a) => (
                 <option key={a} value={a}>
                   {t(`athena.us.area.${a}`)}

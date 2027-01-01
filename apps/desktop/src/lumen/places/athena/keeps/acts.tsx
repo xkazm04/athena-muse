@@ -1,20 +1,20 @@
-// What can be done with a thing she keeps, the same in every way to show them: put right, held always, taken back, given
+// What can be done with a thing she keeps: put right, held always, taken back, given
 // away or forgotten (../../facts.tsx), taken into the talk with her, and pointed at as anything else in the window is. And
 // what goes with a project, and with what she knows of the person.
 
-import { memo, type ReactNode, useEffect, useRef, useState } from "react";
-import * as api from "../../../../../lib/api";
-import { CORE, MEMORY_TEXT_MAX, type MemoryConflicts, type MemoryRow, type SpaceSummary } from "../../../../../lib/contract";
-import { reasonOf, useMain } from "../../../../../main/store";
-import { addRef, writeAsk } from "../../../../shell/state";
-import { t } from "../../../../locale/t";
-import { Refusal, Switch } from "../../../parts";
-import { Always, Gone, More, PutRight, SaidRows, useRows } from "../../facts";
-import { act, changedHere, goTo, openPlace, usePlaces, useStill } from "../../kit";
-import { byPage } from "../../store";
-import { TidyHabit } from "../../Tidy";
-import { ago, originOf, whoFinds } from "../../words";
-import { readConflicts } from "../../You";
+import { useEffect, useRef, useState } from "react";
+import * as api from "../../../../lib/api";
+import { CORE, MEMORY_TEXT_MAX, type MemoryConflicts, type MemoryRow, type SpaceSummary } from "../../../../lib/contract";
+import { DaemonError } from "../../../../lib/daemon";
+import { reasonOf, useMain } from "../../../../main/store";
+import { addRef, writeAsk } from "../../../shell/state";
+import { t } from "../../../locale/t";
+import { Refusal, Switch } from "../../parts";
+import { Always, Gone, More, PutRight, SaidRows, useRows } from "../facts";
+import { act, changedHere, goTo, openPlace, usePlaces, useStill } from "../kit";
+import { byPage } from "../store";
+import { TidyHabit } from "../Tidy";
+import { ago } from "../words";
 
 /** Which project a fact is kept for, by its name. */
 export function usePlaceOf(): (fact: MemoryRow) => string {
@@ -29,58 +29,16 @@ export const refOf = (fact: MemoryRow, place = ""): string => (place ? `${place}
 export function Opened({ fact, place = "", onDone }: { fact: MemoryRow; place?: string; onDone: () => void }) {
   return (
     <div className="lm-keeps-open" data-fact={fact.id}>
+      {fact.was ? (
+        <p className="lm-ath-fact__was">
+          {t("athena.was")} <del dir="auto">{fact.was.line}</del>
+        </p>
+      ) : null}
       <PutRight fact={fact} onDone={onDone} />
       <button type="button" className="lm-ath-do" data-hers="" onClick={() => (addRef({ label: refOf(fact, place), el: null, id: fact.id }), writeAsk())}>
         {t("keeps.talk")}
       </button>
     </div>
-  );
-}
-
-interface ThingProps {
-  fact: MemoryRow;
-  open: boolean;
-  onOpen: (id: string | null) => void;
-  place: string;
-}
-const Thing = memo(function Thing({ fact, open, onOpen, place }: ThingProps) {
-  const spaces = useMain((s) => s.spaces);
-  const from = useStill(() => [place, originOf(fact), whoFinds(fact, spaces)?.mark].filter(Boolean).join(" · "));
-  if (open)
-    return (
-      <li data-open="">
-        <Opened fact={fact} place={place} onDone={() => onOpen(null)} />
-      </li>
-    );
-  return (
-    <li data-always={fact.always || undefined} data-ref={refOf(fact, place)}>
-      <button type="button" data-fact={fact.id} aria-expanded={false} onClick={() => onOpen(fact.id)}>
-        <span dir="auto">{fact.line}</span>
-        <small>{from}</small>
-      </button>
-    </li>
-  );
-});
-
-/** Some of them, as they are read: more come with each press. One is open at a time; `open` says which, where the page does. */
-const STEP = 60;
-export function Things({ facts, label, placeOf, open: told, onOpen }: { facts: readonly MemoryRow[]; label: string; placeOf?: (fact: MemoryRow) => string; open?: string | null; onOpen?: (id: string | null) => void }) {
-  const [own, setOwn] = useState<string | null>(null);
-  const [n, setN] = useState(STEP);
-  const [open, setOpen] = told === undefined || !onOpen ? [own, setOwn] : [told, onOpen];
-  return (
-    <>
-      <ul className="lm-keeps-things" aria-label={label}>
-        {facts.slice(0, n).map((f) => (
-          <Thing key={f.id} fact={f} place={placeOf?.(f) ?? ""} open={open === f.id} onOpen={setOpen} />
-        ))}
-      </ul>
-      {facts.length > n ? (
-        <button type="button" className="lm-ath-do" onClick={() => setN(n + STEP)}>
-          {t("athena.more", { n: facts.length - n })}
-        </button>
-      ) : null}
-    </>
   );
 }
 
@@ -125,7 +83,7 @@ export function SaidWith({ space, words }: { space: string; words: string }) {
   const said = useRows(space, "episode", words, { on: words !== "", step: 12 });
   if (!words || !said.data?.rows.length) return said.problem ? <Refusal text={said.problem} /> : null;
   return (
-    <section className="lm-keeps-part">
+    <section className="lm-keeps-more">
       <h3>{t("athena.talk")}</h3>
       <SaidRows rows={said.data.rows} />
       <More part={said} />
@@ -135,7 +93,7 @@ export function SaidWith({ space, words }: { space: string; words: string }) {
 
 /** What goes with a project: to it, to what was said there last, whether what counts everywhere counts there too, and
  *  what always holds in it and was let go. */
-export function OfProject({ project, children }: { project: SpaceSummary; children?: ReactNode }) {
+export function OfProject({ project }: { project: SpaceSummary }) {
   const last = useRows(project.id, "episode", "", { step: 1 });
   const facts = useRows(project.id, "fact", "", { step: 1 });
   const loadSpaces = useMain((s) => s.loadSpaces);
@@ -167,7 +125,6 @@ export function OfProject({ project, children }: { project: SpaceSummary; childr
           </button>
         ) : null}
       </div>
-      {children}
       <section className="lm-keeps-part">
         {used ? (
           <p className="lm-ath-room">
@@ -197,6 +154,17 @@ export function OfYou() {
       <TidyHabit />
     </>
   );
+}
+
+/** What paired computers hold otherwise. A daemon running without its pairing layer has no such route
+ *  and nothing to compare, so its 404 reads as none. */
+async function readConflicts(): Promise<MemoryConflicts> {
+  try {
+    return await api.memoryConflicts();
+  } catch (e) {
+    if (e instanceof DaemonError && e.status === 404) return { conflicts: [], total: 0 };
+    throw e;
+  }
 }
 
 function Elsewhere() {

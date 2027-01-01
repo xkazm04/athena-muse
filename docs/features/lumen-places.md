@@ -67,21 +67,21 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   - the engine it runs on: what Settings has, or one of its own with its own model;
   - erasing it on a hold, in the daemon's words for what goes; a project she is working in says so.
 - **Athena** (`#athena`). She stands on her line, as large as on Home, and that line leads into the four parts
-  ([0228](../adr/0228-athenas-page-is-led-into-by-pictures.md)). Three ways of it are being compared
-  (`places/athena/lines/registry.ts`): it draws four signs, it parts into four strands, or four words are written in it.
-  Each is drawn from what there is; the one pointed at is lit and she says its sentence. A build shows the first. The parts:
-  - **her days** (`#athena/days`): a page she writes about a day, one line for each project with what she did there, why,
-    what came of it and how it is taken back, what was said and decided, and what she tidied in her memory. A year of
-    days, a range of projects over time and a table are being compared as the way to any other one;
-  - **what she keeps for the projects** (`#athena/projects`, `#projects/<id>/memory`): each project with a mark for each
-    fact; one opened has its facts, exchanges, and whether core's facts reach it;
-  - **what she knows of you** (`#athena/you`, `#projects/core`): what core keeps, and what a paired computer holds otherwise;
-  - **how the two of you work** (`#athena/us`): what always holds, how she writes, what she never does without a signature;
-    a desk, a paper and a thread are being compared. A build shows the first of each (`places/athena/tries/registry.ts`).
-  The two memory places too are shown in three ways each (`places/athena/tries/keeps`): for
-  the projects a mosaic, one table and threads through time; for the person the words that come back, one table and circles
-  by who finds it. They read what is there (`GET /spaces/core/memory?everywhere=true`, page after page, at most 4,000
-  facts), so no route was added; what she let go is shown for one project at a time, as before.
+  ([0228](../adr/0228-athenas-page-is-led-into-by-pictures.md)): without being lifted it becomes a sun with a ray for each of
+  the last eleven days, a tree with a bough for each project, a head with curls for what she knows, and a bow tied once more
+  for each thing agreed on (`places/athena/lines`). The one pointed at is lit and she says its sentence. The parts:
+  - **her days** (`#athena/days`): a table with a line for each day, sorted, sieved and searched in its own head, also by what
+    was said. A day opens under its line: the page she wrote about it, one line for each project with what she did there,
+    why, what came of it and how it is taken back, what was said and decided, and what she tidied in her memory;
+  - **what she keeps for the projects** (`#athena/projects`, `#projects/<id>/memory`): one table of every fact with its
+    project, where it came from and since when, a page of it at a time. One project chosen in its head leaves that one's, and
+    "More of" it has whether core's facts reach it and what was let go;
+  - **what she knows of you** (`#athena/you`, `#projects/core`): the same table over what core keeps, with who finds each;
+    what was let go, what she tidied and what a paired computer holds otherwise are one press away;
+  - **how the two of you work** (`#athena/us`): two threads that meet, hers and the person's, with what was agreed on
+    hanging from them at its date; under them how she writes, what she calls the person, and what she never does without
+    a signature.
+  The tables read what is there (`GET /spaces/core/memory?everywhere=true`, page after page, at most 4,000 facts).
   A fact shows where it came from and what held before; its words are edited in place, it is forgotten on a hold and
   restored within a day, made core or moved into a project, and one line says what was done and takes it back.
 - **Monitoring** (`#monitoring`). Every account she thinks with is a lane in time. The monthly subscriptions stand on one

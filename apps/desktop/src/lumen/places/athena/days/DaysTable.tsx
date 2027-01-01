@@ -2,16 +2,17 @@
 // head of the table sorts and sieves it by project and by what came of it, and finds a day by what she wrote or by what was
 // said on it. A day opens where it stands.
 
-import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
-import { andList, dateFormat } from "../../../../locale/format";
-import { t } from "../../../../locale/t";
-import { Find, useRows, useTyped } from "../../facts";
-import { goTo, usePlaces, Waiting } from "../../kit";
-import { type Day, dayAfter, emptyDay, isBare, noonOf, openingOf } from "../../model";
-import { dayRef, useOpenDay } from "../../open";
-import { OneDay } from "../../OneDay";
-import { byPage, readBackTo, useAthena } from "../../store";
-import { dayName } from "../../words";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import type { MemoryRow } from "../../../../lib/contract";
+import { andList, dateFormat } from "../../../locale/format";
+import { t } from "../../../locale/t";
+import { Find, useRows, useTyped } from "../facts";
+import { goTo, Pick, usePlaces, Waiting } from "../kit";
+import { type Day, dayAfter, emptyDay, isBare, noonOf, openingOf } from "../model";
+import { dayRef, useOpenDay } from "../open";
+import { OneDay } from "../OneDay";
+import { byPage, readBackTo, useAthena } from "../store";
+import { dayName } from "../words";
 
 /** So many days at once, and with each press for more. */
 const ROWS = 40;
@@ -29,8 +30,10 @@ interface Sieve {
   state: State | "";
 }
 
+const inOrder = ({ by, up }: Sieve) => (a: Day, b: Day) => (up ? 1 : -1) * ((by === "did" ? a.did - b.did : 0) || a.key.localeCompare(b.key));
+
 export function DaysTable() {
-  const { days, now, today, given, turn, onDay } = useOpenDay({ rows: 0 });
+  const { days, now, today, given, turn, onDay } = useOpenDay();
   const [sieve, setSieve] = useState<Sieve>({ by: "day", up: false, where: "", state: "" });
   const [n, setN] = useState(ROWS);
   const [typed, words, setTyped] = useTyped();
@@ -43,8 +46,8 @@ export function DaysTable() {
   useEffect(() => void readBackTo(dayAfter(today, looks ? -FAR : -n * 3)), [looks, n, today, pages, sums, facts]);
   const spoken = useMemo(() => {
     const of = byPage();
-    const by = new Map<string, string>();
-    if (words) for (const row of said.data?.rows ?? []) if (!by.has(of(Date.parse(row.created)))) by.set(of(Date.parse(row.created)), row.line);
+    const by = new Map<string, MemoryRow>();
+    if (words) for (const row of said.data?.rows ?? []) if (!by.has(of(Date.parse(row.created)))) by.set(of(Date.parse(row.created)), row);
     return by;
   }, [words, said.data]);
   const all = useMemo(() => [...days.values()].filter((d) => !isBare(d)), [days]);
@@ -56,14 +59,31 @@ export function DaysTable() {
       if (sieve.state && !HAS[sieve.state](d)) return false;
       return !has.length || spoken.has(d.key) || (!!d.page && has.every((w) => d.page!.page.toLowerCase().includes(w)));
     });
-    const way = sieve.up ? 1 : -1;
-    return rows.sort((a, b) => way * (sieve.by === "did" ? a.did - b.did || a.key.localeCompare(b.key) : a.key.localeCompare(b.key)));
+    return rows.sort(inOrder(sieve));
   }, [all, sieve, words, spoken]);
   const most = useMemo(() => Math.max(1, ...all.map((d) => d.did)), [all]);
   const sort = (by: Sieve["by"]) => setSieve({ ...sieve, by, up: sieve.by === by ? !sieve.up : false });
   const rows = shown.slice(0, n);
   // the day that is open is there also when it is no longer among them
-  if (given && !rows.some((d) => d.key === given)) rows.unshift(days.get(given) ?? emptyDay(given));
+  if (given && !rows.some((d) => d.key === given)) {
+    rows.push(days.get(given) ?? emptyDay(given));
+    rows.sort(inOrder(sieve));
+  }
+  // one that is opened by its address, by a key or far down is brought to where it is read
+  const open = useRef<HTMLTableRowElement>(null);
+  const at = rows.findIndex((d) => d.key === given);
+  useEffect(() => {
+    const [row, board] = [open.current, open.current?.closest(".lm-ath-board")];
+    if (!row || !board) return;
+    const from = row.getBoundingClientRect().top - board.getBoundingClientRect().top;
+    if (from <= row.offsetHeight || from > board.clientHeight * 0.4) row.scrollIntoView?.({ block: "start" });
+  }, [given, at]);
+  const press = (key: string) => {
+    const found = spoken.get(key);
+    if (key === given) goTo({ in: "days" });
+    else if (found?.turn_id) goTo({ in: "days", id: key, turn: found.turn_id });
+    else onDay(key);
+  };
   const [month, day] = [dateFormat({ month: "long", year: "numeric" }), dateFormat({ weekday: "short", day: "numeric" })];
   const more = shown.length > n || !!(sums.data?.more || pages.data?.more);
   return (
@@ -78,7 +98,7 @@ export function DaysTable() {
               <Find value={typed} onChange={setTyped} label={t("athena.table.find")} />
             </th>
             <th scope="col">
-              <Pick name={t("athena.table.where")} value={sieve.where} onPick={(where) => setSieve({ ...sieve, where })}>
+              <Pick label={t("athena.table.where")} value={sieve.where} onPick={(where) => setSieve({ ...sieve, where })}>
                 {there.map((id) => (
                   <option key={id || OUTSIDE} value={id || OUTSIDE}>
                     {nameOf(id) ?? t("athena.days.gone")}
@@ -87,7 +107,7 @@ export function DaysTable() {
               </Pick>
             </th>
             <th scope="col">
-              <Pick name={t("athena.table.state")} value={sieve.state} onPick={(state) => setSieve({ ...sieve, state: state as State | "" })}>
+              <Pick label={t("athena.table.state")} value={sieve.state} onPick={(state) => setSieve({ ...sieve, state: state as State | "" })}>
                 {STATES.map((s) => (
                   <option key={s} value={s}>
                     {t(`athena.mark.${s}`)}
@@ -105,7 +125,7 @@ export function DaysTable() {
             const at = noonOf(d.key);
             const head = month.format(at);
             const names = d.spaces.flatMap((id) => nameOf(id) ?? []);
-            const open = d.key === given;
+            const isOpen = d.key === given;
             const begins = sieve.by === "day" && (!i || month.format(noonOf(rows[i - 1]!.key)) !== head);
             return (
               <Fragment key={d.key}>
@@ -116,14 +136,15 @@ export function DaysTable() {
                     </th>
                   </tr>
                 ) : null}
-                <tr data-day={d.key} data-open={open || undefined} data-ref={dayRef(d.key)} onClick={() => (open ? goTo({ in: "days" }) : onDay(d.key))}>
+                <tr ref={isOpen ? open : undefined} data-day={d.key} data-open={isOpen || undefined} data-ref={dayRef(d.key)} onClick={() => press(d.key)}>
                   <td>
-                    <button type="button" aria-expanded={open} aria-label={dayRef(d.key)} onClick={(e) => (e.stopPropagation(), open ? goTo({ in: "days" }) : onDay(d.key))}>
+                    <button type="button" aria-expanded={isOpen} aria-label={dayRef(d.key)} onClick={(e) => (e.stopPropagation(), press(d.key))}>
                       {d.key === today ? dayName(today, now) : sieve.by === "day" ? day.format(at) : dateFormat({ day: "numeric", month: "short", year: "numeric" }).format(at)}
                     </button>
                   </td>
                   <td data-hers={d.page && !spoken.has(d.key) ? "" : undefined}>
-                    <p dir="auto">{spoken.get(d.key) ?? (d.page ? openingOf(d.page.page) : (d.learned[0]?.line ?? (names.length ? t("athena.days.last", { n: names.length, name: names[0]! }) : t("athena.days.last.us"))))}</p>
+                    {/* open, the day says it itself */}
+                    <p dir="auto">{isOpen ? null : (spoken.get(d.key)?.line ?? (d.page ? openingOf(d.page.page) : (d.learned[0]?.line ?? (names.length ? t("athena.days.last", { n: names.length, name: names[0]! }) : t("athena.days.last.us")))))}</p>
                   </td>
                   <td>
                     <p title={andList(names)}>
@@ -141,7 +162,7 @@ export function DaysTable() {
                     <i aria-hidden="true" style={{ inlineSize: `${Math.sqrt(d.did / most) * 100}%` }} />
                   </td>
                 </tr>
-                {open ? (
+                {isOpen ? (
                   <tr className="lm-ath-table__open">
                     <td colSpan={5}>
                       <OneDay key={d.key} day={d.key} today={today} now={now} turn={turn} onDay={onDay} onClose={() => goTo({ in: "days" })} />
@@ -170,22 +191,12 @@ export function DaysTable() {
   );
 }
 
-export function Sorts({ on, up, onSort, children }: { on: boolean; up: boolean; onSort: () => void; children: ReactNode }) {
+function Sorts({ on, up, onSort, children }: { on: boolean; up: boolean; onSort: () => void; children: ReactNode }) {
   return (
     <th scope="col" aria-sort={on ? (up ? "ascending" : "descending") : undefined}>
       <button type="button" onClick={onSort}>
         {children} <span aria-hidden="true">{on ? (up ? "↑" : "↓") : "↕"}</span>
       </button>
     </th>
-  );
-}
-
-/** The head of a column that is also its sieve: its name while all is shown, else what is. */
-export function Pick({ name, value, onPick, children }: { name: string; value: string; onPick: (value: string) => void; children: ReactNode }) {
-  return (
-    <select value={value} aria-label={name} data-on={value ? "" : undefined} onChange={(e) => onPick(e.target.value)}>
-      <option value="">{name}</option>
-      {children}
-    </select>
   );
 }

@@ -1,13 +1,10 @@
 // The line that leads into the four parts of Athena's page (ADR 0228): its way without a break, the four signs that are drawn
-// from what there is, the words that are written in it, and that each of the ways being tried has the four and leads in.
+// from what there is, and that it has the four and leads into each.
 
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tidy } from "../../../../testing/tidy";
 import { begin, button, click, h2, open } from "../testing/life";
-import { choose, leadOf } from "../tries/pick";
-import { layWords, type Written } from "./letters";
-import { LEADS } from "./registry";
 import { bow, head, sun, tree } from "./signs";
 import { type At, nearest, STEP, wayOf } from "./way";
 
@@ -21,11 +18,10 @@ tidy();
 const spots = (way: readonly At[], over: number) => way.filter(([, y], i) => y < over && y <= (way[i - 1]?.[1] ?? 0) && y < (way[i + 1]?.[1] ?? 0)).length;
 
 describe("the way of the line", () => {
-  const way = wayOf([{ points: [[0, 0], [100, 0]] }, { points: [[100, 0], [150, -50], [200, 0]], part: 2, tint: [0, 1] }, { points: [[0, 9], [30, 9]], part: 3, tint: 1, begins: true }]);
+  const way = wayOf([{ points: [[0, 0], [100, 0]] }, { points: [[100, 0], [150, -50], [200, 0]], part: 2, tint: [0, 1] }]);
 
-  it("has its points evenly apart over the pieces, and breaks only where a strand begins", () => {
-    expect(way.strands).toHaveLength(2);
-    for (const { from, to } of way.strands) for (let i = from + 1; i <= to; i++) expect(Math.hypot(way.x[i]! - way.x[i - 1]!, way.y[i]! - way.y[i - 1]!)).toBeLessThanOrEqual(STEP + 1e-3);
+  it("has its points evenly apart over the pieces, without a break", () => {
+    for (let i = 1; i < way.n; i++) expect(Math.hypot(way.x[i]! - way.x[i - 1]!, way.y[i]! - way.y[i - 1]!)).toBeLessThanOrEqual(STEP + 1e-3);
   });
 
   it("knows which part a point is of, and turns from her colour to the person's in a piece", () => {
@@ -68,34 +64,12 @@ describe("the four signs", () => {
   });
 });
 
-describe("the words in the line", () => {
-  const words: Written[] = ["Days", "Projects", "You", "Us"].map((text, part) => ({ part, text, tint: part > 1 ? 1 : 0 }));
-
-  it.each([1280, 1440, 1920])("stand one after the other within a window %i wide", (w) => {
-    const { spots, letters } = layWords(words, w, 90);
-    expect(letters).toHaveLength(17);
-    expect(spots[0]!.from).toBeGreaterThan(w * 0.05);
-    expect(spots.at(-1)!.to).toBeLessThan(w * 0.95);
-    spots.forEach((s, i) => i && expect(s.from).toBeGreaterThan(spots[i - 1]!.to));
-  });
-});
-
-describe("the ways that are being tried", () => {
-  it("shows the first where none was chosen, and where the one that was is gone", () => {
-    expect(leadOf({})).toBe(LEADS[0]);
-    expect(leadOf({ lead: "scenes" })).toBe(LEADS[0]);
-  });
-
-  it.each(LEADS.map((l) => l.id))("%s has the four, says what is in them, and leads into each", async (id) => {
-    act(() => choose("lead", id));
-    await open();
-    const lead = document.querySelector(".lm-ath-lead")!;
-    expect([...lead.querySelectorAll<HTMLElement>("[data-part]")].map((e) => e.dataset.part)).toEqual(["days", "projects", "you", "us"]);
-    expect(button(/What I know of you/).textContent).toContain("3 things");
-    await click(button(/The two of us/));
-    await waitFor(() => expect(h2()).toBe("The two of us"));
-    expect(screen.queryByRole("region", { name: "The two of us" })).toBeTruthy();
-    cleanup();
-    act(() => choose("lead", LEADS[0]!.id));
-  });
+it("has the four, says what is in them, and leads in", async () => {
+  await open();
+  const lead = document.querySelector(".lm-ath-lead")!;
+  expect([...lead.querySelectorAll<HTMLElement>("[data-part]")].map((e) => e.dataset.part)).toEqual(["days", "projects", "you", "us"]);
+  expect(button(/What I know of you/).textContent).toContain("3 things");
+  await click(button(/The two of us/));
+  await waitFor(() => expect(h2()).toBe("The two of us"));
+  expect(screen.queryByRole("region", { name: "The two of us" })).toBeTruthy();
 });

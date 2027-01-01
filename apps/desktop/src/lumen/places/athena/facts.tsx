@@ -1,8 +1,8 @@
 // What she keeps, and how it is put right (ADR 0039, ADR 0137): one fact with where it came from and what held before;
-// opened, every word of it, who else finds it, and all that can be done with it. A list of them is found by words and read
-// page by page, however many there are; a new one is told in the person's own words where nothing like it is found.
+// opened, every word of it, who else finds it, and all that can be done with it. They are found by words and read page by
+// page, however many there are.
 
-import { type FormEvent, memo, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, memo, useEffect, useId, useRef, useState } from "react";
 import * as api from "../../../lib/api";
 import { type AlwaysRoom, CORE, type ForgottenRow, MEMORY_TEXT_MAX, type MemoryDetail, type MemoryKind, type MemoryPage, type MemoryRow, type SpaceSummary } from "../../../lib/contract";
 import { isClosed, reasonOf, useMain } from "../../../main/store";
@@ -10,14 +10,12 @@ import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import { Refusal } from "../parts";
 import { ProjectPick } from "../ProjectPick";
-import { act, goTo, usePlaces, useSaid, useStill, Waiting } from "./kit";
+import { act, goTo, usePlaces, useSaid, useStill } from "./kit";
 import { byPage, keep, type Part } from "./store";
 import { ago, dated, originOf, stamped, whoFinds } from "./words";
 
 /** So many rows stand at once, and so many come with each press for more. */
 const ROWS = 40;
-/** Of what was said there are so many among what a search finds. */
-const SAID_ROWS = 12;
 /** What is typed is looked for once it rests so long. */
 const TYPED_MS = 180;
 /** The most one reading answers. */
@@ -351,67 +349,6 @@ export function More({ part }: { part: Part<MemoryPage> & { more: () => void } }
         {t("athena.more", { n: left })}
       </button>
     </div>
-  );
-}
-
-interface KeptProps {
-  space: string;
-  label: string;
-  none: string;
-  /** What always holds there stands first. */
-  always?: boolean;
-  /** What stands before the list while nothing is looked for, and after it, given what holds there out of core. */
-  children?: ReactNode;
-  after?: (core: MemoryRow[]) => ReactNode;
-}
-/** All she keeps in one place: found by words, among what was said there too; told in the person's own words; and what was
- *  let go in the last day. What always holds stands by itself while nothing is looked for. */
-export function Kept({ space, label, none, always, children, after }: KeptProps) {
-  const [typed, words, setTyped] = useTyped();
-  const facts = useRows(space, "fact", words);
-  const said = useRows(space, "episode", words, { on: words !== "", step: SAID_ROWS });
-  const [busy, setBusy] = useState(false);
-  const rows = (facts.data?.rows ?? []).filter((f) => words || !f.always);
-  const standing = facts.data?.standing ?? [];
-  const tell = async () => {
-    const text = typed.trim();
-    if (!text || busy) return;
-    setBusy(true);
-    if (await act(() => api.addMemory(space, text), t("athena.said.kept"))) setTyped("");
-    setBusy(false);
-  };
-  return (
-    <>
-      <div className="lm-ath-tell">
-        <Find value={typed} onChange={setTyped} label={t("athena.find")} />
-        {typed.trim() ? (
-          <button type="button" className="lm-ath-do" data-first="" disabled={busy} onClick={() => void tell()}>
-            {t("athena.tell")}
-          </button>
-        ) : null}
-      </div>
-      <div className="lm-ath-scroll">
-        {!words && always ? <Always standing={standing.filter((f) => f.space_id === space)} room={facts.data?.room} /> : null}
-        {words ? null : children}
-        <Waiting part={facts} again={facts.again} />
-        {facts.data && !rows.length && (words || !always || standing.every((f) => f.space_id !== space)) ? (
-          <p className="lm-ath-quiet" role="status">
-            {words ? t("athena.find.none") : none}
-          </p>
-        ) : null}
-        <Facts facts={rows} label={label} />
-        <More part={facts} />
-        {!words && facts.data ? after?.(standing.filter((f) => f.space_id !== space)) : null}
-        {words && said.data?.rows.length ? (
-          <section className="lm-ath-part">
-            <h3>{t("athena.talk")}</h3>
-            <SaidRows rows={said.data.rows} />
-            <More part={said} />
-          </section>
-        ) : null}
-        {words ? <Waiting part={{ data: said.data ?? true, problem: said.problem }} again={said.again} /> : <Gone space={space} />}
-      </div>
-    </>
   );
 }
 

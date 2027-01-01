@@ -1,4 +1,4 @@
-// What every way into the four parts shares (ADR 0228): the sentence each of them says now, how much there is in it, where
+// What the line into the four parts is made with (ADR 0228): the sentence each of them says now, how much there is in it, where
 // she stands, and what happens when one is pointed at or pressed. The page's stores are read here and nowhere else.
 
 import { useEffect, useMemo, useState } from "react";

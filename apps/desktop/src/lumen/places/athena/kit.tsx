@@ -1,7 +1,7 @@
 // What the places on Athena's page share (ADR 0197): the size of the window, the ways back, one line that says what was
 // just done and takes it back, the words of a page of her journal, one thing she did, and the ways to teach her.
 
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState, type WheelEvent } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import * as api from "../../../lib/api";
 import type { AloneItem, AloneKind, JournalDay, SpaceSummary } from "../../../lib/contract";
@@ -55,6 +55,25 @@ export function useSize(): { w: number; h: number; letters: number } {
   return size;
 }
 
+/** How large a part of the page is, in its own px: what is in it is drawn for that size, not stretched to it. */
+export function useBox(ref: RefObject<Element>, first: { w: number; h: number }): { w: number; h: number } {
+  const [box, setBox] = useState(first);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const { clientWidth: w, clientHeight: h } = el;
+      if (w && h) setBox((had) => (had.w === w && had.h === h ? had : { w, h }));
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const sees = new ResizeObserver(read);
+    sees.observe(el);
+    return () => sees.disconnect();
+  }, [ref]);
+  return box;
+}
+
 /** What is said of this moment, looked at again every half minute: drawn anew only when it says something else. */
 export function useStill<T extends string | number>(say: () => T): T {
   const told = say();
@@ -104,35 +123,14 @@ export function useReturn(open: boolean, from: RefObject<string>): void {
   }, [open, from]);
 }
 
-/** So much of the wheel is one step; what was turned before a pause is forgotten; one step is seen before the next. */
-const STEP_PX = 90;
-const PAUSE_MS = 220;
-const REST_MS = 320;
-const LINE_PX = 34;
-
-/** The wheel goes step by step, 1 or -1, but for a list under it that still has something to show that way. */
-export function useSteps(step: (by: 1 | -1) => void): (e: WheelEvent) => void {
-  const turned = useRef({ by: 0, at: 0, rests: 0 });
-  return (e) => {
-    const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    if (e.ctrlKey || scrolls(e.target as Element, e.currentTarget, by)) return;
-    const w = turned.current;
-    if (e.timeStamp < w.rests) return;
-    if (e.timeStamp - w.at > PAUSE_MS) w.by = 0;
-    w.at = e.timeStamp;
-    w.by += e.deltaMode ? by * LINE_PX : by;
-    if (Math.abs(w.by) < STEP_PX) return;
-    const way = w.by > 0 ? 1 : -1;
-    turned.current = { by: 0, at: e.timeStamp, rests: e.timeStamp + REST_MS };
-    step(way);
-  };
-}
-function scrolls(from: Element, to: Element, by: number): boolean {
-  for (let el: Element | null = from; el && el !== to; el = el.parentElement) {
-    const room = el.scrollHeight - el.clientHeight;
-    if (room > 1 && getComputedStyle(el).overflowY === "auto" && (by > 0 ? el.scrollTop < room - 1 : el.scrollTop > 0)) return true;
-  }
-  return false;
+/** The head of a column that is also its sieve: its name while all is shown, else what is. */
+export function Pick({ label, value, onPick, children }: { label: string; value: string; onPick: (value: string) => void; children: ReactNode }) {
+  return (
+    <select value={value} aria-label={label} data-on={value ? "" : undefined} onChange={(e) => onPick(e.target.value)}>
+      <option value="">{label}</option>
+      {children}
+    </select>
+  );
 }
 
 // ---------- what was just done, and how it is taken back ----------

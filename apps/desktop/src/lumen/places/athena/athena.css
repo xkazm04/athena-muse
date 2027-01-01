@@ -546,18 +546,6 @@
   gap: 6px;
 }
 
-/* what is found or told */
-[data-lumen] .lm-ath-tell {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 18px;
-}
-
-[data-lumen] .lm-ath-tell > .lm-ath-find {
-  flex: 1 1 16em;
-}
-
 /* a line that leads somewhere: its words, and when */
 [data-lumen] .lm-ath-line {
   display: flex;
@@ -642,89 +630,6 @@
 
 [data-lumen] .lm-ath-pick {
   font-size: var(--lm-fs-home-text);
-}
-
-/* ---------- the projects: each its name and as many marks as it has facts ---------- */
-
-[data-lumen] .lm-ath-newest {
-  display: -webkit-box;
-  overflow: hidden;
-  min-block-size: calc(2 * 1.36 * var(--lm-fs-ath-row));
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: var(--lm-fs-ath-row);
-  line-height: 1.36;
-  color: var(--lm-mt-dim);
-}
-
-[data-lumen] .lm-ath-newest [dir] {
-  color: var(--lm-mt-ink);
-}
-
-[data-lumen] .lm-ath-newest small {
-  font-size: var(--lm-fs-body);
-}
-
-[data-lumen] .lm-ath-projects {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 34px;
-}
-
-[data-lumen] .lm-ath-projects li {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
-[data-lumen] .lm-ath-projects button {
-  display: grid;
-  gap: 5px;
-  max-inline-size: 100%;
-  padding-block: 9px;
-  text-align: start;
-  font-size: var(--lm-fs-ath-page);
-  line-height: 1.25;
-  color: var(--lm-mt-ink);
-}
-
-[data-lumen] .lm-ath-projects bdi {
-  overflow-wrap: anywhere;
-}
-
-[data-lumen] .lm-ath-projects button:hover {
-  color: var(--lm-mt-hot);
-}
-
-[data-lumen] .lm-ath-projects [data-bare] {
-  color: var(--lm-mt-dim);
-}
-
-[data-lumen] .lm-ath-seeds {
-  display: flex;
-  gap: 5px;
-  min-block-size: 6px;
-}
-
-[data-lumen] .lm-ath-seeds i {
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: var(--lm-mt-cool);
-  opacity: 0.75;
-  transition: opacity 0.2s;
-}
-
-[data-lumen] .lm-ath-projects button:is(:hover, :focus-visible) i {
-  opacity: 1;
-}
-
-/* more than are drawn: the last ones go out */
-[data-lumen] .lm-ath-seeds[data-many] {
-  mask-image: linear-gradient(90deg, var(--lm-mask) 60%, transparent);
-}
-
-[data-lumen] .lm-ath-seeds[data-many]:dir(rtl) {
-  mask-image: linear-gradient(270deg, var(--lm-mask) 60%, transparent);
 }
 
 /* ---------- one day ---------- */
@@ -914,7 +819,7 @@
     animation: none;
   }
 
-  [data-lumen] :is(.lm-ath-do, .lm-ath-seeds i) {
+  [data-lumen] .lm-ath-do {
     transition: none;
   }
 }

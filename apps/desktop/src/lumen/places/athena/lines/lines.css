@@ -1,4 +1,4 @@
-/* The three ways one line leads into Athena's page (ADR 0228). The line itself is on a canvas (thread.ts, letters.ts) and as
+/* The line that leads into Athena's page (ADR 0228). The line itself is on a canvas (thread.ts) and as
  * wide as the window; here is where the words stand by it. Whatever is positioned by it is so from the left, in both
  * directions of reading: she stands there too. */
 
@@ -64,7 +64,7 @@
   transition: color 0.2s;
 }
 
-[data-lumen] :is(.lm-ath-way, .lm-ath-strand)[data-yours] b {
+[data-lumen] .lm-ath-way[data-yours] b {
   color: var(--lm-mt-you);
 }
 
@@ -72,73 +72,27 @@
   color: var(--lm-mt-hot);
 }
 
-[data-lumen] :is(.lm-ath-way, .lm-ath-strand) small {
+[data-lumen] .lm-ath-way small {
   font-size: var(--lm-fs-home-text);
   line-height: 1.35;
   text-wrap: balance;
   color: var(--lm-mt-dim);
 }
 
-[data-lumen] :is(.lm-ath-way, .lm-ath-strand) small[data-needs] {
+[data-lumen] .lm-ath-way small[data-needs] {
   font-weight: 560;
   color: var(--lm-mt-you);
 }
 
 /* the keyboard is on one: the line shows it as it does for the hand, and the ring is around its words, not the drawing */
-[data-lumen] .lm-ath :is(.lm-ath-way, .lm-ath-strand):focus-visible {
+[data-lumen] .lm-ath .lm-ath-way:focus-visible {
   outline: none;
 }
 
-[data-lumen] .lm-ath :is(.lm-ath-way, .lm-ath-strand):focus-visible > :first-child {
+[data-lumen] .lm-ath .lm-ath-way:focus-visible > :first-child {
   outline: 2px solid var(--lm-mt-you);
   outline-offset: 2px;
   border-radius: 6px;
-}
-
-[data-lumen] .lm-ath-strand > span:first-child {
-  inline-size: fit-content;
-}
-
-/* one that stands on a strand of the line: its name, how much there is, and a sentence of now */
-[data-lumen] .lm-ath-strand {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  gap: 3px;
-  padding-block-end: 30px;
-  text-align: start;
-}
-
-[data-lumen] .lm-ath-strand > span:first-child {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
-[data-lumen] .lm-ath-strand b {
-  font-size: var(--lm-fs-ath-row);
-  font-weight: 560;
-  line-height: 1.3;
-  color: var(--lm-mt-cool);
-}
-
-[data-lumen] .lm-ath-strand > span:last-child {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: var(--lm-fs-ath-page);
-  font-weight: 440;
-  line-height: 1.28;
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
-  color: var(--lm-mt-ink);
-  transition: color 0.2s;
-}
-
-[data-lumen] .lm-ath-strand[data-near] > span:last-child {
-  color: var(--lm-mt-hot);
 }
 
 /* what can be begun from here */
@@ -154,27 +108,12 @@
   justify-content: center;
 }
 
-[data-lumen] .lm-ath-under {
-  position: absolute;
-  inset-block-end: calc(var(--lm-bk-foot) + 6px);
-  inset-inline: var(--lm-bk-edge);
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 8px;
-  place-items: center;
-}
-
-[data-lumen] .lm-ath .lm-ath-under > .lm-ath-says {
-  position: static;
-  max-inline-size: 36em;
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-ath-says > span {
     animation: none;
   }
 
-  [data-lumen] :is(.lm-ath-way b, .lm-ath-strand > span) {
+  [data-lumen] .lm-ath-way b {
     transition: none;
   }
 }

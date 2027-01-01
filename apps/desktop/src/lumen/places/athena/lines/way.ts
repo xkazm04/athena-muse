@@ -9,8 +9,6 @@ export interface Piece {
   part?: number;
   /** 0 is hers, 1 the person's; two when it turns from one to the other. */
   tint?: number | readonly [from: number, to: number];
-  /** Another strand of it begins here, beside the ones before. */
-  begins?: true;
 }
 
 export interface Run {
@@ -26,8 +24,6 @@ export interface Way {
   n: number;
   /** Which points belong together. */
   runs: Run[];
-  /** The strands of it, each written at the same time as the others: one, where it does not part. */
-  strands: { from: number; to: number }[];
 }
 
 /** Px from one point to the next. */
@@ -59,12 +55,9 @@ export function through(points: readonly At[], level = false): At[] {
 export function wayOf(pieces: readonly Piece[]): Way {
   const [xs, ys, ts]: [number[], number[], number[]] = [[], [], []];
   const runs: Run[] = [];
-  const strands: Way["strands"] = [];
   let [lx, ly, over] = [NaN, NaN, 0];
-  for (const { points, part = -1, tint = 0, begins } of pieces) {
-    if (begins) [lx, ly, over] = [NaN, NaN, 0];
+  for (const { points, part = -1, tint = 0 } of pieces) {
     const from = Number.isNaN(lx) ? xs.length : xs.length - 1;
-    if (Number.isNaN(lx)) strands.push({ from, to: from });
     const [t0, t1] = typeof tint === "number" ? [tint, tint] : tint;
     const [first, last] = [points[0]?.[0] ?? 0, points.at(-1)?.[0] ?? 1];
     const put = (x: number, y: number) => {
@@ -83,9 +76,8 @@ export function wayOf(pieces: readonly Piece[]): Way {
       [lx, ly] = [x, y];
     }
     runs.push({ from, to: xs.length - 1, part });
-    strands.at(-1)!.to = xs.length - 1;
   }
-  return { x: Float32Array.from(xs), y: Float32Array.from(ys), tint: Float32Array.from(ts), n: xs.length, runs, strands };
+  return { x: Float32Array.from(xs), y: Float32Array.from(ys), tint: Float32Array.from(ts), n: xs.length, runs };
 }
 
 /** The point of the way that is nearest, and how far it is. */

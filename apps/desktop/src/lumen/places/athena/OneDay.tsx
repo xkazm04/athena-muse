@@ -1,6 +1,6 @@
 // Looking back on a day (ADR 0197): her page of it, large, is the explanation. Under it, or beside it where there is room,
 // is what was done, one line for each project, and each line opens its things with why, what came of it and how it is taken
-// back; what the two of them said and decided there stands with it. Every way to show the days opens one as this.
+// back; what the two of them said and decided there stands with it.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MemoryRow, Turn } from "../../../lib/contract";
