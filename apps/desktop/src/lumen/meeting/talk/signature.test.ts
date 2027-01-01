@@ -60,9 +60,9 @@ describe("the first message", () => {
     expect(room.daemon.told("send")).toEqual([]);
   });
 
-  it("says whose name it is, to whom it goes, the message, and where and for how much, before it is whole", async () => {
+  it("says to whom it goes before it is whole, and then where and for how much", async () => {
     const { room, fill } = await empty();
-    expect(room.deck).toMatchObject({ engine: "Claude", mark: "claude", name: "Alex", words: t("meet.paper.wake"), says: [], rows: [], busy: true });
+    expect(room.deck).toMatchObject({ engine: "Claude", mark: "claude", says: [], rows: [], busy: true });
     await fill();
     expect(room.deck).toMatchObject({ says: ["Anthropic", "part of your plan"] });
   });
@@ -195,25 +195,6 @@ describe("the first message", () => {
     expect(room.deck).not.toHaveProperty("whole");
     await room.key("Enter", 1400);
     expect(await signed(room)).toBe(true);
-  });
-
-  it("carries the name she calls them now", async () => {
-    const room = await paper({ kept: { name: "" } });
-    expect(room.deck).toMatchObject({ name: "" });
-    await room.type("My name is Alexandra.");
-    await room.until(() => room.kept.name === "Alexandra", "the name");
-    expect(room.deck).toMatchObject({ kind: "paper", name: "Alexandra" });
-    await room.key("Enter", 1300);
-    expect(await signed(room)).toBe(true);
-  });
-
-  it("makes room for what stands on the line, as long as it lies there", async () => {
-    const room = await paper();
-    room.meeting.deck({ do: "room", px: 40 });
-    expect(room.view.lay.lift).toBe(40);
-    room.meeting.deck({ do: "other" });
-    await room.asked("pace");
-    expect(room.view.lay.lift).toBe(0);
   });
 
   it("does not go out when they say no, and she goes on asleep", async () => {

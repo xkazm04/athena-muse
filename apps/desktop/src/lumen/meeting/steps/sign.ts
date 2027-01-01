@@ -139,7 +139,6 @@ export const sign = (m: Meet) => {
           about: "mind",
           engine: engineName(m.engine),
           mark: markOf(m.engine),
-          words: letter.text,
           paper,
           later,
         });

@@ -463,18 +463,8 @@ export const meeting = {
   "meet.paper.page": "Sign",
   "meet.paper.one": "One message",
   "meet.paper.hold": "Hold to start with {engine}",
-  "meet.paper.hold.sign": "Hold here to sign",
-  "meet.paper.hold.join": "Hold to connect",
-  "meet.paper.signed": "Signed",
-  "meet.paper.for": "To {engine}",
-  "meet.paper.you": "You",
   "meet.paper.all": "Read everything that goes out",
   "meet.paper.all.close": "Close",
-  // where the app is developed: the ways to sign that are being tried
-  "meet.try": "Sign",
-  "meet.try.button": "One button",
-  "meet.try.letter": "The letter",
-  "meet.try.join": "Join the line",
   "meet.fail.again": "Try again",
   "meet.fail.again.sub": "The same message",
   // an answer came, and only the engine could not be stored

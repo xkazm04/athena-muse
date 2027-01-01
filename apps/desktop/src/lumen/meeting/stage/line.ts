@@ -27,7 +27,7 @@ export interface LineHow {
   light: Light;
 }
 
-const START: LineGoals = { a: 1, glow: 1, her: 0, you: 0, think: 0, warm: 0, dimMid: 0, span: 1, gap: 0, mark: 0, mw: 60, mh: 6, cx: 0.5, cw: 0.2, up: 0 };
+const START: LineGoals = { a: 1, glow: 1, her: 0, you: 0, think: 0, warm: 0, dimMid: 0, span: 1, mark: 0, mw: 60, mh: 6, cx: 0.5, cw: 0.2, up: 0 };
 /** How fast a goal is approached when nobody asks for another speed. */
 const SPEED = 6;
 const HEIGHT_SPEED = 5.2;
@@ -35,8 +35,6 @@ const HEIGHT_SPEED = 5.2;
 const REACH = 0.062;
 /** What is left of the line's light where a letter stands in it. */
 const UNDER_LETTER = 0.2;
-/** Px over which it ends where it is open in its middle. */
-const END = 5;
 /** Pictures in a row with nothing new before it stops drawing. */
 const STILL = 3;
 /** ATHENA: how long T and H take to meet, and how long Θ takes to stand. */
@@ -322,11 +320,9 @@ function lightAlong(c: CanvasRenderingContext2D, s: LineGoals, width: number, op
     [0.78 + 0.1 * s.span, 0.5],
     [1, 0.02],
   ];
-  const gap = s.gap > 0.5 ? s.gap : 0;
-  const ends = gap ? [width / 2 - gap - END, width / 2 - gap, width / 2 + gap, width / 2 + gap + END].map((px) => px / width) : [];
   const edges = open.flatMap(([from, to]) => [from - soft, from, to, to + soft]).map((px) => px / width);
-  const stops = [...new Set([...shape.map((p) => p[0]), ...edges, ...ends])].filter((p) => p >= 0 && p <= 1).sort((a, b) => a - b);
-  const alphas = stops.map((p) => alongShape(shape, p) * underLetters(open, p * width, soft) * (gap ? clamp((Math.abs(p * width - width / 2) - gap) / END) : 1));
+  const stops = [...new Set([...shape.map((p) => p[0]), ...edges])].filter((p) => p >= 0 && p <= 1).sort((a, b) => a - b);
+  const alphas = stops.map((p) => alongShape(shape, p) * underLetters(open, p * width, soft));
   return (colour, alpha) => {
     const g = c.createLinearGradient(0, 0, width, 0);
     stops.forEach((p, i) => g.addColorStop(p, rgba(colour, alpha * alphas[i]!)));

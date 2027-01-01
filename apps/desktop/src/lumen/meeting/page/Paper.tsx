@@ -1,19 +1,16 @@
-// What goes out when the person signs. One thing is held, and one line says what it is (sign/); all of it, in the
+// What goes out when the person signs. One thing is held, and one line says what it is (Sign.tsx); all of it, in the
 // daemon's own words, is one touch away and covers it: their message, everything that goes with it, where it goes, what
 // it costs and what holds from then on. A text that is too long for its place can be scrolled; nothing is left out of it.
 
 import { useEffect, useRef } from "react";
 import { t } from "../../locale/t";
-import { Tabs } from "../../shell/Tryout";
 import { dirFor, nth } from "./part";
-import { choose, COMPARES, useVariant } from "./sign/pick";
-import { type Face, VARIANTS } from "./sign/registry";
-import "./sign/sign.css";
+import { Sign, type ToSign } from "./Sign";
 
 /** More of the person's own words than this are set smaller, so that they can be seen at once. */
 const MUCH = 90;
 
-function Whole({ deck, meeting }: Pick<Face, "deck" | "meeting">) {
+function Whole({ deck, meeting }: ToSign) {
   const shut = useRef<HTMLButtonElement>(null);
   useEffect(() => shut.current?.focus({ preventScroll: true }), []);
   const close = () => meeting?.deck({ do: "read", on: false });
@@ -66,24 +63,4 @@ function Whole({ deck, meeting }: Pick<Face, "deck" | "meeting">) {
   );
 }
 
-export function Paper(face: Face) {
-  const { deck, meeting } = face;
-  const variant = useVariant();
-  return (
-    <>
-      {COMPARES ? <Tabs of="meet.try" tabs={VARIANTS.map((v) => ({ id: `sign-${v.id}`, label: v.label, on: v === variant, go: () => choose(v.id) }))} /> : null}
-      {deck.whole ? (
-        <Whole deck={deck} meeting={meeting} />
-      ) : (
-        <section key={variant.id} className="lm-mt-sign" data-sign={variant.id} aria-label={t("meet.paper.page")} aria-busy={deck.busy || undefined}>
-          {deck.problem ? (
-            <p className="lm-mt-problem" role="alert" dir={dirFor(deck.problem)}>
-              {deck.problem}
-            </p>
-          ) : null}
-          <variant.Face {...face} />
-        </section>
-      )}
-    </>
-  );
-}
+export const Paper = (it: ToSign) => (it.deck.whole ? <Whole {...it} /> : <Sign {...it} />);

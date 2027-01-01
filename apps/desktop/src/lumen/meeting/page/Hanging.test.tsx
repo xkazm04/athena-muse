@@ -5,10 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../../locale/t";
 import { hung, quietMeeting } from "../testing/hands";
 import type { Deck, Hanging as Hung, HerselfView, KeyView, MakerView } from "../view";
-import type { Scene } from "../types";
 import { Hanging } from "./Hanging";
-import { choose } from "./sign/pick";
-import { type Variant, VARIANTS } from "./sign/registry";
 
 function show(deck: Deck, more: Partial<Hung> = {}, keys = false) {
   const made = quietMeeting({ hanging: hung(deck, more), keys });
@@ -180,8 +177,6 @@ describe("the paper", () => {
     kind: "paper",
     engine: "Claude",
     mark: "claude",
-    name: "Anna",
-    words,
     says: ["Anthropic", "About $0.01, est."],
     rows: [
       { term: "What I'd send, word for word", text: words, long: true },
@@ -191,103 +186,55 @@ describe("the paper", () => {
     ],
     ...more,
   });
-  const LINE = { to: vi.fn() };
-  const scene = { line: LINE } as unknown as Scene;
   const held = () => [...document.querySelectorAll<HTMLElement>("[data-hold]")];
   /** jsdom has no PointerEvent: a mouse event of the pointer's name. */
   const send = (type: string, button = 0) => act(() => void held()[0]!.dispatchEvent(new MouseEvent(type, { bubbles: true, button })));
 
-  function showAs(id: Variant["id"], deck: Deck) {
-    choose(id);
-    const made = quietMeeting({ hanging: hung(deck) });
-    render(<Hanging view={made.view} meeting={made.meeting} scene={scene} calm />);
-    return { ...made, now: (next: Deck) => act(() => made.view.setState({ hanging: hung(next) })) };
-  }
-  afterEach(() => choose("button"));
-
-  it("is shown in the first way, unless somebody is comparing", () => {
+  it("has one thing that is held, one line about it, and two quiet ways beside it", () => {
     show(paper());
-    expect(button("Hold to start with Claude")).toBe(held()[0]);
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(held()).toEqual([button("Hold to start with Claude")]);
+    expect(document.getElementById(held()[0]!.getAttribute("aria-describedby")!)!.textContent).toBe("One messageAnthropicAbout $0.01, est.");
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([expect.stringMatching(/^Hold /), "Read everything that goes out", "Not now"]);
   });
 
-  describe.each(VARIANTS.map((v) => v.id))("as %s", (id) => {
-    it("has one thing that is held, one line about it, and two quiet ways beside it", () => {
-      showAs(id, paper());
-      expect(held()).toHaveLength(1);
-      expect(held()[0]!.getAttribute("aria-label")).toMatch(/^Hold /);
-      expect(document.getElementById(held()[0]!.getAttribute("aria-describedby")!)!.textContent).toBe("One messageAnthropicAbout $0.01, est.");
-      expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([expect.stringMatching(/^Hold /), "Read everything that goes out", "Not now"]);
-    });
-
-    it("is held by the pointer and not clicked, and says when the system took it away", () => {
-      const { meeting } = showAs(id, paper());
-      fireEvent.click(held()[0]!);
-      send("pointerdown", 2);
-      expect(meeting.seal.press).not.toHaveBeenCalled();
-      send("pointerdown");
-      send("pointerup");
-      send("pointerdown");
-      send("pointercancel");
-      expect(meeting.seal.press.mock.calls).toEqual([[true], [false, undefined], [true], [false, true]]);
-      expect(meeting.press).not.toHaveBeenCalled();
-      // a finger that rests on it asks for no menu
-      expect(fireEvent.contextMenu(held()[0]!)).toBe(false);
-    });
-
-    it("shows how full it is", () => {
-      const { held: fill } = showAs(id, paper());
-      fill(0.5);
-      expect([held()[0]!.style.getPropertyValue("--lm-mt-p"), held()[0]!.hasAttribute("data-held")]).toEqual(["0.5000", true]);
-      fill(0);
-      expect(held()[0]!.hasAttribute("data-held")).toBe(false);
-    });
-
-    it("opens all of it, and can be put off", () => {
-      const { meeting } = showAs(id, paper());
-      fireEvent.click(button("Read everything that goes out"));
-      fireEvent.click(button("Not now"));
-      expect(meeting.deck.mock.calls.filter(([a]) => a.do !== "room")).toEqual([[{ do: "read", on: true }], [{ do: "other" }]]);
-    });
-
-    it("stands there while it is put together, and holds nothing when something is wrong with it", () => {
-      const { now } = showAs(id, paper({ rows: [], says: [], busy: true }));
-      expect(screen.getByText("I'm putting it together")).toBeTruthy();
-      expect(held()[0]!.getAttribute("aria-disabled")).toBe("true");
-      now(paper({ problem: "The network is down." }));
-      expect(screen.getByRole("alert").textContent).toBe("The network is down.");
-      expect(held()).toEqual([]);
-      expect(button("Not now")).toBeTruthy();
-    });
+  it("is held by the pointer and not clicked, and says when the system took it away", () => {
+    const { meeting } = show(paper());
+    fireEvent.click(held()[0]!);
+    send("pointerdown", 2);
+    expect(meeting.seal.press).not.toHaveBeenCalled();
+    send("pointerdown");
+    send("pointerup");
+    send("pointerdown");
+    send("pointercancel");
+    expect(meeting.seal.press.mock.calls).toEqual([[true], [false, undefined], [true], [false, true]]);
+    expect(meeting.press).not.toHaveBeenCalled();
+    // a finger that rests on it asks for no menu
+    expect(fireEvent.contextMenu(held()[0]!)).toBe(false);
   });
 
-  it("as a letter carries the message and the name, and something in the place of a name that is not there", () => {
-    const { now } = showAs("letter", paper());
-    expect(screen.getByText(words)).toBeTruthy();
-    expect(screen.getByText("To Claude")).toBeTruthy();
-    expect(document.querySelectorAll(".lm-mt-letter__name path")).toHaveLength(4);
-    now(paper({ name: "" }));
-    expect(document.querySelectorAll(".lm-mt-letter__name path")).toHaveLength(6);
-    // a script the page has no strokes for is set by the browser
-    now(paper({ name: "سارة" }));
-    expect(document.querySelector(".lm-mt-letter__name")!.textContent).toBe("سارة");
-  });
-
-  it("as a broken line opens it, closes it with what is held, and leaves it whole", () => {
-    LINE.to.mockClear();
-    const { meeting, held: fill, now } = showAs("join", paper());
-    expect(screen.getByText("Anna")).toBeTruthy();
-    const gap = () => (LINE.to.mock.calls.at(-1)![0] as { gap: number }).gap;
-    const open = gap();
-    expect(open).toBeGreaterThan(100);
+  it("shows how full it is", () => {
+    const { held: fill } = show(paper());
     fill(0.5);
-    expect(gap()).toBeCloseTo(open / 2);
-    fill(1);
-    expect(gap()).toBe(0);
+    expect([held()[0]!.style.getPropertyValue("--lm-mt-p"), held()[0]!.hasAttribute("data-held")]).toEqual(["0.5000", true]);
     fill(0);
-    now(paper({ whole: true }));
-    expect(gap()).toBe(0);
-    expect(meeting.deck).toHaveBeenLastCalledWith({ do: "room", px: 0 });
+    expect(held()[0]!.hasAttribute("data-held")).toBe(false);
+  });
+
+  it("opens all of it, and can be put off", () => {
+    const { meeting } = show(paper());
+    fireEvent.click(button("Read everything that goes out"));
+    fireEvent.click(button("Not now"));
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "read", on: true }], [{ do: "other" }]]);
+  });
+
+  it("stands there while it is put together, and holds nothing when something is wrong with it", () => {
+    const { now } = show(paper({ rows: [], says: [], busy: true }));
+    expect(screen.getByText("I'm putting it together")).toBeTruthy();
+    expect(held()[0]!.getAttribute("aria-disabled")).toBe("true");
+    now(paper({ problem: "The network is down." }));
+    expect(screen.getByRole("alert").textContent).toBe("The network is down.");
+    expect(held()).toEqual([]);
+    expect(button("Not now")).toBeTruthy();
   });
 
   it("shows every word that goes out, in boxes that can be read to their end by keyboard, and holds nothing meanwhile", () => {

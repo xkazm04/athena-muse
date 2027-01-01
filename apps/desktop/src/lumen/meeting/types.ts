@@ -175,8 +175,6 @@ export interface LineGoals {
   /** The middle steps back so that a sentence can lie on it. */
   dimMid: number;
   span: number;
-  /** It is open in its middle: so many px to each side. Whoever signs closes it. */
-  gap: number;
   /** She is the mark on the line: how much, how wide, how high. */
   mark: number;
   mw: number;

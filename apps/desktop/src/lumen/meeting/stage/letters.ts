@@ -170,11 +170,3 @@ export function drawGlyph(x: CanvasRenderingContext2D, g: Glyph): void {
   }
   for (const m of g.marks) x.stroke(pathOf(MARKS[m]!));
 }
-
-/** The same letter as one way to draw, for a page that writes it stroke by stroke. Null where the browser has to set it. */
-export function wayOf(g: Glyph): string | null {
-  const letter = LETTERS[g.c];
-  if (!letter) return g.c === " " ? "" : null;
-  const bar = letter.bar ? `M${letter.bar[0]} 0H${letter.bar[1]}` : "";
-  return letter.path + bar + g.marks.map((m) => MARKS[m]!).join("");
-}

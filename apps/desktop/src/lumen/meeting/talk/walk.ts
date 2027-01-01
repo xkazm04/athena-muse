@@ -157,7 +157,7 @@ export function createWalk(m: Meet, steps: Steps): Walk {
     again = false;
     line.flat();
     line.word("");
-    line.to({ a: 1, warm: 0, think: 0, dimMid: 0, her: 1, gap: 0, mark: 0 });
+    line.to({ a: 1, warm: 0, think: 0, dimMid: 0, her: 1, mark: 0 });
     stage.jump({ show: 1, fan: 1, field: 1, ringR: 1, ringA: 1, ringW: 2, crest: 1, think: 0, below: 0.35, eyeX: 0.5, hx: 0 });
     stage.to({ brow: 0, turn: 0, tilt: 0 });
     m.places.lift(0);

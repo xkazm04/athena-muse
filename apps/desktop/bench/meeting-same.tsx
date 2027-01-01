@@ -1,6 +1,6 @@
 // The page of the first meeting with a small daemon in the window itself, so that nothing outside it decides what is
-// on a picture. In the address: `at` (a step), `light`, `locale`, `letters`,
-// and `sign` (one of the ways to sign that are being tried). What is here is made up, and no engine is asked.
+// on a picture. In the address: `at` (a step), `light`, `locale`
+// and `letters`. What is here is made up, and no engine is asked.
 // The clock comes from scripts/meeting_same.mjs, which also says what is touched.
 
 import { createRoot } from "react-dom/client";
@@ -14,8 +14,6 @@ import { daemon } from "../src/lumen/meeting/page/daemon";
 import { MeetingPage } from "../src/lumen/meeting/page/Meeting";
 import { engines, settings, smallDaemon } from "../src/lumen/meeting/testing/daemon";
 import type { Light } from "../src/lumen/meeting/types";
-import { choose } from "../src/lumen/meeting/page/sign/pick";
-import type { Variant } from "../src/lumen/meeting/page/sign/registry";
 import { useMain } from "../src/main/store";
 /** What stands in for a picture she drew: one of her forms, as it was tried out. */
 import drawn from "../../../docs/concepts/athenas/emirates/pictures/battoulah.webp?url";
@@ -56,7 +54,6 @@ useMain.setState({ settings: view, loadSettings: async () => useMain.setState({ 
 document.documentElement.dataset.lumen = "";
 document.documentElement.dataset.typeScale = letters;
 writeKept(kept);
-choose((asked.get("sign") ?? "button") as Variant["id"]);
 // its tabs are for whoever decides, and not a part of the page
 document.head.append(Object.assign(document.createElement("style"), { textContent: "[role=tablist]:has([data-try]) { display: none !important }" }));
 

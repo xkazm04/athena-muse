@@ -31,7 +31,7 @@ function Inside({ hanging, meeting, scene, light, calm }: Around & { hanging: Hu
     case "manner":
       return <Manner deck={deck} hanging={hanging} meeting={meeting} />;
     case "paper":
-      return <Paper deck={deck} meeting={meeting} scene={scene} />;
+      return <Paper deck={deck} meeting={meeting} />;
     case "ready":
       return <Ready deck={deck} meeting={meeting} />;
     case "makers":

@@ -1,0 +1,171 @@
+/* What is held to sign (Sign.tsx, ADR 0238): one button. It hangs from the line: heights
+ * come from ../meeting.css, and all of what goes out is the paper in ../decks.css. Yours is warm. */
+
+[data-lumen] .lm-mt-sign {
+  display: grid;
+  justify-items: center;
+  opacity: 0;
+  translate: 0 -10px;
+  transition:
+    opacity 0.35s,
+    translate 0.5s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-sign {
+  pointer-events: auto;
+  opacity: 1;
+  translate: 0 0;
+}
+
+[data-lumen] .lm-mt-sign > .lm-mt-problem {
+  max-inline-size: 42em;
+  margin-block-start: calc(34 * var(--lm-mt-u));
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- what is held ---------- */
+
+[data-lumen] .lm-mt-sign__thread {
+  inline-size: 1.5px;
+  block-size: calc(30 * var(--lm-mt-u));
+  background: linear-gradient(var(--lm-mt-hot), var(--lm-mt-you));
+  opacity: 0.7;
+}
+
+[data-lumen].lm-mt .lm-mt-hold {
+  --lm-mt-p: 0;
+
+  position: relative;
+  border-radius: 99px;
+  background: var(--lm-mt-bg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--lm-mt-you),
+    0 18px 44px -14px var(--lm-mt-shade);
+  touch-action: none;
+  transition:
+    scale 0.25s var(--lm-mt-ease),
+    box-shadow 0.25s;
+}
+
+[data-lumen] .lm-mt-hold[aria-disabled] {
+  cursor: default;
+}
+
+/* what has filled it empties again by itself, and while it is held it follows the hand */
+[data-lumen] .lm-mt-hold [data-full] {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% * (1 - var(--lm-mt-p))) 0 0);
+  transition: clip-path 0.3s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-mt-hold:dir(rtl) [data-full] {
+  clip-path: inset(0 0 0 calc(100% * (1 - var(--lm-mt-p))));
+}
+
+[data-lumen] .lm-mt-hold[data-held] [data-full] {
+  transition: none;
+}
+
+[data-lumen].lm-mt .lm-mt-hold:focus-visible {
+  border-radius: 99px;
+}
+
+[data-lumen] .lm-mt-hold:hover {
+  box-shadow:
+    inset 0 0 0 1.5px var(--lm-mt-you),
+    0 0 0 calc(5 * var(--lm-mt-u)) color-mix(in srgb, var(--lm-mt-you) 16%, transparent),
+    0 18px 44px -14px var(--lm-mt-shade);
+}
+
+[data-lumen] .lm-mt-hold[data-held] {
+  scale: 0.985;
+}
+
+[data-lumen] .lm-mt-hold > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  min-inline-size: calc(380 * var(--lm-mt-u));
+  padding: calc(21 * var(--lm-mt-u)) calc(40 * var(--lm-mt-u));
+  border-radius: 99px;
+  white-space: nowrap;
+  font-size: var(--lm-fs-mt-end);
+  font-weight: 560;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+[data-lumen] .lm-mt-hold > [data-full] {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-mt-hold svg {
+  flex: none;
+  inline-size: auto;
+  block-size: 1.15em;
+}
+
+[data-lumen] .lm-mt-hold[aria-disabled] > span {
+  opacity: 0.55;
+}
+
+/* ---------- under it ---------- */
+
+[data-lumen] .lm-mt-sign__under {
+  display: grid;
+  justify-items: center;
+  gap: calc(12 * var(--lm-mt-u));
+  margin-block-start: calc(20 * var(--lm-mt-u));
+  text-align: center;
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-sign__under p {
+  max-inline-size: min(60em, 88vw);
+  text-wrap: balance;
+}
+
+[data-lumen] .lm-mt-sign__under p > span + span::before {
+  content: "·";
+  margin-inline: 0.55em;
+}
+
+[data-lumen] .lm-mt-sign__under nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px calc(26 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-sign__under .lm-mt-link {
+  padding-block: 3px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-sign__under .lm-mt-link:is(:hover, :focus-visible) {
+  color: var(--lm-mt-you);
+}
+
+/* ---------- small windows, and less movement ---------- */
+
+@media (max-height: 760px) {
+  [data-lumen] .lm-mt-sign__under {
+    gap: 6px;
+    margin-block-start: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-mt-sign, .lm-mt-hold, .lm-mt-hold [data-full]) {
+    transition: none;
+  }
+
+  [data-lumen] .lm-mt-hold[data-held] {
+    scale: none;
+  }
+}

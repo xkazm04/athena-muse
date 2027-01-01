@@ -35,9 +35,8 @@ across it, above it her, below it the person. The window's first picture is that
   answer one short message of hers. It goes when one thing on the page is held until it is full, with the pointer, Enter
   or Space: never by a click, by typing or by voice. Under it one line says where the message goes and what it costs, and
   "Read everything that goes out" opens all of it: the words, what goes with them, to whom, what comes back and where that
-  is kept, what it costs, and that later words to her go there too. Three ways it can look are being tried
-  (`page/sign/`): one button, a letter that their name signs itself on, and a broken line that closes. Where the app is
-  developed, tabs at the top change between them; a build shows the button.
+  is kept, what it costs, and that later words to her go there too. It is one button that
+  hangs from the line and fills while it is held (`page/Sign.tsx`).
 - **She answers what is asked about the screen, at the place where it is asked.** "What if I don't sign?", "Is that a
   contract?", "Can I use Gemini?", "What do they do with it?": the answers are written beforehand, need no engine, and
   are not the same at the paper as at her voice.

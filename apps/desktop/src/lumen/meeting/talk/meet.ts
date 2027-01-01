@@ -178,8 +178,6 @@ export type DeckAct =
   | { do: "on" }
   /** Everything that goes out is opened to be read, or closed again. */
   | { do: "read"; on: boolean }
-  /** So much of it stands over the line, in pixels: her words make room for it. */
-  | { do: "room"; px: number }
   /** Let her draw herself. */
   | { do: "self" }
   /** An invitation: open its page in the browser, or take the code that was typed. A program: open its sign-in. */

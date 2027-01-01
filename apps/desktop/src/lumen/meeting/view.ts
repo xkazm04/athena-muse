@@ -172,14 +172,12 @@ export type Deck =
   /** How she puts things: a ring between plain and kind (0 to 2), short and full (0 to 2). `on` is the place
    *  it counts for, `held` while a hand moves it, and `sample` is said that way. */
   | { kind: "manner"; at: readonly [number, number]; on: string; held: boolean; title: string; sample: string }
-  /** What goes out when you sign: to whom, with whose name, the message, and what it `says` of where and how much.
+  /** What goes out when you sign: to whom, and what it `says` of where and how much.
    *  `rows` is all of it, and lies open while it is `whole`. `busy`: it is still being put together. */
   | {
       kind: "paper";
       engine: string;
       mark: MarkId;
-      name: string;
-      words: string;
       says: readonly string[];
       rows: readonly Row[];
       whole?: boolean;

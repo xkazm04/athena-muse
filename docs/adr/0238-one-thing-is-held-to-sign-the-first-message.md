@@ -1,6 +1,6 @@
 # 0238 - One thing is held to sign the first message, and "Why?" is gone
 
-Status: accepted; which of its three forms stays is being tried. Amends [0113](0113-the-first-run-is-a-meeting-and-her-first-message-is-the-persons-own.md) and [0229](0229-the-meeting-sets-her-up-and-makes-nothing.md)
+Status: accepted; the form was chosen by the owner on 2027-01-02. Amends [0113](0113-the-first-run-is-a-meeting-and-her-first-message-is-the-persons-own.md) and [0229](0229-the-meeting-sets-her-up-and-makes-nothing.md)
 Date: 2027-01-01
 
 ## Context
@@ -18,11 +18,8 @@ for three much simpler forms with one element that confirms and signs, and for "
    costs in the daemon's words, "Read everything that goes out", and "Not now".
 3. **All of it stays one touch away, whole:** every row that lay on the paper before, in the same words. It covers what is
    held, and nothing can be signed while it is open. It cannot be signed before it is complete either.
-4. **Three forms stand behind tabs in a development build** (`meeting/page/sign/registry.ts`); a build for people shows the
-   first:
-   - **One button** hangs from the line: "Hold to start with Claude".
-   - **The letter** shows the message with the maker's mark as its address; their name writes itself on its last line.
-   - **Join the line:** the line is open in the middle, they stand at one end and the maker at the other, and holding closes it.
+4. **What is held is one button** that hangs from the line, with the maker's mark: "Hold to start with Claude"
+   (`meeting/page/Sign.tsx`).
 5. **"Why?" is gone** from the strip, and no question carries a reason of its own. Asked in words, she still says why a
    message has to be signed and why she cannot be without a mind; any other "why" is for her mind, as every open question is.
 
@@ -30,8 +27,8 @@ What is sent, what the daemon checks and what follows when no answer comes (agai
 
 ## Consequences
 
-- The choice between the three is open. The two that are not taken go, with the tabs, `pick.ts` and, without the third, the
-  gap of the line.
+- Three forms stood behind tabs for a day. Rejected by the owner: **the letter** (the message, and their name that writes
+  itself on its last line) and **join the line** (it is open between them and the maker, and holding closes it).
 - Whoever can use neither a pointer nor a held key has no way to sign here any more: the typed name was one. A screen
   reader's own "click" does nothing either. They can take "Not now" and choose an engine in Settings.
 - 13 of her recorded lines went out of the packs. Her answer to "how do I sign?" has new words and is said by her quick voice

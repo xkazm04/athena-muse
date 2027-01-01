@@ -1,5 +1,5 @@
 // What goes out of this computer goes by hand: one thing on the page is held down, with the pointer or a key, until it
-// is full. It is never spoken, never typed, and never a click. What the page makes of it (page/sign/) is told how far
+// is full. It is never spoken, never typed, and never a click. What the page makes of it (page/Sign.tsx) is told how far
 // it is, picture by picture.
 
 import type { Deck, MarkId, Row } from "../view";
@@ -20,10 +20,9 @@ export interface ToSign {
   step: StepId;
   line: LineId;
   about: LabelId;
-  /** Who thinks with her from then on, by name and mark, and the message that goes there. */
+  /** Who thinks with her from then on, by name and mark. */
   engine: string;
   mark: MarkId;
-  words: string;
   /** Null while it is still being put together: `later` brings it. */
   paper: Paper | null;
   later: Promise<Paper>;
@@ -32,8 +31,6 @@ export interface ToSign {
 export interface Seal {
   /** Lays it on the page and waits for the hand. */
   sign(what: ToSign): Promise<Answer>;
-  /** She calls them something else now: that name signs. */
-  called(): void;
   /** It is held, or let go. `lost`: nobody let it go, the system took it or the window is no longer in front. */
   press(on: boolean, lost?: boolean): void;
   /** How full it is, 0 to 1, whenever that changes. What comes back ends it. */
@@ -113,8 +110,6 @@ export function createSeal(m: Meet): Seal {
         kind: "paper",
         engine: what.engine,
         mark: what.mark,
-        name: m.kept.name,
-        words: what.words,
         says: lies?.says ?? [],
         rows: lies?.rows ?? [],
         ...(reading ? { whole: true } : {}),
@@ -134,7 +129,6 @@ export function createSeal(m: Meet): Seal {
         can: { later: false, decide: false },
         on(act) {
           if (act.do === "other") asks.answer({ kind: "no" });
-          if (act.do === "room") places.lift(act.px);
           if (act.do !== "read" || reading === act.on) return;
           letGo();
           reading = act.on;
@@ -168,10 +162,8 @@ export function createSeal(m: Meet): Seal {
         mouth.off();
         await m.run.wait(260);
       }
-      places.lift(0);
       return a;
     },
-    called: () => lay(),
     press(on, lost = false) {
       if (!on) {
         const was = holding !== 0;

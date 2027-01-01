@@ -6,7 +6,6 @@
 //   node scripts/meeting_same.mjs compare <folder>        after it: exit 1 and the names when a point has moved
 //   ... --only night,1280x720,candour                     some of them: lights, sizes, steps, en or ar
 //   ... --letters largest                             the text size (standard, large, largest)
-//   ... --sign letter                                     which way to sign (button, letter, join; page/sign/registry.ts)
 //   ... --port 1530                                       the dev server's port; a free one when it is left out
 //   ... --out <folder>                                    where `compare` writes the pictures that differ
 
@@ -425,7 +424,7 @@ function handsOn(page, take) {
 }
 
 async function main() {
-  const { values: v, positionals: [what, folder] } = parseArgs({ allowPositionals: true, options: { only: { type: "string" }, port: { type: "string" }, out: { type: "string" }, letters: { type: "string", default: "standard" }, sign: { type: "string", default: "button" }, pages: { type: "string", default: "3" } } });
+  const { values: v, positionals: [what, folder] } = parseArgs({ allowPositionals: true, options: { only: { type: "string" }, port: { type: "string" }, out: { type: "string" }, letters: { type: "string", default: "standard" }, pages: { type: "string", default: "3" } } });
   if (!["keep", "compare"].includes(what) || !folder) throw new Error("keep <folder> or compare <folder>");
   const only = v.only?.split(",") ?? [];
   const some = (all) => (all.some((x) => only.includes(x)) ? all.filter((x) => only.includes(x)) : all);
@@ -453,7 +452,7 @@ async function main() {
     const one = async (job, again = 0) => {
       const { size, light, step, locale } = job;
       const changed = [];
-      const page = await open(browser, `http://localhost:${port}/bench/meeting-same.html?at=${step}&light=${light}&locale=${locale}&letters=${v.letters}&sign=${v.sign}`, size.split("x").map(Number)).catch((e) => e);
+      const page = await open(browser, `http://localhost:${port}/bench/meeting-same.html?at=${step}&light=${light}&locale=${locale}&letters=${v.letters}`, size.split("x").map(Number)).catch((e) => e);
       if (page instanceof Error) {
         if (again < AGAIN) return one(job, again + 1);
         wrong++;
