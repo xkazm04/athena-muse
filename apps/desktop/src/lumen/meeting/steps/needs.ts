@@ -140,7 +140,7 @@ export async function until(
     line: first === "out" ? "e.signin" : "e.get",
     deck: deck(false),
     choices: [{ id: "there", words }, ...(thinks ? others(pick) : [])],
-    ...(thinks ? { why: "y.e", about: "mind", need: "e.need" } : { why: "y.d" }),
+    ...(thinks ? { about: "mind", need: "e.need" } : {}),
     can: { later: !thinks, decide: false },
     words(_text, x) {
       // "I'm signed in": she looks for herself
@@ -181,7 +181,6 @@ export async function invitation(m: Meet): Promise<"there" | "back"> {
   const mine: Parameters<typeof m.asks.ask>[0] = {
     step: "engine",
     line: "e.invite",
-    why: "y.e",
     about: "mind",
     deck: deck(),
     choices: [{ id: "there", words: t("meet.ready.words").split("|") }, ...others("invite")],

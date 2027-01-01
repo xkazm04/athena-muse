@@ -12,7 +12,7 @@ import { lineKey } from "./speak";
 const her = (over: { awake?: boolean; ears?: boolean; engine?: string } = {}) =>
   ({ kept: { awake: over.awake ?? false }, ears: { on: over.ears ?? false }, her: { picks: { engine: over.engine } } }) as unknown as Meet;
 const at = (step: Question["step"], more: Partial<Question> = {}): Question => ({ step, deck: null, choices: [], ...more });
-const PAPER = at("sign", { kind: "sign", line: "s.q.l", why: "y.s" });
+const PAPER = at("sign", { kind: "sign", line: "s.q.l" });
 
 describe("an answer she has ready", () => {
   it("is there for everything that is asked at the paper, before she has a mind", () => {
@@ -21,7 +21,7 @@ describe("an answer she has ready", () => {
   });
 
   it("is always a line that exists", () => {
-    const places: (Question | null)[] = [null, PAPER, at("ears", { line: "m.ear", why: "y.ear" }), at("engine", { line: "e.q", why: "y.e" }), at("hear", { line: "h.q", why: "y.h" })];
+    const places: (Question | null)[] = [null, PAPER, at("ears", { line: "m.ear" }), at("engine", { line: "e.q" }), at("hear", { line: "h.q" })];
     for (const q of places)
       for (const awake of [false, true])
         for (const about of ABOUT) {
@@ -49,6 +49,10 @@ describe("an answer she has ready", () => {
     expect(said("sign", at("engine"))).toBe("a.trust");
     expect(said("once", PAPER)).toBe("a.once");
     expect(said("once", at("pace"))).toBeNull();
+    expect(said("why", PAPER, { awake: true })).toBe("a.trust.on");
+    expect(said("why", at("engine", { need: "e.need" }))).toBe("e.need");
+    // why she asks anything else is for her mind
+    expect(said("why", at("light"))).toBeNull();
     // what went wrong with the first message is asked at the same step, and nothing lies there to be signed
     expect(said("sign", at("sign"))).toBe("a.trust");
   });
@@ -80,7 +84,7 @@ describe("somebody careful at the paper", () => {
       ["Will you ask me every time?", "a.once"],
       ["What goes with it?", "a.sent"],
       ["What if I don't sign?", "a.unsigned"],
-      ["Why do I have to sign?", "y.s"],
+      ["Why do I have to sign?", "a.trust"],
       ["How do I sign?", "s.how"],
     ];
     for (const [text, line] of asks) {

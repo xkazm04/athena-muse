@@ -151,7 +151,6 @@ export const form = (m: Meet) => async (): Promise<StepEnd> => {
     counted: true,
     line: "form.q",
     quick: "form.q.s",
-    why: "y.form",
     about: "form",
     deck: deck(),
     choices: all.map((id) => ({ id, words: calledBy(id) })),

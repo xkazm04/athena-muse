@@ -24,7 +24,7 @@ import type { Live, Scene } from "../types";
 import { read } from "../understand";
 import { createView } from "../view";
 import { daemon } from "./daemon";
-import { Fore, Hint, PenField, Quiet } from "./Ground";
+import { Fore, Hint, Quiet } from "./Ground";
 import { Hanging } from "./Hanging";
 import { Labels } from "./Labels";
 import { useView } from "./part";
@@ -208,7 +208,6 @@ export function MeetingPage() {
       <Portrait view={view} />
       <Words view={view} meeting={meeting} scene={made?.scene ?? null} root={root} />
       <Hanging view={view} meeting={meeting} scene={made?.scene ?? null} calm={motionStilled()} />
-      <PenField view={view} meeting={meeting} />
       <Quiet view={view} />
       <Top view={view} meeting={meeting} live={made?.live ?? null} onLeave={() => (meeting ? meeting.leave() : useMain.getState().navigate({ view: "setup", step: "engine" }))} />
       <Foot view={view} meeting={meeting} live={made?.live ?? null} field={field} />

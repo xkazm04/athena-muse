@@ -13,7 +13,6 @@ type Lines = Partial<Record<About, LineId>>;
 /** Everywhere else a subject has a line of its own name, or none: then it is a question for her mind. */
 const ANYWHERE: Lines = { sign: "a.trust", then: "a.what", sent: "a.safe", without: "a.long", others: "e.others", local: "e.local.h", server: "e.server", candid: "c.once.h" };
 const HERE: Partial<Record<StepId, Lines>> = {
-  ears: { without: "y.ear" },
   engine: { without: "e.need" },
   sign: { sign: "s.how", how: "s.how", once: "a.once", without: "a.unsigned", sent: "a.sent" },
   hear: { listen: "h.here.h" },
@@ -26,8 +25,9 @@ const exists = (id: LineId): boolean => t(lineKey(id)) !== lineKey(id);
 /** What she has ready for a question about her, this page or what she is asking right now. Null: she has to think. */
 export function answerTo(m: Meet, about: About | null, q: Question | null): LineId | null {
   if (!about) return null;
-  if (about === "why") return q?.why ?? null;
   const paper = q?.kind === "sign";
+  // two reasons are hers to give: why it has to be signed, and why she cannot be without a mind
+  if (about === "why") return paper ? answerTo(m, "trust", q) : q?.need === "e.need" ? q.need : null;
   // "sign" is a step with other questions, too: what went wrong, and her first thought
   const here = q && (q.step !== "sign" || paper) ? HERE[q.step] : undefined;
   // what the question itself says, once more

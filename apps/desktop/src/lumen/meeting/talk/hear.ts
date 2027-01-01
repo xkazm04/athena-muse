@@ -10,9 +10,8 @@ import { answerTo } from "./answers";
 import { plainly, writes } from "./her";
 import type { LineId, Meet, Question } from "./meet";
 import { call, readName, sounds, tune, unspell } from "./names";
-import { isTheirName } from "./signature";
 
-export type FootAct = "back" | "later" | "decide" | "why" | "skip";
+export type FootAct = "back" | "later" | "decide" | "skip";
 
 export interface Hearing {
   /** Something was said or typed, whole. */
@@ -342,7 +341,7 @@ export function createHearing(m: Meet): Hearing {
   }
 
   /** What is typed can be seen on the line, too. A name is written there anyway. */
-  const stands = (text: string, q: Question | null): boolean => !q || !(q.kind === "name" || (q.kind === "sign" && isTheirName(text, m.kept.name)));
+  const stands = (q: Question | null): boolean => q?.kind !== "name";
 
   // ---------- the buttons ----------
 
@@ -357,13 +356,12 @@ export function createHearing(m: Meet): Hearing {
       if (id) void m.run.quiet(asks.reply(id, rest));
     };
     if (what === "back") return can.back ? asks.answer({ kind: "back" }) : void m.run.quiet(m.mouth.again());
-    if (what === "later") return can.later ? asks.answer({ kind: "later" }) : reply(q.need ?? q.why, 1500);
+    if (what === "later") return can.later ? asks.answer({ kind: "later" }) : reply(q.need ?? "g.huh", 1500);
     if (what === "decide") {
       const id = q.decides ?? q.suggested;
       if (can.decide && id !== undefined) return asks.answer({ kind: "pick", id, by: "her" });
-      return reply(q.nobody ?? "g.huh");
+      reply(q.nobody ?? "g.huh");
     }
-    reply(q.why, 1700);
   }
 
   const hearing: Hearing = {
@@ -385,7 +383,7 @@ export function createHearing(m: Meet): Hearing {
       if (m.view.getState().blueprint) m.walk.blueprint(false);
       const x = m.out.read(text, m.asks.asked());
       const q = m.asks.waiting ? m.asks.now : null;
-      if (!spoken && stands(text, q)) m.ears.typed(text);
+      if (!spoken && stands(q)) m.ears.typed(text);
       m.mind.heard(text);
       if (!q) return aside(text, x, spoken);
       await m.run.quiet(answer(q, text, x, spoken));

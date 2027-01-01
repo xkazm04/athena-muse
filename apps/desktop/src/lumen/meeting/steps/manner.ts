@@ -63,7 +63,6 @@ export const manner = (m: Meet) => async (): Promise<StepEnd> => {
     counted: true,
     line: early ? "o.q.b" : "o.q",
     quick: early ? "o.q.b" : "o.q.s",
-    why: "y.o",
     about: "tone",
     deck: deck(),
     choices: ([0, 1, 2] as const).flatMap((x) => ([0, 1, 2] as const).map((y) => ({ id: `${x}${y}`, words: [mannerWords(`${x}${y}`)] }))),

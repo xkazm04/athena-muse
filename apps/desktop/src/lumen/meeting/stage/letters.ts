@@ -171,31 +171,10 @@ export function drawGlyph(x: CanvasRenderingContext2D, g: Glyph): void {
   for (const m of g.marks) x.stroke(pathOf(MARKS[m]!));
 }
 
-/** What is not written yet is drawn in dashes: so much of it, and so much air, in letter heights. */
-const DASHES = [0.05, 0.056];
-
-/** The same letter before it is written, with its bar, for which the line made room. */
-export function drawFaint(x: CanvasRenderingContext2D, g: Glyph): void {
+/** The same letter as one way to draw, for a page that writes it stroke by stroke. Null where the browser has to set it. */
+export function wayOf(g: Glyph): string | null {
   const letter = LETTERS[g.c];
-  x.setLineDash(DASHES);
-  if (letter?.path) x.stroke(pathOf(letter.path));
-  if (letter?.bar) {
-    x.beginPath();
-    x.moveTo(letter.bar[0], 0);
-    x.lineTo(letter.bar[1], 0);
-    x.stroke();
-  }
-  if (!letter && g.c !== " ") {
-    x.save();
-    x.textAlign = "center";
-    x.textBaseline = "alphabetic";
-    x.scale(0.01, 0.01);
-    x.lineWidth *= 100;
-    x.setLineDash(DASHES.map((v) => v * 100));
-    x.font = foreignFont;
-    x.strokeText(g.c, 0, 50);
-    x.restore();
-  }
-  for (const m of g.marks) x.stroke(pathOf(MARKS[m]!));
-  x.setLineDash([]);
+  if (!letter) return g.c === " " ? "" : null;
+  const bar = letter.bar ? `M${letter.bar[0]} 0H${letter.bar[1]}` : "";
+  return letter.path + bar + g.marks.map((m) => MARKS[m]!).join("");
 }

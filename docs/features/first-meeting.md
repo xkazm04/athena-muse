@@ -1,7 +1,7 @@
 # The first meeting - Athena's first run
 
 Built 2026-12-27 (round 3 of the first run; rounds 1 and 2 were prototypes outside this repository). Decisions: ADRs
-0108 to 0114, and 0229: the setup of her, engine first, and no project in it. It takes the place of [the setup](lumen-setup.md) as the first run; the setup stays, by hand.
+0108 to 0114, 0229 (the setup of her, engine first, and no project in it) and 0238 (one thing is held to sign). It takes the place of [the setup](lumen-setup.md) as the first run; the setup stays, by hand.
 
 ## What it does
 
@@ -32,10 +32,12 @@ across it, above it her, below it the person. The window's first picture is that
   changes with it), what she does when she thinks they are wrong, and how the two talk from tomorrow. A
   [twin](lumen-twins.md) is no part of it since 2026-12-30: it belongs to a project (ADR 0210).
 - **She is a script until a model has answered, and says so.** The first thing her engine ever does is to
-  answer one short message of hers. All of it lies on a paper before it goes: the words, what goes with them, to whom,
-  what comes back and where that is kept, what it costs, and that later words to her go there too. The place to sign is
-  the line: their name waits on it in dashes, and is lit by a line drawn over it, by Enter or the pen held down, or by
-  typing it. Never by voice.
+  answer one short message of hers. It goes when one thing on the page is held until it is full, with the pointer, Enter
+  or Space: never by a click, by typing or by voice. Under it one line says where the message goes and what it costs, and
+  "Read everything that goes out" opens all of it: the words, what goes with them, to whom, what comes back and where that
+  is kept, what it costs, and that later words to her go there too. Three ways it can look are being tried
+  (`page/sign/`): one button, a letter that their name signs itself on, and a broken line that closes. Where the app is
+  developed, tabs at the top change between them; a build shows the button.
 - **She answers what is asked about the screen, at the place where it is asked.** "What if I don't sign?", "Is that a
   contract?", "Can I use Gemini?", "What do they do with it?": the answers are written beforehand, need no engine, and
   are not the same at the paper as at her voice.
@@ -46,7 +48,7 @@ across it, above it her, below it the person. The window's first picture is that
   she says what it means and asks "That one?".
 - **Her blueprint is behind it.** Each part of her has a wire, dashed while it is open and lit once it is decided. `B`
   brings it to the front, and a part can be changed there.
-- **Everything but the engine can be put off, or left to her**, and a "Why?" stands beside every question. What is left to
+- **Everything but the engine can be put off, or left to her.** What is left to
   her stays as the settings have it. What was put off is brought up once at the end; what stays open waits in Settings.
 - **The end is the app:** she says what she is by now, takes her leave, and Home stands there. A project starts from the
   Projects page, not here (ADR 0229).
@@ -195,7 +197,7 @@ window had there too.
   second no picture on the screen came more than 0.12 s after the one before.
 - **Without the twin** (2026-12-30, headless at 1440 × 900 on the scripted engine): one meeting by hand from the first touch
   to the page of the wish, and one whose window had been closed at the twin, which went on at the summary.
-- **Her recordings:** 1,421 clips then, and 1,191 since the lines of a twin and of their mind are gone; each line word for word as the catalog has it (`recorded.test.ts`). Of the 1,212
+- **Her recordings:** 1,421 clips then, and 1,111 since the lines of a twin, of their mind and of why she asks are gone; each line word for word as the catalog has it (`recorded.test.ts`). Of the 1,212
   that a recogniser listened to at first it wrote down 1,118 exactly as they stand; the others differ in spelling
   ("alright", "10 o'clock") or in a word that sounds the same. Of the 115 that were added last, 110.
 - **The files of her ears:** each address, size and hash compared with what its host says, without downloading them.

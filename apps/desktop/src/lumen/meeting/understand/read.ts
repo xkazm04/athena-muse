@@ -159,7 +159,7 @@ function card(s: Sentence, asked: Asked): Meaning | null {
   return m?.kind === "pick" ? m : null;
 }
 
-/** "What's a mind?", "can't you think by yourself?": she has just asked for one, and says why she needs it. */
+/** "What's a mind?", "can't you think by yourself?": she has just asked for one, and says what she is without. */
 const MIND = / (?:what(?:'s| is| does| do you mean by) (?:a |an |the |your )?(?:mind|engine|model|brain)(?! server)|(?:can't|don't|why can't) you think (?:by|for) yourself|without (?:a|an) (?:mind|engine|model)) /;
 
 /** "Something free", "I don't want to pay": there is an answer to that, too. */
@@ -173,7 +173,7 @@ function question(s: Sentence, asked: Asked): Meaning | null {
   if (asked.step === "engine" && COSTS.test(s.t)) return { kind: "ask", about: "cost" };
   if (asked.step === "engine" && ELSEWHERE.test(s.t)) return { kind: "ask", about: "others" };
   if (!wantsToKnow(s)) return null;
-  if (asked.step === "engine" && MIND.test(s.t)) return { kind: "ask", about: "why" };
+  if (asked.step === "engine" && MIND.test(s.t)) return { kind: "ask", about: "without" };
   const named = wordsNamed(s, waysOf(asked.step, asked.choices));
   const isName = (i: number) => named.some((n) => i >= n.from && i < n.to);
   // "Claude or ChatGPT?"

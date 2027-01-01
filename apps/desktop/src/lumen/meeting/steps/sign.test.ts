@@ -25,7 +25,7 @@ describe("the paper", () => {
     const room = await begun(both());
     await paper(room);
     expect(rows(room).map((r) => r.term)).toEqual(["What I'd send, word for word", "What goes with it", "It goes to", "It brings back", "It costs", "From then on"]);
-    expect(rows(room)[1]).toMatchObject({ text: "You are Athena.", short: expect.stringMatching(/^A short instruction: who I am/) as string });
+    expect(rows(room)[1]).toMatchObject({ text: "You are Athena.", long: true });
     expect(rows(room)[3]!.text).toBe("One answer. I keep it on this computer");
   });
 

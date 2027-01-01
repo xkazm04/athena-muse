@@ -1,7 +1,7 @@
 // What stands on the ground of the page: the first light of a palette that is about to come, a quiet line under
-// the line, the invitation before the first touch, and the place where a pen writes.
+// the line, and the invitation before the first touch.
 
-import { type CSSProperties, type PointerEvent, useState } from "react";
+import type { CSSProperties } from "react";
 import { t } from "../../locale/t";
 import { dirFor, type Part, useLast, useView } from "./part";
 
@@ -38,46 +38,5 @@ export function Hint({ view }: Pick<Part, "view">) {
       {last ? t("meet.first") : null}
       {last ? <small>{last === "back" ? t("meet.first.back") : t("meet.first.sub")}</small> : null}
     </p>
-  );
-}
-
-/** The part of the line that can be written on. The hand keeps the pen until it lets go, wherever it goes. */
-export function PenField({ view, meeting }: Part) {
-  const pen = useView(view, (v) => v.pen);
-  return pen ? <Writing here={pen === "here"} meeting={meeting} /> : null;
-}
-
-function Writing({ here, meeting }: { here: boolean } & Pick<Part, "meeting">) {
-  const [begun, setBegun] = useState(false);
-  const up = (e: PointerEvent<HTMLDivElement>, taken?: boolean) => {
-    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    meeting?.pen.up(taken);
-  };
-  return (
-    <div
-      className="lm-mt-pen"
-      data-apart=""
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        setBegun(true);
-        meeting?.pen.down(e.clientX, e.clientY);
-      }}
-      onPointerMove={(e) => {
-        // everything the hand did since the last picture, so that a fast signature stays round
-        const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
-        for (const p of all.length ? all : [e.nativeEvent]) meeting?.pen.move(p.clientX, p.clientY);
-      }}
-      onPointerUp={(e) => up(e)}
-      onPointerCancel={(e) => up(e, true)}
-      // a finger that rests on it would ask for a menu
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {here ? (
-        <span className="lm-mt-pen__here" data-on={begun ? undefined : ""}>
-          {t("meet.paper.here")}
-        </span>
-      ) : null}
-    </div>
   );
 }

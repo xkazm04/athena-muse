@@ -117,7 +117,6 @@ export function Foot({ view, meeting, live, field }: Part & { live: Live | null;
         />
       </form>
       <div className="lm-mt-foot__end" onMouseDown={noFocus}>
-        {act("why", foot?.why, "meet.why")}
         {act("decide", foot?.decide, "meet.decide")}
         {act("later", foot?.later, "meet.later")}
       </div>

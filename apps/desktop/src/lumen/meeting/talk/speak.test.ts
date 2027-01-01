@@ -38,7 +38,7 @@ describe("her words", () => {
   it("are cut off by Space, and she does not begin again", async () => {
     const room = await begun({ kept: known });
     await room.asked("light");
-    room.meeting.act("why");
+    await room.type("can I change this later?");
     await room.pass(400);
     expect(room.sound.busy).toBe(true);
     await room.key(" ");
@@ -49,7 +49,7 @@ describe("her words", () => {
   it("can be asked for again", async () => {
     const room = await begun({ kept: known });
     await room.asked("light");
-    await room.type("why?");
+    await room.type("can I change this later?");
     await room.quiet();
     await room.type("say that again");
     expect(room.words).toBe("And in what light? Night, dusk or day. Or I follow your clock.");
@@ -71,7 +71,7 @@ describe("her words", () => {
     expect(room.sound.busy).toBe(false);
     await room.asked("light");
     // the next one is heard again
-    room.meeting.act("why");
+    await room.type("can I change this later?");
     await room.pass(400);
     expect(room.sound.busy).toBe(true);
   });
@@ -152,10 +152,10 @@ describe("somebody speaks over her", () => {
       room.meeting.hands.dot();
       await room.asked("light");
       await room.quiet();
-      await room.say("why?");
-      await room.until(() => room.said.at(-1) === "y.l" && lit(room) > 1, "her reason");
+      await room.say("can I change this later?");
+      await room.until(() => room.said.at(-1) === "a.change" && lit(room) > 1, "her answer");
       room.live.emit("start");
-      room.live.emit("interrupted", { id: "y.l", heard, rest: "", part, more: false, ms: 200 });
+      room.live.emit("interrupted", { id: "a.change", heard, rest: "", part, more: false, ms: 200 });
       room.sound.cut();
       return room;
     }
@@ -167,8 +167,8 @@ describe("somebody speaks over her", () => {
       expect(room.said.at(-1)).toBe("g.wait");
       await room.pass(4000);
       await room.say("Go on.");
-      expect(room.said.at(-1)).toBe("y.l");
-      expect(times(room, "y.l")).toBe(2);
+      expect(room.said.at(-1)).toBe("a.change");
+      expect(times(room, "a.change")).toBe(2);
       await room.quiet();
       expect(room.words).toContain("in what light?");
     });
@@ -179,7 +179,7 @@ describe("somebody speaks over her", () => {
       await room.pass(4000);
       const asked = times(room, "l.q");
       await room.say("Go on.");
-      expect(times(room, "y.l")).toBe(1);
+      expect(times(room, "a.change")).toBe(1);
       expect(times(room, "l.q")).toBe(asked + 1);
       expect(room.said).not.toContain("g.huh");
       expect(room.kept.did).not.toContain("light");
@@ -189,7 +189,7 @@ describe("somebody speaks over her", () => {
       const room = await answering(0.3);
       await room.say("Make it dusk, please.");
       await room.asked("form");
-      expect(times(room, "y.l")).toBe(1);
+      expect(times(room, "a.change")).toBe(1);
     });
   });
 

@@ -17,7 +17,7 @@ const LINES = Object.entries(meeting).flatMap(([k, text]) => (k.startsWith(PREFI
 const FIRST_ONLY = /^t\.[0-6]\./;
 /** New lines nobody has recorded yet: her quick voice says them (talk/speak.ts). The next run of the recorder takes them,
  *  and this list becomes empty again. */
-const UNRECORDED: readonly string[] = ["d.later", "d.made", "d.q", "d.wait", "e.muse.a", "e.q.more", "y.d", "z.e.muse"];
+const UNRECORDED: readonly string[] = ["d.later", "d.made", "d.q", "d.wait", "e.muse.a", "e.q.more", "s.how", "z.e.muse"];
 
 describe("her recordings", () => {
   it.each(VOICES.map((v) => v.id))("%s says every line as the catalog has it today", (id) => {

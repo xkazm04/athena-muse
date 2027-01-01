@@ -90,13 +90,13 @@ describe("a question for her mind", () => {
     room.live.emit("start");
     room.live.emit("interrupted", { id: "", heard: "", rest: answer, part: 0.5, more: false, ms: 300 });
     room.sound.cut();
-    await room.say("Why?");
-    expect(room.said.at(-1)).toBe("y.l");
-    // her reason stands there until she has said it, and only then her question
+    await room.say("can I change this later?");
+    expect(room.said.at(-1)).toBe("a.change");
+    // her answer stands there until she has said it, and only then her question
     await room.pass(1100);
     expect(room.sound.busy).toBe(true);
-    expect(room.said.at(-1)).toBe("y.l");
-    expect(room.words).toContain("easy on your eyes");
+    expect(room.said.at(-1)).toBe("a.change");
+    expect(room.words).toContain("Press B");
     await room.quiet();
     expect(room.words).toContain("in what light?");
   });

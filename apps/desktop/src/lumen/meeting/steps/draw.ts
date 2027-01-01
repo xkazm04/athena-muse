@@ -197,7 +197,6 @@ export const draw = (m: Meet) => {
     return {
       step: "draw",
       line: "d.q",
-      why: "y.d",
       deck: deck(),
       choices: [
         ...DRAWERS.map((id) => ({ id, words: [nameOf(id)] })),
@@ -257,7 +256,6 @@ export const draw = (m: Meet) => {
     const wait: Question = {
       step: "draw",
       ...(first ? { line: "d.wait" as const } : { text: t("meet.draw.again.words") }),
-      why: "y.d",
       ...chips(cards),
       can: { back: false, later: false, decide: false },
       idle: "s.wait",
@@ -314,7 +312,6 @@ export const draw = (m: Meet) => {
       const a = await m.asks.ask({
         step: "draw",
         line: "d.made",
-        why: "y.d",
         ...chips([
           { id: "on", title: t("meet.draw.on"), suggested: true },
           { id: "again", title: t("meet.draw.again"), ...(now?.says ? { sub: now.says } : {}) },

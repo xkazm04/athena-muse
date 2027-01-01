@@ -158,7 +158,7 @@ export function createFirst(m: Meet): First {
       m.her.wake({ eyes: false });
       m.note({ text: isSimulated(probe) ? t("meet.back.simulated") : t("meet.back.in", { engine: engineName(probe.engine) }) });
       stage.to({ think: 0 });
-      line.to({ think: 0, sign: 0 });
+      line.to({ think: 0 });
       await m.run.wait(800);
       await opens();
       const day = dayLine(m.out.now());

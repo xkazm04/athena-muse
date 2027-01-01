@@ -23,13 +23,12 @@ export const pace = (m: Meet) => async (): Promise<StepEnd> => {
   const a = await m.asks.ask({
     step: "pace",
     line: "m.q.l.v",
-    why: "y.m",
     deck: { kind: "cards", cards, keys: true },
     choices: choicesOf(cards),
     yes: "ask",
     lead: 150,
     can: { later: false, decide: false },
-    need: "y.m",
+    need: "g.which",
     // "you choose" is one of the two answers here
     idle: "g.idle",
     words(_text, x) {

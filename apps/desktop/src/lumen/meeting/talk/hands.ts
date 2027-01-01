@@ -46,7 +46,7 @@ export function createHands(m: Meet, opening: Opening): Hands {
       }
       scene.stage.pointer(x, y, 1);
       m.lights.hand(x);
-      if (scene.line.writing || m.view.getState().pen) return;
+      if (m.seal.holding) return;
       if (off) scene.line.leave();
       else scene.line.pointer(x, y, pressed);
     },

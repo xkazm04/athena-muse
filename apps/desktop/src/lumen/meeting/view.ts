@@ -88,14 +88,12 @@ export interface VoiceCard {
   accent: string;
 }
 
-/** One line of what is signed. `long` takes the whole width; `fine` is set smaller. `short`: what it says, in one
- *  sentence, and a touch shows all of it. */
+/** One line of what is signed. `long` takes the whole width; `fine` is set smaller. */
 export interface Row {
   term: string;
   text: string;
   long?: boolean;
   fine?: boolean;
-  short?: string;
   /** What holds from then on: it lies under everything else, across the whole paper. */
   then?: boolean;
 }
@@ -174,8 +172,20 @@ export type Deck =
   /** How she puts things: a ring between plain and kind (0 to 2), short and full (0 to 2). `on` is the place
    *  it counts for, `held` while a hand moves it, and `sample` is said that way. */
   | { kind: "manner"; at: readonly [number, number]; on: string; held: boolean; title: string; sample: string }
-  /** What goes out when you sign, whole. `busy`: it is still being put together. */
-  | { kind: "paper"; rows: readonly Row[]; no: string; how: string; busy?: boolean; problem?: string }
+  /** What goes out when you sign: to whom, with whose name, the message, and what it `says` of where and how much.
+   *  `rows` is all of it, and lies open while it is `whole`. `busy`: it is still being put together. */
+  | {
+      kind: "paper";
+      engine: string;
+      mark: MarkId;
+      name: string;
+      words: string;
+      says: readonly string[];
+      rows: readonly Row[];
+      whole?: boolean;
+      busy?: boolean;
+      problem?: string;
+    }
   /** What an engine still needs before it can think: said in the daemon's words, with the commands it names.
    *  `signs`: its own sign-in can be opened from here. */
   | { kind: "ready"; mark: MarkId; title: string; reason: string; commands: readonly string[]; signs: boolean; checking: boolean; found: boolean }
@@ -193,7 +203,6 @@ export interface Foot {
   back: boolean;
   later: boolean;
   decide: boolean;
-  why: boolean;
   skip: boolean;
   /** "2 of 6" among the short questions; null elsewhere. */
   place: { step: ShortStep; n: number; of: number } | null;
@@ -261,9 +270,6 @@ export interface View {
   heard: Heard | null;
   hanging: Hanging | null;
   picture: PictureView | null;
-  /** The pen lies on the line: it can be written on. `here`: no name of theirs waits there in dashes, so words say
-   *  that this is the place. */
-  pen: "on" | "here" | null;
   /** Your name is being written on the line, not in the field. */
   naming: boolean;
   /** She has said who she is: the mark stands at the top, and a touch on it opens the blueprint. */
@@ -313,7 +319,6 @@ export const FIRST_VIEW: View = {
   heard: null,
   hanging: null,
   picture: null,
-  pen: null,
   naming: false,
   met: false,
   foot: null,

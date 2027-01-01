@@ -607,7 +607,7 @@
   margin-block-start: calc(3 * var(--lm-mt-u));
 }
 
-/* ---------- the paper you sign: it lies on the table, under the line you write on ---------- */
+/* ---------- all of what you sign, open to be read ---------- */
 
 [data-lumen] :is(.lm-mt-paper, .lm-mt-need) {
   --lm-mt-room: calc(100vh - var(--lm-mt-ly) - var(--lm-mt-drop) - var(--lm-mt-foot) - 10px);
@@ -617,7 +617,7 @@
 }
 
 [data-lumen] .lm-mt-paper {
-  --lm-mt-under: calc(52 * var(--lm-mt-u));
+  --lm-mt-under: calc(20 * var(--lm-mt-u));
 
   grid-template-rows: auto;
   gap: calc(6 * var(--lm-mt-u));
@@ -1067,7 +1067,7 @@
   }
 
   [data-lumen] .lm-mt-paper {
-    --lm-mt-under: 46px;
+    --lm-mt-under: 14px;
 
     gap: 4px;
     padding: 10px 24px 11px;

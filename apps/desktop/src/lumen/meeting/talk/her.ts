@@ -104,6 +104,11 @@ export const onKey = (id: EngineId | null): boolean => id === "claude_api" || id
 export const enginePickOf = (id: EngineId): MindPick | null => PICK_OF[id] ?? null;
 
 const MIND_MARK: Record<Exclude<MindPick, "simulated">, MarkId> = { claude: "claude", chatgpt: "openai", muse: "meta", local: "local", invite: "theta" };
+/** The mark of whoever makes it; of a simulated one, none but her own. */
+export function markOf(id: EngineId): MarkId {
+  const pick = enginePickOf(id);
+  return pick && pick !== "simulated" ? MIND_MARK[pick] : "theta";
+}
 
 /** How much of her is decided by each answer, in whatever order it comes. */
 const SHARE: Partial<Record<StepId, number>> = {
@@ -340,14 +345,14 @@ export function createHer(m: Meet): Her {
     manner: () => picks.manner,
 
     attend() {
-      const { stage, line } = scene;
+      const { stage } = scene;
       const { page } = m.out;
       if (!awake) return stage.look("you");
       if (page.field.text()) {
         const { w, h } = page.size();
         return stage.look([w / 2, h - 40]);
       }
-      stage.look(line.writing || m.asks.hand !== null ? "pointer" : "you");
+      stage.look(m.seal.holding || m.asks.hand !== null ? "pointer" : "you");
     },
     can: (step) => step !== "form" || scene.stage.form !== null,
 

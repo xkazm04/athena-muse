@@ -175,8 +175,8 @@ export interface LineGoals {
   /** The middle steps back so that a sentence can lie on it. */
   dimMid: number;
   span: number;
-  /** How visible your ink is. */
-  sign: number;
+  /** It is open in its middle: so many px to each side. Whoever signs closes it. */
+  gap: number;
   /** She is the mark on the line: how much, how wide, how high. */
   mark: number;
   mw: number;
@@ -188,12 +188,6 @@ export interface LineGoals {
   up: number;
 }
 
-export interface Stroke {
-  /** x, y from the line, seconds since the pen came down. */
-  p: [number, number, number][];
-  len: number;
-}
-
 export interface WordHow {
   /** The letters' height. */
   h?: number;
@@ -203,12 +197,10 @@ export interface WordHow {
   step?: number;
   /** At most this share of the window's width. */
   fit?: number;
-  /** Nothing of it is written yet: every letter waits in thin dashes until it is spelled. */
-  faint?: boolean;
   now?: boolean;
 }
 
-/** A string with real tension: it answers a touch, carries her voice, and it is where you sign. */
+/** A string with real tension: it answers a touch, and carries her voice. */
 export interface Line {
   to(goals: Partial<LineGoals>, speed?: number): void;
   jump(goals: Partial<LineGoals>): void;
@@ -228,21 +220,8 @@ export interface Line {
   leave(): void;
   onpluck: ((share: number, strength: number) => void) | null;
 
-  penDown(x: number, y: number): void;
-  penMove(x: number, y: number): void;
-  penUp(): void;
-  readonly writing: boolean;
-  ink(): readonly Stroke[];
-  clearInk(): void;
-  /** The ink again, small, in another canvas (a receipt). False when there is none. */
-  inkTo(canvas: HTMLCanvasElement, colour: string): boolean;
-  /** A signature without a name: the line warms from left to right, 0 to 1. */
-  approve(share: number): void;
-
   /** Letters that rise out of the line; "" lets them sink. */
   word(text: string, how?: WordHow): void;
-  /** Only so many of its letters stand (a name that is written while a key is held). */
-  spell(letters: number): void;
   /** Where the letters stand, or null when there are none. */
   spelled(): Box | null;
   /** TH becomes Θ: the two letters in the middle of ATHENA close into the mark. Resolves when it stands there. */

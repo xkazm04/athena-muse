@@ -7,12 +7,12 @@ import { MEETING_TEXT_MAX } from "../../../lib/contract";
 import { setLocale } from "../../locale/t";
 import { quietMeeting } from "../testing/hands";
 import { LABELS, NO_LABEL, type Foot as FootView, type LabelView, type View } from "../view";
-import { Fore, Hint, PenField, Quiet } from "./Ground";
+import { Fore, Hint, Quiet } from "./Ground";
 import { Labels } from "./Labels";
 import { Foot, Top } from "./Strips";
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
-const FOOT: FootView = { back: true, later: true, decide: true, why: true, skip: false, place: null, invite: "answer" };
+const FOOT: FootView = { back: true, later: true, decide: true, skip: false, place: null, invite: "answer" };
 
 afterEach(() => {
   cleanup();
@@ -89,12 +89,12 @@ describe("the strip at the foot", () => {
 
   it("has only what can be done now, and where the short questions are", () => {
     const { meeting, set } = show({ foot: { ...FOOT, decide: false, place: { step: "light", n: 2, of: 7 } } });
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Back", "Why?", "Later"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Back", "Later"]);
     expect(screen.getByText("2 of 7")).toBeTruthy();
-    for (const name of ["Back", "Why?", "Later"]) fireEvent.click(button(name));
-    set({ foot: { ...FOOT, back: false, later: false, decide: false, why: false, skip: true } });
+    for (const name of ["Back", "Later"]) fireEvent.click(button(name));
+    set({ foot: { ...FOOT, back: false, later: false, decide: false, skip: true } });
     fireEvent.click(button("Skip the introduction"));
-    expect(meeting.act.mock.calls).toEqual([["back"], ["why"], ["later"], ["skip"]]);
+    expect(meeting.act.mock.calls).toEqual([["back"], ["later"], ["skip"]]);
   });
 
   it("invites in the field to what is asked, and hands on what is written", () => {
@@ -166,7 +166,6 @@ describe("on the ground", () => {
         <Fore view={made.view} />
         <Quiet view={made.view} />
         <Hint view={made.view} />
-        <PenField view={made.view} meeting={made.meeting} />
       </>,
     );
     return { ...made, set: (next: Partial<View>) => act(() => made.view.setState(next)) };
@@ -198,43 +197,5 @@ describe("on the ground", () => {
     expect([fore.dataset.to, fore.dataset.on, fore.style.getPropertyValue("--lm-mt-x"), fore.style.getPropertyValue("--lm-mt-y")]).toEqual(["day", "", "413px", "380px"]);
     set({ fore: null });
     expect([fore.dataset.to, fore.dataset.on]).toEqual(["day", undefined]);
-  });
-
-  it("the line says that it is the place to sign where no name waits there, until the hand comes down", () => {
-    const { set } = ground({ pen: "on" });
-    expect(screen.queryByText("Sign here")).toBeNull();
-    set({ pen: "here" });
-    const here = screen.getByText("Sign here");
-    expect(here.dataset.on).toBe("");
-    const pen = document.querySelector(".lm-mt-pen")!;
-    act(() => void pen.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 })));
-    expect(here.dataset.on).toBeUndefined();
-    // a finger that rests on it asks for no menu
-    expect(fireEvent.contextMenu(pen)).toBe(false);
-  });
-
-  it("a pen writes only while there is something to sign, with the left button, and follows every small move", () => {
-    const { meeting, set } = ground({ pen: null });
-    expect(document.querySelector(".lm-mt-pen")).toBeNull();
-    set({ pen: "on" });
-    const pen = document.querySelector(".lm-mt-pen")!;
-    // jsdom has no PointerEvent: a mouse event of the pointer's name
-    const send = (type: string, [clientX, clientY]: [number, number], button = 0, between: { clientX: number; clientY: number }[] = []) => {
-      const e = new MouseEvent(type, { bubbles: true, clientX, clientY, button });
-      act(() => void pen.dispatchEvent(Object.assign(e, { getCoalescedEvents: () => between })));
-    };
-    send("pointerdown", [10, 20], 2);
-    expect(meeting.pen.down).not.toHaveBeenCalled();
-    send("pointerdown", [10, 20]);
-    send("pointermove", [30, 40], 0, [{ clientX: 15, clientY: 25 }, { clientX: 30, clientY: 40 }]);
-    send("pointermove", [50, 45]);
-    send("pointerup", [50, 45]);
-    expect(meeting.pen.down.mock.calls).toEqual([[10, 20]]);
-    expect(meeting.pen.move.mock.calls).toEqual([[15, 25], [30, 40], [50, 45]]);
-    expect(meeting.pen.up).toHaveBeenCalledOnce();
-    // a palm on the glass, a gesture of the system: the stroke is over, and nobody has finished it
-    send("pointerdown", [10, 20]);
-    send("pointercancel", [50, 45]);
-    expect(meeting.pen.up.mock.calls).toEqual([[undefined], [true]]);
   });
 });

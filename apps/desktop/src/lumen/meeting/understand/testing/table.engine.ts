@@ -88,7 +88,8 @@ export const ENGINE: Table = {
     ask what: what can you do? | what can you help me with? | what are you good for? | how do you work? | what happens next?
     ask which: claude or chatgpt? | which one is faster? | compare claude and chatgpt | which would you take? | what do most people take?
     ask who: who are you? | what are you? | what is athena? | what's your name? | who is speaking?
-    ask why: why claude? | what do I have to do? | what should I do? | what's a mind? | can't you think by yourself?
+    ask why: why claude? | what do I have to do? | what should I do?
+    ask without: what's a mind? | can't you think by yourself?
     said: I already have one | claude or something | I have claude but it expired | claude no chatgpt | no thanks, claude | my key is on my other computer | a key question
     said: my computer is new | chatgpt, no thanks | I use chatgpt for cooking | I don't use chatgpt | feel free | claude or chatgpt | sing something | I have an api key somewhere
     said: download it | nothing american | both claude and chatgpt | I'm offline | I'm team chatgpt

@@ -58,8 +58,7 @@ const ASKED: Record<string, () => void> = {
   "to write a word": () => line.word("Anna", { h: 90 }),
   "for another light": () => line.light("day"),
   "for another window": () => line.size(1700, 960, 1),
-  "to take a pen": () => line.penDown(600, 350),
-  "for some letters of a signature": () => line.approve(0.5),
+  "to open in its middle": () => line.to({ gap: 200 }),
 };
 
 describe.each([false, true])("a line at rest, asked for less movement: %s", (calm) => {

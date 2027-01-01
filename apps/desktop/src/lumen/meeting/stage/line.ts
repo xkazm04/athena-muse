@@ -1,12 +1,10 @@
 // The line of the first meeting (ADR 0113): a string with real tension. It answers a touch, carries her
-// voice and yours, letters rise out of it, and it is where you sign. This file puts its parts together and
-// draws them; how the string moves is in string.ts, the voices in waves.ts, letters in word.ts, your hand in
-// ink.ts. A line at rest is not drawn again. Asked for less movement, it shows every state and stands still.
+// voice and yours, and letters rise out of it. This file puts its parts together and draws them; how the string
+// moves is in string.ts, the voices in waves.ts, letters in word.ts. A line at rest is not drawn again. Asked for less movement, it shows every state and stands still.
 
-import type { Box, EarsNow, Light, Line, LineGoals, Stroke, VoiceNow, WordHow } from "../types";
+import type { Box, EarsNow, Light, Line, LineGoals, VoiceNow, WordHow } from "../types";
 import { Clock } from "./clock";
 import { between, COLOURS, type LineColours, rgba, type Rgb255 } from "./colours";
-import { Ink } from "./ink";
 import { clamp, move, put, spring } from "./springs";
 import { POINTS, TautString } from "./string";
 import { Waves } from "./waves";
@@ -29,7 +27,7 @@ export interface LineHow {
   light: Light;
 }
 
-const START: LineGoals = { a: 1, glow: 1, her: 0, you: 0, think: 0, warm: 0, dimMid: 0, span: 1, sign: 0, mark: 0, mw: 60, mh: 6, cx: 0.5, cw: 0.2, up: 0 };
+const START: LineGoals = { a: 1, glow: 1, her: 0, you: 0, think: 0, warm: 0, dimMid: 0, span: 1, gap: 0, mark: 0, mw: 60, mh: 6, cx: 0.5, cw: 0.2, up: 0 };
 /** How fast a goal is approached when nobody asks for another speed. */
 const SPEED = 6;
 const HEIGHT_SPEED = 5.2;
@@ -37,6 +35,8 @@ const HEIGHT_SPEED = 5.2;
 const REACH = 0.062;
 /** What is left of the line's light where a letter stands in it. */
 const UNDER_LETTER = 0.2;
+/** Px over which it ends where it is open in its middle. */
+const END = 5;
 /** Pictures in a row with nothing new before it stops drawing. */
 const STILL = 3;
 /** ATHENA: how long T and H take to meet, and how long Θ takes to stand. */
@@ -63,13 +63,11 @@ export function createLine(canvas: HTMLCanvasElement, how: LineHow): DrawnLine {
   const string = new TautString((share, strength) => line.onpluck?.(share, strength));
   const waves = new Waves();
   const word = new Word(calm);
-  const ink = new Ink();
   const clock = new Clock();
   let colours: LineColours = COLOURS[how.light].line;
   let [W, H, dpr] = [1, 1, 1];
   let placed = false;
   let runs: Run[] = [];
-  let approved = 0;
   let still = 0;
   let t = 0;
 
@@ -124,29 +122,8 @@ export function createLine(canvas: HTMLCanvasElement, how: LineHow): DrawnLine {
     },
     leave: () => string.leave(),
 
-    penDown: (at, y) => ink.down(at, y - height.at),
-    penMove: (at, y) => ink.to(at, y - height.at),
-    penUp: () => ink.up(),
-    get writing() {
-      return ink.writing;
-    },
-    ink: (): readonly Stroke[] => ink.strokes,
-    clearInk() {
-      ink.clear();
-      wake();
-    },
-    inkTo: (other, colour) => ink.into(other, colour),
-    approve(share) {
-      approved = share;
-      wake();
-    },
-
     word(text, how_: WordHow = {}) {
       word.set(text, how_, W);
-      wake();
-    },
-    spell(letters) {
-      word.spell(letters);
       wake();
     },
     spelled: (): Box | null => word.box(height.at),
@@ -167,7 +144,6 @@ export function createLine(canvas: HTMLCanvasElement, how: LineHow): DrawnLine {
       if (placed) {
         // another window: it keeps its share of the height, and what is written on it stays in the middle
         put(height, Math.round((height.goal / H) * h - 0.5) + 0.5);
-        ink.shift((width - W) / 2);
       }
       [W, H, dpr] = [width, h, ratio];
       canvas.width = Math.round(width * ratio);
@@ -196,7 +172,6 @@ export function createLine(canvas: HTMLCanvasElement, how: LineHow): DrawnLine {
     string.move(dt);
     waves.move(dt, voice?.wave ?? null, ears, now);
     word.move(dt);
-    ink.move(dt);
     for (const r of runs) r.at += dt / r.seconds;
     runs = runs.filter((r) => r.at < 1);
     still = resting() ? still + 1 : 0;
@@ -204,7 +179,7 @@ export function createLine(canvas: HTMLCanvasElement, how: LineHow): DrawnLine {
   }
 
   function resting(): boolean {
-    if (runs.length || ink.writing || now.think >= 0.01) return false;
+    if (runs.length || now.think >= 0.01) return false;
     if (Math.abs(height.goal - height.at) >= 0.02 || Math.abs(height.v) >= 0.05) return false;
     return keys.every((k) => Math.abs(goals[k] - now[k]) < 0.002) && word.resting && string.resting && waves.resting;
   }
@@ -222,14 +197,6 @@ export function createLine(canvas: HTMLCanvasElement, how: LineHow): DrawnLine {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.clearRect(0, 0, W, H);
     if (now.a >= 0.004) drawLine(x);
-    if (now.sign >= 0.01 && ink.strokes.length) {
-      x.save();
-      x.lineCap = "round";
-      x.strokeStyle = rgba(colours.warm, now.sign);
-      shine(x, colours.warm, 0.7 * now.sign, 12);
-      ink.draw(x, height.at);
-      x.restore();
-    }
   }
 
   function drawLine(c: CanvasRenderingContext2D): void {
@@ -244,7 +211,6 @@ export function createLine(canvas: HTMLCanvasElement, how: LineHow): DrawnLine {
     drawVoices(c, light, base, hot);
     for (const r of runs) drawRun(c, r);
     if (now.mark > 0.01) drawMark(c);
-    if (approved > 0.002) drawApproval(c);
     if (now.think > 0.01) drawThought(c, base, hot);
     if (word.empty && !word.caret) return;
     const letter = word.colour === "warm" ? colours.warm : colours.hot;
@@ -329,15 +295,6 @@ export function createLine(canvas: HTMLCanvasElement, how: LineHow): DrawnLine {
     c.restore();
   }
 
-  function drawApproval(c: CanvasRenderingContext2D): void {
-    c.save();
-    c.beginPath();
-    c.rect(0, 0, W * approved, H);
-    c.clip();
-    curve(c, at, 3.4, rgba(colours.warm, 0.96), colours.warm, 0.9);
-    c.restore();
-  }
-
   /** A thought runs to and fro. */
   function drawThought(c: CanvasRenderingContext2D, base: Rgb255, hot: Rgb255): void {
     const middle = calm ? 0.5 : 0.5 + 0.3 * Math.sin(t * 2.3);
@@ -365,9 +322,11 @@ function lightAlong(c: CanvasRenderingContext2D, s: LineGoals, width: number, op
     [0.78 + 0.1 * s.span, 0.5],
     [1, 0.02],
   ];
+  const gap = s.gap > 0.5 ? s.gap : 0;
+  const ends = gap ? [width / 2 - gap - END, width / 2 - gap, width / 2 + gap, width / 2 + gap + END].map((px) => px / width) : [];
   const edges = open.flatMap(([from, to]) => [from - soft, from, to, to + soft]).map((px) => px / width);
-  const stops = [...new Set([...shape.map((p) => p[0]), ...edges])].filter((p) => p >= 0 && p <= 1).sort((a, b) => a - b);
-  const alphas = stops.map((p) => alongShape(shape, p) * underLetters(open, p * width, soft));
+  const stops = [...new Set([...shape.map((p) => p[0]), ...edges, ...ends])].filter((p) => p >= 0 && p <= 1).sort((a, b) => a - b);
+  const alphas = stops.map((p) => alongShape(shape, p) * underLetters(open, p * width, soft) * (gap ? clamp((Math.abs(p * width - width / 2) - gap) / END) : 1));
   return (colour, alpha) => {
     const g = c.createLinearGradient(0, 0, width, 0);
     stops.forEach((p, i) => g.addColorStop(p, rgba(colour, alpha * alphas[i]!)));

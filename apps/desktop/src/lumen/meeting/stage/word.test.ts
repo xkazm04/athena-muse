@@ -95,66 +95,6 @@ describe("a word on the line", () => {
     expect(open()).toBeGreaterThan(three * 1.2);
   });
 
-  it("shows only as many letters as were spelled", () => {
-    const w = new Word(true);
-    w.set("HAHA", { h: 90 }, ROOM);
-    w.spell(2);
-    expect(w.gaps().bars).toHaveLength(2);
-    const part = w.box(360)!;
-    w.spell(4);
-    expect(w.gaps().bars).toHaveLength(4);
-    expect(w.box(360)!.right).toBeGreaterThan(part.right);
-    expect(w.box(360)!.left).toBeCloseTo(part.left);
-  });
-
-  it("waits in dashes until it is spelled, and goes back into them", () => {
-    const w = new Word(false);
-    w.set("Alex", { h: 90, faint: true }, ROOM);
-    go(w, 0.05);
-    expect(w.resting).toBe(false);
-    go(w, 2.5);
-    // it stands still, the line has made room for all of it, and no bar is written yet
-    expect(w.resting).toBe(true);
-    const wide = () => w.gaps().open.reduce((sum, [from, to]) => sum + to - from, 0);
-    const [room, box] = [wide(), w.box(360)!];
-    expect(room).toBeGreaterThan(90 * 2);
-    expect(w.gaps().bars).toEqual([]);
-    w.spell(1);
-    go(w, 2);
-    // the A stands on its bar, and the rest of the name has its room as before
-    expect(w.gaps().bars).toHaveLength(1);
-    expect(w.box(360)).toEqual(box);
-    w.spell(0);
-    go(w, 2);
-    expect(wide()).toBeCloseTo(room, 1);
-    expect([w.gaps().bars, w.resting]).toEqual([[], true]);
-    w.set("", {}, ROOM);
-    go(w, 0.1);
-    expect(w.empty).toBe(false);
-    go(w, 2);
-    expect(w.empty).toBe(true);
-  });
-
-  it("is drawn in dashes only where it is not written", () => {
-    const w = new Word(true);
-    w.set("Lo", { h: 90, faint: true }, ROOM);
-    const dashed = () => {
-      const drawn: boolean[] = [];
-      let dashes = false;
-      const pen = new Proxy(
-        { setLineDash: (d: number[]) => void (dashes = d.length > 0), stroke: () => void drawn.push(dashes) } as Record<string | symbol, unknown>,
-        { get: (on, k) => on[k] ?? (() => {}), set: () => true },
-      );
-      w.draw(pen as unknown as CanvasRenderingContext2D, { letter: [0, 0, 0], glow: null, yours: [0, 0, 0], dpr: 1, line: () => 360 }, [], 360);
-      return drawn;
-    };
-    expect(dashed()).toEqual([true, true]);
-    w.spell(1);
-    expect(dashed()).toEqual([true, false]);
-    w.spell(2);
-    expect(dashed()).toEqual([false, false]);
-  });
-
   it("closes TH in the middle, and says when it has none", () => {
     const w = new Word(true);
     w.set("ATHENA", { h: 100, now: true }, ROOM);

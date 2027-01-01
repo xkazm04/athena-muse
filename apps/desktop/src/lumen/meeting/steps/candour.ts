@@ -25,7 +25,6 @@ export const candour = (m: Meet) => async (): Promise<StepEnd> => {
       step: "candour",
       line: "c.q",
       quick: "c.q.s",
-      why: "y.c",
       about: "tone",
       deck: { kind: "cards", cards, keys: true },
       choices: choicesOf(cards),

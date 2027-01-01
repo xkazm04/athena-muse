@@ -9,7 +9,7 @@ import { t } from "../../locale/t";
 import type { CardView, Row } from "../view";
 import type { Sent } from "../talk/first";
 import type { Meet, StepEnd } from "../talk/meet";
-import { onKey } from "../talk/her";
+import { markOf, onKey } from "../talk/her";
 import { engineName } from "../talk/mind";
 import type { Paper } from "../talk/signature";
 import { choicesOf } from "./common";
@@ -26,7 +26,7 @@ function rowsOf(m: Meet, p: CandidateProbe, text: string): Row[] {
   const from = `meet.paper.from.words${cap ? ".cap" : sent.kept ? ".kept" : ""}` as const;
   return [
     { term: t("meet.paper.whole"), text: t("meet.paper.quoted", { text }), long: true },
-    { term: t("meet.paper.with"), text: [sent.framing, wrapped].filter(Boolean).join("\n\n"), long: true, fine: true, short: t("meet.paper.with.words") },
+    { term: t("meet.paper.with"), text: [sent.framing, wrapped].filter(Boolean).join("\n\n"), long: true, fine: true },
     { term: t("meet.paper.to"), text: sent.to },
     { term: t("meet.paper.back"), text: t("meet.paper.back.words") },
     { term: t("meet.paper.cost"), text: sent.cost },
@@ -39,9 +39,10 @@ async function paperOf(m: Meet, engine: EngineId, text: string): Promise<Paper> 
   const { daemon } = m.out;
   try {
     const p = await daemon.preview(engine, text, m.model);
-    return { rows: rowsOf(m, p, text), problem: p.ok ? "" : (wordsOf(p, "error") ?? "") };
+    const sent = worded(p.sent);
+    return { rows: rowsOf(m, p, text), says: [sent.to, sent.cost], problem: p.ok ? "" : (wordsOf(p, "error") ?? "") };
   } catch (e) {
-    return { rows: null, problem: daemon.why(e) };
+    return { rows: null, says: [], problem: daemon.why(e) };
   }
 }
 
@@ -55,7 +56,7 @@ const BACK: Sent = { ok: false, why: "", back: true };
 /** Why there is no mind yet, and what now: once more, another engine, or on without one. */
 async function failed(m: Meet, got: Extract<Sent, { ok: false }>): Promise<"again" | "other" | "later"> {
   m.out.scene.stage.to({ think: 0 });
-  m.out.scene.line.to({ think: 0, sign: 0 });
+  m.out.scene.line.to({ think: 0 });
   m.places.go("ask");
   const cards: CardView[] = [
     {
@@ -72,7 +73,6 @@ async function failed(m: Meet, got: Extract<Sent, { ok: false }>): Promise<"agai
   const a = await m.asks.ask({
     step: "sign",
     line: got.probe ? "g.unkept" : "s.fail",
-    why: "y.s",
     about: "mind",
     deck: { kind: "cards", cards, keys: true },
     choices: choicesOf(cards),
@@ -133,14 +133,15 @@ export const sign = (m: Meet) => {
         const later = paperOf(m, letter.engine, letter.text);
         // she can begin to speak of it before it lies there whole
         const paper = await m.run.keep(Promise.race([later, m.run.real(250).then(() => null)]));
-        const a = await m.pen.sign({
+        const a = await m.seal.sign({
           step: "sign",
           line: "s.q.l",
-          why: "y.s",
           about: "mind",
+          engine: engineName(m.engine),
+          mark: markOf(m.engine),
+          words: letter.text,
           paper,
           later,
-          no: t("meet.paper.no"),
         });
         if (a.kind === "back") return "back";
         if (a.kind !== "signed") {

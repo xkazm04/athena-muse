@@ -24,7 +24,9 @@ const WRITTEN = /^[\p{L}\p{N}$€£]$/u;
 
 const active = () => document.activeElement as HTMLElement | null;
 const isField = (e: HTMLElement | null) => !!e && (e.tagName === "INPUT" || e.tagName === "TEXTAREA" || e.isContentEditable);
-const isButton = (e: HTMLElement | null) => !!e && (e.tagName === "BUTTON" || e.tagName === "A" || e.tagName === "SUMMARY");
+/** What is held to sign: a key on it is a hand on it. */
+const isHeld = (e: HTMLElement | null) => e?.dataset.hold !== undefined;
+const isButton = (e: HTMLElement | null) => !!e && !isHeld(e) && (e.tagName === "BUTTON" || e.tagName === "A" || e.tagName === "SUMMARY");
 
 export function createKeys(m: Meet, opening: Opening): Keys {
   let begunB: { key: string; timer: ReturnType<typeof setTimeout> } | null = null;
@@ -97,6 +99,7 @@ export function createKeys(m: Meet, opening: Opening): Keys {
       if (k === " ") {
         if (isButton(at)) return;
         e.preventDefault();
+        if (isHeld(at)) return e.repeat ? undefined : m.seal.press(true);
         if (!e.repeat) m.mouth.cut();
         return;
       }
@@ -114,7 +117,7 @@ export function createKeys(m: Meet, opening: Opening): Keys {
       if (k === "Enter" && q?.kind === "sign" && !isButton(at)) {
         e.preventDefault();
         // a key that is held since the step before signs nothing here
-        return e.repeat ? undefined : m.pen.hold(true);
+        return e.repeat ? undefined : m.seal.press(true);
       }
       const b = e.repeat ? null : bee(e);
       if (b === "blueprint") e.preventDefault();
@@ -142,10 +145,10 @@ export function createKeys(m: Meet, opening: Opening): Keys {
       if (WRITTEN.test(k)) field.focus();
     },
     up(e) {
-      if (e.key === "Enter") m.pen.hold(false);
+      if (e.key === "Enter" || e.key === " ") m.seal.press(false);
     },
     gone() {
-      m.pen.hold(false, true);
+      m.seal.press(false, true);
     },
   };
 }

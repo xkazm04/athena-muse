@@ -23,7 +23,6 @@ export const ears = (m: Meet) => async (): Promise<StepEnd> => {
   await m.asks.ask({
     step: "ears",
     line: "m.ear",
-    why: "y.ear",
     deck: { kind: "cards", cards, keys: true },
     choices: choicesOf(cards),
     yes: "yes",

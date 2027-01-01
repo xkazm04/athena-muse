@@ -76,7 +76,7 @@ export async function sounds(m: Meet, heard: string, wrong: ReadonlySet<string>)
 /** This is their name from now on. */
 export function call(m: Meet, name: string): void {
   m.keep({ name });
-  m.pen.called();
+  m.seal.called();
   m.out.live.name(name, m.out.page.home());
   m.out.daemon.setPerson(name).catch((e: unknown) => {
     m.note({ text: m.out.daemon.why(e) }, 9000);

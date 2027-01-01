@@ -1,14 +1,11 @@
-// What goes out of this computer goes by hand. The paper can be signed in three ways: a drawing on the line, the name
-// held into it with Enter or with the pen, and their own name, typed. Nothing that is said signs anything, here or
-// at any other moment.
+// What goes out of this computer goes by hand: one thing is held until it is full, with the pointer, Enter or Space.
+// Nothing that is said or typed signs anything, here or at any other moment.
 
 import { describe, expect, it, vi } from "vitest";
 import { t } from "../../locale/t";
 import type { Kept, StepId } from "../kept";
 import { engines, settings } from "../testing/daemon";
 import { begun, type How, type Room } from "../testing/room";
-import type { Stroke } from "../types";
-import { isSignature, isTheirName } from "./signature";
 
 const known: Partial<Kept> = { name: "Alex" };
 
@@ -42,7 +39,13 @@ async function empty(): Promise<{ room: Room; fill: () => Promise<void> }> {
   };
   return { room, fill };
 }
-const DOT: Stroke = { len: 0, p: [[650, 10, 0]] };
+/** How full it is, told as it is told to the page. */
+const full = (room: Room) => {
+  const told: number[] = [];
+  room.meeting.seal.watch((share) => told.push(share));
+  return told;
+};
+const enter = (more: KeyboardEventInit = {}) => new KeyboardEvent("keydown", { key: "Enter", cancelable: true, ...more });
 const signed = async (room: Room) => {
   await room.pass(2500);
   return room.daemon.told("send").length > 0;
@@ -57,131 +60,84 @@ describe("the first message", () => {
     expect(room.daemon.told("send")).toEqual([]);
   });
 
-  it("shows where it is signed: their name waits on the line in dashes, and her words leave it room", async () => {
+  it("says whose name it is, to whom it goes, the message, and where and for how much, before it is whole", async () => {
     const { room, fill } = await empty();
-    // there is nothing to sign yet
-    expect([room.scene.line.letters, room.view.pen]).toEqual(["", "on"]);
-    const { lift } = room.view.lay;
-    expect(lift).toBeGreaterThan(room.scene.line.y * 0.05);
+    expect(room.deck).toMatchObject({ engine: "Claude", mark: "claude", name: "Alex", words: t("meet.paper.wake"), says: [], rows: [], busy: true });
     await fill();
-    expect(room.scene.line).toMatchObject({ letters: "Alex", faint: true, seen: 0 });
-    expect(room.view.lay.lift).toBe(lift);
-    await room.key("Enter", 1300);
-    await room.until(() => room.view.pen === null, "the end of it");
-    await room.pass(1200);
-    expect([room.scene.line.letters, room.view.lay.lift]).toEqual(["", 0]);
+    expect(room.deck).toMatchObject({ says: ["Anthropic", "part of your plan"] });
   });
 
-  it("says that this is the place to somebody without a name, and lets their name wait there once she knows it", async () => {
-    const room = await paper({ kept: { name: "" } });
-    expect([room.scene.line.letters, room.view.pen]).toEqual(["", "here"]);
-    await room.type("My name is Alex.");
-    await room.until(() => room.kept.name === "Alex", "the name");
-    expect(room.scene.line).toMatchObject({ letters: "Alex", faint: true });
-    expect(room.view.pen).toBe("on");
-    await room.key("Enter", 1300);
-    expect(await signed(room)).toBe(true);
-  });
-
-  it("is signed by a drawing on the line, and not by a flat pull", async () => {
+  it.each([
+    ["Enter", (room: Room, ms: number) => room.key("Enter", ms)],
+    ["the pointer", (room: Room, ms: number) => room.hold(ms)],
+  ])("is signed by %s, held until it is full", async (_, hold) => {
     const room = await paper();
-    await room.draw([{ len: 300, p: [[400, 0, 0], [700, 0, 0.5]] }]);
+    const told = full(room);
+    await hold(room, 500);
     expect(await signed(room)).toBe(false);
-    expect(room.said).toContain("s.more");
-    await room.draw();
-    expect(await signed(room)).toBe(true);
-  });
-
-  it("is not signed by a stroke that the system took away", async () => {
-    const room = await paper();
-    await room.draw(undefined, true);
-    expect(await signed(room)).toBe(false);
-    expect(room.said).toContain("s.more");
-    await room.draw();
-    expect(await signed(room)).toBe(true);
-  });
-
-  it("is signed by Enter, held until the whole name stands on the line", async () => {
-    const room = await paper();
-    await room.key("Enter", 500);
-    expect(await signed(room)).toBe(false);
-    // let go too soon: it goes back into its dashes, and she says what to do
-    expect(room.scene.line).toMatchObject({ letters: "Alex", seen: 0 });
+    // let go too soon: it empties, and she says what to do
+    expect(told.at(-1)).toBe(0);
+    expect(Math.max(...told)).toBeGreaterThan(0.3);
     expect(room.said.at(-1)).toBe("s.more");
-    room.meeting.keys.down(new KeyboardEvent("keydown", { key: "Enter", cancelable: true }));
-    await room.pass(700);
-    expect(room.scene.line).toMatchObject({ letters: "Alex", seen: 3 });
-    // the window loses its focus: nothing is held any more, and nobody let it go
+    await hold(room, 1300);
+    expect(told.at(-1)).toBe(1);
+    expect(await signed(room)).toBe(true);
+  });
+
+  it("is signed by Space only on what is held, and Space stops her anywhere else", async () => {
+    const room = await paper();
+    await room.key(" ", 1400);
+    expect(await signed(room)).toBe(false);
+    const held = document.body.appendChild(document.createElement("button"));
+    held.dataset.hold = "";
+    held.focus();
+    // its own click would come of it otherwise
+    const down = new KeyboardEvent("keydown", { key: " ", cancelable: true });
+    room.meeting.keys.down(down);
+    room.meeting.keys.up(new KeyboardEvent("keyup", { key: " " }));
+    expect(down.defaultPrevented).toBe(true);
+    expect(await signed(room)).toBe(false);
+    await room.key(" ", 1400, true);
+    held.remove();
+    expect(await signed(room)).toBe(true);
+  });
+
+  it("lets go without a word when nobody let it go", async () => {
+    const room = await paper();
+    const told = full(room);
     const { length } = room.said;
+    room.meeting.keys.down(enter());
+    await room.pass(700);
     room.meeting.keys.gone();
+    expect(told.at(-1)).toBe(0);
+    await room.hold(700, true);
     expect(await signed(room)).toBe(false);
     expect(room.said).toHaveLength(length);
-    await room.key("Enter", 1300);
-    expect(await signed(room)).toBe(true);
-  });
-
-  it("is signed by the pen that rests on the name, as by the key", async () => {
-    const room = await paper();
-    const { pen } = room.meeting;
-    const { line } = room.scene;
-    /** A hand is never quite still. */
-    const press = async (ms: number) => {
-      pen.down(640, 407);
-      line.strokes = [DOT];
-      await room.pass(200);
-      pen.move(643, 409);
-      await room.pass(ms - 200);
-    };
-    await press(300);
-    expect(line.seen).toBe(0);
-    await room.pass(400);
-    expect(line.seen).toBeGreaterThan(0);
-    pen.up();
-    expect(await signed(room)).toBe(false);
-    expect([line.seen, room.said.at(-1)]).toEqual([0, "s.more"]);
-    await press(1700);
-    expect(await signed(room)).toBe(true);
-  });
-
-  it("is not signed by a pen that rests in the middle of a stroke, or beside what it wrote", async () => {
-    const room = await paper();
-    const { pen } = room.meeting;
-    pen.down(400, 407);
-    await room.pass(100);
-    pen.move(430, 390);
-    await room.pass(2000);
-    expect(room.scene.line.seen).toBe(0);
-    pen.up();
-    await room.draw([{ len: 90, p: [[400, 0, 0], [430, -17, 0.5]] }, DOT]);
-    pen.down(500, 400);
-    await room.pass(2000);
-    expect(room.scene.line.seen).toBe(0);
-    pen.up();
-    expect(await signed(room)).toBe(false);
   });
 
   it("is not signed by a key that is held since the step before", async () => {
     const room = await paper();
+    const told = full(room);
     for (let i = 0; i < 20; i++) {
-      room.meeting.keys.down(new KeyboardEvent("keydown", { key: "Enter", cancelable: true, repeat: true }));
+      room.meeting.keys.down(enter({ repeat: true }));
       await room.pass(100);
     }
-    expect(room.scene.line.seen).toBe(0);
+    expect(told).toEqual([]);
     expect(await signed(room)).toBe(false);
   });
 
   it("is not signed by a page that stood still after a short press", async () => {
     const room = await paper();
+    const told = full(room);
     const clock = performance.now.bind(performance);
     let slept = 0;
     const now = vi.spyOn(performance, "now").mockImplementation(() => clock() + slept);
-    const enter = () => new KeyboardEvent("keydown", { key: "Enter", cancelable: true });
     // two seconds went by between two pictures, and nobody heard that the key was let go
     room.meeting.keys.down(enter());
     await room.pass(50);
     slept += 2000;
     expect(await signed(room)).toBe(false);
-    expect(room.scene.line.seen).toBe(0);
+    expect(told.at(-1)).toBe(0);
     // a shorter hitch counts for a part of it, and the key is let go right after it
     room.meeting.keys.down(enter());
     await room.pass(50);
@@ -197,95 +153,67 @@ describe("the first message", () => {
     now.mockRestore();
   });
 
-  it("is signed by their own name, typed, and by no other", async () => {
+  it("is not signed by anything that is typed, and not by their name", async () => {
     const room = await paper();
-    for (const text of ["Alexa", "Alex Novak", "A", "sign it for Alex", "yes, send it"]) await room.type(text);
+    for (const text of ["Alex", "sign it for Alex", "yes, send it"]) await room.type(text);
     expect(await signed(room)).toBe(false);
-    await room.type(" alex. ");
-    await room.pass(800);
-    expect(room.scene.line.letters).toBe("Alex");
-    expect(await signed(room)).toBe(true);
+    expect(room.deck?.kind).toBe("paper");
   });
 
-  it("cannot be signed before it is whole", async () => {
-    let whole = () => {};
-    const slow = new Promise<void>((r) => (whole = r));
-    const room = await begun({ kept: { ...known, at: "engine" } });
-    const { preview } = room.daemon;
-    await room.asked("engine", "claude");
-    await room.mind("claude");
-    room.daemon.preview = async (...a) => {
-      if (a[1] !== undefined) await slow;
-      return preview(...a);
-    };
-    await room.hangs("paper");
-    expect(room.deck).toMatchObject({ busy: true });
+  it("cannot be signed before it is whole, nor by a hand that came down before that", async () => {
+    const { room, fill } = await empty();
     await room.key("Enter", 1400);
-    await room.draw();
-    await room.type("Alex");
     expect(await signed(room)).toBe(false);
     expect(room.said.at(-1)).toBe("s.early");
-    whole();
-    await room.until(() => room.deck?.kind === "paper" && !room.deck.busy, "the whole paper");
+    room.meeting.seal.press(true);
+    await fill();
+    expect(await signed(room)).toBe(false);
+    room.meeting.seal.press(false);
     await room.key("Enter", 1400);
     expect(await signed(room)).toBe(true);
   });
 
-  it("is not signed by what was drawn before there was anything to read", async () => {
-    const { room, fill } = await empty();
-    // it is whole a moment after the pen was lifted
-    await room.draw();
-    await room.pass(200);
-    await fill();
-    expect(await signed(room)).toBe(false);
-    // and one dot more makes no signature of it
-    await room.draw([DOT]);
-    expect(await signed(room)).toBe(false);
-    await room.draw();
-    expect(await signed(room)).toBe(true);
-  });
-
-  it("is not signed by a stroke that began before it was whole", async () => {
-    const { room, fill } = await empty();
-    const { pen } = room.meeting;
-    pen.down(400, 420);
-    await fill();
-    room.scene.line.strokes = [{ len: 420, p: Array.from({ length: 40 }, (_, i): [number, number, number] => [400 + i * 5, Math.sin(i / 2) * 22, i / 40]) }];
-    pen.move(600, 430);
-    pen.up();
-    expect(await signed(room)).toBe(false);
-    expect(room.scene.line.strokes).toEqual([]);
-  });
-
-  it("is not signed by a dot after a stroke that the system took away", async () => {
-    const room = await paper();
-    await room.draw(undefined, true);
-    await room.pass(100);
-    await room.draw([DOT]);
-    expect(await signed(room)).toBe(false);
-  });
-
-  it("is not signed by their name while it is still being unrolled", async () => {
+  it("is not signed while it is still being unrolled", async () => {
     const room = await begun({ kept: { ...known, at: "engine" } });
     await room.asked("engine", "claude");
     await room.mind("claude");
     await room.until(() => room.view.hanging?.deck.kind === "paper" && room.view.hanging.at === "up", "the paper on its way");
-    await room.type("Alex");
+    room.meeting.seal.press(true);
     expect(await signed(room)).toBe(false);
-    expect(room.said).toContain("s.early");
   });
 
-  it("is signed by the name she calls them now", async () => {
+  it("can be read whole, and is not signed while it is read", async () => {
     const room = await paper();
-    await room.type("No, my name is Alexandra.");
-    await room.until(() => room.kept.name === "Alexandra", "the other name");
-    await room.quiet();
-    expect(room.deck).toMatchObject({ kind: "paper", how: expect.stringContaining("type Alexandra below") });
-    await room.type("Alex");
+    room.meeting.seal.press(true);
+    await room.pass(400);
+    room.meeting.deck({ do: "read", on: true });
+    expect(room.deck).toMatchObject({ whole: true });
     expect(await signed(room)).toBe(false);
-    await room.type("Alexandra");
-    await room.pass(1300);
+    await room.key("Enter", 1400);
+    expect(await signed(room)).toBe(false);
+    room.meeting.deck({ do: "read", on: false });
+    expect(room.deck).not.toHaveProperty("whole");
+    await room.key("Enter", 1400);
     expect(await signed(room)).toBe(true);
+  });
+
+  it("carries the name she calls them now", async () => {
+    const room = await paper({ kept: { name: "" } });
+    expect(room.deck).toMatchObject({ name: "" });
+    await room.type("My name is Alexandra.");
+    await room.until(() => room.kept.name === "Alexandra", "the name");
+    expect(room.deck).toMatchObject({ kind: "paper", name: "Alexandra" });
+    await room.key("Enter", 1300);
+    expect(await signed(room)).toBe(true);
+  });
+
+  it("makes room for what stands on the line, as long as it lies there", async () => {
+    const room = await paper();
+    room.meeting.deck({ do: "room", px: 40 });
+    expect(room.view.lay.lift).toBe(40);
+    room.meeting.deck({ do: "other" });
+    await room.asked("pace");
+    expect(room.view.lay.lift).toBe(0);
   });
 
   it("does not go out when they say no, and she goes on asleep", async () => {
@@ -376,24 +304,5 @@ describe("a key", () => {
     await room.until(() => room.deck?.kind === "makers" && room.deck.go !== "", "Claude");
     expect(room.daemon.told("tryKey")).toEqual([{ provider: "anthropic", letters: KEY.length }]);
     expect(JSON.stringify([room.meanings, room.writes, room.view])).not.toContain("sk-ant");
-  });
-});
-
-describe("a signature", () => {
-  const stroke = (len: number, ...p: [number, number][]): Stroke => ({ len, p: p.map(([x, y]) => [x, y, 0]) });
-  it("has a length and a shape", () => {
-    expect(isSignature([])).toBe(false);
-    expect(isSignature([stroke(400, [0, 0], [380, 3])])).toBe(false);
-    expect(isSignature([stroke(120, [0, 0], [50, 30], [100, 0])])).toBe(false);
-    expect(isSignature([stroke(260, [0, 0], [60, 40], [120, -10], [180, 30])])).toBe(true);
-    // a name in two strokes
-    expect(isSignature([stroke(100, [0, 0], [40, 40]), stroke(110, [60, 0], [100, 40])])).toBe(true);
-  });
-  it("is their name however they write it", () => {
-    expect(isTheirName("tomáš", "Tomáš")).toBe(true);
-    expect(isTheirName("Tomáš.", "Tomáš")).toBe(true);
-    expect(isTheirName("Tomas", "Tomáš")).toBe(false);
-    expect(isTheirName("", "")).toBe(false);
-    expect(isTheirName(".", "")).toBe(false);
   });
 });

@@ -73,7 +73,7 @@ export function createAsks(m: Meet): Asks {
     can,
     foot(q) {
       if (!q) return m.view.setState({ foot: null });
-      m.view.setState({ foot: { ...can(q), why: !!q.why, skip: m.view.getState().mode === "intro", place: placeOf(q), invite: inviteOf(q) } });
+      m.view.setState({ foot: { ...can(q), skip: m.view.getState().mode === "intro", place: placeOf(q), invite: inviteOf(q) } });
       m.ears.expect(q);
     },
     about: (q) => m.view.setState({ about: q?.about ?? null }),

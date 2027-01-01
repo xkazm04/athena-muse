@@ -46,7 +46,6 @@ export const hear = (m: Meet) => async (): Promise<StepEnd> => {
     counted: true,
     line: "h.q",
     quick: "h.q.s",
-    why: "y.h",
     about: "hear",
     deck: { kind: "cards", keys: true, cards: cards.map((c) => ({ ...c, suggested: c.id === mine })) },
     choices: choicesOf(cards),

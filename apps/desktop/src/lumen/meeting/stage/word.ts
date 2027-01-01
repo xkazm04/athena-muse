@@ -4,7 +4,7 @@
 
 import type { Box, WordHow } from "../types";
 import { type Rgb255, rgba } from "./colours";
-import { AIR, barOf, drawFaint, drawGlyph, fromTheRight, type Glyph, glyphs, reachOf, sameGlyph, whenLettersCome, widthOf } from "./letters";
+import { AIR, barOf, drawGlyph, fromTheRight, type Glyph, glyphs, reachOf, sameGlyph, whenLettersCome, widthOf } from "./letters";
 
 interface Standing extends Glyph {
   width: number;
@@ -13,8 +13,6 @@ interface Standing extends Glyph {
   /** 0 folded into the line, 1 upright. */
   up: number;
   v: number;
-  /** How much of its dashes can be seen, where it waits to be written. */
-  faint: number;
   stands: boolean;
   /** Seconds until it begins to move. */
   wait: number;
@@ -46,10 +44,6 @@ const FADE = 0.17;
 /** T and H stand this far from the middle, in letter heights, before they close into one. */
 const CLOSE = 0.19;
 const SINK_STEP = 0.045;
-/** A letter that waits: how fast its dashes come, how much light they have, and how thin they are beside a written one. */
-const COMES = 4.5;
-const DIM = 0.72;
-const THIN = 0.7;
 /** Less than this of a letter is nothing. */
 const NONE = 0.004;
 /** The caret keeps this far from the last letter, in letter heights. */
@@ -68,7 +62,6 @@ export class Word {
   private to = 0;
   private leftwards = false;
   private caretX = 0;
-  private limit = Infinity;
   private fading = 0;
   private t = 0;
   /** Pictures for which it is new although nothing moves: it was set again where it stands. */
@@ -92,8 +85,6 @@ export class Word {
     this.text = text;
     this.how = how;
     this.room = room;
-    const waits = how.faint === true;
-    this.limit = waits ? 0 : Infinity;
     this.caret = how.caret ?? false;
     if (next.length) this.colour = how.col ?? (old.length ? this.colour : "hot");
     const now = this.calm || how.now === true;
@@ -106,13 +97,13 @@ export class Word {
       const was = old[i];
       const spot = spots[i]!;
       if (was && sameGlyph(was, g)) {
-        Object.assign(was, { goalX: spot.x, stands: !waits });
+        Object.assign(was, { goalX: spot.x, stands: true });
         if (now) was.x = spot.x;
         return;
       }
       if (was) was.gone = true;
       const wait = how.step && !now ? Math.abs(i - (next.length - 1) / 2) * how.step : 0;
-      this.letters.push({ ...g, width: spot.width, x: spot.x, goalX: spot.x, up: now && !waits ? 1 : 0, v: 0, faint: now && waits ? 1 : 0, stands: !waits, wait, gone: false });
+      this.letters.push({ ...g, width: spot.width, x: spot.x, goalX: spot.x, up: now ? 1 : 0, v: 0, stands: true, wait, gone: false });
     });
     for (const q of old.slice(next.length)) q.gone = true;
     if (now) this.letters = this.standing;
@@ -129,15 +120,6 @@ export class Word {
   }
   private get end(): number {
     return this.leftwards ? this.from : this.to;
-  }
-
-  /** Only so many of the letters stand; the others wait folded where they belong. */
-  spell(letters: number): void {
-    this.limit = letters;
-    this.standing.forEach((q, i) => {
-      q.stands = i < letters;
-      if (this.calm) q.up = q.stands ? 1 : 0;
-    });
   }
 
   /** A window of another size: the letters stay in its middle. */
@@ -185,12 +167,11 @@ export class Word {
 
   /** Where the letters are going to stand, around the line at `y`. */
   box(y: number): Box | null {
-    const all = this.fading ? [] : this.standing.filter((q) => this.how.faint || q.stands || q.up > NONE);
+    const all = this.fading ? [] : this.standing.filter((q) => q.stands || q.up > NONE);
     const first = all[0];
     if (!first) return null;
     const h = this.goalHeight;
-    const right = !this.how.faint && this.limit < this.standing.length ? all[all.length - 1]!.goalX + all[all.length - 1]!.width * h * 0.5 : this.to;
-    return { left: first.goalX - (first.width / 2 + 0.2) * h, top: y - h * 0.56, right: right + 0.3 * h, bottom: y + h * 0.56 };
+    return { left: first.goalX - (first.width / 2 + 0.2) * h, top: y - h * 0.56, right: this.to + 0.3 * h, bottom: y + h * 0.56 };
   }
 
   move(dt: number): void {
@@ -202,7 +183,6 @@ export class Word {
     this.caretX += (this.end - this.caretX) * (this.calm ? 1 : Math.min(1, dt * 14));
     const h = Math.min(dt, 0.033);
     for (const q of this.letters) {
-      q.faint += (this.goalOfDashes(q) - q.faint) * (this.calm ? 1 : Math.min(1, dt * COMES));
       if (q.wait > 0) {
         q.wait -= dt;
         continue;
@@ -212,17 +192,14 @@ export class Word {
       q.up = Math.max(0, Math.min(1.02, q.up + q.v * h));
       q.x += (q.goalX - q.x) * near;
     }
-    this.letters = this.letters.filter((q) => !q.gone || q.up > 0.01 || q.faint > 0.01);
-  }
-  private goalOfDashes(q: Standing): number {
-    return this.how.faint && !q.gone ? 1 : 0;
+    this.letters = this.letters.filter((q) => !q.gone || q.up > 0.01);
   }
 
   get resting(): boolean {
     if (this.fresh || this.caret || this.fading || Math.abs(this.goalHeight - this.height) > 0.05) return false;
     return this.letters.every((q) => {
       const goal = q.stands ? 1 : 0;
-      return !q.gone && q.wait <= 0 && Math.abs(goal - q.up) < 0.001 && Math.abs(q.v) < 0.01 && Math.abs(q.goalX - q.x) < 0.05 && Math.abs(this.goalOfDashes(q) - q.faint) < NONE;
+      return !q.gone && q.wait <= 0 && Math.abs(goal - q.up) < 0.001 && Math.abs(q.v) < 0.01 && Math.abs(q.goalX - q.x) < 0.05;
     });
   }
   get empty(): boolean {
@@ -236,15 +213,14 @@ export class Word {
     const open: Span[] = [];
     const bars: Span[] = [];
     for (const q of this.letters) {
-      const written = q.up >= NONE;
-      if (!written && q.faint < NONE) continue;
+      if (q.up < NONE) continue;
       const left = q.x - (q.width / 2 + OPEN) * h;
       const right = q.x + (q.width / 2 + OPEN) * h;
       const part = (from: number, to: number) => {
-        const half = ((to - from) / 2) * Math.max(Math.min(1, q.up * 1.15), q.faint) * here;
+        const half = ((to - from) / 2) * Math.min(1, q.up * 1.15) * here;
         if (half > 0.2) open.push([(from + to) / 2 - half, (from + to) / 2 + half]);
       };
-      const bar = written ? barOf(q.c) : undefined;
+      const bar = barOf(q.c);
       if (!bar) part(left, right);
       else {
         part(left, q.x + bar[0] * h);
@@ -257,7 +233,6 @@ export class Word {
 
   draw(x: CanvasRenderingContext2D, paint: WordPaint, bars: readonly Span[], y: number): void {
     const alpha = this.fading ? this.fading / FADE : 1;
-    for (const q of this.letters) this.waiting(x, q, paint, alpha);
     x.save();
     x.lineCap = "round";
     x.lineJoin = "miter";
@@ -281,22 +256,6 @@ export class Word {
     }
     x.restore();
     if (this.caret) this.drawCaret(x, paint.yours, y);
-  }
-
-  /** Its dashes, until the letter itself stands there. */
-  private waiting(x: CanvasRenderingContext2D, q: Standing, paint: WordPaint, alpha: number): void {
-    const seen = q.faint * (1 - Math.min(1, q.up)) * alpha;
-    if (seen < NONE) return;
-    const h = this.height;
-    x.save();
-    x.lineCap = "butt";
-    x.lineJoin = "round";
-    x.strokeStyle = rgba(paint.letter, DIM * seen);
-    x.translate(q.x, paint.line(q.x));
-    x.scale(h, h);
-    x.lineWidth = (strokeOf(h) * THIN) / h;
-    drawFaint(x, q);
-    x.restore();
   }
 
   /** A letter unfolds from the line, up and down at once: it is whole from the start, and more of it shows. */

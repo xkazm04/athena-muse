@@ -434,32 +434,6 @@
   color: var(--lm-mt-dim);
 }
 
-[data-lumen] .lm-mt-pen {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: var(--lm-mt-ly);
-  inline-size: min(calc(760 * var(--lm-mt-u)), 92vw);
-  block-size: calc(150 * var(--lm-mt-u));
-  margin-inline: auto;
-  translate: 0 -50%;
-  cursor: crosshair;
-  touch-action: none;
-}
-[data-lumen] .lm-mt-pen__here {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: calc(50% + 5 * var(--lm-mt-u));
-  text-align: center;
-  font-size: var(--lm-fs-mt-sub);
-  color: var(--lm-mt-you);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-[data-lumen] .lm-mt-pen__here[data-on] {
-  opacity: 0.85;
-}
-
 /* ---------- the blueprint: every part of her on a wire. Dashed is open, solid is decided ---------- */
 
 [data-lumen] .lm-mt-labels {

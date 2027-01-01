@@ -39,7 +39,7 @@ import type { Lights } from "./lights";
 import type { Mind } from "./mind";
 import type { Places } from "./places";
 import type { Run } from "./run";
-import type { Pen } from "./signature";
+import type { Seal } from "./signature";
 import type { Mouth } from "./speak";
 import type { Walk } from "./walk";
 
@@ -176,6 +176,10 @@ export type DeckAct =
   | { do: "shut" }
   /** On, with what is connected. */
   | { do: "on" }
+  /** Everything that goes out is opened to be read, or closed again. */
+  | { do: "read"; on: boolean }
+  /** So much of it stands over the line, in pixels: her words make room for it. */
+  | { do: "room"; px: number }
   /** Let her draw herself. */
   | { do: "self" }
   /** An invitation: open its page in the browser, or take the code that was typed. A program: open its sign-in. */
@@ -193,7 +197,6 @@ export interface Question {
   from?: number;
   /** Small, under her words. */
   tag?: string;
-  why?: LineId;
   /** The part of her it is about. */
   about?: LabelId;
   deck: Deck | null;
@@ -270,7 +273,7 @@ export interface Meet {
   readonly places: Places;
   readonly lights: Lights;
   readonly cast: Cast;
-  readonly pen: Pen;
+  readonly seal: Seal;
   readonly first: First;
   readonly walk: Walk;
   /** What is remembered of this meeting. Change it through `keep`. */

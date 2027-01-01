@@ -48,7 +48,6 @@ export const summary = (m: Meet) => {
     const q: Question = {
       step: "summary",
       line: "z.out",
-      why: "s.wait",
       about: "mind",
       deck: { kind: "cards", cards, keys: true },
       choices: choicesOf(cards),
@@ -73,7 +72,6 @@ export const summary = (m: Meet) => {
     const a = await m.asks.ask({
       step: "summary",
       line: "z.wake",
-      why: "y.s",
       about: "mind",
       deck: { kind: "cards", cards, keys: true },
       choices: choicesOf(cards),
@@ -135,7 +133,6 @@ export const summary = (m: Meet) => {
       step: "summary",
       line: open.length > 1 ? "z.open" : "z.open.1",
       tag: t("meet.sum.open", { list: andList(open.map((s) => t(NAME[s]))) }),
-      why: "y.z",
       deck: { kind: "cards", cards, keys: true },
       choices: choicesOf(cards),
       yes: "now",

@@ -10,7 +10,7 @@ import type { Asked, Meaning } from "./types";
 /** They stand in every step: she may be spoken to, and an engine may be named at any time. */
 const ALWAYS = ["Athena", "Claude", "ChatGPT"];
 /** Said anywhere, in the form the ears write them. */
-const ANYWHERE = ["Yes.", "No.", "Okay.", "Later.", "Back.", "Skip.", "Why?", "You choose.", "Go back.", "Say that again.", "Not now.", "Not sure.", "Wait.", "Stop.", "Shorter.", "Go on.", "Yes, please.", "No, thanks."];
+const ANYWHERE = ["Yes.", "No.", "Okay.", "Later.", "Back.", "Skip.", "You choose.", "Go back.", "Say that again.", "Not now.", "Not sure.", "Wait.", "Stop.", "Shorter.", "Go on.", "Yes, please.", "No, thanks."];
 const TRYING = ["This one.", "That one.", "Next.", "The next one.", "Another one.", "The other one.", "Keep it.", "I like it.", "Show me all."];
 const PLACES = ["The first one.", "The second one.", "The third one.", "The fourth one.", "The fifth one."];
 const OWN: Partial<Record<StepId, readonly string[]>> = {

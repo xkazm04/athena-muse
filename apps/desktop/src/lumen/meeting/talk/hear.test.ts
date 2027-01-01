@@ -110,11 +110,11 @@ describe("typed words", () => {
   });
 
   it("leave when only half of them was understood and she goes on", async () => {
-    const room = await begun({ kept: { ...awake, at: "light" }, ears: "here" });
-    await room.asked("light");
+    const room = await begun({ kept: { ...known, at: "engine" }, ears: "here" });
+    await room.asked("engine", "claude");
     room.live.emit("words", "I would", false, 0.9);
     expect(on(room)).toEqual({ text: "I would", done: false });
-    room.meeting.act("why");
+    room.meeting.act("later");
     await room.pass(300);
     expect(on(room)).toBeNull();
   });
@@ -202,7 +202,6 @@ describe("a yes", () => {
 
 describe("a question to her", () => {
   it.each([
-    ["why?", "y.l"],
     ["is my password safe?", "a.access"],
     ["where do my notes go?", "a.safe"],
     ["what can you see?", "a.see"],
@@ -242,6 +241,14 @@ describe("a question to her", () => {
     expect(last(before)).toBe("a.trust");
   });
 
+  it("is for her mind when it asks why she asks: her own lines give no reasons", async () => {
+    const room = await begun({ kept: { ...awake, at: "light", did: ["engine", "voice"] }, daemon: claude({ think: 100, answer: "You will see me for hours." }) });
+    await room.asked("light");
+    await room.type("why?");
+    await room.until(() => last(room) === "You will see me for hours.", "her reason");
+    expect(room.daemon.told("ask")).toHaveLength(1);
+  });
+
   it("goes nowhere before she has a mind", async () => {
     const room = await begun({ kept: { ...known, at: "engine" } });
     await room.asked("engine", "claude");
@@ -250,7 +257,7 @@ describe("a question to her", () => {
     expect(room.daemon.told("ask")).toEqual([]);
   });
 
-  it("is answered at the paper, too, with the two ways to sign", async () => {
+  it("is answered at the paper, too, also why it is signed at all", async () => {
     const room = await begun({ kept: { ...known, at: "engine" } });
     await room.asked("engine", "claude");
     await room.mind("claude");
@@ -258,7 +265,7 @@ describe("a question to her", () => {
     await room.type("how do I sign?");
     expect(last(room)).toBe("s.how");
     await room.type("why?");
-    expect(last(room)).toBe("y.s");
+    expect(last(room)).toBe("a.trust");
   });
 
   it("I can't hear you: she is heard from then on, and says it again", async () => {
@@ -379,9 +386,6 @@ describe("the buttons at the foot", () => {
   it("mean the same as the words", async () => {
     const room = await begun({ kept: { ...awake, at: "light", did: ["engine", "voice"], voice: "af_bella" } });
     await room.asked("light");
-    room.meeting.act("why");
-    await room.pass(50);
-    expect(last(room)).toBe("y.l");
     room.meeting.act("decide");
     await room.asked("form");
     expect(room.said).toContain("g.decide");

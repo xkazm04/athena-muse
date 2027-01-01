@@ -9,7 +9,7 @@ import { FRESH, type Kept, type StepId } from "../kept";
 import { createMeeting, type Meeting } from "../talk";
 import { lineKey, lineText } from "../talk/speak";
 import type { LineId, Page } from "../talk/meet";
-import type { AthenaForm, Box, Light, Stroke } from "../types";
+import type { AthenaForm, Box, Light } from "../types";
 import { read, type Asked, type Meaning } from "../understand";
 import type { Deck, View } from "../view";
 import { smallDaemon, type SmallDaemon } from "./daemon";
@@ -44,9 +44,6 @@ export interface How {
 }
 
 const BOX: Box = { left: 500, top: 480, right: 700, bottom: 620 };
-
-/** A signature that anybody would call one: long, wide, and with some shape. */
-const INK: Stroke[] = [{ len: 420, p: Array.from({ length: 40 }, (_, i): [number, number, number] => [400 + i * 5, Math.sin(i / 2) * 22, i / 40]) }];
 
 export async function meet(how: How = {}) {
   vi.useFakeTimers({ now: how.now ?? new Date("2026-12-27T19:30:00") });
@@ -231,12 +228,11 @@ export async function meet(how: How = {}) {
       meeting.keys.up(e("keyup"));
       await pass(STEP_MS);
     },
-    /** The pen: down, along, and up again, or taken away by the system. What it drew before stays on the line. */
-    async draw(strokes: Stroke[] = INK, taken?: boolean) {
-      meeting.pen.down(400, 420);
-      scene.line.strokes = [...scene.line.strokes, ...strokes];
-      meeting.pen.move(600, 430);
-      meeting.pen.up(taken);
+    /** The pointer holds it for so long; `lost`: the system takes it away. */
+    async hold(ms: number, lost?: boolean) {
+      meeting.seal.press(true);
+      await pass(ms);
+      meeting.seal.press(false, lost);
       await pass(STEP_MS);
     },
     /** Signs the paper with Enter, and waits until the message is out. */

@@ -73,13 +73,12 @@ async function limit(m: Meet): Promise<"ok" | "back"> {
   const a = await m.asks.ask({
     step: "engine",
     line: "cap.q",
-    why: "y.cap",
     about: "mind",
     deck: { kind: "cards", cards: list },
     choices: choicesOf(list),
     suggested: String(first),
     can: { later: false },
-    need: "y.cap",
+    need: "g.idle",
     // an amount that is on no card. "Is 20 enough?" is a question, and sets nothing
     words(text, x) {
       const n = x.kind === "pick" && !x.first ? Number(x.id) : 0;
@@ -274,7 +273,6 @@ export const engine = (m: Meet) => {
       step: "engine",
       line,
       ...(line === asksFor(m, pick) ? { quick: "e.q.s" as const } : {}),
-      why: "y.e",
       about: "mind",
       deck: deck(),
       choices: stepChoices().engine ?? [],

@@ -22,7 +22,7 @@ import { createMind } from "./mind";
 import { createOpening } from "./opening";
 import { createPlaces } from "./places";
 import { createRun } from "./run";
-import { createPen } from "./signature";
+import { createSeal } from "./signature";
 import { createMouth } from "./speak";
 import { createWalk } from "./walk";
 
@@ -39,7 +39,7 @@ export interface Meeting {
   readonly view: ViewStore;
   readonly hands: Hands;
   readonly keys: Keys;
-  readonly pen: Meet["pen"];
+  readonly seal: Meet["seal"];
   /** The page stands: the line appears, and she lies on it. */
   start(): void;
   /** A card: touched, or the hand is over it (null: it has left); with `keys` the keyboard is. */
@@ -110,7 +110,7 @@ export function createMeeting(out: Outside, first: Start, write: (kept: Kept) =>
   m.hear = createHearing(m);
   m.ears = createEars(m);
   m.mind = createMind(m);
-  m.pen = createPen(m);
+  m.seal = createSeal(m);
   m.first = createFirst(m);
   m.walk = createWalk(m, steps(m));
 
@@ -123,7 +123,7 @@ export function createMeeting(out: Outside, first: Start, write: (kept: Kept) =>
     view,
     hands,
     keys,
-    pen: m.pen,
+    seal: m.seal,
     start() {
       out.page.dress(first.light);
       m.places.resize();

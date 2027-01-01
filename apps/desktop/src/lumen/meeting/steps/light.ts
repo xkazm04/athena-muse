@@ -39,7 +39,6 @@ export const light = (m: Meet) => async (): Promise<StepEnd> => {
         step: "light",
         line: "l.q",
         quick: "l.q.s",
-        why: "y.l",
         about: "light",
         deck: { kind: "cards", keys: true, cards: cards.map((c) => ({ ...c, suggested: c.id === mine })) },
         choices: choicesOf(cards),

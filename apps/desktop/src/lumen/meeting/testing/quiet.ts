@@ -21,9 +21,7 @@ import type {
   Sound,
   Stage,
   StageGoals,
-  Stroke,
   VoiceId,
-  WordHow,
 } from "../types";
 
 /** One word of hers. */
@@ -100,14 +98,10 @@ export function quietStage(first: Light) {
 export function quietLine() {
   const goals: Partial<LineGoals> = {};
   let y = 0;
-  let writing = false;
   const line = {
     goals,
-    /** What the pen has left there. */
-    strokes: [] as Stroke[],
-    /** The letters that stand on it, and how many of them can be seen. */
+    /** The letters that stand on it. */
     letters: "",
-    seen: 0,
     onpluck: null,
     to: (g: Partial<LineGoals>) => void Object.assign(goals, g),
     jump: (g: Partial<LineGoals>) => void Object.assign(goals, g),
@@ -122,24 +116,9 @@ export function quietLine() {
     flat() {},
     pointer() {},
     leave() {},
-    penDown: () => void (writing = true),
-    penMove() {},
-    penUp: () => void (writing = false),
-    get writing() {
-      return writing;
-    },
-    ink: () => line.strokes,
-    clearInk: () => void (line.strokes = []),
-    inkTo: () => false,
-    approve() {},
-    /** They wait there and are not written yet. */
-    faint: false,
-    word(text: string, how: WordHow = {}) {
+    word(text: string) {
       line.letters = text;
-      line.faint = how.faint === true;
-      line.seen = line.faint ? 0 : [...text].length;
     },
-    spell: (n: number) => void (line.seen = n),
     spelled: () => null,
     theta: async () => ({ height: 120, stroke: 3 }),
     drop: () => void (line.letters = ""),

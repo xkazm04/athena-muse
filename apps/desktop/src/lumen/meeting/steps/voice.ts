@@ -31,7 +31,6 @@ export const voice = (m: Meet) => async (): Promise<StepEnd> => {
     counted: true,
     line: "v.q",
     quick: "v.q.s",
-    why: "y.v",
     about: "voice",
     deck: deck(),
     choices: VOICES.map((v) => ({ id: v.id, words: [t(v.name), t(v.accent)] })),

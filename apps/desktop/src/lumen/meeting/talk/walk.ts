@@ -149,7 +149,7 @@ export function createWalk(m: Meet, steps: Steps): Walk {
     m.mouth.cut();
     m.mouth.forget();
     m.hear.reset();
-    m.pen.reset();
+    m.seal.reset();
     m.asks.drop();
     m.ears.unsay();
     m.note();
@@ -157,16 +157,14 @@ export function createWalk(m: Meet, steps: Steps): Walk {
     again = false;
     line.flat();
     line.word("");
-    line.approve(0);
-    line.clearInk();
-    line.to({ a: 1, warm: 0, think: 0, dimMid: 0, her: 1, sign: 0, mark: 0 });
+    line.to({ a: 1, warm: 0, think: 0, dimMid: 0, her: 1, gap: 0, mark: 0 });
     stage.jump({ show: 1, fan: 1, field: 1, ringR: 1, ringA: 1, ringW: 2, crest: 1, think: 0, below: 0.35, eyeX: 0.5, hx: 0 });
     stage.to({ brow: 0, turn: 0, tilt: 0 });
     m.places.lift(0);
     m.places.drop(0);
     page.field.set("");
     page.field.blur();
-    m.view.setState({ mode: "talk", big: false, pen: null, naming: false, hint: "", blueprint: false, met: true, picture: null });
+    m.view.setState({ mode: "talk", big: false, naming: false, hint: "", blueprint: false, met: true, picture: null });
     m.mouth.off();
     m.her.unlit();
     m.her.names();
@@ -224,7 +222,7 @@ export function createWalk(m: Meet, steps: Steps): Walk {
     },
     blueprint(on) {
       const now = m.view.getState();
-      if (on === now.blueprint || now.mode !== "talk" || scene.line.writing) return;
+      if (on === now.blueprint || now.mode !== "talk" || m.seal.holding) return;
       m.view.setState({ blueprint: on });
       m.mouth.cut();
       if (on) {
