@@ -330,7 +330,7 @@
   background: var(--lm-mt-you);
 }
 
-/* ---------- over the whole window: what stands in it is in ways.css ---------- */
+/* ---------- over the whole window: what stands in it is in beside.css ---------- */
 
 [data-lumen] .lm-sheet {
   position: absolute;
@@ -347,112 +347,6 @@
   align-content: start;
   gap: 20px;
   animation: lm-sg-rise 0.4s var(--lm-ease) both;
-}
-
-[data-lumen] .lm-sg-string {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  block-size: 40px;
-}
-
-[data-lumen] .lm-sg-string::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 50%;
-  block-size: 1.5px;
-  translate: 0 -50%;
-  background: linear-gradient(90deg, transparent, var(--sg-hers) 14% 86%, transparent);
-  opacity: 0.75;
-}
-
-[data-lumen] .lm-sg-string > * {
-  position: relative;
-}
-
-[data-lumen] .lm-sg-at {
-  padding: 2px 14px;
-  border-radius: 999px;
-  background: var(--lm-mt-bg);
-  color: var(--lm-mt-ink);
-}
-
-[data-lumen] .lm-sg-string > [role="group"] {
-  display: flex;
-}
-
-/* another project's begin after a stretch of bare line */
-[data-lumen] .lm-sg-string > [role="group"] + [role="group"] {
-  margin-inline-start: 18px;
-}
-
-[data-lumen] .lm-sg-string button {
-  display: grid;
-  place-items: center;
-  inline-size: 30px;
-  block-size: 40px;
-  color: var(--lm-mt-ink);
-}
-
-[data-lumen] .lm-sg-string button:disabled {
-  opacity: 0;
-}
-
-[data-lumen] .lm-sg-string b {
-  inline-size: 11px;
-  block-size: 11px;
-  border: 1.5px solid var(--sg-hers);
-  border-radius: 50%;
-  background: var(--lm-mt-bg);
-  transition: scale 0.2s var(--lm-ease);
-}
-
-[data-lumen] .lm-sg-string button:hover b {
-  scale: 1.35;
-}
-
-[data-lumen] .lm-sg-string [data-done] b {
-  background: var(--sg-hers);
-}
-
-[data-lumen] .lm-sg-string [aria-current] b {
-  scale: 1.5;
-  border-color: var(--lm-mt-you);
-  background: var(--lm-mt-you);
-}
-
-[data-lumen] .lm-sg-string i {
-  inline-size: 26px;
-  block-size: 26px;
-  border-radius: 50%;
-  background: var(--lm-mt-bg);
-}
-
-[data-lumen] .lm-sg-string i::after {
-  content: "";
-  display: block;
-  inline-size: 8px;
-  block-size: 8px;
-  margin: 8.5px;
-  border-block-start: 1.75px solid currentColor;
-  border-inline-end: 1.75px solid currentColor;
-  rotate: 45deg;
-}
-
-[data-lumen] .lm-sg-string i[data-back]::after {
-  rotate: -135deg;
-}
-
-/* drawn mirrored already where it is read from the right */
-[data-lumen] .lm-sg-string i:dir(rtl)::after {
-  rotate: -45deg;
-}
-
-[data-lumen] .lm-sg-string i[data-back]:dir(rtl)::after {
-  rotate: 135deg;
 }
 
 [data-lumen] .lm-sg-yours {
@@ -717,9 +611,5 @@
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] :is(.lm-sheet, .lm-sg-in, .lm-signs__read) {
     animation: none;
-  }
-
-  [data-lumen] .lm-sg-string b {
-    transition: none;
   }
 }

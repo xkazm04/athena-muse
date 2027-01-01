@@ -1,0 +1,167 @@
+/* What is asked over the whole window (Beside.tsx, ADR 0237). What is hers is cool, what the person does is warm, and both
+ * stand on one line, as in the first meeting. What is read scrolls; the button never does. */
+
+[data-lumen] .lm-sgn {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-sgn > :not(.lm-her, .lm-material) {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-sgn > :is(.lm-sgn-reads, .lm-sgn-foot) {
+  display: grid;
+  inline-size: min(760px, 56%);
+  margin-inline-start: 40.5%;
+}
+
+/* she stands at the left whichever way is read, because her hair flies there */
+[data-lumen] .lm-sgn > :is(.lm-sgn-reads, .lm-sgn-foot):dir(rtl) {
+  margin-inline-start: max(3.5%, 59.5% - 760px);
+}
+
+/* ---------- what is read ---------- */
+
+[data-lumen] .lm-sgn > .lm-sgn-reads {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding-block: 64px 24px;
+  padding-inline-end: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  /* what goes on below it fades out, so that it is seen to go on */
+  mask-image: linear-gradient(var(--lm-mask) calc(100% - 22px), transparent);
+}
+
+[data-lumen] .lm-sgn .lm-sg-in {
+  align-self: end;
+}
+
+[data-lumen] .lm-sgn-asked {
+  text-shadow: 0 0 22px var(--lm-mt-bg), 0 0 8px var(--lm-mt-bg), 0 0 3px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-sgn .lm-sg-title {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-sgn .lm-sg-kicker {
+  margin-block-end: 10px;
+}
+
+[data-lumen] .lm-sgn .lm-sg-facts {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+[data-lumen] .lm-sgn .lm-sg-facts > div {
+  padding-inline: 0;
+  border-block-start: 1px solid var(--sg-hair);
+}
+
+/* what was in order, and every detail: one beside the other until one is opened */
+[data-lumen] .lm-sgn .lm-sg-checks:not(:has([data-warn])) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+}
+
+[data-lumen] .lm-sgn .lm-sg-checks details[open] {
+  flex: 1 1 100%;
+}
+
+/* ---------- under her line: the button, and the way to the next one ---------- */
+
+[data-lumen] .lm-sgn > .lm-sgn-foot {
+  align-content: start;
+  padding-block-start: 18px;
+}
+
+[data-lumen] .lm-sgn .lm-sgn-foot .lm-sg-end {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  justify-self: start;
+}
+
+[data-lumen] .lm-sgn .lm-sg-end > p {
+  flex: none;
+  max-inline-size: 30em;
+}
+
+[data-lumen] .lm-sgn .lm-sgn-foot .lm-sg-note {
+  text-align: start;
+}
+
+[data-lumen] .lm-sgn-others {
+  position: absolute;
+  inset-block-start: 28px;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sgn-others > span {
+  padding-inline: 4px;
+}
+
+[data-lumen] .lm-sgn-others button {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 40px;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-sgn-others button:disabled {
+  opacity: 0;
+}
+
+[data-lumen] .lm-sgn-others button:hover {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sgn-others i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-block-start: 1.75px solid currentColor;
+  border-inline-end: 1.75px solid currentColor;
+  rotate: 45deg;
+}
+
+[data-lumen] .lm-sgn-others i[data-back] {
+  rotate: -135deg;
+}
+
+/* drawn mirrored already where it is read from the right */
+[data-lumen] .lm-sgn-others i:dir(rtl) {
+  rotate: -45deg;
+}
+
+[data-lumen] .lm-sgn-others i[data-back]:dir(rtl) {
+  rotate: 135deg;
+}
+
+/* a low window: a card with a warning on it still stands there whole */
+@media (max-height: 799px) {
+  [data-lumen] .lm-sgn > .lm-sgn-reads {
+    padding-block: 24px 22px;
+  }
+
+  [data-lumen] .lm-sgn .lm-sg-in {
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-sgn .lm-sg-in {
+    animation: none;
+  }
+}

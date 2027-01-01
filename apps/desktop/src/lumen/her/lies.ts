@@ -1,5 +1,5 @@
 // Where she stands on a page that gives her a part of itself, and what steps back there for words: the Athena page
-// (places/athena) and the signature (shell/ways.tsx). The page says where its line is and which share of it is hers.
+// (places/athena) and the signature (shell/Beside.tsx). The page says where its line is and which share of it is hers.
 
 import { type RefObject, useEffect, useLayoutEffect, useState } from "react";
 import { frameOf } from "../home/poses";

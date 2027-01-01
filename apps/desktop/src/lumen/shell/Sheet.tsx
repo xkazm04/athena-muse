@@ -1,5 +1,5 @@
 // The trusted frame (ADRs 0218, 0237): anything that leaves the computer or changes something outside the conversation waits
-// here for a signature. It has the whole window, in the light and the form of the first meeting (ways.tsx).
+// here for a signature. It has the whole window, in the light and the form of the first meeting (Beside.tsx).
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
@@ -7,7 +7,7 @@ import { t } from "../locale/t";
 import { useKeepFocus } from "./parts";
 import { Nothing, Shut, useSigning } from "./signing";
 import { useSheet } from "./state";
-import { Shown } from "./ways";
+import { Beside } from "./Beside";
 
 /** The layer itself: focus goes into it as it opens, stays on it when a control goes, and goes back as it closes. */
 function Layer({ children }: { children: ReactNode }) {
@@ -40,7 +40,7 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
   return (
     <Layer>
       <Shut />
-      {s.item ? <Shown s={s} item={s.item} /> : <Nothing />}
+      {s.item ? <Beside s={s} item={s.item} /> : <Nothing />}
     </Layer>
   );
 }

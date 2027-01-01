@@ -87,13 +87,21 @@ afterEach(() => {
   setLocale("en");
 });
 
+/** From one of two cards to the other. */
+const turn = async () => {
+  const ways = within(sheet()).getAllByRole<HTMLButtonElement>("button", { name: /^(Previous|Next) card$/ });
+  await act(async () => void fireEvent.click(ways.find((b) => !b.disabled)!));
+};
+
 describe("the card you are reading stays", () => {
   it("keeps the open card when another is filed, and adds that one to the others", async () => {
     await open([card("c1")]);
     await openSheetByDock();
     await file([card("c2"), card("c1")]);
     expect(text().value).toBe("Draft of c1");
-    expect(within(sheet()).getByRole("button", { name: "Reply c2" })).toBeTruthy();
+    expect(bare(within(sheet()).getByRole("navigation").textContent)).toMatch(/of 2$/);
+    await turn();
+    expect(text().value).toBe("Draft of c2");
   });
 
   it("says in its place that the card was decided elsewhere, before moving on", async () => {
@@ -113,16 +121,16 @@ describe("the card you are reading stays", () => {
     await type("My own words");
     expect(sheet().textContent).toContain("You changed this text");
     await file([card("c2"), card("c1")]);
-    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Reply c2" })));
+    await turn();
     expect(text().value).toBe("Draft of c2");
     expect(sheet().textContent).not.toContain("You changed this text");
-    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Reply c1" })));
+    await turn();
     expect(text().value).toBe("My own words");
     await closeByButton();
     await go("#p/spc_b/use");
     await go("#p/spc_a/use");
     await openSheetByDock();
-    await act(async () => void fireEvent.click(within(sheet()).queryByRole("button", { name: "Reply c1" }) ?? sheet()));
+    if (text().value === "Draft of c2") await turn();
     expect(text().value).toBe("My own words");
     await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Put the original back" })));
     expect(text().value).toBe("Draft of c1");
@@ -160,7 +168,7 @@ describe("the card you are reading stays", () => {
     const second = deferred<Card>();
     vi.mocked(api.decide).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     await hold();
-    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Reply c2" })));
+    await turn();
     await hold();
     await slow();
     await closeByButton();
@@ -288,34 +296,27 @@ describe("read what you sign", () => {
     expect(sheet().textContent).toContain("new");
   });
 
-  it("has every card on the line, each project's together, and steps from one to the next", async () => {
-    const cards = ["c1", "c2", "c3", "c4", "c5"].map((id) => card(id, id === "c2" || id === "c5" ? { space_id: "spc_b" } : {}));
-    await open(cards, "#home");
+  it("says which of those that wait it shows, and steps from one to the next", async () => {
+    await open(["c1", "c2", "c3"].map((id) => card(id, id === "c2" ? { space_id: "spc_b" } : {})), "#home");
     await openSheetByDock();
-    const names = (project: string) =>
-      within(within(sheet()).getByRole("group", { name: project }))
-        .getAllByRole("button")
-        .map((b) => b.getAttribute("aria-label"));
-    expect(names("Music")).toEqual(["Reply c1", "Reply c3", "Reply c4"]);
-    expect(names("Shop")).toEqual(["Reply c2", "Reply c5"]);
-    expect(within(sheet()).getByRole<HTMLButtonElement>("button", { name: "Previous card" }).disabled).toBe(true);
-    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Next card" })));
-    expect(text().value).toBe("Draft of c3");
-    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Reply c5" })));
-    expect(text().value).toBe("Draft of c5");
-    expect(within(sheet()).getByRole<HTMLButtonElement>("button", { name: "Next card" }).disabled).toBe(true);
-    expect(within(sheet()).getByRole("button", { name: "Reply c5" }).getAttribute("aria-current")).toBe("true");
+    const step = (name: string) => within(sheet()).getByRole<HTMLButtonElement>("button", { name });
+    const others = () => bare(within(sheet()).getByRole("navigation").textContent);
+    expect([others(), step("Previous card").disabled, step("Next card").disabled]).toEqual(["1 of 3", true, false]);
+    // those of one project come one after the other
+    for (const id of ["c3", "c2"]) {
+      await act(async () => void fireEvent.click(step("Next card")));
+      expect(text().value).toBe(`Draft of ${id}`);
+    }
+    expect([others(), step("Previous card").disabled, step("Next card").disabled]).toEqual(["3 of 3", false, true]);
   });
 
-  it("counts them once they are too many to stand on the line", async () => {
-    await open(Array.from({ length: 25 }, (_, i) => card(`c${i + 1}`)), "#home");
+  it("does not count one that was decided elsewhere, and has no way to others where there are none", async () => {
+    await open([card("c1")], "#home");
     await openSheetByDock();
-    expect(within(sheet()).queryByRole("group", { name: "Music" })).toBeNull();
-    expect(bare(sheet().textContent)).toContain("1 of 25");
-    // one decided elsewhere is no longer among them, and is not counted as "0 of 24"
-    await file(Array.from({ length: 24 }, (_, i) => card(`c${i + 2}`)).concat(card("c26")));
+    expect(within(sheet()).queryByRole("navigation")).toBeNull();
+    await file([card("c2"), card("c3")]);
     expect(bare(sheet().textContent)).toContain("This was decided elsewhere");
-    expect(bare(sheet().textContent)).not.toMatch(/\d+ of 2\d/);
+    expect(bare(sheet().textContent)).not.toMatch(/\d+ of \d+/);
   });
 
   it("says before anything else what the person must know, and folds what was in order", async () => {

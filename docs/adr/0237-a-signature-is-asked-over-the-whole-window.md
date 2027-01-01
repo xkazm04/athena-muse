@@ -1,6 +1,6 @@
 # 0237 - A signature is asked over the whole window, in the form of the first meeting
 
-Status: accepted; which of its three forms stays is being tried
+Status: accepted; the form was chosen by the owner on 2027-01-02
 Date: 2027-01-01
 
 ## Context
@@ -13,11 +13,9 @@ its own that no palette shares.
 ## Decision
 
 1. **It has the whole window.** Nothing of the page, the bar or the dock is seen while something is signed.
-2. **It is made like the first meeting:** her, one line, her words, and the one warm thing is what the person does. Three
-   forms of it stand behind tabs in a development build (`shell/ways.tsx`); a build for people shows the first:
-   - **She asks.** She stands on the line in the middle; what is signed hangs from it on a card, one button under it.
-   - **Beside her.** She stands at one side as on Home; everything is read from top to bottom, the button under her line.
-   - **Hold the line.** Only the words; the line across the window is what is held.
+2. **It is made like the first meeting:** her, one line, her words, and the one warm thing is what the person does. She
+   stands at one side as on Home, beside her everything is read from top to bottom, and the button is under her line
+   (`shell/Beside.tsx`). What else waits is counted there ("3 of 40"), with the way to the one before and the one after.
 3. **A title is 23 to 28 px and as wide as it needs,** and it is never cut.
 4. **A request says what is done, not what the tool is called.** An app's tool is told by what its app says it does, in
    quotation marks, because nobody has checked that it is so; under it stands its name, smaller, and the app. An agent's
@@ -31,4 +29,5 @@ its own that no palette shares.
 
 - Amends ADR 0218: §1 (it filled the page above the dock), §3 (the simulated engine was a warning) and §4 (the title's size).
 - What is signed, how it is decided and what the daemon checks have not changed. Cards filed before keep their old words.
-- When the owner has chosen, the other two forms, the tabs and their words go.
+- Three forms stood behind tabs for a day. Rejected by the owner: **she asks** (she stands in the middle, and what is signed
+  hangs from her line on a card) and **hold the line** (only the words, and the line across the window is held).
