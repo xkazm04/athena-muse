@@ -488,6 +488,16 @@ when all of this holds, and else it waits for the signature with the reason (`wa
   person's home folder or git's e-mail address, and none of its files is a large one kept apart (git LFS: by its
   pointer or by `filter=lfs`), since hooks are off and it would never arrive.
 
+**Several pieces as one** ([ADR 0236](../adr/0236-what-a-later-piece-mended-goes-in-as-one.md), `runs/whole.py`). A piece the second reader
+holds something against keeps all that builds on it waiting, the piece that mended it too. So the newest piece that
+holds by itself is read once more with everything it builds on that is not in yet, as one change, and the reader says of
+each thing that was held whether it is settled. When all of it is and nothing new is found, they go in as one merge; that
+counts once in `puts_in_day_max`. All else has to hold of each piece as ever. Otherwise the newest one says what is left
+(`held_together`, `runs.waits_whole`), and they are read anew when a newer piece comes or one of them goes. The reader is the
+one that reads this project's work; where the project names one, nobody stands in for it. Without an answer it is asked
+again after 5, 15, 60 and 180 minutes. A change of more than four times 160,000 characters is not read: an older piece with
+less beneath it may be.
+
 Pieces go in the oldest first. She looks when a card is filed, at a start and once a minute. What only time helps with
 (changes in no version, another branch shown, the address out of reach) is tried again after 1, 2, 5, 15, 30 and then
 every 60 minutes. What does not go together with the version as it is, she builds again once for a goal. The run says

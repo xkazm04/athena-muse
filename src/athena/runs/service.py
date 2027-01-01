@@ -63,7 +63,7 @@ from athena.runs.brief import branch_name, brief, sent_back
 from athena.runs.git import GIT_TIMEOUT_S, Copy, Git, GitError, Lines, LinkedFolder, delete_tree
 from athena.runs.limits import PlanReadings
 from athena.runs.process import Program, watched
-from athena.runs.puts_in import PutsInHost
+from athena.runs.puts_in import PutsInHost, local_day
 from athena.runs.store import AGENT_BROKE, Run, RunTable, kept
 from athena.usage.accounts import account_at
 from athena.usage.readers import LocalOnly
@@ -242,6 +242,7 @@ class Runs:
     def shutdown(self) -> None:
         """Ends every run at once and waits until each is written down."""
         self._closing = True
+        self.putting.close()
         self._end(lambda live: True, "runs.stopped_closing")
         self.putting.wait(STOP_WAIT_S)
 
@@ -250,6 +251,7 @@ class Runs:
         and goes on from what was done."""
         self._closes_as = "runs.renewed"
         self._closing = True
+        self.putting.close()
         self._end(lambda live: True, "runs.renewed")
 
     def go_on(self) -> Said | None:
@@ -946,6 +948,8 @@ class Runs:
                 raise SetAside(said("runs.merge_gone").text)
             # with the commit it started from in the branch, a merge brings in its own changes and no more
             plain = shared in (base, head) or (shared is not None and git.holds(top, branch, base))
+            # or all it builds on, which was read with it as one change (ADR 0236)
+            plain = plain or (word is not None and self.putting.brings_all(git, top, run))
             if shared == head or (not plain and self._is_in(git, run)):
                 self._merged(run, word)
                 return said("runs.merged_before").text, None
@@ -1486,23 +1490,36 @@ class Runs:
         return said("runs.merged").text
 
     def _merged(self, run: Run, word: str | None = None) -> None:
-        """`word`: it went in on the person's standing word, given then."""
-        if word is not None and run.status != "done":
-            run.body["by_word"] = True
-            run.place["put_in"], run.place["put_by"] = clock.now_iso(), word
-        run.status = "done"
-        for told in ("sent", "put"):
-            run.place.pop(told, None)
-        for told in ("waits", "waits_code"):
-            run.body.pop(told, None)
+        """`word`: it went in on the person's standing word, given then. The pieces that went in with it
+        (ADR 0236) end in the same write, so that none is left waiting for what is there already."""
+        daemon, came = self._need(), self.putting.came_with(self._git(), run)
+        sent: dict[str, str] = json.loads(run.place.get("sent", "{}"))
+        since = word or sent.get("since")
+        told = said("runs.put_in", day=local_day(since)) if since else said("runs.merged_before")
+        _ends_in(run, word)
         checks = self._named_checks(run)
-        with self._need().store.tx():
+        with daemon.store.tx():
             self._table().save(run)
-            openwork.name_checks(self._need(), run.space_id, checks)
+            openwork.name_checks(daemon, run.space_id, checks)
             self._resolved(run, "done")
-        self._drop_copy(run)
-        self._drop_branches(run)
-        openwork.announce(self._need(), run.space_id)
+            for one in came:
+                left_out = one.status == "stopped"
+                if left_out:  # after it had been sent: it is in all the same
+                    _why(one, said("runs.put_in_late", remote=sent.get("remote", "")))
+                    one.place.pop("kept", None)
+                _ends_in(one, since)
+                self._table().save(one)
+                if left_out:
+                    goals = openwork.roadmap(daemon, one.space_id)["goals"]
+                    if any(g["id"] == one.body["goal"] and g["status"] == "proposed" for g in goals):
+                        self._goal(one, "done")
+                else:
+                    self._resolved(one, "done")
+                    daemon.gate.settle(one.body["card"], told.text, word=since)
+        for one in (run, *came):
+            self._drop_copy(one)
+            self._drop_branches(one)
+        openwork.announce(daemon, run.space_id)
 
     def _drop_branches(self, run: Run) -> None:
         """The branch of a piece that went in, and those of the tries it was built again after: the work is
@@ -1852,10 +1869,11 @@ class Runs:
             log.warning("a run was not read to the end (%s)", type(e).__name__)
             return result
 
-    def _reader(self, run: Run) -> reading.Ask | None:
+    def _reader(self, run: Run, *, stand_in: bool = True) -> reading.Ask | None:
         """Who reads a run's work: the project's own engine. Work that was done without a sandbox under a
         permission of its own is read by the other maker's agent, when it is the same maker's otherwise, that
-        agent is one of the project's, so its maker has this code anyway, and it is signed in."""
+        agent is one of the project's, so its maker has this code anyway, and it is signed in. `stand_in`:
+        when that one gives no answer, the project's own reads in its place."""
         daemon = self._need()
         word = openwork.word(daemon, run.space_id) or {}
         if run.body["sandboxed"] or not ("open" in run.place or word.get("open")):
@@ -1871,7 +1889,7 @@ class Runs:
 
         road = openwork.roadmap(daemon, run.space_id)
         apart = reading.Apart(run.body["agent"], road["agents"], signed_in, road.get("second_reader"))
-        return reading.asking(daemon, run.space_id, apart)
+        return reading.asking(daemon, run.space_id, apart, stand_in=stand_in)
 
     def _mend(
         self,
@@ -2709,6 +2727,18 @@ def _refusal(road: Roadmap, agent: Agent) -> Said | None:
 def _place(data: Path, slot: Path, top: Path) -> box.Place:
     """Where contained work on `top` stands."""
     return box.Place(data.resolve(), slot, top, guard.common_of(top))
+
+
+def _ends_in(run: Run, word: str | None) -> None:
+    """Writes into a run that its work is in, by the person's word given at `word` or their signature."""
+    if word is not None and run.status != "done":
+        run.body["by_word"] = True
+        run.place["put_in"], run.place["put_by"] = clock.now_iso(), word
+    run.status = "done"
+    for told in ("sent", "put"):
+        run.place.pop(told, None)
+    for told in ("waits", "waits_code"):
+        run.body.pop(told, None)
 
 
 def _may_go(git: Git, top: Path, paths: list[str]) -> bool:

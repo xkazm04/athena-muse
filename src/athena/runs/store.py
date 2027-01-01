@@ -238,10 +238,12 @@ class RunTable:
         return [self._run(r) for r in rows]
 
     def put_in(self, space_id: str, since: str) -> int:
-        """How many pieces of a project went in by the person's standing word since then."""
+        """How often something of a project went in by the person's standing word since then. Pieces that
+        went in as one count once."""
         rows = self._store.query(
             "SELECT COUNT(*) AS n FROM agent_runs WHERE space_id = ? AND status = 'done'"
-            " AND json_valid(place) AND json_extract(place, '$.put_in') >= ?",
+            " AND json_valid(place) AND json_extract(place, '$.put_in') >= ?"
+            " AND json_extract(place, '$.went_with') IS NULL",
             (space_id, since),
         )
         return int(rows[0]["n"])

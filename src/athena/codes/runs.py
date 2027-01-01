@@ -205,6 +205,10 @@ CODES: dict[str, Entry] = {
     "runs.waits_check": "This check did not simply pass: {command}",
     "runs.waits_unread": "No second reader has read it to the end.",
     "runs.waits_objections": "The second reader still holds something against it.",
+    "runs.waits_whole": (
+        "Read as one with the {n} piece it builds on, the second reader still holds something against them.",
+        "Read as one with the {n} pieces it builds on, the second reader still holds something against them.",
+    ),
     "runs.waits_tests_gone": "It takes tests away: {files}",
     "runs.waits_restored": "Something changed this folder's hidden settings while it was built.",
     "runs.waits_yours_gone": "Lines you had written are not in it any more.",

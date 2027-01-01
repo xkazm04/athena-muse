@@ -221,6 +221,11 @@ WORK: dict[str, dict[str, Any]] = {
         "type": "number",
         "description": "Further goals in one project in a day, at most, 1 to 100",
     },
+    "run_sent_back": {
+        "type": "number",
+        "description": "How often what a second reader finds goes back to an agent, 0 to 3. 0: nobody reads, "
+        "and nothing goes in by itself",
+    },
     "puts_in_day_max": {
         "type": "number",
         "description": "Finished pieces that go into a project by themselves in a day, at most, 1 to 100",

@@ -37,6 +37,7 @@ ONCE = "a piece is put in once, here and there alike"
 GROWS = "what is there is never taken away"
 SETTLES = "nothing that was sent is left open by a look that reaches the other side"
 UNASKED = "without the word nothing goes in or is sent"
+TOGETHER = "pieces that went in as one end as one"
 NOT_THEIRS = "a version of the person's is not sent"
 
 LOST = "an answer that was lost"
@@ -117,10 +118,10 @@ class SentWorld(RunsWorld):
         patch.setattr(puts_in, "PAUSES_MIN", (0,))
         rules = PutsInHost._rules
 
-        def contained(host: PutsInHost, git: Any, top: Path, run: Run, word: Any) -> Any:
+        def contained(host: PutsInHost, git: Any, top: Path, run: Run, word: Any, **how: Any) -> Any:
             """The agents here stand in no sandbox and nobody reads: that is `test_puts_in.py`'s."""
             seen = {**run.body, "sandboxed": True, "reading": "clean"}
-            return rules(host, git, top, replace(run, body=seen), word)
+            return rules(host, git, top, replace(run, body=seen), word, **how)
 
         patch.setattr(PutsInHost, "_rules", contained)
         super().__init__(folder, patch, person=person, stops=False, **more)
@@ -200,7 +201,9 @@ class SentWorld(RunsWorld):
         mine = kit.MINE in git.files("main") and kit.MINE not in git.files(git.far)
         super().do(event)
         for run in self.runs():  # it was sent before they said no, and that is what its run says
-            if run.body.get("reason_code", {}).get("code") == "runs.put_in_late" or "sent" in run.place:
+            last = self.table().get(run.place.get("went_with", ""))
+            on_its_way = "sent" in run.place or (last is not None and "sent" in last.place)
+            if run.body.get("reason_code", {}).get("code") == "runs.put_in_late" or on_its_way:
                 self.by_hand |= {self._number(run.id)}
         if not git.holds(git.folder, git.far, was):
             raise Broken(GROWS, event)
@@ -219,6 +222,9 @@ class SentWorld(RunsWorld):
         super().check()
         there = self.git._inside(self.git.far) | self.git._inside(self.git.refs["main"])
         for run in self.runs():
+            last = self.table().get(run.place.get("went_with", ""))
+            if last is not None and last.status == "done" != run.status:
+                raise Broken(TOGETHER, f"run {self._number(run.id)} is {run.status}")
             head, n = run.place.get("head"), self._number(run.id)
             brought = [s for s in there if self.git.commits[s].parents[1:] == (head,)]
             if len(brought) > 1:
@@ -291,6 +297,34 @@ def walk(world: SentWorld, depth: int) -> Found:
 
 def test_two_that_wait(made: World) -> None:
     held(walk(made(*TWO_WAITING, closes=False), 4), LOST, ARRIVED, LATE, BOTH_THERE, kit.CHECKS)
+
+
+def _first_is_held(made: World, patch: pytest.MonkeyPatch, **more: Any) -> SentWorld:
+    """Two that wait, something is held against the first, and read with the second it is settled."""
+    from athena.runs import reading, whole
+
+    def reads(host: PutsInHost, last: Run, under: list[Run], change: str) -> bool:
+        whole.keep(last, under, reading.Whole("accept"))
+        host._runs._table().save(last)
+        return True
+
+    patch.setattr(PutsInHost, "_reads", reads)
+    world = made(*TWO_WAITING, **more)
+    first = min(world.runs(), key=lambda run: run.started)
+    first.body["objections"] = ["It is wrong."]
+    world.table().save(first)
+    return world
+
+
+def test_two_that_go_in_as_one(made: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    held(walk(_first_is_held(made, monkeypatch, closes=False), 3), LOST, ARRIVED, BOTH_THERE)
+
+
+def test_the_app_dies_while_two_go_in_as_one(made: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    held(walk(_first_is_held(made, monkeypatch, deaths=True), 1), ARRIVED)
+    lost = _first_is_held(made, monkeypatch, deaths=True)
+    after(lost, "she looks, cut after it arrived")
+    held(walk(lost, 1), ARRIVED)
 
 
 def test_the_app_dies_between_two_writes(made: World) -> None:

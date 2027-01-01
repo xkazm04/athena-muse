@@ -6419,6 +6419,15 @@
       "remote"
     ]
   },
+  "runs.waits_whole": {
+    "en": {
+      "one": "Read as one with the {n} piece it builds on, the second reader still holds something against them.",
+      "other": "Read as one with the {n} pieces it builds on, the second reader still holds something against them."
+    },
+    "slots": [
+      "n"
+    ]
+  },
   "runs.waits_yours_gone": {
     "en": "Lines you had written are not in it any more.",
     "slots": []

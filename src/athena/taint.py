@@ -362,6 +362,7 @@ FENCES: dict[str, Fence] = {
     "athena.routines.watch.run": A_ROUTINE,
     "athena.runs.brief.sent_back": A_RUN,
     "athena.runs.reading.of_run": A_RUN,
+    "athena.runs.reading.of_several": A_RUN,
     "athena.runs.together.brief_last": A_RUN,
     "athena.runs.together.parts": A_RUN,
     "athena.swarm.helping.fenced": AN_ORDER,

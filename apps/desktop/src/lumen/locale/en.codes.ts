@@ -780,6 +780,7 @@ export const codes = {
   "codes.runs.waits_check": "This check did not simply pass: {command}",
   "codes.runs.waits_unread": "No second reader has read it to the end.",
   "codes.runs.waits_objections": "The second reader still holds something against it.",
+  "codes.runs.waits_whole": { one: "Read as one with the {n} piece it builds on, the second reader still holds something against them.", other: "Read as one with the {n} pieces it builds on, the second reader still holds something against them." },
   "codes.runs.waits_tests_gone": "It takes tests away: {files}",
   "codes.runs.waits_restored": "Something changed this folder's hidden settings while it was built.",
   "codes.runs.waits_yours_gone": "Lines you had written are not in it any more.",

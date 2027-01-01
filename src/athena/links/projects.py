@@ -90,7 +90,7 @@ def _runs(daemon: Daemon, space_id: str, titles: dict[str, str]) -> list[dict[st
             "status": run["status"],
             "started": run["started"],
         }
-        for key in ("ended", "reading", "objections"):
+        for key in ("ended", "reading", "objections", "held_together"):
             if key in run:
                 one[key] = cast("dict[str, Any]", run)[key]
         if why := run.get("waits") or run.get("reason"):
@@ -210,6 +210,7 @@ def _words(p: dict[str, Any]) -> str:
     for run in p["runs"]:
         more = [run["why"]] if "why" in run else []
         more += [f"the reader holds: {'; '.join(run['objections'])}"] if run.get("objections") else []
+        more += [f"held against them as one: {run['held_together']}"] if run.get("held_together") else []
         lines.append(f"Run {run['status']}: {run['goal']}" + (f" ({' '.join(more)})" if more else ""))
     return "\n".join(lines)
 

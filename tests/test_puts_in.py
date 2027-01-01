@@ -202,7 +202,8 @@ def test_a_line_goes_in_in_its_order_and_one_that_waits_holds_what_stands_on_it(
     here.alter(first, objections=["It is wrong."], reading="open")
     here.give()
     here.look()
-    assert (here.waits(first), here.waits(second)) == ("runs.waits_objections", "runs.merge_order")
+    # read as one with the first, and the reader does not say that this is settled (ADR 0236)
+    assert (here.waits(first), here.waits(second)) == ("runs.waits_objections", "runs.waits_whole")
     here.daemon.gate.resolve(first["card"], "approve")
     here.look()  # at once: nothing of it was tried in vain
     assert here.run(second)["by_word"] and here.files() >= {"a.txt", "b.txt"}

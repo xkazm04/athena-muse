@@ -72,6 +72,19 @@ an answer written for the tests alone; something broken beside it; a secret, or 
 nobody asked for.
 {HOW}"""
 
+_TOGETHER = f"""{REVIEW}
+Several agents worked in one repository, one after another, each on the work before it. What they made waits
+to go in as one change, from before the first piece to after the last, and that is what you read: a fault a
+later piece mended is not in it any more. The tests pass on the last one, which Athena checked herself.
+Readers of the single pieces held something against some of them: those remarks are numbered below.
+First say of each remark how it stands in this change: "settled" when what is here shows it mended, or shows
+that it was no fault; "open" when it still stands; "elsewhere" when this part of the change does not show it.
+Look it up: that a later goal speaks of it proves nothing. Then judge the change by the same measure as they
+did.
+{HOW}
+The object has one more key, "held": an object with each remark's number and how it stands, such as
+{{"1": "settled", "2": "elsewhere"}}. An open remark means `again`, with what is missing in your remarks."""
+
 
 def parts_of(patch: str) -> list[str]:
     """A change cut between files, and inside one that is larger than a part."""
@@ -188,9 +201,9 @@ def of_another_maker(daemon: Daemon, engine: Engine, apart: Apart) -> Engine | N
     return None
 
 
-def asking(daemon: Daemon, space_id: str, apart: Apart | None = None) -> Ask | None:
+def asking(daemon: Daemon, space_id: str, apart: Apart | None = None, *, stand_in: bool = True) -> Ask | None:
     """Who reads a run's work, each call on the ledger; None when nobody can. With `apart` the other maker's
-    model is asked first, and the project's own when that one gives no answer."""
+    model is asked first, and the project's own when that one gives no answer and may `stand_in` for it."""
     try:
         engine = engine_for(daemon, space_id)
     except EngineError:
@@ -198,6 +211,8 @@ def asking(daemon: Daemon, space_id: str, apart: Apart | None = None) -> Ask | N
     if engine.simulated:
         return None
     other = of_another_maker(daemon, engine, apart) if apart is not None else None
+    if not stand_in and other is None and apart is not None and apart.reader is not None:
+        return None  # the one this project names cannot read now
 
     def ask(messages: list[dict[str, Any]], tag: str) -> str:
         if other is not None:
@@ -205,6 +220,8 @@ def asking(daemon: Daemon, space_id: str, apart: Apart | None = None) -> Ask | N
                 return call_measured(daemon, other, space_id, messages, "run", tag).text
             except EngineError as e:
                 log.info("the other maker's reader gave no answer (%s)", type(e).__name__)
+                if not stand_in:
+                    raise
         return call_measured(daemon, engine, space_id, messages, "run", tag).text
 
     return ask
@@ -247,3 +264,40 @@ def of_run(
     if faults:
         return {"verdict": "again", "remarks": cut("\n".join(faults), REMARKS_CHARS)}
     return found[0] if all(one["verdict"] == "accept" for one in found) else unsure
+
+
+@dataclass(frozen=True)
+class Whole:
+    """What the reader says of several pieces as one change: `accept` only when every remark held against one
+    of them is settled and nothing else has to be mended."""
+
+    verdict: SwarmVerdict
+    remarks: str = ""
+
+
+def of_several(ask: Ask, goals: Sequence[str], held: Sequence[str], patch: str) -> Whole:
+    """Reads the pieces' whole change at once. `held`: what was held against any of them so far."""
+    parts = parts_of(patch)
+    if not parts or len(parts) > PARTS_MAX:
+        return Whole("unsure")
+    told = wrap_untrusted("\n\n".join(f"Piece {n}. {one}" for n, one in enumerate(goals, 1)), "asked")
+    told += "\nThe remarks:\n"
+    told += wrap_untrusted("\n\n".join(f"Remark {n}. {one}" for n, one in enumerate(held, 1)), "remarks")
+    settled, still = set[int](), set[int]()
+    faults, every = list[str](), True  # a part is at most one answer's remarks, and each is kept whole
+    for n, part in enumerate(parts, 1):
+        of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
+        one, answer = verdict(ask, _TOGETHER, f"{told}{of}\n{wrap_untrusted(part, 'change')}")
+        stands = answer["held"] if isinstance(answer.get("held"), dict) else {}
+        for k in range(1, len(held) + 1):
+            if (how := stands.get(str(k))) in ("settled", "open"):
+                (settled if how == "settled" else still).add(k)
+        every = every and one["verdict"] == "accept"
+        if one["verdict"] == "again" and one["remarks"]:
+            faults.append(one["remarks"])
+    if faults:
+        return Whole("again", "\n".join(faults))
+    if still or settled != set(range(1, len(held) + 1)):
+        left = [one for k, one in enumerate(held, 1) if k in still or k not in settled]
+        return Whole("again" if every else "unsure", "\n".join(left))
+    return Whole("accept" if every else "unsure")

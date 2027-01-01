@@ -11,6 +11,9 @@ else, the merge is made as a commit no branch points to, that one commit is sent
 folder follows once it is there. `place["sent"]` is written before the sending and goes when the piece stands
 here, so whatever ends in between is found again and asked about there: nothing is sent twice.
 
+A piece the second reader holds something against keeps all that builds on it waiting. Once a later one mended
+it, the pieces are read and go in as one (`_whole`, `runs.whole`, ADR 0236).
+
 `look` does all of it in one pass; `kick` lets it happen on a thread of its own, one at a time."""
 
 from __future__ import annotations
@@ -27,11 +30,14 @@ from typing import TYPE_CHECKING, Any
 from athena import clock
 from athena.codes import Said, day, said
 from athena.contracts import Card, PutsIn, PutsInView, RunCheck
+from athena.engine import EngineError
+from athena.engine.cli import CallLimits, call_limits
 from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.openwork import versions
 from athena.openwork.reader import holds_secret
 from athena.receipts import note as note_receipt
+from athena.runs import line, reading, whole
 from athena.runs.git import Git, GitError, NotThere, Remote
 from athena.runs.packages import OWN_STEPS
 from athena.runs.store import Run
@@ -118,6 +124,7 @@ class PutsInHost:
         self._wanted = False
         self._now: tuple[str, str, str] | None = None  # the run, card and project tried now
         self._left: str | None = None  # why the try is to end: "person", "stopped" or "taken"
+        self._ends = threading.Event()  # set with `_left`, and when the app closes: a reading ends at once
         self._last: dict[str, Said] = {}  # what the other side said last, by project, when it did not go
         self._seen: dict[str, tuple[tuple[str, ...], Said | None]] = {}  # what a run's change was found to be
 
@@ -333,6 +340,10 @@ class PutsInHost:
             except Exception as e:
                 log.warning("finished work was not looked at (%s)", type(e).__name__)
 
+    def close(self) -> None:
+        """The app closes: what is being read is left."""
+        self._ends.set()
+
     def wait(self, timeout: float) -> None:
         """Waits until her look has ended: the app closes."""
         thread = self._thread
@@ -352,6 +363,7 @@ class PutsInHost:
             for run in reversed(table.of_space(space_id)):
                 if run.status == "review" and "sent" not in run.place:
                     self._each(lambda one: self._try(one, asked), run)
+            self._each(lambda one: self._whole(one, asked), space_id)
 
     def _each[T](self, what: Callable[[T], None], one: T) -> None:
         if self._runs._closing:
@@ -377,6 +389,7 @@ class PutsInHost:
             if now is None or not which(now):
                 return
             self._left = self._left or why
+            self._ends.set()
         with self._runs._lock:
             live = self._runs._checking.get(now[0])
         if live is not None:
@@ -393,6 +406,8 @@ class PutsInHost:
         git, top = self._runs.folder(run.space_id)
         why = self._rules(git, top, run, word) or self._turn(git, run) or self._day_full(run.space_id)
         if why is not None:
+            if why.code["code"] == "runs.merge_order" and whole.refused(run, under := self._beneath(run)):
+                why = said("runs.waits_whole", n=len(under))
             self._waits(run, why)
             return
         if self._rests(run, word):
@@ -405,26 +420,191 @@ class PutsInHost:
         if why is not None:
             self._waits(run, why, word, later=True)
             return
-        card = run.body.get("card")
-        if card is None or daemon.gate.get(card)["state"] != "waiting":
+        if not self._takes(run):
             return
-        with self._lock:
-            self._now, self._left = (run.id, card, run.space_id), None
         try:
-            daemon.gate.resolve(card, "approve", word=word["since"])
+            daemon.gate.resolve(run.body["card"], "approve", word=word["since"])
         except ApiError as e:
             self._came_back(run.id, word, e)
         finally:
             asked.pop(run.space_id, None)  # the branch there may be another by now
-            with self._lock:
-                self._now = self._left = None
+            self._lets_go()
+
+    def _takes(self, run: Run) -> bool:
+        """Whether its card still waits: then it is the one she tries now, until `_lets_go`."""
+        card = run.body.get("card")
+        if card is None or self._runs._need().gate.get(card)["state"] != "waiting":
+            return False
+        with self._lock:
+            self._now, self._left = (run.id, card, run.space_id), None
+            self._ends.clear()
+        if self._runs._closing:
+            self._lets_go()
+            return False
+        return True
+
+    def _lets_go(self) -> None:
+        with self._lock:
+            self._now = self._left = None
+
+    # --- several pieces as one (ADR 0236) -------------------------------------------------------------
+
+    def _whole(self, space_id: str, asked: dict[str, str | Said]) -> None:
+        """Puts in, as one, pieces of which one is held by the second reader and a later one is not: when the
+        same reader, shown all of it as one change, holds nothing against it any more."""
+        daemon = self._runs._need()
+        word = openwork.word(daemon, space_id)
+        if word is None or daemon.renewal.holds() or self._day_full(space_id) is not None:
+            return
+        git, top = self._runs.folder(space_id)
+        found = self._pile(git, top, space_id, word)
+        if found is None:
+            return
+        last, under, change = found
+        if self._rests(last, word) or whole.rests(last, under):
+            return
+        if (why := self._ready(git, top, last, word, asked, as_one=True)) is not None:
+            self._waits(last, why, word, later=True)
+            return
+        if not self._takes(last):
+            return
+        try:
+            if not whole.passed(last, under) and not self._reads(last, under, change):
+                if self._left == "stopped":
+                    self._waits(last, said("runs.waits_stopped"), word)
+                return
+            self._mark(under, last.id)
+            try:
+                daemon.gate.resolve(last.body["card"], "approve", word=word["since"])
+            except ApiError as e:
+                self._came_back(last.id, word, e)
+            after = self._runs._table().get(last.id)
+            if after is None or (after.status != "done" and "sent" not in after.place):
+                self._mark(under, None)
+        finally:
+            asked.pop(space_id, None)
+            self._lets_go()
+
+    def _pile(
+        self, git: Git, top: Path, space_id: str, word: dict[str, Any]
+    ) -> tuple[Run, list[Run], str] | None:
+        """The newest piece that holds by itself, what it builds on that is not in yet, the oldest first, and
+        their change. None when nothing but a reader's word is missing anywhere, or when it was read already
+        and something is left: then a newer piece has to come."""
+        for last in self._runs._line(space_id, top, word["branch"]):
+            if "sent" in last.place or self._rules(git, top, last, word) is not None:
+                continue
+            if whole.refused(last, self._beneath(last)):
+                return None  # asked of the rows alone: a long line would have git asked for each, each minute
+            under = self._under(git, last)
+            if not any(run.body.get("objections") or _unread(run) for run in under):
+                return None  # each goes in by itself
+            if whole.refused(last, under):
+                return None
+            if self._as_one(git, top, last, under, word) and whole.fits(
+                change := whole.patch(git, top, word["branch"], last)
+            ):
+                return last, under, change
+        return None
+
+    def _beneath(self, last: Run) -> list[Run]:
+        """The pieces it builds on that wait, the oldest first."""
+        table = self._runs._table()
+        found = [table.get(run_id) for run_id in reversed(last.body.get("builds_on", []))]
+        return [run for run in found if run is not None and run.status == "review"]
+
+    def _under(self, git: Git, last: Run) -> list[Run]:
+        """Those of them that are not in the branch by another way."""
+        return [run for run in self._beneath(last) if not self._runs._is_in(git, run)]
+
+    def _as_one(self, git: Git, top: Path, last: Run, under: list[Run], word: dict[str, Any]) -> bool:
+        """Whether the pieces may go in with `last`: all but the reader's word holds of each, its branch holds
+        each as it is, and nothing that was left out or taken back is among it."""
+        if not under or self._runs._missing(git, last):
+            return False
+        tip, head = git.tip_of(top, word["branch"]), last.place["head"]
+        return not any(
+            "sent" in run.place
+            or self._rules(git, top, run, word, read=False) is not None
+            or line.brings_back(git, top, run, tip)
+            or not git.holds(top, head, run.place["head"])
+            for run in (*under, last)
+        )
+
+    def brings_all(self, git: Git, top: Path, run: Run) -> bool:
+        """Asked by `Runs._merge`, which holds the folder: whether the piece goes in now with all it builds
+        on, as it was read. Something may have been signed, left out or built anew since."""
+        word = openwork.word(self._runs._need(), run.space_id)
+        if word is None or "whole" not in run.place:
+            return False
+        under = self._under(git, run)
+        return whole.passed(run, under) and self._as_one(git, top, run, under, word)
+
+    def _reads(self, last: Run, under: list[Run], change: str) -> bool:
+        """The reading of the pieces as one, by who reads this project's work and nobody in their place."""
+        runs = self._runs
+        ask = runs._reader(last, stand_in=False)
+        found = reading.Whole("unsure")
+        if ask is not None:
+            held = whole.held_so_far([*under, last])
+            try:
+                with call_limits(CallLimits(cancel=self._ends)):
+                    found = whole.read(ask, last, under, held, change)
+            except EngineError as e:
+                log.info("several pieces were not read as one (%s)", type(e).__name__)
+        if self._left or runs._closing:
+            return False
+        with runs._starting:
+            fresh = runs._table().get(last.id)
+            if fresh is None or fresh.status != "review":
+                return False
+            whole.keep(fresh, under, found)
+            runs._table().save(fresh)
+        if found.verdict == "again":
+            self._waits(fresh, said("runs.waits_whole", n=len(under)))
+        return found.verdict == "accept"
+
+    def _mark(self, under: list[Run], last_id: str | None) -> None:
+        """Notes on pieces with which one they go in: they end with it, also when that is heard late."""
+        table = self._runs._table()
+        with self._runs._starting:
+            for run in under:
+                fresh = table.get(run.id)
+                if fresh is None or fresh.status != "review":
+                    continue
+                if last_id is None:
+                    fresh.place.pop("went_with", None)
+                else:
+                    fresh.place["went_with"] = last_id
+                table.save(fresh)
+
+    def _went_not(self, last: Run) -> None:
+        """What was sent of `last` never arrived, so nothing went in with it."""
+        table = self._runs._table()
+        for run in table.of_space(last.space_id):
+            if run.place.get("went_with") == last.id and run.status != "done":
+                del run.place["went_with"]
+                table.save(run)
+
+    def came_with(self, git: Git, last: Run) -> list[Run]:
+        """The pieces that went in with `last` and are not written down so yet: their work is in the branch by
+        now. One the person left out after it had been sent is among them."""
+        return [
+            run
+            for run in reversed(self._runs._table().of_space(last.space_id))
+            if run.status in ("review", "stopped")
+            and run.place.get("went_with") == last.id
+            and git.merged(Path(run.place["repo"]), run.place["head"], run.place["base_branch"])
+        ]
 
     def _day_full(self, space_id: str) -> Said | None:
         most = self._day_used(space_id)
         return None if most is None else said("runs.word_day", n=most)
 
-    def _rules(self, git: Git, top: Path, run: Run, word: dict[str, Any]) -> Said | None:
-        """What has to hold of the piece itself; why it does not."""
+    def _rules(
+        self, git: Git, top: Path, run: Run, word: dict[str, Any], *, read: bool = True
+    ) -> Said | None:
+        """What has to hold of the piece itself; why it does not. `read`: what its reader said counts too."""
         body, place = run.body, run.place
         if place["repo"] != str(top):
             return said("runs.merge_no_folder")
@@ -442,10 +622,9 @@ class PutsInHost:
             return said("runs.waits_untested")  # it moved since they passed, and nothing would try it again
         if body.get("tests_gone"):
             return said("runs.waits_tests_gone", files=body["tests_gone"][:_FILES])
-        if body.get("objections"):
+        if read and body.get("objections"):
             return said("runs.waits_objections")
-        # the pieces of a swarm's chapter had each its own reader, who says what is open in `objections`
-        if body.get("reading") not in ("clean", "mended") and "swarm" not in body:
+        if read and _unread(run):
             return said("runs.waits_unread")
         if body.get("yours_gone"):
             return said("runs.waits_yours_gone")
@@ -471,10 +650,18 @@ class PutsInHost:
         return None
 
     def _ready(
-        self, git: Git, top: Path, run: Run, word: dict[str, Any], asked: dict[str, str | Said]
+        self,
+        git: Git,
+        top: Path,
+        run: Run,
+        word: dict[str, Any],
+        asked: dict[str, str | Said],
+        *,
+        as_one: bool = False,
     ) -> Said | None:
         """The way to the merge, as far as it can be seen without trying: the other side is reached and the
-        folder stands where it does, and nothing of the person's is in the way."""
+        folder stands where it does, and nothing of the person's is in the way. `as_one`: what it builds on
+        goes in with it."""
         daemon = self._runs._need()
         if word["push"]:
             if daemon.settings.local_only():
@@ -493,7 +680,8 @@ class PutsInHost:
             except ApiError as e:
                 return _said_of(e)
             head, base = run.place["head"], run.place["base"]
-            tree = git.merged_tree(top, tip, head, None if git.holds(top, tip, base) else base)
+            plain = as_one or git.holds(top, tip, base)
+            tree = git.merged_tree(top, tip, head, None if plain else base)
             if tree is not None and (
                 way := git.in_the_way(top, git.paths(top, tip, tree, "--diff-filter=d"))
             ):
@@ -587,6 +775,7 @@ class PutsInHost:
                 return True
             del run.place["sent"]
             runs._table().save(run)
+            self._went_not(run)
             return False
 
     def _moving(self, space_id: str) -> Said:
@@ -610,7 +799,7 @@ class PutsInHost:
             return self._forward(space_id, git, top, word, there)
 
     def _in_words(self, run: Run, word: str) -> str:
-        git, on = self._runs._git(), _local_day(word)
+        git, on = self._runs._git(), local_day(word)
         into = self._runs._is_in_words(git, Path(run.place["repo"]))
         version = into.code["values"].get("version")
         put = (
@@ -767,6 +956,7 @@ class PutsInHost:
                 fresh = runs._table().get(run.id)
                 if fresh is not None and _sent(fresh).get("sha") == sent["sha"]:  # not one sent since
                     del fresh.place["sent"]
+                    self._went_not(fresh)
                     _unsay(fresh)
                     runs._table().save(fresh)
                     if (card := fresh.body.get("card")) is not None:
@@ -913,6 +1103,8 @@ class PutsInHost:
         fresh = self._runs._table().get(run.id)
         if fresh is None or fresh.status != "review" or "swarm" in run.body:
             return False
+        if whole.kept(fresh).get("verdict") == "accept":  # it alone is not what did not go
+            return False
         return not any(
             "again_by_her" in one.place
             for one in self._runs._table().of_space(run.space_id)
@@ -990,7 +1182,7 @@ def _unsay(run: Run) -> None:
     run.place.pop("put", None)
 
 
-def _local_day(at: str) -> str:
+def local_day(at: str) -> str:
     when = clock.parse_iso(at)
     return day(when.astimezone()) if isinstance(when, datetime) else at
 
@@ -1008,6 +1200,12 @@ def _why_not(e: NotThere, remote: str, branch: str) -> Said:
             said("runs.waits_refused_unsaid", remote=remote)
         )  # fmt: skip
     return said("runs.waits_away", remote=remote)
+
+
+def _unread(run: Run) -> bool:
+    """Whether nobody read it to the end. The pieces of a swarm's chapter had each its own reader, who says
+    what is open in `objections`."""
+    return run.body.get("reading") not in ("clean", "mended") and "swarm" not in run.body
 
 
 def _passed(checks: Iterable[RunCheck]) -> Said | None:

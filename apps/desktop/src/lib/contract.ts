@@ -4714,6 +4714,11 @@ export interface AgentRun {
    */
   reading?: "clean" | "mended" | "open";
   /**
+   * What a reader still held against this piece and all it builds on that waits, read as one change
+   * (ADR 0236). A later piece that mends it is read with them anew.
+   */
+  held_together?: string;
+  /**
    * The chapter's own name with `swarm`, since a swarm's chapters share one goal; else the goal's, once
    * that is off the roadmap's list. Omitted otherwise.
    */

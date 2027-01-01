@@ -1,6 +1,6 @@
 # 0213 - Finished work goes in by the person's standing word, there first and then here
 
-Status: accepted; an app the person signed for gives the word too ([0231](0231-an-app-looks-after-projects-on-one-signature.md))
+Status: accepted; an app the person signed for gives the word too ([0231](0231-an-app-looks-after-projects-on-one-signature.md)); what a later piece mended goes in with it ([0236](0236-what-a-later-piece-mended-goes-in-as-one.md))
 Date: 2026-12-30
 
 ## Context
