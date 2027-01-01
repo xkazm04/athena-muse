@@ -182,6 +182,11 @@ _SETTINGS: dict[str, dict[str, Any]] = {
         "approves",
     ),
     "further_goals": _flag("She writes further goals of the first priority when few are left"),
+    "mends": _flag(
+        "With finished_work goes_in or goes_in_and_sent: she has what a second reader holds against finished "
+        "work mended by herself, at most three times for the same pieces, and a fault it does not call "
+        "serious holds nothing up and becomes a goal. Only what the person asked for"
+    ),
     "finished_work": _one_of(
         "waits: each finished piece waits for the person's signature. goes_in: it goes into the branch the "
         "folder has open once every check and a second reader pass it. goes_in_and_sent: it is sent to that "

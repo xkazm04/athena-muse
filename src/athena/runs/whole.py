@@ -85,12 +85,18 @@ def held_so_far(pieces: Sequence[Run]) -> list[str]:
 
 
 def read(
-    ask: reading.Ask, last: Run, under: Sequence[Run], held: Sequence[str], change: str
+    ask: reading.Ask,
+    last: Run,
+    under: Sequence[Run],
+    held: Sequence[str],
+    change: str,
+    *,
+    serious: bool = False,
 ) -> reading.Whole:
     goals = [
         f"{run.body['title']}\nDone when: {run.place.get('done_when', '')}".strip() for run in (*under, last)
     ]
-    return reading.of_several(ask, goals, held, change)
+    return reading.of_several(ask, goals, held, change, serious=serious)
 
 
 def keep(last: Run, under: Sequence[Run], found: reading.Whole) -> None:

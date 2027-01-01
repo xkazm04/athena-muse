@@ -37,7 +37,7 @@ from athena.openwork import store as openwork
 from athena.openwork import versions
 from athena.openwork.reader import holds_secret
 from athena.receipts import note as note_receipt
-from athena.runs import line, reading, whole
+from athena.runs import line, mending, reading, whole
 from athena.runs.git import Git, GitError, NotThere, Remote
 from athena.runs.packages import OWN_STEPS
 from athena.runs.store import Run
@@ -364,6 +364,7 @@ class PutsInHost:
                 if run.status == "review" and "sent" not in run.place:
                     self._each(lambda one: self._try(one, asked), run)
             self._each(lambda one: self._whole(one, asked), space_id)
+            self._each(self._mended, space_id)
 
     def _each[T](self, what: Callable[[T], None], one: T) -> None:
         if self._runs._closing:
@@ -412,6 +413,8 @@ class PutsInHost:
                     why = said("runs.waits_whole", n=len(under))
                 elif whole.too_large(run, under):
                     why = said("runs.waits_whole_large", n=len(under))
+            if why.code["code"] in ("runs.waits_whole", "runs.waits_objections") and self._tried_out(run):
+                why = said("runs.waits_rounds", n=mending.ROUNDS)
             self._waits(run, why)
             return
         if self._rests(run, word):
@@ -558,7 +561,7 @@ class PutsInHost:
             held = whole.held_so_far([*under, last])
             try:
                 with call_limits(CallLimits(cancel=self._ends)):
-                    found = whole.read(ask, last, under, held, change)
+                    found = whole.read(ask, last, under, held, change, serious=self._mends(last.space_id))
             except EngineError as e:
                 log.info("several pieces were not read as one (%s)", type(e).__name__)
         if self._left or runs._closing:
@@ -571,7 +574,49 @@ class PutsInHost:
             runs._table().save(fresh)
         if found.verdict == "again":
             self._waits(fresh, said("runs.waits_whole", n=len(under)))
+        if found.later and mending.keep_later(runs._need(), last.space_id, found.later):
+            openwork.announce(runs._need(), last.space_id)
         return found.verdict == "accept"
+
+    # --- what is held against them is mended (ADR 0239) -----------------------------------------------
+
+    def _mends(self, space_id: str) -> bool:
+        return bool(openwork.roadmap(self._runs._need(), space_id).get("mends"))
+
+    def _tried_out(self, run: Run) -> bool:
+        """Whether she had it mended as often as she may."""
+        table = self._runs._table()
+        return self._mends(run.space_id) and (
+            mending.rounds(table, run, self._beneath(run)) >= mending.ROUNDS
+        )
+
+    def _mended(self, space_id: str) -> None:
+        """Queues the goal that settles what is held against the newest waiting piece and those beneath it,
+        when nobody works there and nothing else, which only the person can settle, keeps them."""
+        runs = self._runs
+        daemon, table = runs._need(), runs._table()
+        word = openwork.word(daemon, space_id)
+        if word is None or not self._mends(space_id) or daemon.renewal.holds():
+            return
+        if mending.settle(daemon, table, space_id):
+            openwork.announce(daemon, space_id)
+        if not daemon.both.acts(space_id) or daemon.swarms.holds(space_id):
+            return
+        if any(run.status == "running" for run in table.of_space(space_id)):
+            return
+        git, top = runs.folder(space_id)
+        waiting = runs._line(space_id, top, word["branch"])
+        if not waiting or "sent" in waiting[0].place:
+            return
+        last = waiting[0]
+        under = self._beneath(last)
+        held = mending.remarks(waiting, under)
+        if not held or any(
+            self._rules(git, top, run, word, read=False) is not None for run in (*under, last)
+        ):
+            return
+        if mending.queue(daemon, table, last, under, held):
+            openwork.announce(daemon, space_id)
 
     def _mark(self, under: list[Run], last_id: str | None) -> None:
         """Notes on pieces with which one they go in: they end with it, also when that is heard late."""

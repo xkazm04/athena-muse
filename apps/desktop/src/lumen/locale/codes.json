@@ -6397,6 +6397,15 @@
     "en": "Something changed this folder's hidden settings while it was built.",
     "slots": []
   },
+  "runs.waits_rounds": {
+    "en": {
+      "one": "She had this mended {n} time, and the second reader still holds something against it. It is yours now.",
+      "other": "She had this mended {n} times, and the second reader still holds something against it. It is yours now."
+    },
+    "slots": [
+      "n"
+    ]
+  },
   "runs.waits_sent": {
     "en": "It is at {remote}, and does not stand in your folder yet. {why}",
     "slots": [

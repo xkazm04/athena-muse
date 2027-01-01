@@ -20,7 +20,6 @@ import json
 import logging
 import re
 import threading
-import unicodedata
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -39,6 +38,7 @@ from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.openwork import facts, first, reader
 from athena.openwork import store as roadmaps
+from athena.openwork.titles import words
 from athena.operations import digest
 from athena.runs import night
 from athena.runs.store import RunTable
@@ -496,16 +496,6 @@ def by_rule(repo: reader.Repo, had: list[dict[str, str]]) -> dict[str, Any]:
 class Found:
     goals: list[dict[str, str]]  # `title` and `done_when`
     offered: int  # how many the answer held
-
-
-_LITTLE = frozenset(("a", "an", "the", "of", "to", "for", "in", "on", "and", "with"))
-
-
-def words(title: str) -> frozenset[str]:
-    """A title as it is told from another: its words, whatever their case, order and signs, without the little
-    ones."""
-    found = re.findall(r"\w+", unicodedata.normalize("NFKC", title).casefold())
-    return frozenset(found) - _LITTLE or frozenset(found)
 
 
 #: What takes a person, money, an account or publishing, where a goal's title begins with it or either line

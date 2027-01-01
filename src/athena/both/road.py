@@ -117,6 +117,8 @@ class Goals(_Listed):
         old = next((g for g in openwork.listed(daemon, space_id, self.shelf) if g["id"] == key), None)
         if old is not None and "continues" in old and old["status"] == made["status"]:
             made["continues"] = old["continues"]
+        if old is not None and "mends" in old:  # of this computer alone, as the run it names
+            made["mends"] = old["mends"]
         openwork.put_listed(daemon, space_id, self.shelf, key, made)
 
 

@@ -785,6 +785,7 @@ export const codes = {
   "codes.runs.waits_objections": "The second reader still holds something against it.",
   "codes.runs.waits_whole": { one: "Read as one with the {n} piece it builds on, the second reader still holds something against them.", other: "Read as one with the {n} pieces it builds on, the second reader still holds something against them." },
   "codes.runs.waits_whole_large": { one: "With the {n} piece it builds on it is too much to be read as one. Put the oldest in, or leave it out.", other: "With the {n} pieces it builds on it is too much to be read as one. Put the oldest in, or leave it out." },
+  "codes.runs.waits_rounds": { one: "She had this mended {n} time, and the second reader still holds something against it. It is yours now.", other: "She had this mended {n} times, and the second reader still holds something against it. It is yours now." },
   "codes.runs.waits_tests_gone": "It takes tests away: {files}",
   "codes.runs.waits_restored": "Something changed this folder's hidden settings while it was built.",
   "codes.runs.waits_yours_gone": "Lines you had written are not in it any more.",

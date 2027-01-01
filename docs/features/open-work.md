@@ -450,6 +450,9 @@ on its card above the hold.
   says so. A goal of hers says "hers" beside where it stands, and is changed or dropped as any other.
   Why none came, or that nothing is left to do for the first priority, stands above the goals.
 
+- **She has it mended herself** (ADR 0239): a switch for what the second reader holds, there while finished work goes in by
+  the word, and to turn off in any case.
+
 A goal that is done or dropped can be taken off the list, unless a finished piece of it waits.
 
 With `runs_by_day` the panel **Tonight** is called **Next**, and its hours, its number and "At night" speak of a day.
@@ -497,6 +500,12 @@ counts once in `puts_in_day_max`. All else has to hold of each piece as ever. Ot
 one that reads this project's work; where the project names one, nobody stands in for it. Without an answer it is asked
 again after 5, 15, 60 and 180 minutes. A change of more than twelve times 160,000 characters is not read, and the newest
 piece says so (`runs.waits_whole_large`): an older one with less beneath it may be.
+
+**What is held is mended without the person** ([ADR 0239](../adr/0239-what-the-reader-holds-is-mended-without-the-person.md), `runs/mending.py`),
+in a project where they agreed to it (`mends`). When nobody works there, she queues one goal before all others that settles
+everything held against the newest waiting piece and those beneath it; three times at most for the same pieces, then the
+piece says that it is the person's (`runs.waits_rounds`). With that yes, what the reader finds beyond the earlier remarks holds
+the pieces up only when it is serious: a wrong result, lost data, a gap in security. The rest becomes proposed goals.
 
 Pieces go in the oldest first. She looks when a card is filed, at a start and once a minute. What only time helps with
 (changes in no version, another branch shown, the address out of reach) is tried again after 1, 2, 5, 15, 30 and then

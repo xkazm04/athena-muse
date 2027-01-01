@@ -215,6 +215,12 @@ CODES: dict[str, Entry] = {
         "With the {n} pieces it builds on it is too much to be read as one. Put the oldest in, or leave it "
         "out.",
     ),
+    "runs.waits_rounds": (
+        "She had this mended {n} time, and the second reader still holds something against it. It "
+        "is yours now.",
+        "She had this mended {n} times, and the second reader still holds something against it. It "
+        "is yours now.",
+    ),
     "runs.waits_tests_gone": "It takes tests away: {files}",
     "runs.waits_restored": "Something changed this folder's hidden settings while it was built.",
     "runs.waits_yours_gone": "Lines you had written are not in it any more.",

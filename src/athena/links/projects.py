@@ -50,6 +50,7 @@ _AS_IT_IS = {
     "own_tests": "own_tests",
     "night": "autonomy",
     "further_goals": "refills",
+    "mends": "mends",
 }
 
 
@@ -147,6 +148,7 @@ def shown(daemon: Daemon, space_id: str) -> dict[str, Any]:
             "own_tests": bool(road.get("own_tests")),
             "night": road["autonomy"],
             "further_goals": bool(road.get("refills")),
+            "mends": bool(road.get("mends")),
             "finished_work": finished,
         },
         "priorities": [dict(p) for p in road["priorities"]],
@@ -193,6 +195,7 @@ def _words(p: dict[str, Any]) -> str:
         f"Checks: {'; '.join(s['checks']) or ('its own tests' if s['own_tests'] else 'none')}",
         f"Read by a second one: {_reader(s['second_reader'])}",
         f"At night: {s['night']}. Further goals by herself: {'yes' if s['further_goals'] else 'no'}",
+        f"Has what a second reader holds mended herself: {'yes' if s['mends'] else 'no'}",
         f"Finished work {way}.",
     ]
     if "stands_in_the_way" in done:

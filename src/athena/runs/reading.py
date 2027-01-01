@@ -89,6 +89,17 @@ The object has one more key, "held": an object with each remark's number and how
 {{"1": "settled", "2": "elsewhere"}}. An open remark means `again`, with what is missing in your remarks."""
 
 
+#: Added where the person agreed that only what is serious holds the pieces up (ADR 0239).
+_SERIOUS = """
+What you find yourself, beyond the remarks, holds these pieces up only when it is serious: a wrong result for
+something somebody will meet, data that is lost or harmed, or a gap in security. Then, and for an open
+remark, the verdict is `again`. Any other fault you would have mended goes into one more key, "later", and
+does not change the verdict: a list of at most five objects, each one piece of work an agent can do alone,
+{"title": "what to do and where, at most 110 characters", "done_when": "what a test then shows, at most 230"}.
+No wishes and no matters of style. Leave the key out when there is nothing."""
+LATER_MAX, LATER_TITLE, LATER_DONE = 5, 110, 230
+
+
 def parts_of(patch: str) -> list[str]:
     """A change cut between files, and inside one that is larger than a part."""
     out: list[str] = []
@@ -270,16 +281,40 @@ def of_run(
 
 
 @dataclass(frozen=True)
+class Later:
+    """A fault that holds nothing up, as a goal."""
+
+    title: str
+    done_when: str
+
+
+@dataclass(frozen=True)
 class Whole:
     """What the reader says of several pieces as one change: `accept` only when every remark held against one
-    of them is settled and nothing else has to be mended."""
+    of them is settled and nothing else has to be mended first. `later`: what may be mended afterwards."""
 
     verdict: SwarmVerdict
     remarks: str = ""
+    later: tuple[Later, ...] = ()
 
 
-def of_several(ask: Ask, goals: Sequence[str], held: Sequence[str], patch: str) -> Whole:
-    """Reads the pieces' whole change at once. `held`: what was held against any of them so far."""
+def _later(answer: dict[str, Any]) -> list[Later]:
+    found = answer.get("later")
+    out: list[Later] = []
+    for one in found[:LATER_MAX] if isinstance(found, list) else ():
+        if not isinstance(one, dict):
+            continue
+        title, done = (redact(" ".join(str(one.get(k) or "").split())) for k in ("title", "done_when"))
+        if title and done:
+            out.append(Later(cut(title, LATER_TITLE), cut(done, LATER_DONE)))
+    return out
+
+
+def of_several(
+    ask: Ask, goals: Sequence[str], held: Sequence[str], patch: str, *, serious: bool = False
+) -> Whole:
+    """Reads the pieces' whole change at once. `held`: what was held against any of them so far. `serious`:
+    of what it finds besides, only that holds them up."""
     parts = parts_of(patch)
     if not parts or len(parts) > WHOLE_PARTS_MAX:
         return Whole("unsure")
@@ -287,15 +322,17 @@ def of_several(ask: Ask, goals: Sequence[str], held: Sequence[str], patch: str) 
     told += "\nThe remarks:\n"
     told += wrap_untrusted("\n\n".join(f"Remark {n}. {one}" for n, one in enumerate(held, 1)), "remarks")
     settled, still = set[int](), set[int]()
+    later, system = list[Later](), _TOGETHER + (_SERIOUS if serious else "")
     faults, every = list[str](), True  # a part is at most one answer's remarks, and each is kept whole
     for n, part in enumerate(parts, 1):
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
-        one, answer = verdict(ask, _TOGETHER, f"{told}{of}\n{wrap_untrusted(part, 'change')}")
+        one, answer = verdict(ask, system, f"{told}{of}\n{wrap_untrusted(part, 'change')}")
         stands = answer["held"] if isinstance(answer.get("held"), dict) else {}
         for k in range(1, len(held) + 1):
             if (how := stands.get(str(k))) in ("settled", "open"):
                 (settled if how == "settled" else still).add(k)
         every = every and one["verdict"] == "accept"
+        later += _later(answer) if serious else []
         if one["verdict"] == "again" and one["remarks"]:
             faults.append(one["remarks"])
     if faults:
@@ -303,4 +340,4 @@ def of_several(ask: Ask, goals: Sequence[str], held: Sequence[str], patch: str) 
     if still or settled != set(range(1, len(held) + 1)):
         left = [one for k, one in enumerate(held, 1) if k in still or k not in settled]
         return Whole("again" if every else "unsure", "\n".join(left))
-    return Whole("accept" if every else "unsure")
+    return Whole("accept", later=tuple(later)) if every else Whole("unsure")

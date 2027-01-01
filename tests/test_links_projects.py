@@ -78,12 +78,12 @@ def test_a_command_that_never_ends_is_no_check(home: Home, repo: Path) -> None:
 def test_what_the_app_says_stands_over_what_the_folder_does(home: Home, repo: Path) -> None:
     _, project = added(
         home, repo, name="PoF", purpose="A tool", checks=["npm run lint"], agents=["claude_code"],
-        sandbox="where_possible", night="picks", further_goals=True,
+        sandbox="where_possible", night="picks", further_goals=True, mends=True,
     )  # fmt: skip
     how = project["settings"]
     assert (project["name"], project["purpose"], how["checks"]) == ("PoF", "A tool", ["npm run lint"])
     assert (how["sandbox"], how["night"], how["further_goals"]) == ("where_possible", "picks", True)
-    assert how["agents"] == ["claude_code"]
+    assert how["agents"] == ["claude_code"] and how["mends"]
 
 
 def test_one_the_person_is_setting_up_is_left_to_them(home: Home, repo: Path) -> None:
@@ -108,7 +108,7 @@ def test_how_it_is_worked_changes_and_the_rest_stays(home: Home, repo: Path) -> 
     assert now["settings"] == project["settings"]
     for wrong in (
         {}, {"sandbox": "off"}, {"checks": "npm test"}, {"checks": [""]}, {"agents": ["other"]},
-        {"further_goals": "yes"}, {"push": True}, {"finished_without_sandbox": True},
+        {"further_goals": "yes"}, {"mends": "yes"}, {"push": True}, {"finished_without_sandbox": True},
     ):  # fmt: skip
         refusal(tool(client, token, "project_configure", space_id=project["id"], **wrong))
     assert shown(tool(client, token, "project_show", space_id=project["id"])) == now

@@ -360,6 +360,7 @@ FENCES: dict[str, Fence] = {
     "athena.routines.pages.fenced": A_ROUTINE,
     "athena.routines.stats.run": A_ROUTINE,
     "athena.routines.watch.run": A_ROUTINE,
+    "athena.runs.brief.brief": A_RUN,
     "athena.runs.brief.sent_back": A_RUN,
     "athena.runs.reading.of_run": A_RUN,
     "athena.runs.reading.of_several": A_RUN,

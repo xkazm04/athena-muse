@@ -14,7 +14,7 @@ import { useStanding } from "../standing/state";
 import { useWhole } from "../use/whole";
 import { choice, numberOf, setting, type RoadmapHandle } from "./data";
 import { Helping } from "./helping";
-import { byWord, PutsIn, putsInWords, type PutsInHandle } from "./putsin";
+import { byWord, PutsIn, putsInWords, type PutsInHandle, viewOf } from "./putsin";
 import { bare, inOrder, mayRun, withStatus } from "./model";
 
 const AGENTS: readonly CodingAgent[] = ["claude_code", "codex"];
@@ -672,6 +672,27 @@ function Refills({ plan, handle, closed, off, settings }: { plan: Roadmap; handl
   );
 }
 
+/** What a second reader holds against finished work she has mended herself (ADR 0239): of use only while that work goes in by the word. */
+function Mends({ plan, handle, closed, off, given }: { plan: Roadmap; handle: RoadmapHandle; closed: boolean; off: boolean; given: boolean }) {
+  const on = !!plan.mends;
+  const id = useId();
+  if (!on && (closed || !given)) return null;
+  return (
+    <fieldset className="ow-field">
+      <legend>{t("openwork.mends.title")}</legend>
+      <div className="ow-agent">
+        <label>
+          <input type="checkbox" role="switch" aria-describedby={id} checked={on} disabled={off} onChange={() => void handle.save({ mends: !on }, true)} />
+          <span>{t("openwork.mends")}</span>
+        </label>
+      </div>
+      <p id={id} className="ow-meta">
+        {t("openwork.mends.what")}
+      </p>
+    </fieldset>
+  );
+}
+
 /** L1: the same, to change. */
 export function HowControls({ space, plan, handle, puts, closed, settings }: { space: string; plan: Roadmap; handle: RoadmapHandle; puts: PutsInHandle; closed: boolean; settings?: readonly UsageSetting[] }) {
   const off = closed || handle.saving;
@@ -714,6 +735,7 @@ export function HowControls({ space, plan, handle, puts, closed, settings }: { s
       ) : null}
       {plan.containment === "sandbox" || plan.open_agents ? <OpenAgents plan={plan} handle={handle} closed={closed} off={off} /> : null}
       {plan.folder ? <PutsIn space={space} handle={puts} closed={closed} bare={bare(plan)} /> : null}
+      {plan.folder ? <Mends plan={plan} handle={handle} closed={closed} off={off} given={!!viewOf(puts)?.given} /> : null}
       {plan.folder ? <Refills plan={plan} handle={handle} closed={closed} off={off} settings={settings} /> : null}
       <fieldset className="ow-field">
         <legend>{t("openwork.how.agents")}</legend>

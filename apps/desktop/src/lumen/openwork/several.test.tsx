@@ -201,6 +201,27 @@ describe("the word for what is made without a sandbox", () => {
   });
 });
 
+describe("what the second reader holds", () => {
+  const mends = () => screen.queryByRole<HTMLInputElement>("switch", { name: "She has it mended herself" });
+
+  it("is mended on a yes of its own, asked only where finished work goes in by itself", async () => {
+    await open();
+    await how();
+    expect(mends()).toBeNull();
+    word = { ...offered, given: { since: "2027-01-01T08:00:00Z", branch: "main", push: false, today: 0 } };
+    await moved();
+    await act(async () => void fireEvent.click(mends()!));
+    expect(api.changeRoadmap).toHaveBeenLastCalledWith("spc_shop", { mends: true });
+  });
+
+  it("can be taken back also without that", async () => {
+    await open({ mends: true });
+    await how();
+    await act(async () => void fireEvent.click(mends()!));
+    expect(api.changeRoadmap).toHaveBeenLastCalledWith("spc_shop", { mends: false });
+  });
+});
+
 describe("further goals", () => {
   it("are one switch, with the number they begin at", async () => {
     await open();

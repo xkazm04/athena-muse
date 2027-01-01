@@ -396,7 +396,10 @@ class Goal(TypedDict):
     #: Queued to go on from the work an earlier run of this goal left (an AgentRun id whose `kept` is true);
     #: omitted when the next run starts over.
     continues: NotRequired[str]
-    by_her: NotRequired[bool]  # she wrote it by herself when few were left (`Roadmap.refills`)
+    #: She wrote it by herself: when few were left (`Roadmap.refills`), or for what a second reader found
+    #: (`Roadmap.mends`).
+    by_her: NotRequired[bool]
+    mends: NotRequired[str]  # the waiting run (an AgentRun id) whose remarks it is to settle (ADR 0239)
 
 
 class PutsIn(TypedDict):
@@ -461,6 +464,9 @@ class Roadmap(TypedDict):
     open_agents: NotRequired[bool]
     #: She writes further goals of the first priority when few are left (ADR 0216). Omitted when not.
     refills: NotRequired[bool]
+    #: What a second reader holds against finished work she has mended by herself, at most three times for the
+    #: same pieces, and what it does not call serious becomes goals (ADR 0239). Omitted when not.
+    mends: NotRequired[bool]
     #: Who reads finished work beside the project's own model, and builds nothing for it (ADR 0235).
     #: Omitted: the project's agent of the other maker, when it has one.
     second_reader: NotRequired[SecondReader]
@@ -486,6 +492,7 @@ class RoadmapBody(TypedDict):
     own_tests: NotRequired[bool]
     open_agents: NotRequired[bool]
     refills: NotRequired[bool]
+    mends: NotRequired[bool]
     second_reader: NotRequired[SecondReader | None]  # null: nobody of its own any more
 
 

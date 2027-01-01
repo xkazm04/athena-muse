@@ -56,7 +56,7 @@ from athena.gate import SetAside
 from athena.openwork import store as openwork
 from athena.openwork import versions
 from athena.openwork.facts import is_test, own_tests
-from athena.runs import box, guard, line, output, reading, together
+from athena.runs import box, guard, line, mending, output, reading, together
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief, sent_back
@@ -539,8 +539,12 @@ class Runs:
                     "was": goal["status"],
                     **({"mine": mine} if mine else {}),
                     **({"open": "1"} if chosen.open else {}),
+                    **({"mends": goal["mends"]} if "mends" in goal else {}),
                 },
             )
+            remarks = mending.told(self._table(), goal)
+            if remarks:
+                run.place["told"] = remarks  # for who reads the work
             yours: list[Lines] = []
             try:
                 self._guards.settle(git, top)
@@ -593,6 +597,7 @@ class Runs:
                     waiting=[one.body["title"] for one in reversed(start.on)],
                     own_tests="open" if own else "named" if road.get("own_tests") else None,
                     yours=yours,
+                    remarks=remarks,
                 ),
                 checks=checks,
                 setup=setup,
@@ -1840,6 +1845,8 @@ class Runs:
         if ask is None:
             return result
         words = f"{run.body['title']}\nDone when: {run.place.get('done_when', '')}".strip()
+        if remarks := run.place.get("told"):
+            words += f"\nThe remarks to settle:\n{remarks}"
         base, before, answer = run.place["base"], list[str](), ""
         try:
             named = reading.named_at(git, top, base, words)

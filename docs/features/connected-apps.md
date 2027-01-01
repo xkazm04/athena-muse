@@ -43,6 +43,7 @@ what the window's routes call and are refused the same.
   is saved and the answer says why.
 - **`model`** is the first agent's (`opus`, `sonnet`), and she thinks with it in that project too. Without one it is the agent's usual one.
 - **`second_reader`** (`codex`, `claude_code`, `nobody`) with `second_reader_model` reads each finished piece and builds nothing ([ADR 0235](../adr/0235-a-project-names-who-reads-and-who-builds.md)).
+- **`mends`**: she has what a second reader holds mended by herself ([ADR 0239](../adr/0239-what-the-reader-holds-is-mended-without-the-person.md)).
 - **`project_show`** names the last six runs too: what each came to, which checks failed, why one waits or failed, and what a reader
   still holds against it or against the pieces it goes in with ([ADR 0236](../adr/0236-what-a-later-piece-mended-goes-in-as-one.md)).
 - **`work_settings`** also sets `run_sent_back`: how often what a second reader finds goes back to an agent.

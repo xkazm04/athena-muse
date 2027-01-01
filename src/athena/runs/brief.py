@@ -61,6 +61,14 @@ _YOURS = (
 )
 
 
+_REMARKS = (
+    "Another reader went through the finished work in this copy and holds the following against it. Look at "
+    "each point against the goals and the code, and for the same fault in the places beside it. Mend each "
+    "one that is a fault, with a test that fails without the mend; leave the others as they are, and say in "
+    "your summary which and why. Change nothing else."
+)
+
+
 def _their_changes(yours: Sequence[Lines]) -> list[str]:
     """What the person changed where the last try had changed it too, place by place."""
 
@@ -111,11 +119,13 @@ def brief(
     waiting: Sequence[str] = (),
     own_tests: Literal["open", "named"] | None = None,
     yours: Sequence[Lines] = (),
+    remarks: str = "",
 ) -> str:
     """`waiting`: the goals whose finished work this one starts from, the oldest first. `own_tests`: the
     project's own tests are agreed, and `checks` runs them (`named`) or, with no command known by name yet
     (`open`), holds what its files name already. `yours`: what the person changed in the places an earlier
-    try had changed too."""
+    try had changed too. `remarks`: what another reader holds against the finished work, for a goal that is to
+    settle it."""
     lines = [OPENING, "", f"Goal: {goal['title'].strip()}"]
     if done := goal["done_when"].strip():
         lines.append(f"Done when: {done}")
@@ -137,6 +147,8 @@ def brief(
         ]
         if how := _ended(earlier):
             lines.append(how)
+    if remarks:
+        lines += ["", _REMARKS, wrap_untrusted(redact(remarks), "remarks")]
     if yours:
         lines += ["", _YOURS, *_their_changes(yours)]
     if setup:

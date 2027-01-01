@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -35,7 +35,7 @@ FAKE = HERE / "runs_fake.py"
 CHECK = "python check.py"
 _REAL = {
     name: getattr(openwork, name)
-    for name in ("folder_of", "with_folder", "roadmap", "set_goal_status", "move_goal")
+    for name in ("folder_of", "with_folder", "roadmap", "set_goal_status", "move_goal", "add_goals")
 }
 _CHECK_PY = (
     "from pathlib import Path\n"
@@ -135,6 +135,18 @@ class FakeOpenwork:
             found[0].pop("continues", None)
         elif continues is not None:
             found[0]["continues"] = continues
+
+    def add_goals(
+        self,
+        daemon: Daemon,
+        space_id: str,
+        goals: list[Goal],
+        off: Collection[str] = (),
+        *,
+        first: bool = False,
+    ) -> None:
+        stay = [one for one in self.roads[space_id]["goals"] if one["id"] not in off]
+        self.roads[space_id]["goals"] = [*goals, *stay] if first else [*stay, *goals]
 
     def status(self, space_id: str, goal_id: str = "g1") -> str:
         return next(g["status"] for g in self.roads[space_id]["goals"] if g["id"] == goal_id)
@@ -281,6 +293,7 @@ def kit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Kit]:
     monkeypatch.setattr(openwork, "roadmap", work.roadmap)
     monkeypatch.setattr(openwork, "set_goal_status", work.set_goal_status)
     monkeypatch.setattr(openwork, "move_goal", work.set_goal_status)
+    monkeypatch.setattr(openwork, "add_goals", work.add_goals)
     (tmp_path / "fakes").mkdir()
     fakes = Fakes(tmp_path / "fakes")
     plans = Plans()

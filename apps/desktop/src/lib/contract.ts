@@ -4495,8 +4495,13 @@ export interface Goal {
    * omitted when the next run starts over.
    */
   continues?: string;
-  /** she wrote it by herself when few were left (`Roadmap.refills`) */
+  /**
+   * She wrote it by herself: when few were left (`Roadmap.refills`), or for what a second reader found
+   * (`Roadmap.mends`).
+   */
   by_her?: boolean;
+  /** the waiting run (an AgentRun id) whose remarks it is to settle (ADR 0239) */
+  mends?: string;
 }
 
 /**
@@ -4578,6 +4583,11 @@ export interface Roadmap {
   /** She writes further goals of the first priority when few are left (ADR 0216). Omitted when not. */
   refills?: boolean;
   /**
+   * What a second reader holds against finished work she has mended by herself, at most three times for the
+   * same pieces, and what it does not call serious becomes goals (ADR 0239). Omitted when not.
+   */
+  mends?: boolean;
+  /**
    * Who reads finished work beside the project's own model, and builds nothing for it (ADR 0235).
    * Omitted: the project's agent of the other maker, when it has one.
    */
@@ -4607,6 +4617,7 @@ export interface RoadmapBody {
   own_tests?: boolean;
   open_agents?: boolean;
   refills?: boolean;
+  mends?: boolean;
   /** null: nobody of its own any more */
   second_reader?: SecondReader | null;
 }

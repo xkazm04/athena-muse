@@ -127,6 +127,8 @@ def _view(folder: str, body: dict[str, Any]) -> Roadmap:
         out["own_tests"] = True
     if body.get("refills"):
         out["refills"] = True
+    if body.get("mends"):
+        out["mends"] = True
     if body.get("open_agents"):
         out["open_agents"] = True
     if body.get("second_reader"):
@@ -409,15 +411,24 @@ def _note_gone(body: dict[str, Any], goals: list[Goal]) -> None:
         body[_GONE] = kept
 
 
-def add_goals(daemon: Daemon, space_id: str, goals: list[Goal], off: typing.Collection[str] = ()) -> None:
-    """Puts goals after the ones there are and takes those with the ids `off` from the list, in the caller's
-    transaction, which has looked whether they may come and go. The caller calls `announce` after it."""
+def add_goals(
+    daemon: Daemon,
+    space_id: str,
+    goals: list[Goal],
+    off: typing.Collection[str] = (),
+    *,
+    first: bool = False,
+) -> None:
+    """Puts goals after the ones there are, or before them (`first`), and takes those with the ids `off` from
+    the list, in the caller's transaction, which has looked whether they may come and go. The caller calls
+    `announce` after it."""
     with daemon.store.tx():
         row = _row(daemon, space_id)
         if row is not None:
             body = dict(row[1])
             _note_gone(body, [g for g in body["goals"] if g["id"] in off])
-            body["goals"] = [*(g for g in body["goals"] if g["id"] not in off), *goals]
+            stay = [g for g in body["goals"] if g["id"] not in off]
+            body["goals"] = [*goals, *stay] if first else [*stay, *goals]
             _put(daemon, space_id, row[0], body)
 
 
@@ -563,6 +574,7 @@ def _goals(
     known = {g["id"]: g["status"] for g in had}
     went_on = {g["id"]: g["continues"] for g in had if "continues" in g}
     hers = {g["id"]: (g["title"], g["done_when"]) for g in had if g.get("by_her")}
+    mending = {g["id"]: g["mends"] for g in had if "mends" in g}
     seen: set[str] = set()
     out: list[Goal] = []
     for item in _items(value, "goals", GOALS_MAX):
@@ -590,6 +602,8 @@ def _goals(
         )
         if hers.get(gid) == (out[-1]["title"], out[-1]["done_when"]):  # one the person words anew is theirs
             out[-1]["by_her"] = True
+        if gid in mending:
+            out[-1]["mends"] = mending[gid]
         # kept only while it is queued for it or worked; a new one only for work there is
         given = item.get("continues")
         if status == "running" and gid in went_on:
@@ -641,7 +655,7 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
     """The person's change: an omitted part stays, a list given replaces the list."""
     daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
     daemon.spaces.ensure_open(space_id, "nothing starts in it")
-    unknown = set(body) - {*empty(), "own_tests", "open_agents", "refills", "second_reader"}
+    unknown = set(body) - {*empty(), "own_tests", "open_agents", "refills", "mends", "second_reader"}
     if unknown:
         raise _bad(f"a roadmap has no {str(sorted(unknown)[0])[:40]}")
     with daemon.store.tx():
@@ -681,7 +695,7 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
         for part in ("checks", "setup"):
             if part in body:
                 kept[part] = _commands(body[part], part)
-        for part in ("unsandboxed_agreed", "own_tests", "open_agents"):
+        for part in ("unsandboxed_agreed", "own_tests", "open_agents", "mends"):
             if part in body:
                 if not isinstance(body[part], bool):
                     raise _bad(f"{part} is true or false")
@@ -911,6 +925,8 @@ def markdown(name: str, plan: Roadmap) -> str:
     lines += ["", f"- At night: {night[plan['autonomy']]}", f"- Containment: {held}", f"- Agents: {agents}"]
     if plan.get("refills"):
         lines.append("- Further goals: she writes some herself when few are left (you turned this on)")
+    if plan.get("mends"):
+        lines.append("- What a second reader holds: she has it mended herself (you turned this on)")
     lines.append("- Setup, before each run:" if plan["setup"] else "- Setup: none")
     lines += [f"  - `{c}`" for c in plan["setup"]]
     none = "the project's own tests, once it has some" if plan.get("own_tests") else "none agreed"
