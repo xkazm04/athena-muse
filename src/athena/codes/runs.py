@@ -209,6 +209,12 @@ CODES: dict[str, Entry] = {
         "Read as one with the {n} piece it builds on, the second reader still holds something against them.",
         "Read as one with the {n} pieces it builds on, the second reader still holds something against them.",
     ),
+    "runs.waits_whole_large": (
+        "With the {n} piece it builds on it is too much to be read as one. Put the oldest in, or leave it "
+        "out.",
+        "With the {n} pieces it builds on it is too much to be read as one. Put the oldest in, or leave it "
+        "out.",
+    ),
     "runs.waits_tests_gone": "It takes tests away: {files}",
     "runs.waits_restored": "Something changed this folder's hidden settings while it was built.",
     "runs.waits_yours_gone": "Lines you had written are not in it any more.",

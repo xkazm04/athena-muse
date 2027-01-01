@@ -406,8 +406,12 @@ class PutsInHost:
         git, top = self._runs.folder(run.space_id)
         why = self._rules(git, top, run, word) or self._turn(git, run) or self._day_full(run.space_id)
         if why is not None:
-            if why.code["code"] == "runs.merge_order" and whole.refused(run, under := self._beneath(run)):
-                why = said("runs.waits_whole", n=len(under))
+            if why.code["code"] == "runs.merge_order":
+                under = self._beneath(run)
+                if whole.refused(run, under):
+                    why = said("runs.waits_whole", n=len(under))
+                elif whole.too_large(run, under):
+                    why = said("runs.waits_whole_large", n=len(under))
             self._waits(run, why)
             return
         if self._rests(run, word):
@@ -501,10 +505,15 @@ class PutsInHost:
                 return None  # each goes in by itself
             if whole.refused(last, under):
                 return None
-            if self._as_one(git, top, last, under, word) and whole.fits(
-                change := whole.patch(git, top, word["branch"], last)
-            ):
+            if whole.too_large(last, under) or not self._as_one(git, top, last, under, word):
+                continue
+            if whole.fits(change := whole.patch(git, top, word["branch"], last)):
                 return last, under, change
+            with self._runs._starting:  # said on it, and an older piece with less beneath it may do
+                fresh = self._runs._table().get(last.id)
+                if fresh is not None and fresh.status == "review":
+                    whole.note_large(fresh, under)
+                    self._runs._table().save(fresh)
         return None
 
     def _beneath(self, last: Run) -> list[Run]:

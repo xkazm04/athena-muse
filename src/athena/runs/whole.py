@@ -47,6 +47,16 @@ def refused(last: Run, under: Sequence[Run]) -> bool:
     return had.get("verdict") == "again" and had["of"] == stands(last, under)
 
 
+def too_large(last: Run, under: Sequence[Run]) -> bool:
+    had = kept(last)
+    return had.get("verdict") == "large" and had["of"] == stands(last, under)
+
+
+def note_large(last: Run, under: Sequence[Run]) -> None:
+    """Writes into `last` that the pieces are too much to be read as one; whoever calls saves it."""
+    last.place["whole"] = json.dumps({"of": stands(last, under), "verdict": "large"})
+
+
 def rests(last: Run, under: Sequence[Run]) -> bool:
     """Whether a reading without an answer is not to be tried again now."""
     had = kept(last)
@@ -64,7 +74,7 @@ def patch(git: Git, top: Path, branch: str, last: Run) -> str:
 
 
 def fits(change: str) -> bool:
-    return 0 < len(reading.parts_of(change)) <= reading.PARTS_MAX
+    return 0 < len(reading.parts_of(change)) <= reading.WHOLE_PARTS_MAX
 
 
 def held_so_far(pieces: Sequence[Run]) -> list[str]:

@@ -37,6 +37,9 @@ log = logging.getLogger(__name__)
 #: in part and accepted, it goes back. Whole is better than in parts: a reader of a part misses what stands
 #: in another, and asks for tests that are there.
 PART_CHARS, PARTS_MAX = 160_000, 4
+#: The same for several pieces as one (`of_several`). More, since a line only grows while something is held:
+#: on 1 January 2027 one of 16 pieces went past four parts in a day, and no later piece could free it.
+WHOLE_PARTS_MAX = 12
 #: The reviewer's words that are kept and handed to the next try.
 REMARKS_CHARS = 2000
 #: An answer that is not the one asked for is asked for once more; then it is `unsure`.
@@ -278,7 +281,7 @@ class Whole:
 def of_several(ask: Ask, goals: Sequence[str], held: Sequence[str], patch: str) -> Whole:
     """Reads the pieces' whole change at once. `held`: what was held against any of them so far."""
     parts = parts_of(patch)
-    if not parts or len(parts) > PARTS_MAX:
+    if not parts or len(parts) > WHOLE_PARTS_MAX:
         return Whole("unsure")
     told = wrap_untrusted("\n\n".join(f"Piece {n}. {one}" for n, one in enumerate(goals, 1)), "asked")
     told += "\nThe remarks:\n"

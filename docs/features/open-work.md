@@ -495,8 +495,8 @@ each thing that was held whether it is settled. When all of it is and nothing ne
 counts once in `puts_in_day_max`. All else has to hold of each piece as ever. Otherwise the newest one says what is left
 (`held_together`, `runs.waits_whole`), and they are read anew when a newer piece comes or one of them goes. The reader is the
 one that reads this project's work; where the project names one, nobody stands in for it. Without an answer it is asked
-again after 5, 15, 60 and 180 minutes. A change of more than four times 160,000 characters is not read: an older piece with
-less beneath it may be.
+again after 5, 15, 60 and 180 minutes. A change of more than twelve times 160,000 characters is not read, and the newest
+piece says so (`runs.waits_whole_large`): an older one with less beneath it may be.
 
 Pieces go in the oldest first. She looks when a card is filed, at a start and once a minute. What only time helps with
 (changes in no version, another branch shown, the address out of reach) is tried again after 1, 2, 5, 15, 30 and then

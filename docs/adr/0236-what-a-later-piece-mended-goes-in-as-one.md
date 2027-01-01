@@ -30,6 +30,7 @@ after one night, and a signature for each is what the word was given to spare. T
 - A reading costs about 100,000 tokens of the reader's plan, once for each newer piece while something is held (estimated from the characters).
 - A reader can miss something, as in [0190](0190-work-is-read-before-it-is-signed.md). Two readings see each line here.
 - The day's most counts them as one. Each keeps its own card, receipt and goal.
-- A line past 640,000 characters is not read whole. An older piece with less beneath it may pass meanwhile.
+- A line past 1,920,000 characters is not read whole, and says so. An older piece with less beneath it may pass meanwhile. The first
+  limit, a single piece's 640,000, held a real line of 16 pieces for good on the first day: it only grows while something is held.
 - Turned down: putting the held piece in first and the mend after it (the fault would stand in the branch, and stay when the next does not go);
   believing the later piece's own reading (it was never asked about the earlier remark).

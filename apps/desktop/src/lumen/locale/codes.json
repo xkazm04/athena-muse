@@ -6428,6 +6428,15 @@
       "n"
     ]
   },
+  "runs.waits_whole_large": {
+    "en": {
+      "one": "With the {n} piece it builds on it is too much to be read as one. Put the oldest in, or leave it out.",
+      "other": "With the {n} pieces it builds on it is too much to be read as one. Put the oldest in, or leave it out."
+    },
+    "slots": [
+      "n"
+    ]
+  },
   "runs.waits_yours_gone": {
     "en": "Lines you had written are not in it any more.",
     "slots": []

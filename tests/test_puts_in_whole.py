@@ -234,6 +234,29 @@ def test_a_branch_that_moved_on_is_tried_with_all_of_them(
     assert statuses(here, runs) == ["review"] * 2 and len(here.daemon.runs.view(here.space)["runs"]) == 2
 
 
+def test_too_much_to_be_read_as_one_is_said_and_less_of_it_is_read(
+    here: Side, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runs = pile(here, "a", "b")
+    runs.append(here.build("c", {"c.txt": "c\n" * 4000}))
+    reader = reads(monkeypatch)
+    monkeypatch.setattr(reading, "PART_CHARS", 800)
+    here.give()
+    here.look()
+    assert statuses(here, runs) == ["done", "done", "review"]  # without the large one they were read
+    assert len(reader.seen) == 1
+
+
+def test_a_line_that_is_too_much_says_so(here: Side, monkeypatch: pytest.MonkeyPatch) -> None:
+    runs = pile(here, "a", "b")
+    reader = reads(monkeypatch)
+    monkeypatch.setattr(reading, "WHOLE_PARTS_MAX", 0)
+    here.give()
+    here.look()
+    here.look()
+    assert here.waits(runs[1]) == "runs.waits_whole_large" and not reader.seen
+
+
 def test_they_are_sent_as_one(two: Two, monkeypatch: pytest.MonkeyPatch) -> None:
     here = two.one
     runs, before = pile(here, "a", "b"), two.at()
