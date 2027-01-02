@@ -28,6 +28,7 @@ The person connects an app on this computer, such as Claude Desktop or ChatGPT, 
 | `project_share`, `project_offers`, `project_take` | a project on another connected computer too |
 | `work_settings` | how many projects at once and how hard this computer works |
 | `project_page`, `project_page_put`, `project_page_back` | a project's page of its own: which stands, another one, an earlier one again ([its page](project-pages.md)) |
+| `setup_show`, `setup_change` | what she thinks with, how she hears and speaks, who draws: read, and changed |
 
 Signing never leaves Athena's window. Revoking refuses the next call and stops what the app is asking.
 
@@ -54,6 +55,20 @@ what the window's routes call and are refused the same.
   repository may not. Commands and agents come along, the two consents do not.
 - **From the command line:** `athena-apps` (`src/athena/links/cli.py`) with `ask`, `status`, `setup`, `call` and `page`, and the skill
   `/projects`. `call` uses the connection's own key, never the window's.
+
+## Setting her up
+
+[ADR 0242](../adr/0242-an-app-sets-athena-up-on-one-signature.md), `src/athena/links/herself.py`. What the first meeting asks about her engine, her
+voice and her pictures, without the window. On an app signed for it, for every project.
+
+- **`setup_show`** says what she thinks with and whether that is simulated, which engines and drawers could be chosen here and what each
+  lacks, and which voice files are missing with their size. `models_of` names one engine's models.
+- **`setup_change`** takes any of `engine`, `model`, `try_first`, `hear`, `speak`, `voice`, `speed`, `says`, `download`, `draws`. All of it is changed or
+  nothing is, and what is left out stays. An engine named without a model runs its usual one.
+- **`try_first`** sends the setup's fixed message before anything is written. It counts as a question.
+- **`download`** fetches what `on_device` needs (149 MB to hear, about 357 MB to speak). It goes on after the answer; `setup_show` says how far it is.
+- **Not through a tool:** keys, signing in to Claude Code or Codex, spending limits, local-only, a project's hold on a switch.
+- From Claude Code: the skill `/set-up`.
 
 ## The person's other computers
 
@@ -121,6 +136,7 @@ ended goes at the next check. Like everything forgotten, it lies in the trash of
   - `store.py`: links, limits, the cards each caused.
   - `sealed.py`: the token at rest.
   - `asked.py`: one question while it runs.
+  - `herself.py`: how she is set up.
   - `tools.py`, `door.py`, `config.py`, `routes.py`.
 
 ## Tests
@@ -134,6 +150,8 @@ ended goes at the next check. Like everything forgotten, it lies in the trash of
   computer, broken off in the middle too.
 - `tests/test_links_projects.py`: a folder that becomes a project, each setting, the word for finished work, the plan, who may,
   two computers with two paths, the command line.
+- `tests/test_links_herself.py`: set up whole in one call, what one wrong thing keeps out, a try that fails, signed out, local-only, a hold, the
+  limit, and that no key is shown.
 - `tests/test_links_front.py`: a project's page put, read and taken back, and what is refused.
 - `tests/test_links_bridge.py`: the real program over real pipes while Athena closes, opens on another port and revokes it.
 - **The seam** (`scripts/links_seam.py`, 2026-12-21, 14/14): real `claude -p` (2.1.354, haiku) and `codex exec` (0.177.4), one model run each. It is not a gate.

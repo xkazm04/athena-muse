@@ -182,15 +182,15 @@ def generator(daemon: Daemon) -> str:
     return "scripted" if DRAW is not None else str(Params(daemon.settings).get("pictures_generator"))
 
 
-def why_none(daemon: Daemon, *, changes: bool = False) -> Said | None:
+def why_none(daemon: Daemon, *, changes: bool = False, by: str | None = None) -> Said | None:
     """Why no picture is generated now, as a code, as far as this computer tells without asking a program;
     None when one can be tried. `changes`: for one who has to change a picture too, which not everybody
-    can."""
+    can. `by`: as if this one were chosen to draw."""
     if not Params(daemon.settings).on("pictures_generate"):
         return said("pictures.generate.off")
-    if DRAW is not None:
+    if DRAW is not None and by is None:
         return None
-    provider = PROVIDERS.get(generator(daemon))
+    provider = PROVIDERS.get(by or generator(daemon))
     if provider is None:
         return said("pictures.generate.none")
     if changes and not provider.changes:

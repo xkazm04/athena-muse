@@ -295,7 +295,8 @@ def test_every_tool_says_its_words_in_the_structured_part_too(
         "device_message": {"computer": "Laptop", "text": "How are you?"},
         "device_check": {"computer": "Laptop"},
     }
-    assert {*calls, "project_propose"} == set(ALL) - set(WHOLE)  # those: tests/test_links_projects.py
+    elsewhere = {*WHOLE, "setup_show", "setup_change"}  # tests/test_links_projects.py, test_links_herself.py
+    assert {*calls, "project_propose"} == set(ALL) - elsewhere
     said = {name: tool(client, token, name, **args) for name, args in calls.items()}
     said["project_propose"] = asked
     expect = {

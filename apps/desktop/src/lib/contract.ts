@@ -8950,7 +8950,10 @@ export type LinkTool =
   // the page a project added from a folder has of its own (ADR 0240)
   | "project_page"
   | "project_page_put"
-  | "project_page_back";
+  | "project_page_back"
+  // Athena herself (ADR 0242): what she thinks with, how she hears and speaks, and who draws for her
+  | "setup_show"
+  | "setup_change";
 export type LinkState = "waiting" | "active" | "revoked";
 export const LINKS_MAX = 8;
 export const LINK_LABEL_MAX = 40;

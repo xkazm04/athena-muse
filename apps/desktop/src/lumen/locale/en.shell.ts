@@ -384,6 +384,8 @@ export const shell = {
   "sheet.link.project_page": "See which page of its own a project has",
   "sheet.link.project_page_put": "Give a project a page of its own, which shows you its data in a closed frame and changes nothing",
   "sheet.link.project_page_back": "Have an earlier page of a project stand again",
+  "sheet.link.setup_show": "See what she thinks with, how she hears and speaks, and who draws for her",
+  "sheet.link.setup_change": "Change what she thinks with, how she hears and speaks, and who draws for her, without asking you. What you tell her, your voice or what is to be drawn then goes to the company behind it, on your plan there or a key you gave her. It may try a model with one small message, and download voice files",
   "sheet.setup.install_overlay": "Install Tailscale, the private network",
   "sheet.setup.overlay_login": "Sign in to Tailscale",
   "sheet.setup.firewall_allow": "Let your other devices reach Athena here",

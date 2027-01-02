@@ -18,7 +18,7 @@ import type { ItemDef } from "./types";
 
 export const useLinks = createRead(() => api.links());
 
-const TOOLS: readonly LinkTool[] = ["projects_list", "cards_waiting", "routines_list", "show_report", "ask_athena", "routine_run", "project_propose", "card_status", "devices_list", "device_connect", "device_connect_status", "device_message", "device_check", "project_show", "project_add", "project_configure", "project_plan", "project_share", "project_offers", "project_take", "work_settings", "project_page", "project_page_put", "project_page_back"];
+const TOOLS: readonly LinkTool[] = ["projects_list", "cards_waiting", "routines_list", "show_report", "ask_athena", "routine_run", "project_propose", "card_status", "devices_list", "device_connect", "device_connect_status", "device_message", "device_check", "project_show", "project_add", "project_configure", "project_plan", "project_share", "project_offers", "project_take", "work_settings", "project_page", "project_page_put", "project_page_back", "setup_show", "setup_change"];
 const TOOL_WORDS: Record<LinkTool, [MessageKey, MessageKey]> = {
   projects_list: ["settings.links.tool.projects_list", "settings.links.tool.projects_list.hint"],
   cards_waiting: ["settings.links.tool.cards_waiting", "settings.links.tool.cards_waiting.hint"],
@@ -44,6 +44,8 @@ const TOOL_WORDS: Record<LinkTool, [MessageKey, MessageKey]> = {
   project_page: ["settings.links.tool.project_page", "settings.links.tool.project_page.hint"],
   project_page_put: ["settings.links.tool.project_page_put", "settings.links.tool.project_page_put.hint"],
   project_page_back: ["settings.links.tool.project_page_back", "settings.links.tool.project_page_back.hint"],
+  setup_show: ["settings.links.tool.setup_show", "settings.links.tool.setup_show.hint"],
+  setup_change: ["settings.links.tool.setup_change", "settings.links.tool.setup_change.hint"],
 };
 /** What a new link is offered ticked: reading, never running or asking. */
 const READS: readonly LinkTool[] = ["projects_list", "cards_waiting", "show_report", "card_status"];

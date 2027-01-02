@@ -55,11 +55,25 @@ def _override(raw: object) -> bool:
     return raw
 
 
-def _held_by(held: list[tuple[str, str]]) -> str:
+def held_by(held: list[tuple[str, str]]) -> str:
     """One plain reason for a Settings change that projects following it hold."""
     named = " ".join(why for _, why in held[:HELD_LISTED])
     more = len(held) - HELD_LISTED
     return named + (f" And {more} more project(s) hold it." if more > 0 else "")
+
+
+def choosable(daemon: Daemon, keys: KeyStore, wanted: object) -> EngineId:
+    """The engine `wanted` names, or why it cannot be chosen here. Nothing is called."""
+    if wanted not in ENGINE_IDS:
+        here = [e for e in ENGINE_IDS if engine_mod.exists(cast("EngineId", e))]
+        raise ApiError("bad_request", f"engine must be one of {', '.join(here)}")
+    if not engine_mod.exists(cast("EngineId", wanted)):
+        raise ApiError("engine_unavailable", engine_mod.absent(cast("EngineId", wanted)))
+    offered = engine_mod.options(keys, local_only=daemon.settings.local_only(), ask=sign_in.known)
+    option = next(o for o in offered if o["id"] == wanted)
+    if option["readiness"] in ("no_key", "no_pass", "not_installed", "refused", "planned"):
+        raise ApiError("engine_unavailable", option.get("reason", "that engine cannot run here"))
+    return cast("EngineId", wanted)
 
 
 def view(daemon: Daemon, keys: KeyStore, changed: Callable[[], object] | None = None) -> SettingsView:
@@ -142,32 +156,20 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
 
     def engine(request: Request) -> Response:
         body = body_of(_body, request)
-        wanted = runnable_or_refuse(body.get("engine"))
+        wanted = choosable(daemon, keys, body.get("engine"))
         model = model_word(body.get("model", ""))
         if wanted == "scripted" and model:
             raise ApiError("bad_request", "the simulated engine takes no model")
         override = _override(body.get("override"))
         to = (wanted, model)
-        held = hold.followers(daemon, keys, to)
-        if held and not override:  # ADR 0055: projects that follow Settings and replay before switching
-            raise ApiError("switch_held", _held_by(held))
+        holding = hold.followers(daemon, keys, to)
+        if holding and not override:  # ADR 0055: projects that follow Settings and replay before switching
+            raise ApiError("switch_held", held_by(holding))
         daemon.settings.set_engine(wanted, model)
-        for space_id, why in held:
+        for space_id, why in holding:
             hold.overridden(daemon, space_id, to, why)
         announce()
         return JSONResponse(view(daemon, keys))
-
-    def runnable_or_refuse(wanted: object) -> EngineId:
-        if wanted not in ENGINE_IDS:
-            here = [e for e in ENGINE_IDS if engine_mod.exists(cast("EngineId", e))]
-            raise ApiError("bad_request", f"engine must be one of {', '.join(here)}")
-        if not engine_mod.exists(cast("EngineId", wanted)):
-            raise ApiError("engine_unavailable", engine_mod.absent(cast("EngineId", wanted)))
-        offered = engine_mod.options(keys, local_only=daemon.settings.local_only(), ask=sign_in.known)
-        option = next(o for o in offered if o["id"] == wanted)
-        if option["readiness"] in ("no_key", "no_pass", "not_installed", "refused", "planned"):
-            raise ApiError("engine_unavailable", option.get("reason", "that engine cannot run here"))
-        return cast("EngineId", wanted)
 
     def space_engine(request: Request) -> Response:
         # A project's own engine and model, over the Settings choice (ADR 0032 as amended).
@@ -183,7 +185,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         else:
             body = body_of(_body, request)
             daemon.spaces.get(space_id)  # an unknown project is a 404 before the engine
-            wanted = runnable_or_refuse(body.get("engine"))
+            wanted = choosable(daemon, keys, body.get("engine"))
             model = body.get("model", "")
             if wanted == "scripted" and model:
                 raise ApiError("bad_request", "the simulated engine takes no model")

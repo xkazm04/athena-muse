@@ -103,6 +103,7 @@ and the stored choice is shown again.
   speak to this person" section that `turn._frame` puts beside `turn.LAW` in every turn; one line
   always holds: she never starts an emotional check-in. Defaults: brief, plain, sometimes, off.
   Nothing in `twins/` reads it, and it reads no twin's dials. Verified by `tests/test_manner.py`.
+- **By an app.** One signed for it chooses the engine too, through the same checks ([ADR 0242](../adr/0242-an-app-sets-athena-up-on-one-signature.md)).
 - **Engine.** `engine.decide(keys, stored)` (`src/athena/engine/__init__.py`, ADR 0012, ADR 0032):
   the stored choice is the engine, whether or not it can run; with none, `ATHENA_ENGINE`; with
   neither, Muse when a key is stored, else Simulated. An installed CLI wrapper is offered as ready

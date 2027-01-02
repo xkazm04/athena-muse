@@ -346,6 +346,14 @@ class Settings:
 
     def set_voice(self, body: dict[str, Any]) -> VoiceChoice:
         """Writes the rows the body names, all or none: one bad value refuses the whole body."""
+        self.check_voice(body)
+        with self._store.tx():
+            for wire, value in body.items():
+                self.set(VOICE_ROWS[wire], str(value))
+        return self.voice()
+
+    def check_voice(self, body: dict[str, Any]) -> None:
+        """Raises for a body `set_voice` would not take."""
         unknown = sorted(set(body) - set(VOICE_ROWS))
         if unknown:
             raise ApiError("bad_request", f"the voice has no setting called {unknown[0]}")
@@ -363,7 +371,3 @@ class Settings:
         rate = body.get("rate", low)
         if isinstance(rate, bool) or not isinstance(rate, int) or not low <= rate <= high:
             raise ApiError("bad_request", f"rate must be a whole number from {low} to {high}")
-        with self._store.tx():
-            for wire, value in body.items():
-                self.set(VOICE_ROWS[wire], str(value))
-        return self.voice()

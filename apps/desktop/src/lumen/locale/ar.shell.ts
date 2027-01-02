@@ -400,6 +400,8 @@ export const shell = {
   "sheet.link.project_page": "معرفة الصفحة الخاصة بمشروع",
   "sheet.link.project_page_put": "إعطاء مشروع صفحة خاصة به تعرض لك بياناته في إطار مغلق ولا تغيّر شيئًا",
   "sheet.link.project_page_back": "إعادة صفحة سابقة لمشروع",
+  "sheet.link.setup_show": "معرفة ما تفكّر به، وكيف تسمع وتتكلّم، ومن يرسم لها",
+  "sheet.link.setup_change": "تغيير ما تفكّر به، وكيف تسمع وتتكلّم، ومن يرسم لها، من دون أن يسألك. ويذهب عندئذ ما تقوله لها أو صوتك أو ما يُراد رسمه إلى الشركة التي تقف وراء ذلك، على اشتراكك فيها أو بمفتاح أعطيتها إياه. وقد يجرّب نموذجًا برسالة صغيرة واحدة، وينزّل ملفات صوت",
   "sheet.setup.install_overlay": "تثبيت Tailscale، الشبكة الخاصة",
   "sheet.setup.overlay_login": "تسجيل الدخول إلى Tailscale",
   "sheet.setup.firewall_allow": "السماح لأجهزتك الأخرى بالوصول إلى Athena هنا",

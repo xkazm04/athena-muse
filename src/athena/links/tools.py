@@ -20,7 +20,7 @@ from athena.contracts import Card, LinkTool, SpaceSummary
 from athena.engine import EngineError
 from athena.engine.cli import CallLimits, call_limits
 from athena.errors import ApiError
-from athena.links import fronts, offer, projects
+from athena.links import fronts, herself, offer, projects
 from athena.links.asked import Asked
 from athena.links.store import Held, plain
 from athena.peer import check
@@ -546,6 +546,17 @@ def _project_page_back(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str
     return fronts.back(desk.daemon, link, _reach(desk.daemon, link, args["space_id"]), args.get("n"))
 
 
+# --- Athena herself (ADR 0242) ------------------------------------------------------------------
+
+
+def _setup_show(desk: Desk, _link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    return herself.show(desk.daemon, args.get("models_of"))
+
+
+def _setup_change(desk: Desk, link: Held, args: dict[str, Any]) -> dict[str, Any]:
+    return herself.change(desk.daemon, link, args)
+
+
 _DO: dict[LinkTool, Callable[[Desk, Held, dict[str, Any]], dict[str, Any]]] = {
     "projects_list": _projects_list,
     "cards_waiting": _cards_waiting,
@@ -571,4 +582,6 @@ _DO: dict[LinkTool, Callable[[Desk, Held, dict[str, Any]], dict[str, Any]]] = {
     "project_page": _project_page,
     "project_page_put": _project_page_put,
     "project_page_back": _project_page_back,
+    "setup_show": _setup_show,
+    "setup_change": _setup_change,
 }

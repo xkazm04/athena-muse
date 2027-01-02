@@ -345,6 +345,9 @@ LinkTool = Literal[
     "project_page",
     "project_page_put",
     "project_page_back",
+    # Athena herself (ADR 0242): what she thinks with, how she hears and speaks, and who draws for her
+    "setup_show",
+    "setup_change",
 ]
 LinkState = Literal["waiting", "active", "revoked"]
 LINKS_MAX = 8

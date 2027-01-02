@@ -266,6 +266,8 @@ const LINK_TOOL: Record<LinkTool, MessageKey> = {
   project_page: "sheet.link.project_page",
   project_page_put: "sheet.link.project_page_put",
   project_page_back: "sheet.link.project_page_back",
+  setup_show: "sheet.link.setup_show",
+  setup_change: "sheet.link.setup_change",
 };
 
 const SETUP_STEP: Record<string, MessageKey> = {

@@ -7,11 +7,12 @@
     athena-apps --data <dir> call --name "Claude Code" <tool> [<arguments as JSON, or - to read them>]
     athena-apps --data <dir> page --name "Claude Code" <project> <folder with page.html and files.json>
 
-``ask`` files the card that says what the program may do: the person's projects and computers, and nothing of
-what she remembers. It cannot sign it: only the person does, in Athena's window. ``setup`` prints the one
-command that adds her to Claude Code. ``call`` uses the connection as the program itself would, with that
-connection's own key and never with the window's, so it can do what was signed and nothing else. ``page``
-is ``call`` for a page that lies in two files, which this program reads: Athena is never given a path.
+``ask`` files the card that says what the program may do: the person's projects and computers and how Athena
+is set up, and nothing of what she remembers. It cannot sign it: only the person does, in Athena's window.
+``setup`` prints the one command that adds her to Claude Code. ``call`` uses the connection as the program
+itself would, with that connection's own key and never with the window's, so it can do what was signed and
+nothing else. ``page`` is ``call`` for a page that lies in two files, which this program reads: Athena is
+never given a path.
 
 Each takes ``--json``. Exit 0 when done, 1 when refused, 2 when Athena could not be reached, 3 while the card
 waits for the person.
@@ -54,6 +55,8 @@ TOOLS: tuple[LinkTool, ...] = (
     "project_page",
     "project_page_put",
     "project_page_back",
+    "setup_show",
+    "setup_change",
 )
 SIGN = "It waits for you in Athena's window on this computer: read what it may do, and sign it there."
 

@@ -52,6 +52,11 @@ across it, above it her, below it the person. The window's first picture is that
 - **The end is the app:** she says what she is by now, takes her leave, and Home stands there. A project starts from the
   Projects page, not here (ADR 0229).
 
+### Without the window
+
+An app the person signed for it can set her engine, her voice and who draws ([Connected apps](connected-apps.md#setting-her-up)). With an engine
+that runs, the next start opens Home and not the meeting. The rest waits in Settings.
+
 ### Ways out
 
 The button at the top is "Set up by hand" until an engine works, and leads to the setup's plain pages. After that it is
