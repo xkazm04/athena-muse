@@ -240,6 +240,12 @@ export const shell = {
   "sheet.check.unworded": "ليس لدى Athena بعد كلمات واضحة لهذا النوع من الإجراءات. اقرأ كل قيمة أدناه قبل أن توقّع.",
   "sheet.exact": "التفاصيل الدقيقة",
   "sheet.details": "التفاصيل",
+
+  "written.by": "كتب هذا {who}، ولم يتحقق أحد من صحته.",
+  "written.reader": "كتب هذا مُراجع آخر.",
+  "written.laid": "اقرأه منسّقًا",
+  "written.exact": "اقرأه كما يُوقَّع",
+
   "sign.kind.send": "رسالة",
   "sign.kind.web": "في المتصفح",
   "sign.kind.memory": "ذاكرة",

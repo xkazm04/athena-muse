@@ -3,7 +3,7 @@
 // that looks like markup - a <script>, an <img onerror>, a style - is shown as the characters it is.
 
 import { createContext, Fragment, memo, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { parseInline, parseProse, revealStarts, type Block, type Inline, type Parsed, type Span } from "./markup";
+import { joined, parseInline, parseProse, revealStarts, type Block, type Inline, type Parsed, type Span } from "./markup";
 import "./prose.css";
 
 export interface ProseProps {
@@ -12,6 +12,9 @@ export interface ProseProps {
   live?: boolean;
   /** Where each streamed delta began in `text`, ascending; read only while `live`. */
   marks?: readonly number[];
+  /** Words of an agent, a reader or an app, where the person decides about them (ADR 0237): nothing in them can be
+   *  pressed, the lines their program broke at its own width go on, and code breaks instead of running out of sight. */
+  outside?: boolean;
   className?: string;
 }
 
@@ -21,6 +24,7 @@ const NONE: readonly number[] = [];
  *  the view that shows the prose says so, and null leaves them plain. The words are the thing's own name and lead
  *  nowhere else, so this is no link of the model's (see `Link`). */
 export const NamedContext = createContext<(words: string) => (() => void) | null>(() => null);
+const nobody = () => null;
 
 function Strong({ words, children }: { words: string; children: ReactNode }) {
   const open = useContext(NamedContext)(words.trim());
@@ -35,14 +39,14 @@ function Strong({ words, children }: { words: string; children: ReactNode }) {
 }
 
 /** Rich text from a model or a playbook author, read as a safe markdown subset. */
-export function Prose({ text, live = false, marks = NONE, className }: ProseProps) {
+export function Prose({ text, live = false, marks = NONE, outside = false, className }: ProseProps) {
   // The previous reading is the checkpoint: a longer text re-reads only from its last block.
   const last = useRef<Parsed | null>(null);
   const parsed = useMemo(() => (last.current = parseProse(text, last.current)), [text]);
   const starts = useMemo(() => (live ? revealStarts(text, marks) : NONE), [live, text, marks]);
   const tail = parsed.blocks.length - 1;
-  return (
-    <div className={className ? `prose ${className}` : "prose"}>
+  const all = (
+    <div className={className ? `prose ${className}` : "prose"} data-outside={outside ? "" : undefined}>
       {parsed.blocks.map((block, n) => {
         const isTail = live && n === tail;
         return (
@@ -51,21 +55,24 @@ export function Prose({ text, live = false, marks = NONE, className }: ProseProp
             block={block}
             open={isTail}
             starts={isTail ? starts.filter((s) => s >= block.start) : NONE}
+            outside={outside}
           />
         );
       })}
     </div>
   );
+  return outside ? <NamedContext.Provider value={nobody}>{all}</NamedContext.Provider> : all;
 }
 
 // A settled block keeps its object across deltas (markup.ts keeps every block before the last), so
 // memo skips it: only the live tail re-renders as words arrive.
-const BlockView = memo(function BlockView({ block, open, starts }: { block: Block; open: boolean; starts: readonly number[] }) {
+const BlockView = memo(function BlockView({ block, open, starts, outside }: { block: Block; open: boolean; starts: readonly number[]; outside: boolean }) {
+  const lines = (span: Span) => (outside ? joined(span) : span);
   switch (block.kind) {
     case "code":
-      return <CodeBlock text={block.text} lang={block.lang} />;
+      return <CodeBlock text={block.text} lang={block.lang} read={outside} />;
     case "p":
-      return <p>{render(parseInline(block.body, open), starts)}</p>;
+      return <p>{render(parseInline(lines(block.body), open), starts)}</p>;
     case "h":
       // One emphasis level for every depth, and no size scale: a chat column is not a document.
       return (
@@ -75,14 +82,14 @@ const BlockView = memo(function BlockView({ block, open, starts }: { block: Bloc
       );
     case "list": {
       const items = block.items.map((item, n) => (
-        <li key={n}>{render(parseInline(item, open && n === block.items.length - 1), starts)}</li>
+        <li key={n}>{render(parseInline(lines(item), open && n === block.items.length - 1), starts)}</li>
       ));
       return block.ordered ? <ol start={block.first === 1 ? undefined : block.first}>{items}</ol> : <ul>{items}</ul>;
     }
     case "quote":
       return (
         <blockquote>
-          <p>{render(parseInline(block.body, open), starts)}</p>
+          <p>{render(parseInline(lines(block.body), open), starts)}</p>
         </blockquote>
       );
     case "table":
@@ -354,7 +361,8 @@ function Link({ label, labelText, url }: { label: ReactNode[]; labelText: string
   );
 }
 
-function CodeBlock({ text, lang }: { text: string; lang: string }) {
+/** `read`: to be read, without the button that copies it. */
+function CodeBlock({ text, lang, read }: { text: string; lang: string; read: boolean }) {
   const [copied, setCopied] = useState<boolean | null>(null);
   const copy = () => {
     // The source text exactly; no clipboard (an insecure origin) or a refusal is said, never silent.
@@ -364,6 +372,15 @@ function CodeBlock({ text, lang }: { text: string; lang: string }) {
       () => setCopied(false),
     );
   };
+  if (read)
+    return (
+      <div className="prose-code">
+        {lang ? <div className="prose-code__bar">{lang}</div> : null}
+        <pre>
+          <code>{text}</code>
+        </pre>
+      </div>
+    );
   return (
     <div className="prose-code">
       <div className="prose-code__bar">

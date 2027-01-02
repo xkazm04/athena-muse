@@ -12,8 +12,7 @@
 [data-lumen] .ow-line,
 [data-lumen] .ow-meta,
 [data-lumen] .ow-warn,
-[data-lumen] .ow-none,
-[data-lumen] .ow-summary {
+[data-lumen] .ow-none {
   margin: 0;
   line-height: 1.45;
   text-wrap: pretty;
@@ -26,8 +25,7 @@
 }
 
 [data-lumen] .ow-meta,
-[data-lumen] .ow-none,
-[data-lumen] .ow-summary {
+[data-lumen] .ow-none {
   font-size: var(--lm-fs-meta);
   color: var(--lm-ink3);
 }
@@ -328,7 +326,7 @@
   gap: 10px;
 }
 
-[data-lumen] .ow-runs li {
+[data-lumen] .ow-runs > li {
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -358,6 +356,12 @@
   margin: 0;
   padding-inline: 0;
   font-size: var(--lm-fs-meta);
+}
+
+/* what an agent or a reader wrote, a step quieter than what she says of it */
+[data-lumen] :is(.ow-runs, .ow-remarks) .lm-wr {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
 }
 
 /* runs that stand alike, and how many: a word and a number, and no box around them */
@@ -390,7 +394,7 @@
   color: var(--lm-ink);
 }
 
-[data-lumen] :is(.ow-runs li, .ow-goal)[data-led] {
+[data-lumen] :is(.ow-runs > li, .ow-goal)[data-led] {
   border-inline-start: 2px solid var(--lm-a1);
   padding-inline-start: 10px;
 }

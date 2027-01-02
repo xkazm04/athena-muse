@@ -1,6 +1,6 @@
 # 0237 - A signature is asked over the whole window, in the form of the first meeting
 
-Status: accepted; the form was chosen by the owner on 2027-01-02
+Status: accepted; the form was chosen by the owner on 2027-01-02, and points 7 to 11 were added that day
 Date: 2027-01-01
 
 ## Context
@@ -25,9 +25,30 @@ its own that no palette shares.
 6. **That her words are simulated is said under the hold, in the open,** and among what was checked. It is no longer a
    warning over every card: warnings are for what differs from one card to the next.
 
+Added on 2027-01-02, after the owner had to sign a report that stood there as one run of signs, its tables and headings
+unread (`shell/written.tsx`, `ui/Prose.tsx` with `outside`):
+
+7. **What an agent, a reader or an app wrote is laid out from its Markdown,** on the page and in the bar's list: the
+   report, what another reader holds against it, a task, a brief, a record's text. It stands behind a rule, under who wrote
+   it ("Claude Code wrote this. Nobody has checked that it is so."), which nothing of the app's own does.
+8. **Nothing in it can be pressed or passes for the app.** Elements are made of its text, never HTML; a link is its words with
+   the address beside them; code has no button; there are no sizes for headings. What Markdown leaves out is shown all the
+   same: a cell past the table's last column, the words after a code block's language. A character that is not drawn, or that turns
+   the letters round it, stands there as its number (`[U+202E]`).
+9. **The words that are signed stay whole in Exact details,** letter for letter, once laying them out changed one of them, a line
+   end included. Exact details is a fold of its own, also where a card has Details.
+10. **A finished piece says first what it is and what was tried,** then what is new, then the rest. A check that did not simply
+    pass stands before those that did. A long text shows its first lines and the press for the rest; of a list of pieces
+    the first three are shown and the rest are counted.
+11. **What an app's tool is given is not laid out by itself.** In a script or a pattern a star or a hash means something, so a long
+    text stands there as it is signed, and one press lays it out.
+
 ## Consequences
 
 - Amends ADR 0218: §1 (it filled the page above the dock), §3 (the simulated engine was a warning) and §4 (the title's size).
 - What is signed, how it is decided and what the daemon checks have not changed. Cards filed before keep their old words.
 - Three forms stood behind tabs for a day. Rejected by the owner: **she asks** (she stands in the middle, and what is signed
   hangs from her line on a card) and **hold the line** (only the words, and the line across the window is held).
+- A report says more in less room and in an order of its own, so a fault in it is easier to see, and so is a claim that was never
+  checked; that is why it is marked as the agent's own. What was not read is not known to have been read: the press for
+  the rest says only that there is more.

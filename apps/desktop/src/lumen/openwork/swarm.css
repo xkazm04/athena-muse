@@ -61,22 +61,6 @@
   margin: 0;
 }
 
-[data-lumen] .ow-remarks > blockquote {
-  margin: 0;
-  padding: 6px 10px;
-  border-inline-start: 3px solid var(--lm-line3);
-  background: var(--lm-wash);
-  font-size: var(--lm-fs-meta);
-  line-height: 1.45;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .ow-remarks > blockquote > p {
-  margin: 0;
-}
-
 [data-lumen] .ow-option {
   block-size: auto;
   padding-block: 5px;

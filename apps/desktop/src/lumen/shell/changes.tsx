@@ -7,12 +7,14 @@ import type { ReactNode } from "react";
 import type { Card, RecordItem, RecordKind, SpaceSummary } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
 import { fieldValue, fieldWord, kindWord } from "../use/format";
+import type { SheetCheck } from "./types";
+import { isAsSigned, Written } from "./written";
 
 export interface Change {
   fields: [string, ReactNode][];
   /** The args the fields carry, by name or by path. */
   shown: string[];
-  checks: { text: string; warn?: boolean }[];
+  checks: SheetCheck[];
 }
 
 /** A card's own bookkeeping, never listed as a field of it. */
@@ -43,6 +45,9 @@ function said(kind: RecordKind, body: Record<string, unknown>, field: string): s
   if (typeof v === "string" && v && (field === "url" || field.endsWith("_url") || field.endsWith("_key"))) return v;
   return fieldValue({ kind, body } as unknown as RecordItem, field);
 }
+
+/** Words of several lines are a text of somebody's: laid out, with the ones that are signed among the exact details. */
+const text = (words: string): ReactNode => (words.trim().includes("\n") ? <Written words={words} lines={6} /> : words);
 
 const object = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 
@@ -76,16 +81,17 @@ function record(card: Card): Change | null {
         <Beside
           key={f}
           wasLabel={t(moved === true ? "sheet.change.now" : "sheet.change.was")}
-          was={said(kind, named as Record<string, unknown>, f)}
+          was={text(said(kind, named as Record<string, unknown>, f))}
           proposedLabel={t("sheet.change.proposed")}
-          proposed={said(kind, body, f)}
+          proposed={text(said(kind, body, f))}
         />
       ) : (
-        said(kind, body, f)
+        text(said(kind, body, f))
       ),
     ]);
   // A field of the body that is not among the changed ones stays in the exact details.
-  const shown = ["kind", ...(changed.length ? changed : Object.keys(body)).map((f) => `body.${f}`), "named", "kept", "moved"];
+  const whole = (f: string) => !(typeof body[f] === "string" && body[f].trim().includes("\n"));
+  const shown = ["kind", ...(changed.length ? changed : Object.keys(body)).filter(whole).map((f) => `body.${f}`), "named", "kept", "moved"];
   return { fields, shown, checks: moved === true ? [{ text: t("sheet.check.moved"), warn: true }] : [] };
 }
 
@@ -96,10 +102,10 @@ function brief(card: Card, spaces: SpaceSummary[]): Change | null {
   const now = space ? space.brief : typeof was === "string" ? was : "";
   const since = moved === true || (typeof was === "string" && was !== now);
   return {
-    shown: ["brief"],
+    shown: isAsSigned(proposed) ? ["brief"] : [],
     fields: [
-      [t("sheet.change.briefNow"), now || t("use.blank")],
-      [t("sheet.change.briefNew"), proposed],
+      [t("sheet.change.briefNow"), now ? <Written key="now" words={now} lines={4} /> : t("use.blank")],
+      [t("sheet.change.briefNew"), <Written key="new" words={proposed} />],
     ],
     checks: since ? [{ text: t("sheet.check.moved"), warn: true }] : [],
   };

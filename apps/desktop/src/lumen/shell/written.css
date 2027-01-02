@@ -1,0 +1,176 @@
+/* What somebody else wrote, behind a rule of its own (written.tsx). On the sheet and in a project's work view: the colours
+ * are those of the words around it. Nothing in it comes out of its box: a letter with a hundred marks over it is cut there. */
+
+[data-lumen] .lm-wr {
+  --wr-hair: color-mix(in srgb, currentColor 22%, transparent);
+  --wr-quiet: var(--lm-ink3);
+
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 74ch;
+  text-align: start;
+  white-space: normal;
+}
+
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-wr {
+  --wr-quiet: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-wr > p {
+  margin: 0;
+}
+
+[data-lumen] .lm-wr__by {
+  font-size: var(--lm-fs-label);
+  color: var(--wr-quiet);
+}
+
+[data-lumen] .lm-wr__in {
+  min-inline-size: 0;
+  margin: 0;
+  overflow: clip;
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--wr-hair);
+  line-height: 1.5;
+}
+
+/* a report has lists and tables: it stands whole in its own direction, where a line of foreign words keeps to the page's side */
+[data-lumen] .lm-wr .lm-wr__in[dir]:is(:dir(ltr), :dir(rtl)) {
+  text-align: start;
+}
+
+[data-lumen] .lm-wr__in[data-cut] {
+  max-block-size: calc(var(--wr-lines) * 1lh);
+  overflow: hidden;
+}
+
+/* it is seen to go on */
+[data-lumen] .lm-wr__in[data-more] {
+  mask-image: linear-gradient(var(--lm-mask) calc(100% - 2.4lh), transparent);
+}
+
+[data-lumen] .lm-wr__exact {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+
+[data-lumen] .lm-wr__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+}
+
+/* under the words, not under their rule */
+[data-lumen] .lm-wr > p.lm-wr__acts {
+  padding-inline-start: 18px;
+}
+
+[data-lumen] .lm-wr__acts > button.lm-link {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* what its marks mean */
+[data-lumen] .lm-wr .prose > * {
+  margin: 0;
+}
+
+[data-lumen] .lm-wr .prose > * + * {
+  margin-block-start: 0.7em;
+}
+
+[data-lumen] .lm-wr .prose > * + .prose-h {
+  margin-block-start: 1.25em;
+}
+
+[data-lumen] .lm-wr .prose > .prose-h + * {
+  margin-block-start: 0.35em;
+}
+
+[data-lumen] .lm-wr .prose :is(ul, ol) {
+  padding: 0;
+  padding-inline-start: 1.5em;
+  list-style: disc;
+}
+
+[data-lumen] .lm-wr .prose ol {
+  list-style: decimal;
+}
+
+[data-lumen] .lm-wr .prose li + li {
+  margin-block-start: 0.3em;
+}
+
+[data-lumen] .lm-wr .prose li::marker {
+  color: var(--wr-quiet);
+}
+
+[data-lumen] .lm-wr .prose > blockquote {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--wr-hair);
+  color: var(--wr-quiet);
+}
+
+/* its columns share the box, and where even their longest words do not fit it scrolls in its own frame */
+[data-lumen] .lm-wr .prose-table {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wr-hair) transparent;
+}
+
+[data-lumen] .lm-wr .prose-table :is(th, td) {
+  padding-block: 5px;
+  padding-inline: 0 16px;
+  border-block-end: 1px solid var(--wr-hair);
+}
+
+[data-lumen] .lm-wr .prose-table th {
+  color: var(--wr-quiet);
+}
+
+[data-lumen] .lm-wr .prose-ic {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  font-family: var(--lm-mono);
+  font-size: var(--lm-fs-label);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-wr .prose-code {
+  border: 1px solid var(--wr-hair);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+[data-lumen] .lm-wr .prose-code__bar {
+  justify-content: flex-start;
+  padding: 4px 12px;
+  border-color: var(--wr-hair);
+  font-size: var(--lm-fs-label);
+  overflow-wrap: anywhere;
+  color: var(--wr-quiet);
+}
+
+[data-lumen] .lm-wr .prose-code pre {
+  padding: 10px 12px;
+  font-family: var(--lm-mono);
+  font-size: var(--lm-fs-label);
+  line-height: 1.55;
+}
+
+[data-lumen] .lm-wr .prose-url {
+  color: var(--wr-quiet);
+}
+
+/* nothing here moves, and nothing the reader of Markdown brings may */
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-wr * {
+    animation: none;
+    transition: none;
+  }
+}

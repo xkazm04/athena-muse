@@ -3,13 +3,14 @@
 // its row: thirty pieces that wait are read at a glance, and a remark of ten thousand letters takes three lines until somebody
 // wants it whole.
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AgentRun, ElsewhereRun, PutsInView, Roadmap, RunCheck } from "../../lib/contract";
 import { comma } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { ago, day } from "../places/load";
 import { openSheet } from "../shell/state";
+import { useCut, Written } from "../shell/written";
 import { inOrder, standsOf, STANDS, type Stands } from "./model";
 import { byWord } from "./putsin";
 
@@ -17,25 +18,14 @@ import { byWord } from "./putsin";
 const FLAT = 4;
 /** The newest of a group, before its rest is asked for; of what needs the person a few more. */
 const FEW = 3, FEW_YOURS = 5;
-/** Words longer than this are cut to some lines where nothing measures them (a test). */
-const LONG = 320;
 
 const agentName = (a: AgentRun["agent"]) => t(`openwork.agent.${a}`);
 
-/** Words of any length, cut to a few lines with a press for the rest. What is cut stands in the page whole. */
+/** Her own words of any length, cut to a few lines with a press for the rest. What is cut stands in the page whole.
+ *  What an agent or a reader wrote is laid out instead (shell/written.tsx). */
 export function Long({ className, words, dir }: { className: string; words: string; dir?: "auto" }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const [cut, setCut] = useState(words.length > LONG), [all, setAll] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || all || !el.clientHeight) return;
-    const look = () => setCut(el.scrollHeight > el.clientHeight + 2);
-    look();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(look);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [words, all]);
+  const [all, setAll] = useState(false), cut = useCut(ref, words, all);
   return (
     <div className="ow-long">
       <p ref={ref} className={className} dir={dir} data-cut={all ? undefined : ""}>{words}</p>
@@ -236,15 +226,16 @@ function RunRow({ run, there, among: runs, plan, puts, onStop, stands, led }: { 
         ))}
     </>
   );
+  const held = [...(run.objections ?? []), ...(run.held_together ? [run.held_together] : [])];
   const remarks = (
     <>
-      {run.objections?.map((still, i) => <Long key={i} className="ow-warn" words={t("runs.card.objection", { words: isolated(still) })} />)}
-      {run.held_together ? <Long className="ow-warn" words={t("runs.card.objection", { words: isolated(run.held_together) })} /> : null}
+      {held.length ? <p className="ow-warn">{t("runs.card.objection")}</p> : null}
+      {held.map((still, i) => <Written key={i} words={still} lines={3} />)}
       {run.yours?.length ? <p className="ow-meta">{t("openwork.runs.yours", { files: run.yours.map(isolated).join(comma()) })}</p> : null}
       {run.yours_gone?.length ? <p className="ow-warn">{t("openwork.runs.yoursGone", { lines: run.yours_gone.map(isolated).join(comma()) })}</p> : null}
     </>
   );
-  const words = run.summary ? <Long className="ow-summary" dir="auto" words={t("openwork.runs.said", { words: run.summary })} /> : null;
+  const words = run.summary ? <Written words={run.summary} by={t("written.by", { who: agentName(run.agent) })} lines={6} /> : null;
   const waits = run.waits && run.status === "review" && !run.merging ? <Long className={stands === "hers" ? "ow-meta" : "ow-warn"} words={stands ? said(run.waits, run.waits_code) : t("openwork.runs.waits", { why: said(run.waits, run.waits_code) })} /> : null;
   const wasPut = run.by_word && run.status === "done" ? <p className="ow-meta">{byWord(run, puts)}</p> : null;
   // one she goes on with herself, and one that is in, say what they are and no more until they are opened

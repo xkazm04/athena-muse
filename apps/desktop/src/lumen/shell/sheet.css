@@ -132,6 +132,23 @@
   white-space: pre-line;
 }
 
+/* what somebody wrote has the whole width, under its name: it may hold a table */
+[data-lumen] .lm-sg-facts > div:has(.lm-wr) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* as it is signed, down to its spaces */
+[data-lumen] .lm-as-signed {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}
+
+/* what else can be read of words that are long, in the colour of everything the person presses */
+[data-lumen] :is(.lm-sheet, .lm-signs) .lm-wr__acts > button {
+  color: var(--lm-mt-you);
+}
+
 /* the name a tool is signed by, beside what it does */
 [data-lumen] .lm-sg-named {
   display: block;
@@ -187,7 +204,9 @@
   color: var(--lm-mt-dim);
 }
 
-[data-lumen] .lm-sg-checks p[data-warn] {
+[data-lumen] .lm-sg-checks > [data-warn] {
+  display: grid;
+  gap: 8px;
   padding: 12px 20px;
   border-inline-start: 3px solid var(--lm-mt-you);
   border-radius: 14px;
@@ -445,7 +464,7 @@
   margin: 0;
 }
 
-[data-lumen] .lm-signs :is(.lm-sg-facts > div, .lm-sg-checks p[data-warn], .lm-sg-trouble) {
+[data-lumen] .lm-signs :is(.lm-sg-facts > div, .lm-sg-checks > [data-warn], .lm-sg-trouble) {
   padding: 9px 14px;
 }
 

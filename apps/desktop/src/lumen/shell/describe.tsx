@@ -14,6 +14,7 @@ import { byHand, channelName, reasonName, sureness } from "../twins/format";
 import { registerCard } from "./registry";
 import { Signed } from "./signed";
 import type { CardView } from "./types";
+import { isAsSigned, Written } from "./written";
 
 const DOES_KEYS: Record<string, MessageKey> = {
   propose_brief: "sheet.does.propose_brief",
@@ -99,6 +100,14 @@ function view(args: Args) {
       fields.push([t(label), words ? words(v) : <Signed value={v} />]);
       shown.push(path);
     },
+    /** Words an agent or an app wrote, laid out. Where that changes a letter of them, they stand among the exact
+     *  details too, as they are signed. */
+    words(label: MessageKey, path: string) {
+      const v = args[path];
+      if (typeof v !== "string") return this.arg(label, path);
+      fields.push([t(label), <Written words={v} />]);
+      if (isAsSigned(v)) shown.push(path);
+    },
     add(label: MessageKey, value: ReactNode | undefined) {
       if (value !== undefined && value !== "") fields.push([t(label), value]);
     },
@@ -110,11 +119,16 @@ const bytes = (v: unknown) => (typeof v === "number" ? t("sheet.value.bytes", { 
 /** A word for a closed set of values; a value outside it is shown as it is. */
 const among = (words: Record<string, MessageKey>) => (v: unknown) => (typeof v === "string" && words[v] ? t(words[v]!) : <Signed value={v} />);
 
-/** Each of a tool's arguments under its own name, which is the app's word, not ours. */
+/** So long is a line of what a tool is given, before it is held as a text of its own. */
+const A_LINE = 320;
+const isText = (v: unknown): v is string => typeof v === "string" && (v.length > A_LINE || v.trim().includes("\n"));
+
+/** Each of a tool's arguments under its own name, which is the app's word, not ours. A text is shown as it is signed, and
+ *  laid out when that is asked for: in a script or a pattern a star or a hash is no mark of Markdown. */
 function eachArg(out: ReturnType<typeof view>, args: Args, path: string) {
   const v = args[path];
   if (!object(v)) return;
-  for (const [name, value] of Object.entries(v)) out.fields.push([t("sheet.field.arg", { name }), <Signed key={name} value={value} />]);
+  for (const [name, value] of Object.entries(v)) out.fields.push([t("sheet.field.arg", { name }), isText(value) ? <Written key={name} words={value} exact /> : <Signed key={name} value={value} />]);
   if (!Object.keys(v).length) out.add("sheet.field.args", t("sheet.value.none"));
   out.shown.push(path);
 }
@@ -343,7 +357,7 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
   project_start: (card) => {
     const out = view(card.args);
     out.arg("sheet.field.name", "name");
-    out.arg("sheet.field.brief", "purpose");
+    out.words("sheet.field.brief", "purpose");
     out.add("sheet.field.askedBy", <Asked of={String(card.args.link_id)} fallback={t("sheet.value.anApp")} read={async () => (await link(card.args.link_id))?.label} />);
     out.add("sheet.field.connected", t("sheet.value.none"));
     return out;
@@ -457,7 +471,7 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
   hand_over: (card) => {
     const out = view(card.args);
     out.arg("sheet.field.handed_to", "name");
-    out.arg("sheet.field.task", "task");
+    out.words("sheet.field.task", "task");
     out.arg("sheet.field.read", "read", readFrom(card));
     return out;
   },

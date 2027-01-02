@@ -223,6 +223,13 @@ export const shell = {
   "sheet.check.unworded": "Athena has no plain words for this kind of action yet. Read every value below before you sign.",
   "sheet.exact": "Exact details",
   "sheet.details": "Details",
+
+  // words of somebody else, where the person decides about them
+  "written.by": "{who} wrote this. Nobody has checked that it is so.",
+  "written.reader": "Another reader wrote this.",
+  "written.laid": "Read it laid out",
+  "written.exact": "Read it as it is signed",
+
   "sign.kind.send": "Message",
   "sign.kind.web": "In the browser",
   "sign.kind.memory": "Memory",

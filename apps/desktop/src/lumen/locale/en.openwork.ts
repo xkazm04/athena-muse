@@ -275,7 +275,6 @@ export const openwork = {
   "openwork.runs.anew": "New since the agent started: {names}",
   "openwork.runs.tail": "What {command} printed",
   "openwork.runs.output": "The command's own output, its last lines:",
-  "openwork.runs.said": "In its words: {words}",
   "openwork.runs.stop": "Stop",
   "openwork.runs.merging.whole": "This part was checked only together with the others, so it is tried by itself first: {commands}",
   "openwork.runs.merging": "Your version has changed since this was built, so the two are tried together first: {commands}",

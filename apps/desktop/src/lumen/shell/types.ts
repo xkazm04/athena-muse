@@ -125,6 +125,14 @@ export interface SignItem {
   onSign: (item: SignItem, body?: string) => Promise<string | void> | string | void;
 }
 
+/** What was checked about it; `warn` marks what the person should know before signing. */
+export interface SheetCheck {
+  text: string;
+  warn?: boolean;
+  /** What belongs under it and is no sentence of the app's: a reader's remarks, a list of names. */
+  more?: ReactNode;
+}
+
 /** One item on the sheet, whether a card or a track's. */
 export interface SheetItem {
   id: string;
@@ -144,7 +152,7 @@ export interface SheetItem {
   exact?: Record<string, unknown>;
   /** The words as they were drafted, to say the text is edited and to put them back. */
   original?: string;
-  checks: { text: string; warn?: boolean }[];
+  checks: SheetCheck[];
   /** Said above the hold: the action may already have happened. */
   warning?: string;
   /** The waiting item that is decided before this one, which stands in the hold's place. */
@@ -275,7 +283,7 @@ export interface CardView {
   /** The args the fields carry whole, by name ("url", "args.value"); the rest go to the exact details. */
   shown?: readonly string[];
   /** What the person should know before signing, before the frame's own checks. */
-  checks?: { text: string; warn?: boolean }[];
+  checks?: SheetCheck[];
   /** Rows folded under Details, for who wants to know how it was made. */
   details?: [string, ReactNode][];
   /** What can be looked at before signing, under the rows. */

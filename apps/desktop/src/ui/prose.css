@@ -16,7 +16,7 @@
 }
 .prose ul,
 .prose ol {
-  padding-left: var(--sp-5);
+  padding-inline-start: var(--sp-5);
 }
 .prose li + li {
   margin-top: var(--sp-1);
@@ -66,6 +66,9 @@
   background: var(--wash);
   font-family: var(--font-mono);
   font-size: var(--fs-code);
+  /* code is read from the left, whichever way the words around it are read */
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /* a link is shown, not followed: the label as words, the true address beside it */
@@ -101,11 +104,23 @@
   padding: var(--sp-2);
   overflow-x: auto;
   white-space: pre;
+  direction: ltr;
+  text-align: left;
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
   line-height: 1.5;
   /* typography stops at the fence: no ligatures to paste back wrong */
   font-variant-ligatures: none;
+}
+
+/* words from outside, where the person decides about them: each paragraph goes its own way, and a long line of code
+ * breaks, because what runs out of sight is not read */
+.prose[data-outside] :is(p, li, th, td) {
+  unicode-bidi: plaintext;
+}
+.prose[data-outside] .prose-code pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* the word reveal: each streamed delta's words fade in once, on mount; never again */

@@ -6,7 +6,8 @@
 // `>` quotes (a message to send, as a real model sets it apart). It
 // returns a plain tree; `Prose.tsx` turns the tree into React elements, so every string reaches the
 // page as a React text node and nothing is ever parsed as HTML. Whatever is not the subset (deeper
-// headings, raw HTML, images) stays literal text.
+// headings, raw HTML, images) stays literal text, and what markdown itself would leave out (a cell past the
+// header's, the words after a code block's language) is kept: nobody writes past the reader here.
 //
 // The text may be a streaming prefix. Blocks are read line by line from the top, and every block but
 // the last is final once the next one starts, so a later delta re-reads only the last block (the
@@ -37,7 +38,7 @@ export type Block =
   | { kind: "code"; start: number; end: number; lang: string; text: string; closed: boolean }
   /** `>` lines: their words, the marks dropped, read as one paragraph. */
   | { kind: "quote"; start: number; end: number; body: Span }
-  /** A pipe table: each cell a span; every row has as many cells as the header. */
+  /** A pipe table: each cell a span; every row has as many cells as the header, and those it had past them. */
   | { kind: "table"; start: number; end: number; head: Span[]; rows: Span[][] };
 
 export interface Parsed {
@@ -173,7 +174,7 @@ function readBlocks(text: string, from: number): Block[] {
         kind: "code",
         start: line.at,
         end: endOf(last),
-        lang: fence[2]!.trim().split(/\s+/)[0] ?? "",
+        lang: fence[2]!.trim(),
         text: body.join("\n"),
         closed,
       });
@@ -203,7 +204,7 @@ function readBlocks(text: string, from: number): Block[] {
       let j = i + 2;
       while (j < lines.length && TABLE_ROW.test(lines[j]!.text)) {
         const cells = cellsOf(lines[j]!);
-        rows.push(head.map((_, k) => cells[k] ?? { lines: [{ text: "", at: endOf(lines[j]!) }] }));
+        rows.push([...head.map((_, k) => cells[k] ?? { lines: [{ text: "", at: endOf(lines[j]!) }] }), ...cells.slice(head.length)]);
         j++;
       }
       blocks.push({ kind: "table", start: line.at, end: endOf(lines[j - 1]!), head, rows });
@@ -289,6 +290,23 @@ export function parseProse(text: string, prev?: Parsed | null): Parsed {
     return { text, blocks: [...keep, ...readBlocks(text, from)] };
   }
   return { text, blocks: readBlocks(text, 0) };
+}
+
+/** A line at least this long was broken by the program it was written in, at its width, and not by its writer. */
+const BROKEN_AT = 60;
+
+/** The same words with such lines joined again: a report is often written in lines of 72 to 120 letters. A short line
+ *  keeps its end, as the lines of an address or a list without marks. Its offsets are good for no word reveal. */
+export function joined(span: Span): Span {
+  const lines: Span["lines"] = [];
+  let before = 0;
+  for (const line of span.lines) {
+    const last = lines[lines.length - 1];
+    if (last && before >= BROKEN_AT && line.text && !ITEM.test(line.text)) last.text += ` ${line.text}`;
+    else lines.push({ ...line });
+    before = line.text.length;
+  }
+  return { lines };
 }
 
 // ---- inline ----

@@ -400,7 +400,7 @@ describe("the work view", () => {
     await open();
     const runs = await screen.findByRole("region", { name: "Runs" });
     const theirs = await within(runs).findByText(/Nothing is committed/);
-    expect(theirs.textContent).toMatch(/^In its words: /);
+    expect(theirs.closest("blockquote")!.previousElementSibling!.textContent).toBe("Claude Code wrote this. Nobody has checked that it is so.");
     const row = theirs.closest("li")!;
     const details = row.querySelector("details")!;
     expect(details.open).toBe(false);

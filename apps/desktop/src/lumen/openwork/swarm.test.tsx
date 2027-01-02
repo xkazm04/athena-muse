@@ -373,7 +373,7 @@ describe("while it works", () => {
     const row = swarm.getByText("Show the kept basket when the page opens", { selector: ".ow-goal__t" }).closest("li")!;
     expect(row.querySelector("details")!.open).toBe(false);
     const said = within(row).getByText(/^The page says that something is sold out/);
-    expect(said.parentElement!.tagName).toBe("BLOCKQUOTE");
+    expect(said.closest("blockquote")).toBeTruthy();
     expect(within(said.closest("figure")!).getByText("The reviewer's words, from another reading of the change:")).toBeTruthy();
     expect(within(row).getByText("The reviewer sends it back")).toBeTruthy();
     const kept = within(swarm.getByText("Keep the basket on disk", { selector: ".ow-goal__t" }).closest("li")!);

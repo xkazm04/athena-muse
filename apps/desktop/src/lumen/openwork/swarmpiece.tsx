@@ -8,6 +8,7 @@ import { comma, lengthOf } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { ago } from "../places/load";
+import { Written } from "../shell/written";
 import { FailedCommand } from "./runs";
 import { afterNames, attemptWords, tokenWords } from "./swarmplan";
 import { going, pieceUse, tokensOf } from "./swarms";
@@ -219,9 +220,7 @@ function TryRow({ swarm, one, n, looksUp }: { swarm: Swarm; one: SwarmTry; n: nu
           {review.remarks ? (
             <figure className="ow-remarks">
               <figcaption className="ow-meta">{t(looksUp ? "swarm.review.lookUp" : "swarm.review")}</figcaption>
-              <blockquote>
-                <p dir="auto">{review.remarks}</p>
-              </blockquote>
+              <Written words={review.remarks} lines={6} />
             </figure>
           ) : null}
         </>

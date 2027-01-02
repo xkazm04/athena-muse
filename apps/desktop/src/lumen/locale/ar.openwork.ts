@@ -384,7 +384,6 @@ export const openwork = {
   "openwork.runs.anew": "جديد منذ بدأ الوكيل: {names}",
   "openwork.runs.tail": "ما طبعه {command}",
   "openwork.runs.output": "مخرجات الأمر نفسه، أسطرها الأخيرة:",
-  "openwork.runs.said": "بكلماته: {words}",
   "openwork.runs.stop": "إيقاف",
   "openwork.runs.merging.whole": "لم يُفحص هذا الجزء إلا مع الأجزاء الأخرى، فيُجرَّب وحده أولًا: {commands}",
   "openwork.runs.merging": "تغيّرت نسختك منذ بناء هذا، فيُجرَّب الاثنان معًا أولًا: {commands}",

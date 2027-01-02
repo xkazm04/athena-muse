@@ -432,8 +432,9 @@ out again and the work before it stands. `reading` on the run and its card says 
 can read, with a change of more than four times 160,000 characters, or with no time left, the card says that nobody
 read it. All of it counts against `run_max_minutes`.
 
-**The merge** is a card (`run_merge`): "A finished piece", which version it becomes, what is new in the agent's
-words, what was tried, **Look at it**, **Leave it out** and **Hold to put it in**. Signing merges with `--no-ff` only when the checkout is on the
+**The merge** is a card (`run_merge`): "A finished piece", what was tried, what is new in the agent's own report, laid out from its
+Markdown ([the trusted frame](lumen.md#trusted-frame)), which version it becomes, **Look at it**, **Leave it out** and **Hold to put it in**. The runs'
+rows show a report and a reader's remarks in the same way. Signing merges with `--no-ff` only when the checkout is on the
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with
 the reason and a way on ([Versions](#versions)). Declining removes the working copy and keeps the branch; the
 branch of a piece that went in is removed while it still stands where the run left it.

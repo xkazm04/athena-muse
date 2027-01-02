@@ -12,6 +12,7 @@
 //   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
 //   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many, sample, asking) in place of the showcase
 //   node scripts/look.mjs front --life front         a project with a page of its own (scripts/front_fixture.py); ATHENA_FRONT_PAGE=<folder> lays another one
+//   node scripts/look.mjs '#projects/{sign}' --life sign --press .lm-sigcard   what waits for a signature, as long as agents write it (scripts/sign_fixture.py)
 //   node scripts/look.mjs '#projects' --press '.lm-x' --name open   what is clicked
 //                                                   before the picture (--press again for more), and its name
 //                                                   (settings such as the language are the app's: looks at one kept app

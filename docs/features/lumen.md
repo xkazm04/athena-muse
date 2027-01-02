@@ -85,7 +85,10 @@ A project's twin ([twins in Lumen](lumen-twins.md)) stands under its project, at
   any argument with no words of its own, are in one folded "Exact details"; an app's tool is
   told by what its app says it does, in quotation marks, its name smaller under it; an action nothing describes says that
   it has no plain words and shows every value (`shell/describe.tsx`, held to the daemon's list by
-  `gates/cards.test.ts`). The title stands whole. What else waits
+  `gates/cards.test.ts`). What an agent, a reader or an app wrote is laid out from its Markdown behind a rule, under who wrote
+  it, its first lines until the rest is asked for (`shell/written.tsx`); nothing in it can be pressed, and as it is signed it
+  stands in Exact details. What a tool is given stands as it is signed, and one press lays it out. A character that is
+  not drawn is shown as its number (`shell/seen.ts`). The title stands whole. What else waits
   is one step away ("3 of 40", with previous and next). Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened, and a refused signature says why beside the button, however
   long the card. **The card being read stays** (ADR NEXT-P): the sheet holds the one it shows, so a card filed

@@ -203,15 +203,16 @@ export function Warned({ item }: { item: SheetItem }) {
   return (
     <div className="lm-sg-checks">
       {warned.map((c, i) => (
-        <p key={i} data-warn="">
-          {c.text}
-        </p>
+        <div key={i} data-warn="">
+          <p>{c.text}</p>
+          {c.more}
+        </div>
       ))}
     </div>
   );
 }
 
-/** What was simply in order is one line until it is asked for, and so is what no field says. */
+/** What was simply in order is one line until it is asked for, and so are how it was made and what is signed as it stands. */
 export function Checks({ item }: { item: SheetItem }) {
   const fine = item.checks.filter((c) => !c.warn);
   return (
@@ -221,25 +222,31 @@ export function Checks({ item }: { item: SheetItem }) {
           <summary>{t("sign.checked", { n: fine.length })}</summary>
           <ul aria-label={t("sheet.checks")}>
             {fine.map((c, i) => (
-              <li key={i}>{c.text}</li>
+              <li key={i}>
+                {c.text}
+                {c.more}
+              </li>
             ))}
           </ul>
         </details>
       ) : null}
-      {item.details || item.exact ? (
+      {item.details ? (
         <details>
-          <summary>{t(item.details ? "sheet.details" : "sheet.exact")}</summary>
-          {item.details ? (
-            <dl className="lm-sg-facts">
-              {item.details.map(([k, v], i) => (
-                <div key={i}>
-                  <dt>{k}</dt>
-                  <dd dir="auto">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          {item.exact ? <Signed value={item.exact} /> : null}
+          <summary>{t("sheet.details")}</summary>
+          <dl className="lm-sg-facts">
+            {item.details.map(([k, v], i) => (
+              <div key={i}>
+                <dt>{k}</dt>
+                <dd dir="auto">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      ) : null}
+      {item.exact ? (
+        <details>
+          <summary>{t("sheet.exact")}</summary>
+          <Signed value={item.exact} />
         </details>
       ) : null}
     </div>

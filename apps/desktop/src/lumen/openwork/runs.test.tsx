@@ -90,12 +90,19 @@ describe("words of ten thousand letters", () => {
     show([made(1, { objections: [remark], held_together: remark, summary: remark, needs_you: true })]);
     const [first] = screen.getAllByRole("button", { name: "Show all" });
     expect(screen.getAllByRole("button", { name: "Show all" }).length).toBe(3);
-    const words = first!.closest(".ow-long")!.querySelector("p")!;
+    const words = first!.closest(".lm-wr")!.querySelector("blockquote")!;
     expect([words.hasAttribute("data-cut"), words.textContent!.length > 10_000]).toEqual([true, true]);
     fireEvent.click(first!);
     expect(words.hasAttribute("data-cut")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Show less" }));
     expect(words.hasAttribute("data-cut")).toBe(true);
+  });
+
+  it("are laid out where an agent or a reader wrote them, and hers stand as they are", () => {
+    show([made(1, { objections: ["Two faults:\n\n- **One** in `a.py`\n- Two"], waits: "It has *no* test.", needs_you: true })]);
+    const held = screen.getByText("One").closest("blockquote")!;
+    expect([...held.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["One in a.py", "Two"]);
+    expect(screen.getByText(/It has \*no\* test/)).toBeTruthy();
   });
 
   it("offer nothing where all of it is there", () => {
