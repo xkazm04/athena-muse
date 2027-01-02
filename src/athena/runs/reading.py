@@ -83,7 +83,9 @@ Readers of the single pieces held something against some of them: those remarks 
 First say of each remark how it stands in this change: "settled" when what is here shows it mended, or shows
 that it was no fault; "open" when it still stands; "elsewhere" when this part of the change does not show it.
 Look it up: that a later goal speaks of it proves nothing. Then judge the change by the same measure as they
-did.
+did. You see what changes and not what the project held before: part of a goal may have stood there already.
+That something a goal asks for is not shown, or that you cannot verify it from here, is no fault and no
+remark; what the change does wrong, or takes away, is.
 {HOW}
 The object has one more key, "held": an object with each remark's number and how it stands, such as
 {{"1": "settled", "2": "elsewhere"}}. An open remark means `again`, with what is missing in your remarks."""

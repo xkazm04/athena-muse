@@ -111,11 +111,12 @@ def git(root: Path, *args: str, said: bytes = b"") -> str:
 
 
 def _write(root: Path, files: Mapping[str, str], at: float) -> None:
-    for name, text in files.items():
+    for n, (name, text) in enumerate(files.items()):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
-        os.utime(path, (at, at))
+        day = at + n / 1000  # one after the other, so one of them is the newest
+        os.utime(path, (day, day))
 
 
 def _stream(repo: Repo, now: float) -> bytes:

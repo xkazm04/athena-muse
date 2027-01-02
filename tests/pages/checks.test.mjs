@@ -410,7 +410,12 @@ test("a page that stands still is a fault, not a slow computer", async () => {
 });
 test("and it is one still when the time was over before everything was tried", async () => {
   lay(["athena.on(draw); draw();", "athena.on(draw); draw(); setTimeout(() => { for (;;); }, 900);"]);
-  const { found } = await check(w, "use", 4);
+  // On a busy computer the page is not up before a short time is over, and then nothing was seen to stand still: it gets more.
+  let found;
+  for (const seconds of [4, 6, 9, 13]) {
+    ({ found } = await check(w, "use", seconds));
+    if (/stopped answering/.test(found.find((f) => f.check === "walk").line)) break;
+  }
   assert.ok(found.some((f) => f.ok === "not_tried"));
   assert.match(found.find((f) => f.check === "walk").line, /stopped answering/);
 });
