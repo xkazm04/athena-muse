@@ -461,6 +461,11 @@ on its card above the hold.
 - **She has it mended herself** (ADR 0239): a switch for what the second reader holds, there while finished work goes in by
   the word, and to turn off in any case.
 
+- **What an agent may run besides the checks** (ADR 0241, `openwork/mayrun.tsx`, `src/athena/openwork/allowed.py`): a list, empty until the person or an
+  app they signed fills it. Each is a command in plain words, exactly as written or with arguments of the agent's own, and may say when to
+  run it. What could run anything is refused and says why beside the field. Claude Code gets a rule for each; every agent reads them in its
+  brief; Athena runs none herself. It stands in `roadmap.md` and goes to the person's other computer as the checks do.
+
 A goal that is done or dropped can be taken off the list, unless a finished piece of it waits.
 
 With `runs_by_day` the panel **Tonight** is called **Next**, and its hours, its number and "At night" speak of a day.
@@ -606,7 +611,7 @@ Athena's.
 ### Containment, said plainly
 
 - `none` needs `unsandboxed_agreed`. The agent runs **with the person's rights on this computer**.
-  - Claude Code gets an allow list (read and edit in the copy, `git status`, `git diff`, the checks, or the few
+  - Claude Code gets an allow list (read and edit in the copy, `git status`, `git diff`, what the person allowed besides (ADR 0241), the checks, or the few
     commands that start a new project's own tests) and nobody to ask, so the rest is refused. `--output` and `--no-index` are denied, and no rule lets a git
     command take whatever follows. This stops accidents, not intent: it may edit a file a check runs, and
     then run the check.

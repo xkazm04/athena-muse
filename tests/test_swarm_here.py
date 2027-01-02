@@ -473,6 +473,9 @@ def test_the_remarks_are_quoted_and_the_tests_named(kit: Kit) -> None:
     assert "- test_double.py" in told and "- calc.py" in told and "- python -m unittest x" in told
     yard = brief(order(kit, kind="yardstick"), (), ())
     assert "must run now and fail now" in yard and RUN in yard and "Make them pass" not in yard
+    assert "lets you run" not in yard
+    more = brief(order(kit), (), (), [{"command": "npm run brief", "further_arguments": True}])
+    assert "- npm run brief -- <arguments>\n\nRules:" in more
 
 
 def test_what_was_put_away_is_deleted_faster_when_it_piles_up(

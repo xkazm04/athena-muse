@@ -25,10 +25,11 @@ from pathlib import Path
 from typing import Any
 
 from athena.codes import Said, said
-from athena.contracts import CodingAgent
+from athena.contracts import AgentCommand, CodingAgent
 from athena.engine import PROGRAMS, EngineError, cli, codex
 from athena.engine.claude_code import account_env
 from athena.engine.cli import Runner
+from athena.openwork import allowed
 from athena.openwork.facts import TEST_COMMANDS
 from athena.runs import box
 from athena.runs.process import Program
@@ -136,6 +137,7 @@ class Job:
     own_tests: bool = False  # no command is agreed: the project's own tests are (ADR 0105)
     place: box.Place | None = None  # where contained work stands; None is not contained, or not on Windows
     network: bool = False  # a contained command may reach the network: setup alone
+    may_run: tuple[AgentCommand, ...] = ()  # besides the checks, on the person's word (ADR 0241)
     looks_up: bool = False  # it answers a question in an empty folder, with its provider's own web search
 
 
@@ -241,22 +243,27 @@ class ClaudeCode(Agent):
             return None
         return said("runs.no_claude_sandbox" if sys.platform == "win32" else "runs.no_claude_sandbox_here")
 
-    def settings(self, checks: tuple[str, ...], own_tests: bool = False) -> dict[str, Any]:
+    def settings(
+        self, checks: tuple[str, ...], own_tests: bool = False, may_run: tuple[AgentCommand, ...] = ()
+    ) -> dict[str, Any]:
         # `git diff` gets no star: with one, `--output=<file>` writes anywhere and two paths read anything.
         # Its other read-only forms Claude Code allows by itself, inside the copy.
         allow = ["Read(./**)", "Edit(./**)", "Bash(git status *)", "Bash(git diff)"]
+        allow += check_rules(TEST_COMMANDS if own_tests else checks)
         deny = ["Bash(git push *)", "Bash(git *--output*)", "Bash(git *--no-index*)"]
         return {
             "autoMemoryEnabled": False,
             "permissions": {
-                "allow": [*allow, *check_rules(TEST_COMMANDS if own_tests else checks)],
+                "allow": list(dict.fromkeys([*allow, *allowed.rules(may_run)])),
                 "deny": deny,
             },
         }
 
     def command(self, program: list[str], job: Job) -> Command:
         settings = job.scratch / "claude-settings.json"
-        settings.write_text(json.dumps(self.settings(job.checks, job.own_tests)), encoding="utf-8")
+        settings.write_text(
+            json.dumps(self.settings(job.checks, job.own_tests, job.may_run)), encoding="utf-8"
+        )
         argv = [
             *program,
             "-p",

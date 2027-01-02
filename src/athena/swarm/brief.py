@@ -7,7 +7,8 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 from athena import clock
-from athena.contracts import PieceKind
+from athena.contracts import AgentCommand, PieceKind
+from athena.openwork import allowed
 from athena.openwork.reader import redact
 from athena.swarm.hands import Order
 
@@ -135,8 +136,11 @@ def _remarks(remarks: Sequence[str]) -> list[str]:
     return out
 
 
-def brief(order: Order, commands: Sequence[str], setup: Sequence[str]) -> str:
-    """`commands`: what is run when it finishes. `setup`: what was run in the copy already."""
+def brief(
+    order: Order, commands: Sequence[str], setup: Sequence[str], may_run: Sequence[AgentCommand] = ()
+) -> str:
+    """`commands`: what is run when it finishes. `setup`: what was run in the copy already. `may_run`: what
+    the person lets an agent run in this project besides, on the computer it works on."""
     lines = [_OPENING, "", f"Your piece: {order.title.strip()}"]
     if done := order.done_when.strip():
         lines.append(f"Done when: {done}")
@@ -151,6 +155,7 @@ def brief(order: Order, commands: Sequence[str], setup: Sequence[str]) -> str:
         ]
     if setup:
         lines += ["", "These commands have been run here already, to set the copy up:", *_listed(setup)]
+    lines += allowed.told(may_run)
     return "\n".join([*lines, "", "Rules:", *_listed(_RULES)]) + "\n"
 
 

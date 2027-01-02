@@ -178,6 +178,23 @@ _SETTINGS: dict[str, dict[str, Any]] = {
         _text("One command", COMMAND_MAX),
         12,
     ),
+    "may_run": _list(
+        "Besides the checks: what an agent without a sandbox may run in the project, all of it. A script, a "
+        "target, a test tool or a file of the project's own, in plain words: no shell, npx, pipe, chain or "
+        "wildcard. Only what the person asked for. An empty list takes all of it back",
+        _object(
+            {
+                "command": _text("One command, such as npm run check or node tools/check.mjs", 200),
+                "further_arguments": _flag(
+                    "An agent may add arguments of its own. Only after npm run and a script's name, or a "
+                    "file of the project's own. Left out: exactly as written"
+                ),
+                "when": _text("When an agent is to run it, in a few words", LINE_MAX),
+            },
+            "command",
+        ),
+        12,
+    ),
     "second_reader": _one_of(
         "Who reads each finished piece beside the project's own model and builds nothing. nobody: the "
         "project's own model reads it",

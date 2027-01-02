@@ -574,6 +574,23 @@
   padding-block: 2px;
 }
 
+/* a command an agent may run besides, and under it how far that goes */
+[data-lumen] .ow-may {
+  display: grid;
+  justify-items: start;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-may > small {
+  font-size: var(--lm-fs-meta);
+  overflow-wrap: anywhere;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-form--may > :is(input, .ow-agent, p) {
+  flex: 1 1 100%;
+}
+
 [data-lumen] .ow-x {
   flex: none;
   inline-size: 28px;

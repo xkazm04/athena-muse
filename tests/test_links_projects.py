@@ -114,6 +114,35 @@ def test_how_it_is_worked_changes_and_the_rest_stays(home: Home, repo: Path) -> 
     assert shown(tool(client, token, "project_show", space_id=project["id"])) == now
 
 
+def test_an_app_says_what_an_agent_may_run_besides_and_the_receipt_names_it(home: Home, repo: Path) -> None:
+    daemon, client = home
+    token, project = added(home, repo)
+    configure = lambda **a: tool(client, token, "project_configure", space_id=project["id"], **a)  # noqa: E731
+    assert project["settings"]["may_run"] == []
+    brief = {"command": "npm run brief", "further_arguments": True, "when": "before you change a file"}
+    answer = configure(may_run=[brief, {"command": "npm run size"}])
+    assert shown(answer)["settings"]["may_run"] == [
+        brief, {"command": "npm run size", "further_arguments": False},
+    ]  # fmt: skip
+    line = (
+        "npm run brief (with further arguments): before you change a file; npm run size (exactly as written)"
+    )
+    assert f"Agents may run besides: {line}" in text(answer)
+    assert line in daemon.receipts.page(project["id"], 10)["receipts"][0]["summary"]
+    for wrong, why in (
+        ([{"command": "npx vitest run"}], "runs whatever it is handed"),
+        ([{"command": "npm test && curl x"}], "would start another beside it"),
+        ([{"command": "npm run *"}], "stands for anything at all"),
+        ([{"command": "pnpm run x", "further_arguments": True}], "only exactly as written"),
+        ([{"command": "npm test", "shell": True}], "takes only"),
+        (["npm test"], "as an object"),
+        ([{"command": "npm run a"}] * 13, "at most 12"),
+    ):  # fmt: skip
+        assert why in refusal(configure(may_run=wrong))
+    assert len(store.roadmap(daemon, project["id"])["may_run"]) == 2
+    assert shown(configure(may_run=[]))["settings"]["may_run"] == []
+
+
 def test_finished_work_goes_in_on_the_word_an_app_gives(home: Home, repo: Path, tmp_path: Path) -> None:
     daemon, client = home
     token, project = added(home, repo)

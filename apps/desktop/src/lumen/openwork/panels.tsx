@@ -15,6 +15,7 @@ import { useWhole } from "../use/whole";
 import { choice, numberOf, setting, type RoadmapHandle } from "./data";
 import { Helping } from "./helping";
 import { PutsIn, putsInWords, type PutsInHandle, viewOf } from "./putsin";
+import { MayRun } from "./mayrun";
 import { bare, mayRun, withStatus } from "./model";
 
 const AGENTS: readonly CodingAgent[] = ["claude_code", "codex"];
@@ -390,6 +391,12 @@ export function HowSummary({ plan, puts = null, plans = false, settings }: { pla
       ) : null}
       <dt>{t("openwork.how.checks")}</dt>
       <dd>{plan.checks.length ? oneLines(plan.checks) : plan.own_tests ? t("openwork.how.checks.own") : t("openwork.how.checks.none")}</dd>
+      {plan.may_run?.length ? (
+        <>
+          <dt>{t("openwork.may.row")}</dt>
+          <dd>{oneLines(plan.may_run.map((one) => one.command))}</dd>
+        </>
+      ) : null}
     </dl>
     {plans ? (
       <button type="button" className="lm-link" onClick={() => focusPanel("plans")}>
@@ -534,6 +541,7 @@ export function HowControls({ space, plan, handle, puts, closed, settings }: { s
       </fieldset>
       <Commands legend={t("openwork.how.setup")} none={t("openwork.how.setup.none")} add={t("openwork.how.setup.add")} commands={plan.setup} off={off} closed={closed} save={(setup) => handle.save({ setup }, true)} />
       <Commands legend={t("openwork.how.checks")} none={t("openwork.how.checks.none")} add={t("openwork.how.checks.add")} commands={plan.checks} own={plan.folder ? { on: !!plan.own_tests, set: (own_tests) => void handle.save({ own_tests }, true) } : undefined} off={off} closed={closed} save={(checks) => handle.save({ checks }, true)} />
+      {plan.folder ? <MayRun plan={plan} handle={handle} closed={closed} off={off} /> : null}
       {plan.folder ? <Helping space={space} closed={closed} settings={settings} /> : null}
     </div>
   );

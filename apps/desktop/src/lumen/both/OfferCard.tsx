@@ -7,6 +7,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import type { BothOffer, BothWay } from "../../lib/contract";
 import { comma } from "../locale/format";
 import { t } from "../locale/t";
+import { MayRunRow } from "../openwork/mayrun";
 import { Refusal } from "../places/parts";
 import { isArmed } from "../settings/devices/store";
 import { choose, declineOffer, folderOf, keyOf, lookAt, NEW, showOffer, takeOffer, useOffers, type Draft, type RefusedAt, type Where } from "./offers";
@@ -161,7 +162,19 @@ function Way({ way, name, same, set, children }: { way: BothWay; name: string; s
       <legend>{t("both.offer.way", { name })}</legend>
       {commands(t("both.offer.way.setup"), way.setup)}
       {commands(t("both.offer.way.checks"), way.checks)}
-      {way.setup.length || way.checks.length ? null : <p className="lm-st-hint">{t("both.offer.way.no")}</p>}
+      {way.may_run?.length ? (
+        <div>
+          <h4>{t("both.offer.way.may")}</h4>
+          <ol className="bo-commands" aria-label={t("both.offer.way.may")}>
+            {way.may_run.map((one) => (
+              <li key={one.command}>
+                <MayRunRow one={one} />
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      {way.setup.length || way.checks.length || way.may_run?.length ? null : <p className="lm-st-hint">{t("both.offer.way.no")}</p>}
       <p className="lm-st-hint">
         {[
           `${t("openwork.how.night")}: ${t(`openwork.how.night.${way.autonomy}`)}`,

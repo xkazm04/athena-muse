@@ -442,6 +442,14 @@ class SecondReader(TypedDict):
     model: NotRequired[str]  # omitted: the agent's usual one
 
 
+class AgentCommand(TypedDict):
+    """A command an agent may run besides the checks (ADR 0241, `openwork/allowed.py`)."""
+
+    command: str  # without a sign that a shell reads
+    further_arguments: bool  # false: exactly as written
+    when: NotRequired[str]  # when to run it, in a few words for the agent
+
+
 class Roadmap(TypedDict):
     """GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important."""
 
@@ -470,6 +478,9 @@ class Roadmap(TypedDict):
     #: Who reads finished work beside the project's own model, and builds nothing for it (ADR 0235).
     #: Omitted: the project's agent of the other maker, when it has one.
     second_reader: NotRequired[SecondReader]
+    #: What an agent without a sandbox may run besides the checks, as the person agreed it; Athena runs none
+    #: of it herself. Omitted when there is none.
+    may_run: NotRequired[list[AgentCommand]]
     simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
     #: A project kept from a need has no folder: she drafts its first roadmap from what was said in it
     #: (POST /spaces/{id}/roadmap/draft). True while she is; the project changes when she is done.
@@ -494,6 +505,7 @@ class RoadmapBody(TypedDict):
     refills: NotRequired[bool]
     mends: NotRequired[bool]
     second_reader: NotRequired[SecondReader | None]  # null: nobody of its own any more
+    may_run: NotRequired[list[AgentCommand]]
 
 
 class RunCheck(TypedDict):

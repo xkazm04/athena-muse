@@ -75,9 +75,10 @@ export const both = {
   "both.offer.way": "How runs work on {name}",
   "both.offer.way.setup": "Setup, before each run",
   "both.offer.way.checks": "Checks, after it",
+  "both.offer.way.may": "An agent may run these too",
   "both.offer.way.no": "No commands",
   "both.offer.way.same": "Work here in the same way",
-  "both.offer.way.signs": "With this you sign the commands above: Athena may run them on this computer.",
+  "both.offer.way.signs": "With this you sign the commands above: they may run on this computer.",
   "both.offer.way.bare": "Runs there have no sandbox. For this computer you still agree to that in the project's own settings here.",
 
   // in the project

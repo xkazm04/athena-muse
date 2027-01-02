@@ -4552,6 +4552,16 @@ export interface SecondReader {
   model?: string;
 }
 
+/** A command an agent may run besides the checks (ADR 0241, `openwork/allowed.py`). */
+export interface AgentCommand {
+  /** without a sign that a shell reads */
+  command: string;
+  /** false: exactly as written */
+  further_arguments: boolean;
+  /** when to run it, in a few words for the agent */
+  when?: string;
+}
+
 /** GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important. */
 export interface Roadmap {
   priorities: Priority[];
@@ -4592,6 +4602,11 @@ export interface Roadmap {
    * Omitted: the project's agent of the other maker, when it has one.
    */
   second_reader?: SecondReader;
+  /**
+   * What an agent without a sandbox may run besides the checks, as the person agreed it; Athena runs none
+   * of it herself. Omitted when there is none.
+   */
+  may_run?: AgentCommand[];
   /** its priorities and goals were written by the scripted engine */
   simulated?: boolean;
   /**
@@ -4620,6 +4635,7 @@ export interface RoadmapBody {
   mends?: boolean;
   /** null: nobody of its own any more */
   second_reader?: SecondReader | null;
+  may_run?: AgentCommand[];
 }
 
 export interface RunCheck {
@@ -5067,6 +5083,8 @@ export interface BothWay {
   agents: CodingAgent[];
   checks: string[];
   setup: string[];
+  /** what an agent may run besides; omitted when there is none */
+  may_run?: AgentCommand[];
 }
 
 /** A project another computer of the person offers this one. */

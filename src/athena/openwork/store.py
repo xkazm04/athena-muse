@@ -35,6 +35,7 @@ from athena.contracts import (
     SecondReader,
 )
 from athena.errors import ApiError
+from athena.openwork import allowed
 from athena.openwork.facts import reads_as_run, runs_tests
 from athena.runs.store import RunTable
 from athena.runs.store import kept as work_kept
@@ -133,6 +134,8 @@ def _view(folder: str, body: dict[str, Any]) -> Roadmap:
         out["open_agents"] = True
     if body.get("second_reader"):
         out["second_reader"] = body["second_reader"]
+    if body.get("may_run"):
+        out["may_run"] = body["may_run"]
     if folder:
         out["folder"] = folder
     if body.get("simulated"):
@@ -655,7 +658,15 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
     """The person's change: an omitted part stays, a list given replaces the list."""
     daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
     daemon.spaces.ensure_open(space_id, "nothing starts in it")
-    unknown = set(body) - {*empty(), "own_tests", "open_agents", "refills", "mends", "second_reader"}
+    unknown = set(body) - {
+        *empty(),
+        "own_tests",
+        "open_agents",
+        "refills",
+        "mends",
+        "second_reader",
+        "may_run",
+    }
     if unknown:
         raise _bad(f"a roadmap has no {str(sorted(unknown)[0])[:40]}")
     with daemon.store.tx():
@@ -695,6 +706,8 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
         for part in ("checks", "setup"):
             if part in body:
                 kept[part] = _commands(body[part], part)
+        if "may_run" in body:
+            kept["may_run"] = allowed.checked(body["may_run"])
         for part in ("unsandboxed_agreed", "own_tests", "open_agents", "mends"):
             if part in body:
                 if not isinstance(body[part], bool):
@@ -819,23 +832,26 @@ def agree_order(daemon: Daemon, space_id: str, shelf: Shelf, ids: list[str]) -> 
 def way(daemon: Daemon, space_id: str) -> BothWay:
     """How runs work in the project here, for a person on another computer to read."""
     road = roadmap(daemon, space_id)
-    return {
+    out: BothWay = {
         "autonomy": road["autonomy"],
         "containment": road["containment"],
         "agents": road["agents"],
         "checks": road["checks"],
         "setup": road["setup"],
     }
+    if "may_run" in road:
+        out["may_run"] = road["may_run"]
+    return out
 
 
 def way_of(raw: Any) -> BothWay | None:
     """The same as another computer sent it, held to what the person's own change is held to. None when it
-    does not pass."""
+    does not pass; of what an agent may run besides, what does not is left out and never shown."""
     if not isinstance(raw, dict) or not isinstance(raw.get("agents"), list):
         return None
     try:
         agents = [_one(a, AGENTS, "agents") for a in raw["agents"][: len(AGENTS)]]
-        found = {
+        found: dict[str, Any] = {
             "autonomy": _one(raw.get("autonomy"), typing.get_args(NightAutonomy), "autonomy"),
             "containment": _one(raw.get("containment"), typing.get_args(Containment), "containment"),
             "agents": list(dict.fromkeys(agents)),
@@ -844,6 +860,8 @@ def way_of(raw: Any) -> BothWay | None:
         }
     except ApiError:
         return None
+    if may_run := allowed.standing(raw.get("may_run")):
+        found["may_run"] = may_run
     return cast("BothWay", found)
 
 
@@ -852,7 +870,7 @@ def agree_way(daemon: Daemon, space_id: str, agreed: BothWay) -> None:
     runs without a sandbox is asked for here by itself."""
     with daemon.store.tx():
         folder, body = _row(daemon, space_id) or ("", empty())
-        kept = {k: v for k, v in body.items() if k != "open_agents"}
+        kept = {k: v for k, v in body.items() if k not in ("open_agents", "may_run")}
         _put(daemon, space_id, folder, {**kept, **agreed, "unsandboxed_agreed": False})
 
 
@@ -932,6 +950,9 @@ def markdown(name: str, plan: Roadmap) -> str:
     none = "the project's own tests, once it has some" if plan.get("own_tests") else "none agreed"
     lines.append("- Checks:" if plan["checks"] else f"- Checks: {none}")
     lines += [f"  - `{c}`" for c in plan["checks"]]
+    if may_run := plan.get("may_run"):
+        lines.append("- Agents may run these too (Athena never does):")
+        lines += [f"  - `{one['command']}`{allowed.how(one)}" for one in may_run]
     for i, p in enumerate(plan["priorities"], 1):
         lines += ["", f"## {i}. {p['title']}"]
         if p.get("why"):

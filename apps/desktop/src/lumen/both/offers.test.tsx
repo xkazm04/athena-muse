@@ -161,6 +161,13 @@ describe("answered there", () => {
     expect(card()!.textContent).toContain("Claude Code");
   });
 
+  it("shows what an agent may run besides under a name of its own, with how far each goes", async () => {
+    list = [{ ...OFFER, way: { ...OFFER.way!, checks: [], setup: [], may_run: [{ command: "npm run brief", further_arguments: true }] } }];
+    await opened();
+    expect(within(card()!).getByRole("list", { name: "An agent may run these too" }).textContent).toBe("npm run briefwith arguments of its own");
+    expect(card()!.textContent).not.toContain("No commands");
+  });
+
   it("says nothing of a sandbox that is there, of a way that is not, nor asks for a folder where it has none", async () => {
     list = [{ ...OFFER, way: { ...OFFER.way!, containment: "sandbox", checks: [], setup: [] } }];
     await opened();

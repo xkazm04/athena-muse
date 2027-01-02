@@ -9,6 +9,7 @@ from typing import Any
 from starlette.testclient import TestClient
 
 from athena.both.sync import Both
+from athena.contracts import AgentCommand
 from athena.openwork import store as openwork
 from athena.server import create_app
 from both_pair_kit import Pair, pair
@@ -46,6 +47,42 @@ def test_commands_come_along_only_with_a_yes_to_the_ones_that_were_read(pair: Pa
     openwork.change(pair.desk, pair.space, {"checks": ["another"]})
     pair.look_both()
     assert openwork.roadmap(pair.laptop, pair.space)["checks"] == []
+
+
+def test_what_an_agent_may_run_comes_along_read_and_agreed_like_the_checks(pair: Pair) -> None:
+    brief: AgentCommand = {"command": "npm run brief", "further_arguments": True}
+    before = pair.offer()
+    assert "may_run" not in before["way"]
+    openwork.change(pair.desk, pair.space, {"may_run": [brief]})
+    late = pair.take(path=str(pair.laptop_repo), way=before["digest"])
+    assert late.json()["reason_code"]["code"] == "both.stale", "it was not in what they read"
+    [offer] = pair.lap.get("/both/offers?look=1").json()["offers"]
+    assert offer["way"]["may_run"] == [brief]
+    assert pair.take(path=str(pair.laptop_repo), way=offer["digest"]).status_code == 201
+    pair.look_both()
+    assert openwork.roadmap(pair.laptop, pair.space)["may_run"] == [brief]
+    openwork.change(pair.desk, pair.space, {"may_run": [{"command": "npm run more"}]})
+    pair.look_both()
+    assert openwork.roadmap(pair.laptop, pair.space)["may_run"] == [brief], "a later one is asked there anew"
+
+
+def test_a_command_another_computer_should_not_have_allowed_is_not_even_shown(pair: Pair) -> None:
+    way: dict[str, Any] = {**openwork.way(pair.desk, pair.space)}
+    bad = [
+        {"command": "npx x"},
+        {"command": "node *", "further_arguments": True},
+        {"command": "npm run ok"},
+        3,
+    ]
+    read = openwork.way_of({**way, "may_run": bad})
+    assert read is not None and read["may_run"] == [{"command": "npm run ok", "further_arguments": False}]
+    for older in (way, {**way, "may_run": None}, {**way, "may_run": [{"command": "sh"}]}):
+        read = openwork.way_of(older)
+        assert read is not None and "may_run" not in read
+    # and where the person agrees to a way without any, none of this computer's own stays
+    openwork.change(pair.desk, pair.space, {"may_run": [{"command": "npm run mine"}]})
+    openwork.agree_way(pair.desk, pair.space, read)
+    assert "may_run" not in openwork.roadmap(pair.desk, pair.space)
 
 
 def test_a_folder_is_found_by_its_first_commit_and_another_project_is_refused(pair: Pair) -> None:

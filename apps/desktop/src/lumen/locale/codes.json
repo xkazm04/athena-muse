@@ -4445,6 +4445,121 @@
       "reason"
     ]
   },
+  "openwork.may_run.anything": {
+    "en": "{program} runs whatever it is handed, so to allow it is to allow everything. Make a script of the project's own for what you need, and allow that, such as: npm run check",
+    "slots": [
+      "program"
+    ]
+  },
+  "openwork.may_run.chain": {
+    "en": "One command stands here by itself, and the sign {sign} would start another beside it. Allow each by itself.",
+    "slots": [
+      "sign"
+    ]
+  },
+  "openwork.may_run.exact": {
+    "en": "{command} can be allowed only exactly as written: what follows it could run something else. Further arguments may follow npm run and a script's name, or a file of the project's own, such as: node tools/check.mjs",
+    "slots": [
+      "command"
+    ]
+  },
+  "openwork.may_run.file": {
+    "en": "The sign {sign} would read from a file or write into one. Leave that part out.",
+    "slots": [
+      "sign"
+    ]
+  },
+  "openwork.may_run.fill": {
+    "en": "The sign {sign} would fill in something that cannot be read here. Write the command out as it runs.",
+    "slots": [
+      "sign"
+    ]
+  },
+  "openwork.may_run.form": {
+    "en": "After {program} there has to stand what of the project it runs, such as: {example}",
+    "slots": [
+      "example",
+      "program"
+    ]
+  },
+  "openwork.may_run.git": {
+    "en": "{program} is Athena's part: she keeps the versions, and an agent may look at what changed already.",
+    "slots": [
+      "program"
+    ]
+  },
+  "openwork.may_run.hidden": {
+    "en": "There is a character in it that cannot be seen or that turns the others round. Type it anew.",
+    "slots": []
+  },
+  "openwork.may_run.line": {
+    "en": "One command stands in one line. Allow each by itself.",
+    "slots": []
+  },
+  "openwork.may_run.long": {
+    "en": "Each of these is one command of 1 to {n} characters.",
+    "slots": [
+      "n"
+    ]
+  },
+  "openwork.may_run.many": {
+    "en": "At most {n} commands stand in that list.",
+    "slots": [
+      "n"
+    ]
+  },
+  "openwork.may_run.npm_option": {
+    "en": "npm takes {option} for itself there, and it can change what runs. Put -- before what the script is given.",
+    "slots": [
+      "option"
+    ]
+  },
+  "openwork.may_run.option": {
+    "en": "{option} can make it run something else than what stands here. Leave it out.",
+    "slots": [
+      "option"
+    ]
+  },
+  "openwork.may_run.outside": {
+    "en": "{path} lies outside the project, and these commands run inside it. Name what is in the project.",
+    "slots": [
+      "path"
+    ]
+  },
+  "openwork.may_run.setting": {
+    "en": "It begins with a setting, {setting}, and a setting can change what runs. Leave it out.",
+    "slots": [
+      "setting"
+    ]
+  },
+  "openwork.may_run.shape": {
+    "en": "Each of these is a command, whether further arguments may follow it, and when to run it.",
+    "slots": []
+  },
+  "openwork.may_run.sign": {
+    "en": "The sign {sign} has no place in such a command. Write it in plain words, without quotation marks.",
+    "slots": [
+      "sign"
+    ]
+  },
+  "openwork.may_run.star": {
+    "en": "The sign {sign} stands for anything at all. Write the command out, and say that further arguments may follow it.",
+    "slots": [
+      "sign"
+    ]
+  },
+  "openwork.may_run.unknown": {
+    "en": "Athena does not know {program}, so she cannot say what it would run. Make a script of the project's own that starts it, and allow that, such as: npm run check",
+    "slots": [
+      "program"
+    ]
+  },
+  "openwork.may_run.when": {
+    "en": "Say when to run it in one line of at most {n} characters.",
+    "slots": [
+      "n"
+    ]
+  },
   "openwork.onboard.consent": {
     "en": "Choose one of the two. She never takes this one from words.",
     "slots": []

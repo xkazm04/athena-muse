@@ -17,7 +17,7 @@ from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.links import offer
 from athena.links.store import Held, plain
-from athena.openwork import facts, reader
+from athena.openwork import allowed, facts, reader
 from athena.openwork import store as roadmaps
 from athena.replay import hold
 from athena.runs.agents import default_agents
@@ -51,6 +51,7 @@ _AS_IT_IS = {
     "night": "autonomy",
     "further_goals": "refills",
     "mends": "mends",
+    "may_run": "may_run",
 }
 
 
@@ -144,6 +145,7 @@ def shown(daemon: Daemon, space_id: str) -> dict[str, Any]:
             "sandbox": _sandbox_of(road),
             "setup": road["setup"],
             "checks": road["checks"],
+            "may_run": [dict(one) for one in road.get("may_run", [])],
             "second_reader": road.get("second_reader"),
             "own_tests": bool(road.get("own_tests")),
             "night": road["autonomy"],
@@ -172,6 +174,10 @@ def _reader(named: SecondReader | None) -> str:
     return named["agent"] + (f" on {named['model']}" if "model" in named else "")
 
 
+def _may_run(listed: list[Any]) -> str:
+    return "; ".join(one["command"] + allowed.how(one) for one in listed) or "nothing"
+
+
 def _words(p: dict[str, Any]) -> str:
     s, done = p["settings"], p["settings"]["finished_work"]
     way = {
@@ -193,6 +199,7 @@ def _words(p: dict[str, Any]) -> str:
         f"Agents: {', '.join(s['agents']) or 'none'}{f', on {s["model"]}' if s['model'] else ''}; {box}",
         f"Setup: {'; '.join(s['setup']) or 'none'}",
         f"Checks: {'; '.join(s['checks']) or ('its own tests' if s['own_tests'] else 'none')}",
+        f"Agents may run besides: {_may_run(s['may_run'])}",
         f"Read by a second one: {_reader(s['second_reader'])}",
         f"At night: {s['night']}. Further goals by herself: {'yes' if s['further_goals'] else 'no'}",
         f"Has what a second reader holds mended herself: {'yes' if s['mends'] else 'no'}",
@@ -334,6 +341,10 @@ def configure(daemon: Daemon, link: Held, space_id: str, args: dict[str, Any]) -
         daemon.both.take_charge(space_id)
     name = daemon.spaces.get(space_id)["name"]
     changed = ", ".join(k.replace("_", " ") for k in given)
+    if "may_run" in given:  # it widens what runs here with no sandbox: the receipt names it
+        changed += (
+            f". Agents may run besides the checks: {_may_run(shown(daemon, space_id)['settings']['may_run'])}"
+        )
     receipt(daemon, link, space_id, "project_configure", name, f"Changed in {name}: {changed}")
     out = show(daemon, space_id, trouble or "Changed.")
     return {**out, "isError": bool(trouble)}

@@ -179,6 +179,13 @@ def fill(daemon: Daemon, folder: Path) -> str:
     readme = {"README.md": "# Sourdough trials\n"}
     base, head = front.repository(root, readme, {"trials/why.py": "FLAT_MM = 55\n"})
     space, (priority, *_) = front.project(daemon, root, NAME, ["Know why a loaf fails"])
+    brief = {
+        "command": "npm run brief",
+        "further_arguments": True,
+        "when": "before you change a file, with its path",
+    }
+    size = {"command": "node tools/size.mjs", "further_arguments": False}
+    roadmaps.change(daemon, space, {"may_run": [brief, size]})
     table, goals = RunTable(daemon.store), []
     checks = [
         {"command": c, "ok": True, "tests": tests}

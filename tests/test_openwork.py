@@ -392,6 +392,36 @@ def test_a_command_that_would_not_read_as_it_runs_is_not_kept(
         assert client.post(f"/spaces/{space_id}/roadmap", json={part: [hidden]}).status_code == 400
 
 
+def test_what_an_agent_may_run_besides_is_the_persons_and_stands_in_the_readable_copy(
+    home: tuple[Daemon, TestClient], repo: Path
+) -> None:
+    daemon, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    _agree(client, buildup_id)
+    _sign(client, buildup_id)
+    url = f"/spaces/{space_id}/roadmap"
+    readable = daemon.data_dir / "spaces" / space_id / "roadmap.md"  # type: ignore[operator]
+    assert "may_run" not in client.get(url).json() and "Agents may run" not in readable.read_text("utf-8")
+    brief = {"command": "npm run brief", "further_arguments": True, "when": "before you change a file"}
+    size = {"command": "node tools/size.mjs", "further_arguments": False}
+    saved = client.post(url, json={"may_run": [brief, size]}).json()
+    assert saved["may_run"] == [brief, size] == client.get(url).json()["may_run"]
+    assert saved["checks"]  # the rest stays
+    words = readable.read_text("utf-8")
+    assert "- Agents may run these too (Athena never does):\n" in words
+    assert "  - `npm run brief` (with further arguments): before you change a file\n" in words
+    assert "  - `node tools/size.mjs` (exactly as written)\n" in words
+
+    no = client.post(
+        url, json={"may_run": [size, {"command": "npx rimraf src"}], "checks": ["npm run other"]}
+    )
+    assert (no.status_code, no.json()["reason_code"]) == (
+        400, {"code": "openwork.may_run.anything", "values": {"program": "npx"}},
+    )  # fmt: skip
+    assert client.get(url).json() == saved, "one bad command keeps the whole change out"
+    assert "may_run" not in client.post(url, json={"may_run": []}).json()
+
+
 def test_she_never_turns_unsandboxed_runs_on_herself(home: tuple[Daemon, TestClient], repo: Path) -> None:
     _, client = home
     space_id, buildup_id, _ = _start(client, repo)

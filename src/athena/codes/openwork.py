@@ -54,6 +54,64 @@ CODES: dict[str, Entry] = {
     ),
     "openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
     "openwork.roadmap.no_work": "There is no earlier work of that goal to go on from.",
+    # what an agent may run besides the checks (ADR 0241)
+    "openwork.may_run.shape": (
+        "Each of these is a command, whether further arguments may follow it, and when to run it."
+    ),
+    "openwork.may_run.many": "At most {n} commands stand in that list.",
+    "openwork.may_run.long": "Each of these is one command of 1 to {n} characters.",
+    "openwork.may_run.when": "Say when to run it in one line of at most {n} characters.",
+    "openwork.may_run.hidden": (
+        "There is a character in it that cannot be seen or that turns the others round. Type it anew."
+    ),
+    "openwork.may_run.chain": (
+        "One command stands here by itself, and the sign {sign} would start another beside it. Allow each by "
+        "itself."
+    ),
+    "openwork.may_run.line": "One command stands in one line. Allow each by itself.",
+    "openwork.may_run.file": (
+        "The sign {sign} would read from a file or write into one. Leave that part out."
+    ),
+    "openwork.may_run.fill": (
+        "The sign {sign} would fill in something that cannot be read here. Write the command out as it runs."
+    ),
+    "openwork.may_run.star": (
+        "The sign {sign} stands for anything at all. Write the command out, and say that further arguments "
+        "may follow it."
+    ),
+    "openwork.may_run.sign": (
+        "The sign {sign} has no place in such a command. Write it in plain words, without quotation marks."
+    ),
+    "openwork.may_run.setting": (
+        "It begins with a setting, {setting}, and a setting can change what runs. Leave it out."
+    ),
+    "openwork.may_run.outside": (
+        "{path} lies outside the project, and these commands run inside it. Name what is in the project."
+    ),
+    "openwork.may_run.anything": (
+        "{program} runs whatever it is handed, so to allow it is to allow everything. Make a script of the "
+        "project's own for what you need, and allow that, such as: npm run check"
+    ),
+    "openwork.may_run.git": (
+        "{program} is Athena's part: she keeps the versions, and an agent may look at what changed already."
+    ),
+    "openwork.may_run.unknown": (
+        "Athena does not know {program}, so she cannot say what it would run. Make a script of the project's "
+        "own that starts it, and allow that, such as: npm run check"
+    ),
+    "openwork.may_run.form": (
+        "After {program} there has to stand what of the project it runs, such as: {example}"
+    ),
+    "openwork.may_run.option": "{option} can make it run something else than what stands here. Leave it out.",
+    "openwork.may_run.npm_option": (
+        "npm takes {option} for itself there, and it can change what runs. Put -- before what the script is "
+        "given."
+    ),
+    "openwork.may_run.exact": (
+        "{command} can be allowed only exactly as written: what follows it could run something else. Further "
+        "arguments may follow npm run and a script's name, or a file of the project's own, such as: "
+        "node tools/check.mjs"
+    ),
     "openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",
     # GET and POST /spaces/{id}/versions (ADR 0173)
     "openwork.versions.kept": "What you changed is kept.",

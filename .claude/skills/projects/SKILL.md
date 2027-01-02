@@ -43,6 +43,8 @@ the same tools for good; they are there from its next start. Until then use `A c
 - `project_plan {"space_id": "...", "priorities": [...], "goals": [...]}`: a goal is one piece of work with a `done_when` that a
   test can show.
 - `"agents": ["claude_code"], "model": "opus"` says who builds. On Windows Claude Code has no sandbox, so it needs `sandbox: where_possible` too.
+- `"may_run": [{"command": "npm run brief", "further_arguments": true, "when": "before you change a file"}]` lets an agent without a sandbox run
+  that besides the checks. Only what the person asked for; a list replaces the whole list. Read a refusal to them: it says what to do instead.
 - `project_show` (with the last runs, why one waits and whether it needs the person), `projects_list`, `work_settings`.
 - A page of its own for a project: write `page.html` and `files.json` into a folder that is not the project's, then `A page <project id> <that folder>`. What it
   may read and ask is in `docs/features/project-pages.md`. `project_page` says what it is given; `project_page_back` takes the one before.

@@ -127,6 +127,33 @@ def test_claude_code_gets_an_allow_list_and_no_key(kit: Kit, monkeypatch: pytest
     assert "CLAUDE_CODE_DISABLE_AUTO_MEMORY" in names and seen["git_allows"] == "file"
 
 
+@pytest.mark.parametrize("agent", ["claude_code", "codex"])
+def test_an_agent_may_run_what_the_person_allowed_and_athena_runs_none_of_it(kit: Kit, agent: str) -> None:
+    kit.road["agents"] = [agent]  # type: ignore[list-item]
+    kit.road["may_run"] = [
+        {"command": "npm run brief", "further_arguments": True, "when": "before you change a file"},
+        {"command": "node tools/size.mjs", "further_arguments": False},
+        {"command": "npx anything", "further_arguments": True},  # written past the door: no rule, no word
+    ]
+    run = kit.run()
+    assert run["status"] == "review", run.get("reason")
+    assert [c["command"] for c in run["checks"]] == [CHECK] and "setup" not in run
+    seen = kit.fakes.seen(agent)[0]
+    told = seen["brief"]
+    assert (
+        "- npm run brief -- <arguments>: before you change a file\n- node tools/size.mjs (exactly so)" in told
+    )
+    assert "npx" not in told
+    if agent == "claude_code":  # Codex has no list of its own: the brief is all it is told
+        allow = seen["settings"]["permissions"]["allow"]
+        assert allow[-4:] == [
+            f"Bash({CHECK} *)",
+            "Bash(npm run brief)",
+            "Bash(npm run brief -- *)",
+            "Bash(node tools/size.mjs)",
+        ]
+
+
 def test_codex_runs_without_asking_and_without_the_persons_settings(kit: Kit) -> None:
     kit.road["agents"] = ["codex"]
     kit.run()

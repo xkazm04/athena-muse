@@ -340,7 +340,9 @@ class _Desk:
                 at.git.take_over(
                     at.copy, base, head, lambda p: within(p, order.area) and p not in order.tests
                 )
-            at.job = replace(at.job, brief=words.brief(order, commands, at.job.setup), checks=commands)
+            may_run = openwork.roadmap(self.daemon, order.space_id).get("may_run", [])
+            told = words.brief(order, commands, at.job.setup, may_run)
+            at.job = replace(at.job, brief=told, checks=commands)
             why = self._agent(at, result, order.minutes)
             if live.stop.is_set():
                 return Outcome("stopped")

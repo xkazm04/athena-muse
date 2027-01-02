@@ -572,6 +572,16 @@ export const openwork = {
   "openwork.how.checks.add": "إضافة أمر",
   "openwork.how.checks.remove": "إزالة {name}",
 
+  "openwork.may.row": "يجوز للوكيل أن يشغّل أيضًا",
+  "openwork.may.title": "ما يجوز للوكيل أن يشغّله إلى جانب الفحوص",
+  "openwork.may.what": "يعمل Claude Code دون بيئة معزولة، فلا يشغّل إلا الفحوص وهذه. لا تشغّلها Athena بنفسها أبدًا. ما يقف خلف كل منها ملك للمشروع، ويستطيع الوكيل أن يغيّره أيضًا. ويُخبَر بها Codex كذلك.",
+  "openwork.may.none": "لا شيء بعد: الفحوص وحدها.",
+  "openwork.may.add": "أمر، مثل npm run check",
+  "openwork.may.when": "متى يُشغَّل، ليقرأه الوكيل",
+  "openwork.may.allow": "يجوز له أن يضيف وسائط من عنده، مثل اسم ملف",
+  "openwork.may.further": "مع وسائط من عنده",
+  "openwork.may.exactly": "كما هو مكتوب تمامًا",
+
   "openwork.onboard.setup.short": "الإعداد",
   "openwork.onboard.setup.ask": "ما الذي يجب تثبيته قبل أن يبدأ التشغيل؟",
   "openwork.onboard.setup.why": "يعمل التشغيل في نسخة جديدة. تجري هذه فيها أولاً، كما كُتبت، قبل أن يبدأ الوكيل.",

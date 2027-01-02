@@ -1,6 +1,6 @@
 """What the agent is told. Only the roadmap's words, which the person and Athena wrote: the goal, what done
-means, why its priority matters, the setup and the checks, and the lines of their own files that a piece
-built again has to leave as they are. Nothing from memory, records, the conversation
+means, why its priority matters, the setup, the checks and what else they let it run, and the lines of their
+own files that a piece built again has to leave as they are. Nothing from memory, records, the conversation
 or anything fetched goes in; what is in the repository the agent reads itself (LIFECYCLE.md, 6). The one that
 mends is told what another reader found in the change (`sent_back`), fenced as words from outside."""
 
@@ -11,7 +11,8 @@ from collections.abc import Sequence
 from typing import Literal
 
 from athena.connectors._fence import wrap_untrusted
-from athena.contracts import AgentRun, Goal, Priority
+from athena.contracts import AgentCommand, AgentRun, Goal, Priority
+from athena.openwork import allowed
 from athena.openwork.facts import TEST_COMMANDS
 from athena.openwork.reader import redact
 from athena.runs.git import Lines
@@ -120,12 +121,13 @@ def brief(
     own_tests: Literal["open", "named"] | None = None,
     yours: Sequence[Lines] = (),
     remarks: str = "",
+    may_run: Sequence[AgentCommand] = (),
 ) -> str:
     """`waiting`: the goals whose finished work this one starts from, the oldest first. `own_tests`: the
     project's own tests are agreed, and `checks` runs them (`named`) or, with no command known by name yet
     (`open`), holds what its files name already. `yours`: what the person changed in the places an earlier
     try had changed too. `remarks`: what another reader holds against the finished work, for a goal that is to
-    settle it."""
+    settle it. `may_run`: what the person lets an agent run besides the checks."""
     lines = [OPENING, "", f"Goal: {goal['title'].strip()}"]
     if done := goal["done_when"].strip():
         lines.append(f"Done when: {done}")
@@ -159,6 +161,7 @@ def brief(
     if own_tests is not None:
         lines += ["", _OWN_TESTS if own_tests == "open" else _NAMED_TESTS]
         lines += [] if setup else [_NO_PACKAGES]
+    lines += allowed.told(may_run)
     lines += ["", "Rules:", *[f"- {rule}" for rule in _RULES]]
     return "\n".join(lines) + "\n"
 

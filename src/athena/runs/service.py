@@ -590,6 +590,7 @@ class Runs:
             checks, setup, own = tuple(road["checks"]), tuple(road["setup"]), _own_tests(road)
             if own:  # what the work it starts from names already
                 checks = tuple(own_tests(cwd))
+            may_run = tuple(road.get("may_run", ()))
             job = Job(
                 brief=brief(
                     goal,
@@ -601,8 +602,10 @@ class Runs:
                     own_tests="open" if own else "named" if road.get("own_tests") else None,
                     yours=yours,
                     remarks=remarks,
+                    may_run=may_run,
                 ),
                 checks=checks,
+                may_run=may_run,
                 setup=setup,
                 sandboxed=sandboxed,
                 model=chosen.model,

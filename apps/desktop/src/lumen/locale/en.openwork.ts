@@ -445,6 +445,17 @@ export const openwork = {
   "openwork.how.checks.add": "Add a command",
   "openwork.how.checks.remove": "Remove {name}",
 
+  // what an agent may run besides the checks (ADR 0241)
+  "openwork.may.row": "An agent may run too",
+  "openwork.may.title": "What an agent may run besides the checks",
+  "openwork.may.what": "Claude Code works without a sandbox, so it may run only the checks and these. Athena never runs them herself. Behind each stands something of the project's own, and an agent can change that too. Codex is told of them as well.",
+  "openwork.may.none": "Nothing yet: only the checks.",
+  "openwork.may.add": "A command, such as npm run check",
+  "openwork.may.when": "When to run it, for the agent to read",
+  "openwork.may.allow": "It may add arguments of its own, such as the name of a file",
+  "openwork.may.further": "with arguments of its own",
+  "openwork.may.exactly": "exactly as written",
+
   // the onboarding's fixed lines, word for word as the daemon writes them (buildup/adopt.py)
   "openwork.onboard.setup.short": "Setup",
   "openwork.onboard.setup.ask": "What must be installed before a run starts?",

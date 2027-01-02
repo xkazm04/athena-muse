@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import Phrase
-from athena.contracts.projects import CodingAgent, Containment, NightAutonomy
+from athena.contracts.projects import AgentCommand, CodingAgent, Containment, NightAutonomy
 
 #: Where the copy on another computer stands, as this one knows it. `offered`: nobody has answered there yet;
 #: `declined`: the person said no there; `in_step`: both had the same when they last spoke; `catching_up`:
@@ -69,6 +69,7 @@ class BothWay(TypedDict):
     agents: list[CodingAgent]
     checks: list[str]
     setup: list[str]
+    may_run: NotRequired[list[AgentCommand]]  # what an agent may run besides; omitted when there is none
 
 
 class BothOffer(TypedDict):
