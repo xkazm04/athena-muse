@@ -411,3 +411,22 @@ test("one helper at a time, and one nobody has heard of is replaced", async () =
   fs.writeFileSync(join(folder, "lock"), JSON.stringify({ pid: 2 ** 22 + 1, token: "dead" }));
   assert.equal(working(folder), false);
 });
+
+test("the app is started with what it is to be told, and with nothing where there is nothing to tell", async () => {
+  const repo = join(root, "with a space & more");
+  const folder = join(root, "start", "renewal");
+  const scripts = join(repo, "apps", "desktop", "scripts");
+  for (const one of [scripts, folder]) fs.mkdirSync(one, { recursive: true });
+  const told = join(root, "told.json");
+  fs.writeFileSync(join(scripts, "app.mjs"), `import { renameSync, writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(told + ".new")}, JSON.stringify({ args: process.argv.slice(2), order: process.env.RENEW_ORDER }));
+renameSync(${JSON.stringify(told + ".new")}, ${JSON.stringify(told)});
+console.log("said");`);
+  for (const hidden of [false, true]) {
+    fs.rmSync(told, { force: true });
+    await new World(folder).start({ id: "r", repo, way: "whole", hidden });
+    for (let n = 0; n < 300 && !fs.existsSync(told); n++) await new Promise((done) => setTimeout(done, 100));
+    assert.deepEqual(JSON.parse(fs.readFileSync(told, "utf8")), { args: hidden ? ["--background"] : [], order: "r" });
+  }
+  assert.match(fs.readFileSync(join(folder, "app.log"), "utf8"), /said/);
+});

@@ -124,6 +124,11 @@ export async function carry(world, resumed = false) {
 
 // --- git ---------------------------------------------------------------------------------------------------------------
 
+/** What `cmd` is given to start the app. The places come in by the environment, so that no sign in them is read as one of
+ *  `cmd`'s. The arguments, which are words of ours, stand in the line: Windows has no empty variable, and `cmd` leaves the
+ *  name of one that is not there as it is. On 2 January 2027 an app started without any got `%RENEW_ARGS%`, and ended. */
+export const startLine = (args) => ['start "" /b "%RENEW_NODE%" "%RENEW_APP%"', ...args, '1>>"%RENEW_LOG%" 2>&1'].join(" ");
+
 /** Runs one program; `{ code, out, err }`, and code -1 when it could not be started or took too long. */
 export function run(command, args, { cwd, env, limit = 2 * MIN, input, shell = false, log } = {}) {
   return new Promise((done) => {
@@ -616,9 +621,8 @@ export class World {
       if (process.platform === "win32") {
         // Through `cmd`, which ends at once: a child of Node's own would end with this helper, and a detached one would
         // have no console, so that each program it starts opened a window.
-        const line = 'start "" /b "%RENEW_NODE%" "%RENEW_APP%" %RENEW_ARGS% 1>>"%RENEW_LOG%" 2>&1';
-        const more = { RENEW_NODE: process.execPath, RENEW_APP: app, RENEW_ARGS: args.join(" "), RENEW_LOG: this.file("app.log") };
-        spawn("cmd", ["/d", "/s", "/c", `"${line}"`], { cwd: join(o.repo, "apps", "desktop"), env: { ...env, ...more }, windowsVerbatimArguments: true, windowsHide: true, stdio: "ignore" }).on("error", (e) => this.log(e.message));
+        const more = { RENEW_NODE: process.execPath, RENEW_APP: app, RENEW_LOG: this.file("app.log") };
+        spawn("cmd", ["/d", "/s", "/c", `"${startLine(args)}"`], { cwd: join(o.repo, "apps", "desktop"), env: { ...env, ...more }, windowsVerbatimArguments: true, windowsHide: true, stdio: "ignore" }).on("error", (e) => this.log(e.message));
       } else {
         const out = fs.openSync(this.file("app.log"), "a");
         spawn(process.execPath, [app, ...args], { cwd: join(o.repo, "apps", "desktop"), env, detached: true, stdio: ["ignore", out, out] }).on("error", (e) => this.log(e.message)).unref();
