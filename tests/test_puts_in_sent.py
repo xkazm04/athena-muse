@@ -207,6 +207,32 @@ def test_a_key_taken_out_again_is_still_in_what_would_be_sent(
     assert side.waits(run) == "runs.waits_key" and two.at() == before
 
 
+def test_a_value_that_calls_itself_made_up_is_no_key_in_code() -> None:
+    for line in (
+        'env |= {"ANTHROPIC_API_KEY": "not-a-key"}',
+        "token = 'made-up-token'",
+        '"CLAUDE_CODE_OAUTH_TOKEN": "made-up-4711",',
+        "const WORDS = { pass: 'passed', fail: 'failed' };",
+    ):
+        assert not holds_secret(line, code=True) and holds_secret(line), line
+    for line in (
+        'API_KEY = "not-a-key1"',
+        'API_KEY = "Not-a-key"',
+        'API_KEY = "made-up-471193"',
+        'API_KEY = "fake-12-34"',
+        'API_KEY = "not-a-key/x"',
+        'password = "correct-horse-battery"',
+        "password = 'letmein'",
+        "pass = 'swordfish'",
+        "token = 'fakeabcdefghijkl'",
+        "token = 'fake-abcdefghijklmnopq'",
+        "token = 'test-only-of-five-long-words-here'",
+        "token = 'made-up-token' # secret = 'abcdef123456'",
+        f"token = 'made-up-token'\nkey = '{KEY}'",
+    ):
+        assert holds_secret(line, code=True), line
+
+
 def side_goal(name: str) -> Any:
     return {"id": f"g-{name}", "priority": "p1", "title": name, "done_when": "it says so", "status": "queued"}
 

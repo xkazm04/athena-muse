@@ -224,6 +224,18 @@ def test_they_are_sent_as_one(two: Two, monkeypatch: pytest.MonkeyPatch) -> None
     assert git(here.repo, "rev-list", "--first-parent", "--count", f"{before}..main") == "1"
 
 
+def test_what_kept_all_of_them_from_being_sent_stays_said(two: Two, monkeypatch: pytest.MonkeyPatch) -> None:
+    here = two.one
+    runs = [here.build("a"), here.build("b", {"b.py": "password = 'hunterxyz1'\n"})]
+    here.alter(runs[0], objections=[HELD], reading="open")
+    reader, before = reads(monkeypatch), two.at()
+    here.give(push=True)
+    for _ in range(3):  # and not that it comes after another one
+        here.look()
+        assert here.waits(runs[1]) == "runs.waits_key"
+    assert two.at() == before and statuses(here, runs) == ["review"] * 2 and len(reader.seen) == 1
+
+
 def test_the_named_reader_has_nobody_in_its_place(here: Side, monkeypatch: pytest.MonkeyPatch) -> None:
     asked: list[bool] = []
     was = reading.asking

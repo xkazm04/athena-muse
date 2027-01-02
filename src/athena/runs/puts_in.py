@@ -413,6 +413,8 @@ class PutsInHost:
                     why = said("runs.waits_whole", n=len(under))
                 elif whole.too_large(run, under):
                     why = said("runs.waits_whole_large", n=len(under))
+                elif whole.passed(run, under) and self._rests(run, word) and "waits" in run.body:
+                    return  # all of them were tried as one: what kept them stands there, and not their order
             if why.code["code"] in ("runs.waits_whole", "runs.waits_objections") and self._tried_out(run):
                 why = said("runs.waits_rounds", n=mending.ROUNDS)
             self._waits(run, why)

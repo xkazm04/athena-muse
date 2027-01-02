@@ -182,14 +182,31 @@ def without_home(text: str) -> str:
 _MADE = re.compile(r"(?=\D*\d)[\w+/=~-]{8,}")
 
 
+#: A quoted value in code that says of itself that it is no key, or how a check went (`pass: "passed"`): small
+#: letters alone, in words joined by a dash, and at most a short number at the end. Any other digit, capital
+#: or sign could be a key.
+_NO_KEY = re.compile(
+    r"(?:passed|failed|skipped|(?:no|not|fake|made-up|invented|dummy|example|sample|placeholder)"
+    r"(?:-[a-z]{1,12}){0,3}(?:-[a-z]{1,12}|-\d{1,4}))"
+)
+
+
+def _could_be(value: str) -> bool:
+    return len(value) > 32 or _NO_KEY.fullmatch(value) is None
+
+
 def holds_secret(text: str, *, code: bool = False) -> bool:
-    """Whether `text` holds what `redact` would hold back. `code`: it is a program's, where `token = read(x)`
-    and a sentence about passwords are everyday lines and no key."""
+    """Whether `text` holds what `redact` would hold back. `code`: it is a program's, where `token = read(x)`,
+    a sentence about passwords and a value that calls itself made up are everyday lines and no key."""
     if any(p.search(text) for p in (*_SECRETS, _HEADER, _URL_USER)):
         return True
-    if any(not code or " " not in m[0].split(m[2], 1)[1] for m in _QUOTED.finditer(text)):
-        return True
-    return any(not code or m[2] or _MADE.fullmatch(m[3]) for m in _ASSIGNED.finditer(text))
+    for m in _QUOTED.finditer(text):
+        value = m[0][len(m[1]) + 1 : -1]
+        if not code or (" " not in value and _could_be(value)):
+            return True
+    return any(
+        not code or (_could_be(m[3]) if m[2] else _MADE.fullmatch(m[3])) for m in _ASSIGNED.finditer(text)
+    )
 
 
 @dataclass(frozen=True)

@@ -502,7 +502,8 @@ when all of this holds, and else it waits for the signature with the reason (`wa
   `.claude/`, `.codex/`, `.mcp.json` and their like, and a `package.json`'s install scripts;
 - with `push`, no line that any of its commits adds, and no file name, looks like a key or a password, or holds the
   person's home folder or git's e-mail address, and none of its files is a large one kept apart (git LFS: by its
-  pointer or by `filter=lfs`), since hooks are off and it would never arrive.
+  pointer or by `filter=lfs`), since hooks are off and it would never arrive. In code, a quoted value
+  that calls itself made up ("not-a-key", "made-up-4711") is no key.
 
 **Several pieces as one** ([ADR 0236](../adr/0236-what-a-later-piece-mended-goes-in-as-one.md), `runs/whole.py`). A piece the second reader
 holds something against keeps all that builds on it waiting, the piece that mended it too. So the newest piece that
